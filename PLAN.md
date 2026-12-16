@@ -716,6 +716,22 @@ The key only chooses low/firm/hard. **Power and accuracy come from the situation
 - The CPU shooter weighs the same factors when deciding to shoot or to set himself first (better on higher levels).
 - Test: the same shooter and spot — ball 20 px in front and facing: error ≤ X; ball under feet: power clearly lower; a 150° turn: error ≥ 3X; a defender at 15 px: error ≥ 1.6X; running onto the ball beats standing in power.
 
+### High versions: Q + F chip, Q + R lofted through ball (pad L1 + □ / L1 + △)
+Keys do not change; Q (pad L1) becomes a modifier when held with the ball and a kick key is pressed:
+- **Q + F = chip (κρεμαστό σουτ)**: a high, soft, dipping shot meant to go over a keeper who has come out and drop under the bar ("hang him").
+  Tap lengths as for shots (light = short, high loop; normal = longer; slight hold = long lob). Height and dip come from distance to goal and the keeper's position (aimed to peak above him and come down before the line); accuracy from Σουτ and the situation factors, ball control matters more (×1.2 weight on the "ball position" factor).
+  A keeper on his line, or one who backs off in time, catches it; one caught off his line is beaten if it is on target.
+- **Q + R = lofted through ball**: the through ball played in the air over the defenders, landing in the space ahead of the runner (near / middle / far by tap length). Useful against a high line; harder to control on arrival (first touch counts).
+- Q pressed alone with the ball still sprints (knock-on); the chip / lofted version needs Q to be **down when** F or R is pressed. C toward goal no longer chips (C is the long pass).
+- Test: Q+F from 14 m against a keeper 6 m off his line scores at least 50 % on target; the same against a keeper on his line is caught at least 70 %; Q+R travels above z 40 over the defensive line and lands within 50 px of the chosen point for a Πάσα 85 passer.
+
+### Keeper in the one-against-one (user: he is bad at taking the ball off the attacker)
+- He **comes out to meet** a lone attacker early (when the attacker enters the box with no defender within 60 px, or a through ball will reach the box first), narrowing the angle on the ball→goal line, and **slows and gets set** (stops and lowers) when the attacker is 5–8 m away, so he can react either way.
+- **Smother at the feet**: whenever the attacker's ball is more than 12 px from his feet (a touch too heavy, a knock-on, a dribble), or the attacker is within 22 px of him, he dives at the ball and takes it in his hands (reach = his dive reach). Timing from Αντανακλαστικά, success also from the attacker's ball control.
+- **Spread («αστέρι»)** when the attacker winds up to shoot from close: blocks low shots with legs and body; only a chip (Q+F) or a shot to a high corner beats it.
+- **Going round him**: possible only with a tight dribble at an angle; a wide heavy touch gets smothered.
+- Target over 40 one-on-ones (CPU and bot attackers): attacker scores 30–50 %; at least a quarter of the keeper's wins are smothers or steals at the feet, not only saves.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
