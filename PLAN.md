@@ -544,6 +544,29 @@ The star rows and the item squares in the top corners of the canvas go away (the
 - The opponent's meter and box are not shown, except a short text flash when the CPU uses one.
 - With «Δυνάμεις: Όχι» the panel has no such rows at all.
 
+### Positions on the team screen, and the cost of a wrong one
+- Every formation spot has a **position**: zone + side. Zones `ΤΦ` τερματοφύλακας, `ΑΜ` αμυντικός, `ΜΕ` μέσος, `ΕΠ` επιθετικός; sides `Α` αριστερά, `Κ` κέντρο, `Δ` δεξιά — written together: `ΚΑΜ`, `ΔΑΜ`, `ΑΜΕ`, `ΚΕΠ` … (keeper just `ΤΦ`).
+- Every player has a **natural position** of the same kind (dealt with the squad: e.g. of 7 defenders 3 central, 2 left, 2 right) and it is on his card and in the bench row («ΚΑΜ» instead of «ΑΜ»).
+- **On the pitch drawing each label shows the spot's position** as a small tag before the number («ΚΜΕ 20 Φίλιππος»), and the overall he actually plays with there.
+- **Wrong position costs points, more the further it is from his own:**
+
+| played at | all abilities |
+|---|---|
+| natural position | × 1.00 |
+| same zone, centre ↔ side | × .96 |
+| same zone, left ↔ right | × .93 |
+| neighbouring zone (ΑΜ↔ΜΕ, ΜΕ↔ΕΠ), same side or centre | × .88 |
+| neighbouring zone, opposite side | × .84 |
+| two zones away (ΑΜ↔ΕΠ) | × .76 |
+| outfield player in goal | × .55, Αντανακλαστικά 30 |
+| keeper in the outfield | × .60 |
+
+  (This replaces the flat × .85.) The number on the label is the reduced overall; when it is reduced the label turns from green to yellow (−1 to −9), orange (−10 to −19) or red (−20 or more) and shows the loss («68 ▼12»), and his card says «φυσική θέση: ΔΑΜ · παίζει ΚΜΕ · −12».
+- When a player is picked for a swap, every spot and bench row previews the overall he would have there, so the child sees where he fits before pressing Enter.
+- The team overall on the top of the screen and on the team cards is computed from the reduced values, so a badly placed eleven visibly rates lower.
+- Automatic changes and the CPU's line-up always prefer a natural or same-zone player.
+- Test: print the eight squads' position counts; failure rules: a player in his natural position is reduced; a two-zones-away spot costs less than a neighbouring one; the label does not show the spot's position or the reduced overall; the swap preview differs from the value after the swap.
+
 ### New ability: Δύναμη (strength)
 A seventh ability (40–99) for outfield players and keepers: shoulder contests, balance, jumping for headers. Squads are regenerated with the same budget rule (the seed stays, so names and numbers do not change); the player card shows it.
 
