@@ -662,6 +662,16 @@ Buttons do not change. While E is held the defender follows and blocks goal-side
 - Tackles stay on C (tap = standing leg stretch, hold = slide), unchanged.
 - Test: with E held beside a carrier, one press gives a poke event; two quick presses give a push with balance loss ≥ .3; four quick presses give a foul with the carrier on the ground; presses .6 s apart never get past level 1; foul share over 100 trials of each level within the numbers above.
 
+### F without the ball: double team — one blocks, one presses
+Found in the code (published v5): F held picks as helper simply the outfield player nearest the ball (could be anyone, even one upfield of the play) and he runs **straight at the ball** (`chase()`), while the controlled player does nothing special unless steered. So two men can dive in together and both be beaten.
+New behaviour while F is held and the opponents have the ball:
+- **The controlled player blocks**: he jockeys goal-side exactly as with E held (on the carrier→goal line, 24–32 px off, mirroring). If the human pushes a direction, he steers instead (the helper keeps pressing).
+- **The helper presses**: chosen from the two or three team-mates who can reach the carrier soonest *without* coming from upfield of him (never one standing more than 150 px upfield of the ball, i.e. behind the play), excluding the blocker; kept for as long as F is held unless he is beaten by more than 80 px, then the next best takes over.
+  He approaches from the side **away from the blocker** (or from behind-side), so the carrier is squeezed between them: target point 14–18 px from the carrier on that side, then he challenges with level-1 pokes (leg out, fair), one every .7 s, never a level-2/3 by himself. He never slides.
+- The rest of the team shifts to cover the space the helper left (the zone/marking code fills the gap).
+- The CPU uses the same double team near its own box on «Κανονικό» and «Δύσκολο».
+- Test: F held against a 'runner' carrier: the blocker is goal-side 90 % of 4 s; the helper is on the opposite side of the carrier from the blocker (angle between them > 100° seen from the carrier) 70 % of the time once within 40 px; the helper is never chosen from more than 150 px upfield of the ball; over 20 trials the double team wins the ball more often than E alone, and fouls stay under 15 %.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
