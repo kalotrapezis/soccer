@@ -4,6 +4,10 @@ Original arcade soccer for the browser: 7-a-side on a big pitch, tilted late-90s
 One self-contained `index.html` (inline CSS + JS, canvas 2D). No emoji, no images, no libraries, no network.
 The only other file it loads is `touch-controls.js` (copied from htmlGames, do not edit it).
 No real teams, no real player names, no real logos, badges or sponsors: teams are invented «colour + city» names with our own simple striped shield (list under Match), plain one-colour shirts, boards are plain colour panels.
+**Design principle (the user, 2026-12-16): this is a football *simulation*, not a skill game.** It must look and behave like real football first; the human's control comes second.
+When a choice comes up, prefer what a real match does (players positioned and moving sensibly on their own, outcomes from player stats and situation, real rules, calm readable screen) over arcade effects, twitch timing or on-screen gadgets.
+The early arcade parts (powers, boards, timing-skill bar) were a wrong start and are being removed.
+
 UI text is Greek. Players are primary-school children on old school PCs (Windows 7, keyboard only) and tablets.
 
 ## Screen
@@ -560,7 +564,9 @@ API: `game.practice(name)`.
   The power key still matters: the bar's green zone is the right weight for that receiver.
 - The manual arrow (direction and height by hand) is only for set pieces. In open play nobody steers an arrow.
 - «Βοήθεια στόχευσης» now applies to **shots** only (pull toward the chosen corner).
-- **Aim ring**: whenever the human's controlled player has the ball, a flat ring (radius about 22 px, drawn on the ground under him, scaled with the camera) shows two things:
+- **Aim indicator = a small arrow, not a line** (user's correction, replacing the ring and the line to the mate): a short flat arrow on the ground at the ball carrier's feet (about 26 px long at k = 1), pointing in the direction held, in the colour of the controlled-player marker. No line across the pitch, no marker over the receiver, no ring.
+  The arrow jumps at once to the held direction; the body follows at the turn rate as before (the "face first" teaching now comes from the player visibly turning, not from a gadget). With no direction held, the arrow points where he faces.
+- (superseded) **Aim ring**: whenever the human's controlled player has the ball, a flat ring (radius about 22 px, drawn on the ground under him, scaled with the camera) shows two things:
   1. a bright **pointer** on the ring that jumps *immediately* to the direction held — where the kick will go;
   2. a second, duller **body mark** showing where the player is facing now, which swings round after the pointer at his turn rate.
   The arc between the two is shaded: none (they agree) = ring green, kick at full accuracy; small = yellow; large = red (a kick now would be across the body: slow and inaccurate).
