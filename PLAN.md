@@ -577,7 +577,7 @@ No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's
 | 4 | orange `#f97316` | Επιθετική |
 | 5 | red `#ef4444` | Πλήρως επιθετική |
 
-- **Control**: pad **R2** = one stage more attacking, **L1 + R2** = one stage more defensive (R2 at stage 5 does nothing). Keyboard **1** = one stage more attacking (the user's key), **2** = one stage more defensive (`Digit1` / `Digit2`; X and Z stay free). Works at any time, also during set pieces; remappable on «Πλήκτρα».
+- **Control**: one button, and the bar goes round in a circle (the user's rule): pad **R2**, keyboard **1** (`Digit1`). Each press moves one stage toward attack; from stage 5 the next press goes to stage 1. No second key. Works at any time, also during set pieces; remappable on «Πλήκτρα».
   It also sits on the game-plan screen as a row, and replaces the old «Πίεση» and «Επίθεση» rows (the stance sets both); «Άμυνα: Ζώνη / Παίκτη-παίκτη» stays.
 - **What each stage does** (one table of numbers per stage, read by the team-shape code; fractions of pitch length from own goal):
 
@@ -599,7 +599,7 @@ No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's
 - Fitness: stages 4 and 5 cost more running (fit falls 15 % / 30 % faster), stages 1 and 2 less.
 - The CPU chooses its stance by level and situation: behind late → up, ahead late → down, a man short → one down; never changes more than once every 20 s.
 - API: `game.stance(n, team)`; `state().stance`. Test prints, per stage, the average x of the back line and of the forwards with and without the ball, the time for the block to move up 300 px after winning the ball, and the team width.
-  Failure rules: the back line on stage 5 with the ball is not within 60 px of halfway; on stage 1 any player without the ball spends more than 5 % of the time beyond halfway + 40 px; a higher stage does not move up faster; R2 on a stubbed pad does not raise the stage or L1+R2 does not lower it; key 1 does not raise it or key 2 does not lower it.
+  Failure rules: the back line on stage 5 with the ball is not within 60 px of halfway; on stage 1 any player without the ball spends more than 5 % of the time beyond halfway + 40 px; a higher stage does not move up faster; R2 on a stubbed pad or key 1 does not move one stage up, or does not wrap from stage 5 to stage 1.
 
 ### HUD tidy: nothing floating over the crowd
 The star rows and the item squares in the top corners of the canvas go away (the user found them unexplained clutter). Instead:
