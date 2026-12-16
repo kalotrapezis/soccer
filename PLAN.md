@@ -562,6 +562,9 @@ API: `game.practice(name)`.
 - The ring replaces the accuracy needle on the bar as the main teacher of "face first, then kick"; the needle stays.
 - Test rules: with a direction held, the pointer angle equals the input angle on the same step, while the body mark needs time to arrive; a high pass in open play by an 88-pass player standing and facing lands within 40 px of a mate 500 px away at least 8 times in 10, by a 60-pass player clearly fewer; no arrow tool is active in open play.
 
+### Full-time screen says «Τέλος»
+No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's rule): at full time the big text is just **«Τέλος»**, with the two emblems, names and the score (and the shoot-out score if there was one) under it. The same in a friendly, the league and the cup; champion and cup-winner screens are unchanged.
+
 ### HUD tidy: nothing floating over the crowd
 The star rows and the item squares in the top corners of the canvas go away (the user found them unexplained clutter). Instead:
 - In the bottom-left player panel, under energy and power, one more labelled bar: «Αστέρι» — the star meter as a gold bar that pulses when full, with the name of the controlled player's move beside it («Αστέρι: Πάγος — Shift», or «— σούταρε δυνατά» for shot powers).
