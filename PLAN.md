@@ -672,6 +672,17 @@ New behaviour while F is held and the opponents have the ball:
 - The CPU uses the same double team near its own box on «Κανονικό» and «Δύσκολο».
 - Test: F held against a 'runner' carrier: the blocker is goal-side 90 % of 4 s; the helper is on the opposite side of the carrier from the blocker (angle between them > 100° seen from the carrier) 70 % of the time once within 40 px; the helper is never chosen from more than 150 px upfield of the ball; over 20 trials the double team wins the ball more often than E alone, and fouls stay under 15 %.
 
+### What the bar means now (user's rule, replaces the zone meaning for passes)
+- **Pass (E), long pass (C), through ball (R)**: the bar is only **how far you want it** — the direction says where, the bar says **close / middle / far**. The bar is split in three equal parts (light, medium, dark shade of one colour, no blue/green/red):
+  release in the first third = the nearest suitable mate in that direction, middle = a mate at middle distance, last third = the farthest one (for R: space ahead of a near / middle / far runner; for C: a near / middle / far landing).
+  The game then picks that mate and weights and aims the ball itself; how well it arrives is **only the passer's stats and situation** (Πάσα, facing, balance, pressure, tiredness). There is no "too weak / too hard" for passes any more.
+  A tap (released almost at once) = close. If there is no mate in the chosen band, the nearest band that has one is used.
+- **Shoot (F) in our own half** (behind halfway): no charging at all — pressing F at once makes the hurried clearance (διώξιμο) described above. The bar does not appear.
+- **Shoot (F) in the opponents' half**: the bar is scaled to the real distance to goal (the "fake distance": the same bar means the same thing from 10 m or 30 m), and says **how low and how hard**:
+  early release = low, placed, softer; middle = firm, mid-height (the best); late = full power and rising; the last part = over the bar. It keeps its four colours (blue soft · green right · yellow hard and rising · red over), sized from the distance.
+  Where it goes (corner, error) is decided **only by the shooter's stats and situation**; up/down still choose the corner.
+- Test: E released at 10 %, 50 % and 90 % in the same direction reaches three different mates at increasing distance; F pressed in our half gives a clearance in the same step (no charge); a shot released mid-green from 12 m and from 28 m both stay under the bar; two shooters with Σουτ 90 and 55 from the same spot and release spread differently (90 tighter).
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
