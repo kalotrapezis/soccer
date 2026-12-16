@@ -414,6 +414,13 @@ Built after version 3. Menu setting «Κανόνες»: **Κανονικοί** (
 - **Game-plan pitch** (the small pitch on the team screen) is a real drawing: touchlines, halfway line, centre circle and spot, both penalty boxes and goal areas, both goals, own goal on the left with the keeper in it,
   an arrow «επίθεση →». All 11 spots visible without overlap (labels: number + name, overall under it); bench of 9 on the right.
 
+### Team cards (team choice pages)
+Wherever a team is chosen (friendly: yours and the opponent; league; cup) each team is a **card**, not a plain button: emblem on top, the name, the **team overall** (mean overall of its best eleven) as a big number with stars,
+three small bars (επίθεση, κέντρο, άμυνα = mean of forwards, midfielders, defenders + keeper), and **two circles for the kits**: first kit and second kit, each circle split in two halves — shirt colour above, shorts colour below — with a thin dark outline.
+The kit a team will wear in the coming match has a white ring; in a friendly, Left/Right on the focused card's circles lets you pick first or second kit (the opponent is switched automatically if the two clash).
+Cards sit in a grid of 4 × 2, the focused one enlarged with a ring; arrows / stick move, Enter / ✕ chooses. Still no letters or symbols on emblems or kits.
+Every team gets a second kit in the team table: white shirt with shirt-colour shorts, except Λευκοί Κρήτης (navy shirt, white shorts) and Μαύροι Θεσσαλονίκης (white shirt, black shorts).
+
 ### Kick-off
 Two players of the kicking team stand at the centre spot, everyone else in own half, opponents outside the centre circle. The ball is in play only when it is passed: the controlled player can only pass (E or R) to the mate beside him or backwards;
 shooting or running with it is not allowed until that first pass. The CPU does the same. Opponents may enter the circle once the ball moves.
