@@ -750,6 +750,38 @@ The main difference between E (pad ✕) and C (pad ○) is distance; tap length 
 - The energy rules stay (sprint drains energy; the knock-on drains it faster).
 - Test: Shift held with the ball: speed ≈ 1.2 × dribble and the ball never more than 24 px ahead; Shift tapped 4 times in 1.2 s: the ball goes more than 40 px ahead each touch and the speed is higher than the held run; Q with the ball alone: no knock-on, no speed change.
 
+### Controller layout, final (user's list) and the two new actions
+Pad (standard mapping), replacing earlier pad assignments where they differ:
+
+| button | action |
+|---|---|
+| ✕ | short pass (E) · without ball: jockey / challenge |
+| ○ | long pass / switch / cross (C) · without ball: leg stretch / slide |
+| □ | shoot (F) · without ball: double team |
+| △ | through ball (R) · without ball: keeper |
+| **L2** | **lift** modifier (held with ✕ / □ / △) |
+| **R1** | run (held = controlled; tapped again and again = knock-on) |
+| **L1** | change player |
+| **R2** | team stance, cycles the 5 stages |
+| **R3** (press the right stick) | **trick** |
+| **L3** (press the left stick) | **next saved tactic** |
+| Select | camera · Start: pause and team |
+
+Keyboard keys stay as they are (Q = lift with the ball / change player without it, Shift/Space = run, 1 = stance). The two new actions get **G = trick** and **2 = next saved tactic** (my choice, remappable).
+
+**Tricks (R3 / G)** — with the ball; the held direction picks the trick, relative to where he is running:
+- no direction or forward: **body feint** — a shimmy; the nearest defender within 45 px steps the wrong way and loses balance .3 if he fails a check (Τεχνική vs Άμυνα), otherwise nothing happens.
+- left / right: **step-over and go** that way — a sharp change of direction with the ball kept close (no heavy touch), .35 s.
+- back: **drag-back** — pulls the ball back under the sole and stops; a defender who was lunging or sliding misses.
+- back-diagonal: **turn (roulette)** — spins away from pressure keeping his body between ball and defender.
+Each costs a little energy; failing near a defender (chance from Τεχνική and pressure) leaves the ball loose. The CPU uses them on higher levels by the same rules.
+A new ability **Τεχνική** (ball control: first touch, close control, tricks; used wherever "ball control" is mentioned in this plan) is added to every player; squads keep the same budget rule.
+
+**Saved tactics (L3 / 2)** — on the game-plan screen a row «Τακτικές: 1 · 2 · 3» with three slots; each slot stores formation, stance and Ζώνη/Παίκτη-παίκτη (and who plays in which spot). «Αποθήκευση» saves the current set-up into the selected slot (saved with the options in localStorage).
+In a match each L3 / 2 press switches to the next slot at once: players walk to their new spots, the name flashes at the top for 2 s. The CPU does not use this.
+
+Test: R3 / G with no direction near a defender produces a `feint` event and, over 40 trials, unbalances him sometimes and only rarely when Τεχνική is 40 against Άμυνα 95; a drag-back against a sliding defender keeps the ball at least 70 %; L3 / 2 cycles slots 1→2→3→1 and the formation changes; a stubbed pad's L2 + □ gives a chip, R1 runs, L1 changes player.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
