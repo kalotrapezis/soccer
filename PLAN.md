@@ -744,6 +744,31 @@ Failure rules: pressing chase again beside the carrier does not push; a side pus
 a player with balance under .15 stays on his feet; a head-height ball with shoot held is not headed; a diving header is possible when the ball is at the feet; an overhead kick happens while facing the goal; tap C slides or hold C does not;
 team-mates knock each other down; each practice drill does not set up its situation or does not reset after the ball is dead.
 
+### Numbers as built (version 5, stage 1)
+- Fixes first: kick-off = whistle when the 'kick' phase ends (keys held through it do nothing), then any kick key passes to the fixed mate (held direction ignored, no ring); hint «Σέντρα: δώσε την πρώτη πάσα (E)»; CPU after 1 s, idle human after 15 s.
+  Keeper in hands: ball at z 18; hint «Τερματοφύλακας: E ρίξιμο · C βολέ · R κοντινή»; auto release 2 s (Εύκολο 1.2 s), CPU .7 s; roll-out < 250 px (vz 40), overarm ≤ 600 px (vz 90–200), else drop-kick volley; every release starts at z ≥ 14.
+- Δύναμη (`str`): weights ΤΦ .05, ΑΜ .10, ΜΕ .05, ΕΠ .05 (taken from ref/def/sta/sht); same seed and budget, names and numbers unchanged.
+- Positions: side from the spot's hy (< −.55 Α, > .55 Δ, else Κ); natural sides dealt from a separate random stream (ΑΜ/ΜΕ 3 Κ 2 Α 2 Δ, ΕΠ 2 Κ 1 Α 1 Δ). Multipliers exactly as the table; line-up picks natural (+120) then same zone (+100).
+- Balance: recovers 1.2/s × (.8 + .4·Δύναμη); stumble < .45 (speed ×.6, no kick .35 s, heavy touch, a push knocks the ball loose), fall < .15 (.7–1.0 s, ball loose); kick accuracy × (balance + .3) below .7; a sprint turn costs .04 per rad, being slid at .12.
+- Collisions: impulse .6 × closing speed, mass .8 + .4·Δύναμη, balance hit up to .45; team-mates and keepers only separate. Foul when closing > 200 px/s and the mover is 80 px/s faster: into a keeper in his goal area or holding the ball always («keeper»), into a man from behind (> 130°) with the ball within 35 px 25 % («push»).
+  Shoulder to shoulder: both > 90 px/s, same way (cos > .7), side by side, ball within 40 px: the weaker (Δύναμη, balance) is eased 40 px/s × gap aside and loses balance.
+- Push: the chase key let go and pressed again within .6 s (or `input.push`), carrier within 26 px. Numbers as the plan; straight behind = > 165°. Measured: side 200 → 179 fair, 21 pulls (11 %); 145° → 43 % pulls; straight behind 20/20 fouls; balance taken 60→90 .19, 90→60 .41. CPU pushes with chance .08/.15/.25 per .2 s, mostly from the side.
+- Red card: the nearest man of the line in front takes the spot, that line spreads; if nobody is in front, his own line spreads (`p.cover`).
+- Practice: no clock, no score; a try ends on out of play, goal, their possession, any foul/offside, or 10 s; it sets up again after .5–1.2 s, alternating sides. Crosses: the winger crosses after 1 s (vz 330, onto the striker's run).
+- Passing: every open-play pass aimed at the receiver; held direction only picks him (an offside mate scores −1.2). Aim ring 22 px: pointer at once, body mark at the turn rate, green < 20°, yellow < 60°, red beyond.
+- Bar (stats decide): fill .35 s open play, .6 s set pieces and shoot-out. Zones: blue = .10 + .12·min(1, d/900); green width .25 + .3·accuracy (×1.15 on Εύκολο), 25–60 %, ending by .84; yellow .12; red to the end.
+  In green the kick is the right one whatever the point: ground pass 1.15·d + 150 px/s, cross range = d at vz 345, shot at charge .6; yellow ×1.3 (cross ×1.15), red ×1.7 (×1.35); blue = 30–90 % of the needed speed (stops short).
+- Shots: always at goal (corner by up/down, else the bigger gap beside the keeper); awkwardness costs balance .15–.45. From his own half or > 55 % of the pitch from goal: clearance (vz 260–380, 60–80 % of full power, ± 25–45° spread straight upfield, 6 % + 10 %·Πάσα (+3 % when two are free) to a free onside mate). CPU defenders under pressure in their own 35 % clear 50 % of the time.
+- Loose balls: each team's soonest player goes (time to where the ball meets his run or stops); arriving within 6 px of each other = 50/50 (.5 + .3·Δύναμη diff + .2·Ταχύτητα diff).
+- Our free kick before the attacking third: short option 80–140 px to the side, ΜΕ 200–320 px ahead, ΕΠ 400 px ahead, ΑΜ 30–100 px behind; the team's line steps up to the free kick.
+- Throw-ins and corners: tackles squirt off ± 50°, blocked shots/crosses/clearances deflect 55 % (passes off poor defenders' shins 30 %), half of those near their own box go over their own line; parries go past the post 40 %.
+  Measured per 3-minute CPU match over seeds: throw-ins 1–4, corners 0–4 (the 3–8 throw-ins aim is not yet met, see report).
+- Stance: table as planned, plus a «with the ball, at most» cap for stages 1–2 (.52 / .75) and stage-1 forwards cap .45. The line moves at the stage speed toward its target, back at max(.08, 1.5 × speed). CPU: Εύκολο 2, Κανονικό 3, Δύσκολο 4; ±1 late when behind/ahead, −1 a man short; every ≥ 20 s.
+  Measured (seed 1): 300 px rise in 7.1 / 4.1 / 2.9 / 2.0 / 1.4 s; stage 1 players past halfway + 40 without the ball 1–4 %; stage 5 back line 21 px from halfway in possession.
+- Sound: context made and resumed on keydown / pointerdown / touch / pad button / match start; pea whistle 3 kHz triangle, 30 Hz ±180 Hz trill + band noise, gain .25; kick-off one long, fouls/offside/penalties short, half time 2 short + 1 long, full time 3 long; crowd roar on goals (3 s) and saves (1.4 s); soft crowd bed .035.
+- Test-rule changes: man-marking sample uses «Αμυντική» (the new «Κανονική» line is higher by plan); shot arrival time averages only shots that reach the line; tap lengths in older tests scaled to the new fill times (×.35 open play, set pieces ×.6/1.6); 1-v-1 dribble is 34 frames.
+- Fouls per 5-minute Κανονικό CPU match: 3.3–5.8 over test seeds; per 3 minutes 1–4 on Κανονικό.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
