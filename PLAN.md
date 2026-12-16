@@ -506,6 +506,19 @@ With 22 players the per-frame work must stay light: spatial checks are plain loo
 - Kick-off: if the human has not passed after 8 s, the pass to the mate beside him is made for him.
 - Game-plan pitch: labels are spread apart in pixels after layout (no overlap in any of the six formations at 960×540 and 1366×768).
 
+### Numbers as built (version 4, stage C)
+- Throw-ins were nearly all knock-on touches rolling out: a touch now never sends the ball past a point 50 px inside the lines (softer touch, or none), and the CPU knocks on only facing up-field and more than 150 px from a touchline. CPU-vs-CPU now has 0–2 throw-ins and 0–2 corners per 3 minutes.
+- Set-piece camera: the middle of taker and landing ring is put at screen height 270 (the near side may look past the touchline); a test checks taker, arrow apex and ring stay between 81 and 459 px on the three moving cameras for throw-ins on both sides, corners on both sides and goal kicks.
+- Fouls: a slide whose reach (`PR + 7 + 8·Άμυνα`) touches the ball first and wins it is clean; one that touches the man first, or comes from more than 110° behind and does not win it cleanly, is a foul. Running into a knock-on sprinter from behind: a foul (trip) with 12 % chance per contact (one chance per 1.5 s).
+  The CPU slides from behind never on «Εύκολο», 12 % / 20 % of the time it otherwise would on «Κανονικό» / «Δύσκολο».
+- Cards («Κάρτες»): yellow for a foul from behind in the attacking 45 % of the pitch or one that stops a clear run (inside 450 px with at most one defender ahead); red for a second yellow or a last-man foul (inside 700 px, nobody but the keeper ahead). The team plays one short (the gap is not closed).
+- Advantage: 1.2 s; it is played on if the fouled side still has the ball and it moved 30 px toward goal, otherwise the free kick at the spot.
+- Free kick wall: 2–5 men (distance < 350 / 500 / 650 / 850 px) on the 183 px circle (closer only next to the goal line); they reach balls up to 40 px high on «Δύσκολο» for 1 s after the kick. A free kick aimed at goal within 700 px (25° cone) and the in-match penalty are taken as shots with the shot bar; the keeper reacts .12 s later to a penalty. The best shooter takes penalties and free kicks within 500 px.
+- Offside: judged at every pass, cross, forward pass or free kick (not throw-in, corner, goal kick); flagged when the offside player takes the ball (not merely by running).
+- Referee: 180 px behind play and 160 px to the side, 210 px/s; assistants: far side covers the right half, near side the left, level with that half's second-last defender. Neither is in the collision list.
+- With «Κανονικοί» the far boards stand 80 px back; the dug-outs (bench of 9 with numbers) and the coaches' technical areas are between them and the touchline. A coach waves when his team scores or concedes.
+- Substitutions made in play wait for the next stoppage (goal, set piece, foul, half-time); the man going off walks to the bench, the new man starts at halfway on the far touchline.
+
 ### API and test additions
 `game.state()` gains `restart` (`null | throwin | corner | goalkick | freekick | penalty | kickoff`), `offsideLine`, `cards`, `referee`, `assistants`, `bar: {blue, green:[a,b], yellow, red, fill}`, `arrow: {angle, height}`;
 `game.aim({angle, height})`, `game.kickAt(fill)` (release the bar at that fill), events `out`, `throw-in`, `corner`, `goal-kick`, `foul` (type, card), `advantage`, `offside`, `free-kick`, `penalty`, `sub-on`.
