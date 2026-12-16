@@ -485,6 +485,18 @@ Fill time 0→full is 1.0 s in open play and 1.6 s at set pieces, so stopping in
 The CPU takes all set pieces with the same tool (its stopping point on the bar is drawn from a distribution centred on green, wider on lower levels), keeps its line for offside, avoids fouls on «Εύκολο» (slides only from the front) and gives away some on harder levels.
 With 22 players the per-frame work must stay light: spatial checks are plain loops, no allocations inside `step`.
 
+### Numbers as built (version 4, stage A)
+- Shot speed `(360 + 460c)·(.85 + .25·Σουτ)·(.75 + .25·facing)` (was `480 + 300c`), so a soft shot can be soft. Pass speed `(250 + 650c)·(.75 + .25·facing)`; cross `300 + 360c`, `vz = 300 + 90c`.
+- Zones, sampled at 51 charges: shot blue below the charge whose speed reaches `420 + .3·distance`; red from the charge that would clear the bar at the line, at most from 90 %;
+  pass blue until it rolls `distance + 10`, red when it would still go `> 650 px/s` at the mate; cross blue until it lands `distance − 60`, red beyond `distance + 220`.
+  Green = `g0 + (r0 − g0)·(.35 + .4·accuracy)` (×1.4 on «Εύκολο»), the rest yellow. Fill time 1.0 s. Green shots keep inside the frame if they were aimed inside; yellow shots rise to 20–32 px at the line (the keeper tips them over); red shots clear the bar.
+- C toward goal with no one to cross to, inside 420 px: a chip (`vz = 330 + 100c`, dropping at the goal line); a keeper more than 50 px off his line is slowed for .7 s and reacts .45 s later.
+- Keeper: dive lasts until the ball arrives (at most .8 s); speed `340·(.8 + .4·reflexes)`; diving reach 30 px; reaction ×.55 if he had set his feet; a carrier moving across him faster than `50 + 30·reflexes` px/s beats his dive at the feet;
+  balls above 22 px within reach are tipped over. One-v-one (test): about 50 % goals against a keeper who comes out, 60 % against one who stays.
+- The CPU picks its charge around the middle of green with spread `[1.3, .9, .6]·green width` by level.
+- Kick-off: the two most forward players at the spot; until the first kick only a pass sideways or back is possible, the carrier cannot move, opponents are kept outside the circle.
+- «Κανόνες» is in «Ρυθμίσεις» (locked in a match); in stage A both settings still play with the boards.
+
 ### API and test additions
 `game.state()` gains `restart` (`null | throwin | corner | goalkick | freekick | penalty | kickoff`), `offsideLine`, `cards`, `referee`, `assistants`, `bar: {blue, green:[a,b], yellow, red, fill}`, `arrow: {angle, height}`;
 `game.aim({angle, height})`, `game.kickAt(fill)` (release the bar at that fill), events `out`, `throw-in`, `corner`, `goal-kick`, `foul` (type, card), `advantage`, `offside`, `free-kick`, `penalty`, `sub-on`.
