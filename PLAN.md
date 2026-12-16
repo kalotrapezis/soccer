@@ -698,6 +698,24 @@ Football here is fast; the old filling bar felt turn-based. Every kick in open p
 - Clearances (F in our half) fire on key-down, instantly.
 - Test: synthetic presses of .05, .13 and .23 s give close / middle / far mates; a .32 s press fires at .28 s; a shot key held .5 s fires at .36 s over the bar; no kick waits more than .36 s after key-down.
 
+### How good a shot is: the situation decides (user's rule)
+The key only chooses low/firm/hard. **Power and accuracy come from the situation at the moment of the strike**, multiplied together, then from the shooter's stats:
+
+| factor | best | worse |
+|---|---|---|
+| **ball position to his feet** | ball 14–30 px in front of him, in the shot's direction, so he steps into it: full power, full accuracy | under his feet or touching him: power × .75; behind him / beside him: needs a turn first; too far ahead (rolling away, > 40 px): a stretched toe-poke, power × .5 |
+| **run-up** | running onto the ball toward goal: power × 1.1, accuracy × 1 | standing: power × .95; sprinting flat out: accuracy × .85 |
+| **turn needed** (shot direction vs body facing) | 0–35°: × 1 | 35–90°: accuracy × .75, short wind-up; 90–150°: × .5 and wind-up; more (turning right round): × .3 and a long wind-up — a shot "on the turn" from behind is a wild one |
+| **pressure** | no defender within 40 px | defender within 40 px: accuracy × .8; within 20 px or touching / pushing him: × .6 and power × .85; a defender in the line of the shot may block it |
+| **balance** | 1 | × (balance + .3) |
+| **tiredness** | energy 1 | × (.8 + .2·energy) |
+| **ball in the air** | — | volley × .7, half-volley × .85, header power from the ball and Δύναμη |
+
+- The shooter's Σουτ sets the base error and power; Δύναμη adds power; all the factors above scale them.
+- The human can improve a shot only the football way: take a touch to set the ball in front (a light tap of Q or a short dribble), face the goal, get away from the defender.
+- The CPU shooter weighs the same factors when deciding to shoot or to set himself first (better on higher levels).
+- Test: the same shooter and spot — ball 20 px in front and facing: error ≤ X; ball under feet: power clearly lower; a 150° turn: error ≥ 3X; a defender at 15 px: error ≥ 1.6X; running onto the ball beats standing in power.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
