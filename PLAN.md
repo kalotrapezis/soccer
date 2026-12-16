@@ -530,6 +530,68 @@ a slide from behind that misses the ball is not a foul, or a clean front slide i
 the wall is not 183 px (±6) from the ball; a second yellow does not send the player off; the referee or an assistant ever blocks the ball; «Απλοί» rules produce any foul, offside or throw-in;
 a CPU-vs-CPU match on «Κανονικό» with 5 real minutes ends with fewer than 1 or more than 9 goals on average over 4 seeds, or more than 14 fouls.
 
+## Bodies and the ball in the air (version 5)
+
+### Practice («Προπόνηση») — so set pieces can be seen and learned
+New title-page button «Προπόνηση», a list: Πλάγιο · Κόρνερ · Φάουλ (με τείχος) · Πέναλτι · Σέντρες και κεφαλιές (a mate crosses, you finish) · Ελεύθερο παιχνίδι (your eleven, a keeper, no opponents).
+Each drill sets the situation up at once, with your team attacking, and after the ball is dead it sets up again (Esc = back). The matching key hints are shown large. No clock, no score.
+API: `game.practice(name)`.
+
+### New ability: Δύναμη (strength)
+A seventh ability (40–99) for outfield players and keepers: shoulder contests, balance, jumping for headers. Squads are regenerated with the same budget rule (the seed stays, so names and numbers do not change); the player card shows it.
+
+### Balance
+Every player has `balance` 0–1 (1 = steady), shown nowhere as a bar but visible in the body: leaning, stumbling, falling.
+- Loses balance from: a shoulder push received (below), a collision at speed, a sharp turn while sprinting (small), landing from a jump or a dive, being slid at even when the tackle misses (small), kicking at full stretch.
+- Recovers at 1.2 per second (faster with Δύναμη).
+- Below .45: **stumble** — speed × .6 and no kick for .35 s, heavy touch if he has the ball. Below .15: **fall** — down for .7–1.0 s, the ball rolls free.
+- A kick made with balance below .7 loses accuracy (× balance + .3).
+
+### Body collisions
+Players are bodies with mass, not just circles that slide apart.
+- Two players meeting exchange an impulse along the line between them, scaled by closing speed and by Δύναμη: the weaker and slower one is pushed and loses balance; equal ones both slow.
+- **Shoulder to shoulder** (running the same way, side by side, ball within 40 px): a fair, continuous contest — each frame the stronger one gains a little ground and the other a little balance loss. This is how a defender eases a sprinter off the ball.
+- Running into a player from behind, or into one who is in the air, is a foul («σπρώξιμο»). Running into the keeper in his goal area is a foul.
+- Team-mates do not knock each other over (they only separate).
+
+### Marking up close: push and shirt pull
+While **chase / mark** is held (E, or ✕ on the pad) and the controlled player has got beside the ball carrier (within 26 px), pressing the same key **again** makes a **shoulder push**:
+- From the side (50–130° from the carrier's `face`) with the ball within 40 px: fair. Carrier's balance drops by `.30 + .35·(Δύναμη difference/100) + .1·(your speed/top speed)`; if he stumbles or falls, the ball is loose and yours to take.
+- Each push carries a risk that the player **pulls the shirt** instead — a foul: chance `.10` from the side, `.35` from behind the shoulder (130–180°), `+.10` when your player is tired (energy < .3), `−.05` with Άμυνα above 80.
+  A pull is shown (arm out, shirt stretched); the referee gives a free kick, a yellow card if it stops a clear run, a penalty in the box. Advantage applies.
+- A push when the ball is not within 40 px, or from straight behind, is always a foul.
+- Pushing costs energy (.06) and has a .5 s cool-down, so it cannot be hammered. The CPU defenders use it too (more on higher levels) and the CPU carrier can be shouldered the same way; a carrier with good Δύναμη and his back turned holds you off.
+
+### The ball in the air
+The game now cares about ball height at contact. Jumping is automatic for whoever is controlled or assigned to the ball; the key decides what is done with it.
+
+| situation at contact | key | move | notes |
+|---|---|---|---|
+| ball at head height (z 30–62), player under it | shoot | **κεφαλιά** at goal | power from the ball's speed and Δύναμη; accuracy = Σουτ × .8; aim with up/down |
+| same | pass / forward pass | headed pass or flick-on | toward the held direction |
+| same, defending | any kick key, or none | clearing header | the AI defenders do it by themselves |
+| ball low and ahead (z 8–30), player must throw himself forward (ball 25–60 px ahead) | shoot | **ψαράκι** (diving header) | reach +30 px; on the ground .7 s afterwards |
+| ball at z 25–55 and the player's back is to the goal (more than 110° off) | shoot | **ψαλίδι** (overhead kick) | power × 1.15, accuracy × .5, on the ground .8 s; rare and spectacular |
+| ball at z 8–30 arriving, goal in front | shoot held before arrival | **βολέ** | power × 1.15, accuracy × .7 |
+| ball arriving on the ground or low, goal 60–120° off the body | shoot held before arrival | **γυριστό σουτ** (shot on the turn) | he swings round as he hits it: no wind-up delay, accuracy × .6 |
+| ball just out of reach (up to 22 px beyond normal) | shoot or pass | **τέντωμα ποδιού** (stretched toe-poke) | weak (speed × .5) but gets there first; balance −.25 |
+| defending, ball carrier just out of reach | tap **C** (cross / slide key) | **πόδι** (standing leg stretch) | reach `PR + 16`, stays on his feet, wins the ball if he touches it first, small foul risk; **holding C** is still the full slide tackle |
+
+- **Aerial duels**: when two players go for the same high ball, the winner is decided by who is nearer the landing point, Δύναμη (jump), and a little luck; the loser lands with balance −.3. Jumping into a player from behind is a foul.
+- Timing: the shoot key must be down in the .25 s before contact (or held). Too early or late = he just controls the ball on his chest (z drops, ball at his feet after .3 s).
+- The power bar for these one-touch moves has no time to fill: its zones show instead how good the contact will be (green = the timing window), filling as the ball arrives.
+- The keeper punches high balls he cannot hold when a challenger is within 30 px.
+- Every move has its own drawn pose for its duration (jump with arched back, flat dive, upside-down overhead, swinging turn, stretched leg, shoulder lean, shirt pull, stumble, fall and get-up).
+- The CPU attempts headers always, volleys often, diving headers and overhead kicks rarely (more on «Δύσκολο»), by the same rules.
+
+### API and test additions
+`game.state()` players gain `balance`, `air` (pose name or null); events `push` (fair, pulled), `stumble`, `fall`, `header`, `diving-header`, `overhead`, `volley`, `turn-shot`, `toe-poke`, `leg-poke`, `aerial-duel` (winner), `punch`; `game.input` gains `push`.
+Printed: balance lost by a 60-strength carrier pushed by a 90-strength defender and the reverse; share of pushes that become shirt pulls from the side and from behind (200 trials each); headers, volleys, diving headers, overheads per CPU match and their on-target and goal rates;
+goals from 20 practice crosses finished with the head; fouls per 3-minute match after these changes (still at most about 6 on «Κανονικό»).
+Failure rules: pressing chase again beside the carrier does not push; a side push with the ball near is always a foul or never a foul over 200 trials; a push from straight behind is not a foul; a stronger pusher does not take more balance;
+a player with balance under .15 stays on his feet; a head-height ball with shoot held is not headed; a diving header is possible when the ball is at the feet; an overhead kick happens while facing the goal; tap C slides or hold C does not;
+team-mates knock each other down; each practice drill does not set up its situation or does not reset after the ball is dead.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
