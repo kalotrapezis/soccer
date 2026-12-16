@@ -607,6 +607,9 @@ No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's
   the green zone is wide (at least 45 % of the bar for a good player standing and facing, at least 25 % for anyone), and inside green the result no longer depends on where in green it stopped.
   The width of green and the size of the error come from Πάσα / Σουτ, facing, balance, pressure and tiredness, as before. Blue and red still exist at the ends.
 - **Aiming in open play is automatic for every kick**: the human shows only the **general direction**. Passes: the direction picks the mate, the game aims at him. Shots: the direction (up / down / straight) picks the corner, the game aims there.
+- **A shot is always a shot at goal** (user's rule): the shoot key never sends the ball anywhere else, wherever the player faces and however far he is. It always goes toward the opponents' goal; held up / down only picks the corner.
+  The old "shoot in the held direction when the goal is not ahead" is removed. Far away or facing away it is still aimed at goal, just weaker and less accurate (wind-up turn first, accuracy from facing and distance), and a shot from his own half is simply a hopeful long ball at goal.
+  Test rule: from 20 random positions and facings, every shot's initial direction points between the posts ± the player's error.
   The error is the player's (stats + situation), never the human's thumb. «Βοήθεια στόχευσης» is removed as an option (it is now always the case).
 
 ### The bar always has its blue
