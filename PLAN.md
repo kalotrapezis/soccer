@@ -537,6 +537,13 @@ New title-page button «Προπόνηση», a list: Πλάγιο · Κόρνε
 Each drill sets the situation up at once, with your team attacking, and after the ball is dead it sets up again (Esc = back). The matching key hints are shown large. No clock, no score.
 API: `game.practice(name)`.
 
+### HUD tidy: nothing floating over the crowd
+The star rows and the item squares in the top corners of the canvas go away (the user found them unexplained clutter). Instead:
+- In the bottom-left player panel, under energy and power, one more labelled bar: «Αστέρι» — the star meter as a gold bar that pulses when full, with the name of the controlled player's move beside it («Αστέρι: Πάγος — Shift», or «— σούταρε δυνατά» for shot powers).
+- A held power box is a small icon with its name in the same panel («Κουτί: Μαγνήτης — Shift»). Nothing is shown when there is no box.
+- The opponent's meter and box are not shown, except a short text flash when the CPU uses one.
+- With «Δυνάμεις: Όχι» the panel has no such rows at all.
+
 ### New ability: Δύναμη (strength)
 A seventh ability (40–99) for outfield players and keepers: shoulder contests, balance, jumping for headers. Squads are regenerated with the same budget rule (the seed stays, so names and numbers do not change); the player card shows it.
 
