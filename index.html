@@ -42,13 +42,14 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 #plan{justify-content:flex-start;gap:.3em}
 .ptop{display:flex;gap:.35em;align-items:center;flex-wrap:wrap;justify-content:center}
 .ptop .form{font-weight:bold;color:#ffe14d;min-width:3.2em;text-align:center;font-size:1.15em}
-.pmid{display:grid;grid-template-columns:1.6fr 1fr .85fr;gap:.5em;width:100%;flex:1;min-height:0}
+.pmid{display:grid;grid-template-columns:1.55fr 1.1fr .8fr;gap:.5em;width:100%;flex:1;min-height:0}
 .ppitch{position:relative;background:repeating-linear-gradient(90deg,#2f7d32 0 10%,#35883a 10% 20%);border:.15em solid #fff;border-radius:.3em}
-.scr .spot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;min-width:6.6em;font-size:.86em;padding:.15em .3em;line-height:1.2;text-align:left}
+.scr .spot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;min-width:5.5em;font-size:1.04em;padding:.1em .3em;line-height:1.2;text-align:left}
+.scr .spot .ov{display:block;text-align:right;font-weight:bold;font-size:.8em;line-height:1}
 .pbench{display:flex;flex-direction:column;gap:.1em;min-height:0}
-.scr .brow{text-align:left;font-size:.86em;padding:.05em .35em;line-height:1.15}
+.scr .brow{text-align:left;font-size:1.04em;padding:0 .3em;line-height:1.12}
 .scr button i{font-style:normal;background:#ffe14d;color:#111;border-radius:.3em;padding:0 .25em;font-weight:bold}
-.scr button em{font-style:normal;color:#9fd;display:inline-block;width:1.9em}
+.scr button em{font-style:normal;color:#9fd;display:inline-block;width:1.75em;font-size:.82em}
 .scr button b{float:right;margin-left:.45em}
 .scr button s{color:#f99}
 .scr button u{display:block;height:.28em;margin-top:.12em;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}
@@ -58,6 +59,22 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 .ab{display:grid;grid-template-columns:7.6em 1fr 1.7em;align-items:center;gap:.3em;margin:.3em 0}
 .ab u{height:.65em;background:linear-gradient(90deg,var(--c) var(--f),#333 var(--f))}
 .pcard .mv{display:block;margin-top:.5em}
+.scr h1.big{font-size:3.2em;margin-bottom:.3em}
+.tlist{display:flex;flex-direction:column;gap:.45em}
+.scr .tb{width:11em;font-size:1.35em;padding:.3em}
+.emb{display:inline-block;vertical-align:middle;margin:0 .3em}
+.emb svg{display:inline-block}
+.next{margin:.1em;font-size:1.1em;display:flex;align-items:center;gap:.2em}
+.next.champ{font-size:1.5em;color:#ffe14d;gap:.5em}
+.lg{display:grid;grid-template-columns:1fr 1.2fr;gap:1em;align-items:start;font-size:.95em}
+.lres p{margin:.25em 0;display:flex;align-items:center;gap:.2em}.lres b{margin:0 .4em}
+.scr h3{margin:.1em 0 .3em;color:#cfe3d2;font-size:1em}
+.scr table{border-collapse:collapse}.scr td,.scr th{padding:.1em .45em;text-align:center}.scr td:nth-child(3){text-align:left}
+.scr tr.me,.lres .me,.cm .me{background:#9a6c00}
+.br{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1em;align-items:center;width:96%}
+.cc{display:flex;flex-direction:column;justify-content:space-around;gap:.6em;min-height:15em}
+.cm{background:rgba(0,0,0,.45);border:1px solid #7fae8a;border-radius:.3em}
+.cm p{margin:0;padding:.1em .3em;display:flex;align-items:center;font-size:.9em}.cm b{margin-left:auto}.cm .w{font-weight:bold;color:#ffe14d}
 .pmsg{margin:0;color:#ffe14d;min-height:1.2em}
 .phint{margin:0;font-size:.62em;color:#cfe3d2;text-align:center}
 </style>
@@ -71,7 +88,7 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
   </div>
   <div id="stage">
     <canvas id="cv" width="960" height="540"></canvas>
-    <div id="menu" class="scr"></div><div id="opts" class="scr"></div><div id="keys" class="scr"></div><div id="plan" class="scr"></div>
+    <div id="title" class="scr"></div><div id="menu" class="scr"></div><div id="pick" class="scr"></div><div id="confirm" class="scr"></div><div id="league" class="scr"></div><div id="cup" class="scr"></div><div id="opts" class="scr"></div><div id="keys" class="scr"></div><div id="plan" class="scr"></div>
   </div>
   <p id="hints"></p>
 </div>
@@ -252,6 +269,7 @@ function newMatch(o,human){
   const teams=[0,1].map(i=>{const [name,shirt,shorts]=TEAMS[o.team[i]],aw=i===1&&away,hum=i===0?human:null;
     const t=teamState(o.team[i]),pre=hum!=null&&PREP&&PREP.ti===o.team[i]?PREP:null;
     if(pre){t.form=pre.form;t.lineup=pre.lineup.slice()}
+    if(hum!=null&&o.fit)t.roster.forEach(m=>{if(o.fit[m.no]!=null)m.fit=m.energy=o.fit[m.no]});
     Object.assign(t,{i,dir:i?-1:1,name,color:aw?'#f4f4f4':shirt,shorts:aw?shirt:shorts,human:hum,
       auto:hum==null?true:pre?pre.auto:!!o.autoSubs,limit:lim!==Infinity,subsLeft:lim,live:true,
       score:0,item:null,turbo:0,frozen:0,sel:null,passTo:null,passT:0,think:0,think2:0,lock:0,star:0,prev:{},
@@ -263,7 +281,7 @@ function newMatch(o,human){
     return t});
   G={teams,all:teams[0].players.concat(teams[1].players),
     ball:{x:CX,y:CY,z:0,vx:0,vy:0,vz:0,owner:null,lastTeam:null,kickT:0,fire:0,magnet:null,net:0},
-    boxes:[],boxT:rr(7,11),phase:'kick',phaseT:1.2,clock:o.mins*30,mins:o.mins,period:1,playT:0,pen:null,level:o.level,powers:o.powers,stars:o.stars!==false,cheer:0,t:0,msg:'',msgT:0,paused:null,
+    boxes:[],boxT:rr(7,11),phase:'kick',phaseT:1.2,clock:o.mins*30,mins:o.mins,period:1,playT:0,pen:null,level:o.level,powers:o.powers,stars:o.stars!==false,noDraw:!!o.noDraw,cheer:0,t:0,msg:'',msgT:0,paused:null,
     ev:[],possTeam:null,stats:{shots:0,passes:0,crosses:0,tackles:0,items:0}};
   kickoff(teams[0]);
   return G;
@@ -326,7 +344,7 @@ function endMatch(){G.phase='end';sfx('whistle');ev('whistle');ev('full-time')}
 // end of a period: half-time, extra time, penalties or the end
 function periodEnd(){
   const g=G,draw=g.teams[0].score===g.teams[1].score;
-  if(g.period===2&&!draw||g.period===4&&!draw)return endMatch();
+  if(g.period===2&&(!draw||g.noDraw)||g.period===4&&!draw)return endMatch();   // league matches may end level
   if(g.period===4)return startPens();
   sfx('whistle');ev('whistle');ev(g.period===1?'half-time':g.period===2?'extra-time':'extra-half');
   g.phase='half';g.phaseT=3;
@@ -988,7 +1006,7 @@ function draw(){
     const won=w!=null?w===0:a>b,lost=w!=null?w===1:a<b;
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,110,960,200);
     bigText(g.teams[0].human==null?(won?g.teams[0].name:lost?g.teams[1].name:'Ισοπαλία'):won?'Νίκησες!':lost?'Έχασες… την άλλη φορά!':'Ισοπαλία!',190,52,'#ffe14d');
-    bigText(a+' – '+b+(pn?' (πέναλτι '+pn.sc[0]+'-'+pn.sc[1]+')':''),250,pn?32:40,'#fff');drawEmblem(g.teams[0].ti,110,140,110);drawEmblem(g.teams[1].ti,850,140,110);bigText('Enter: μενού',292,22,'#cfe3d2')}
+    bigText(a+' – '+b+(pn?' (πέναλτι '+pn.sc[0]+'-'+pn.sc[1]+')':''),250,pn?32:40,'#fff');drawEmblem(g.teams[0].ti,110,140,110);drawEmblem(g.teams[1].ti,850,140,110);bigText(g.comp?'Enter: συνέχεια':'Enter: μενού',292,22,'#cfe3d2')}
   if(g.teams[0].frozen>0||g.teams[1].frozen>0||g.teams[0].turbo>0||g.teams[1].turbo>0){
     ctx.font='bold 14px Verdana,Tahoma,sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';
     G.teams.forEach(t=>{const x=t.i?914:46;if(t.turbo>0)ctx.fillText('Τούρμπο '+Math.ceil(t.turbo),x,84);if(t.frozen>0)ctx.fillText('Πάγωμα '+Math.ceil(t.frozen),x,100)})}
@@ -1087,7 +1105,7 @@ addEventListener('keydown',e=>{
   if(mode!=='match')return;
   const m=KEYMAP[0].keys,is=a=>m[a].includes(e.code);
   if(Object.values(m).some(l=>l.includes(e.code))||['Enter','NumpadEnter','Escape','Tab'].includes(e.code))e.preventDefault();
-  if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return showMenu();
+  if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return G.comp?compMatchOver():showMenu();
   if((is('pause')||e.code==='Escape')&&!e.repeat)return pauseGame(0);
   if(is('camera')&&!e.repeat)cycleCam();
   down[e.code]=true;
@@ -1158,12 +1176,12 @@ const menuScr={el:$('menu'),focus:'#start',
   render(){
     const row=(lab,key)=>'<div class="row teams"><span>'+lab+'</span>'+TEAMS.map(([n,sh,so],i)=>btn(key+':'+i,emblem(i,24)+esc(n),'sw',
       ' aria-pressed="'+(OPT[key]===i)+'" style="background:'+sh+';color:'+(/^#(f|e)/.test(sh)?'#111':'#fff')+';border-bottom:6px solid '+so+'"')).join('')+'</div>';
-    this.el.innerHTML='<h1>Ποδόσφαιρο</h1>'+row('Η ομάδα σου','team')+row('Αντίπαλος','opp')+
-      '<div class="row">'+btn('start','Ξεκίνα!','big',' id="start"')+btn('plan','Ομάδα')+btn('opts','Ρυθμίσεις')+'</div>'+
+    this.el.innerHTML='<h2>Φιλικός αγώνας</h2>'+row('Η ομάδα σου','team')+row('Αντίπαλος','opp')+
+      '<div class="row">'+btn('start','Ξεκίνα!','big',' id="start"')+btn('plan','Ομάδα')+btn('opts','Ρυθμίσεις')+btn('back','Πίσω')+'</div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?'<p class="sum">Χειριστήριο συνδεδεμένο</p>':'');
     onClicks(this.el,{team:i=>pickTeam('team',+i),opp:i=>pickTeam('opp',+i),start:()=>{BOT=null;VPAD={};TAPS.length=0;
-      startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}))},plan:()=>openPlan(null),opts:()=>openOpts(menuScr)});
-  },back(){}};
+      COMP=null;startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}))},plan:()=>openPlan(null,menuScr),opts:()=>openOpts(menuScr),back:()=>this.back()});
+  },back(){show(titleScr)}};
 function pickTeam(key,i){const o=key==='team'?'opp':'team';if(OPT[o]===i)OPT[o]=OPT[key];OPT[key]=i;saveOpts();rerender(menuScr);demo()}
 
 // «Ρυθμίσεις»: one row per setting, left/right or Enter changes it
@@ -1172,7 +1190,7 @@ const optScr={el:$('opts'),from:null,
     const lock=mode==='match';
     this.el.innerHTML='<h2>Ρυθμίσεις</h2>'+OPTS.map(([k,lab,vals,lk])=>btn('o:'+k,'<span>'+lab+'</span><b>'+(lock&&lk?esc(vals[OPT[k]])+' (κλειδωμένο)':'◄ '+esc(vals[OPT[k]])+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+
       '<div class="row">'+btn('keys','Πλήκτρα')+btn('back','Πίσω')+'</div>';
-    onClicks(this.el,{o:k=>changeOpt(k,1),keys:()=>show(keyScr),back:()=>this.back()});
+    onClicks(this.el,{o:k=>changeOpt(k,1),keys:()=>{keyScr.from=optScr;show(keyScr)},back:()=>this.back()});
   },
   onKey(e){const a=document.activeElement,id=a&&a.dataset.id;
     if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id&&id.startsWith('o:')){changeOpt(id.slice(2),e.code==='ArrowLeft'?-1:1);return true}
@@ -1204,7 +1222,7 @@ const keyScr={el:$('keys'),wait:null,
     if(e.code!=='Escape'&&!this.wait.pad)bindKey(this.wait.a,e.code);
     this.wait=null;rerender(this);setHints();return true;
   },
-  back(){show(optScr)}};
+  from:null,back(){show(this.from||optScr)}};
 const padSnap=()=>{const p=padList()[0];return p?p.buttons.map(b=>b.pressed):[]};
 function setHints(){$('hints').innerHTML=hintText()}
 
@@ -1222,7 +1240,7 @@ function pollPad(dt){
       if(edge(0))screenKey({code:'Enter',preventDefault(){}});else if(edge(1))screenKey({code:'Escape',preventDefault(){}});
     }
   }else if(mode==='match'){const m=KEYMAP[0].pad;
-    if(G.phase==='end'&&(edge(0)||edge(m.pause)))showMenu();else if(edge(m.pause))pauseGame(0);else if(edge(m.camera))cycleCam()}
+    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(edge(m.pause))pauseGame(0);else if(edge(m.camera))cycleCam()}
   padPrev=now;
 }
 
@@ -1232,8 +1250,9 @@ const planScr={el:$('plan'),pick:null,msg:'',
   render(){
     const t=PLANT,live=t.live,s=this,info=(i,spot)=>{const m=t.roster[i],p=spot!=null&&t.players[spot],fit=p?p.fit:m.fit;
       return '<i>'+m.no+'</i> '+esc(m.name)+' <b>'+m.ov+'</b><u style="--f:'+Math.round(fit*100)+'%"></u>'};
+    const spotTxt=(i,k)=>{const m=t.roster[i];return '<i>'+m.no+'</i> '+esc(m.name)+'<span class="ov">'+m.ov+'</span><u style="--f:'+Math.round(t.players[k]?t.players[k].fit*100:m.fit*100)+'%"></u>'};
     const pitch=t.lineup.map((ri,k)=>{const [hx,hy]=spotDef(t.form,k),m=t.roster[ri];
-      return btn('m:'+m.no,info(ri,k),'spot'+(s.pick===m.no?' picked':''),' style="left:'+(10+hx*100)+'%;top:'+(50+hy*56)+'%"')}).join('');
+      return btn('m:'+m.no,spotTxt(ri,k),'spot'+(s.pick===m.no?' picked':''),' style="left:'+clamp(4+hx*128,13,87)+'%;top:'+(50+hy*58)+'%"')}).join('');
     const bench=t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)).sort((a,b)=>'ΤΦΑΜΜΕΕΠ'.indexOf(t.roster[a].zone)-'ΤΦΑΜΜΕΕΠ'.indexOf(t.roster[b].zone)||t.roster[b].ov-t.roster[a].ov)
       .map(i=>{const m=t.roster[i];return btn('m:'+m.no,'<em>'+m.zone+'</em>'+info(i,null)+(live&&t.limit&&m.off?' <s>βγήκε</s>':''),'brow'+(s.pick===m.no?' picked':''))}).join('');
     const subs=t.subsLeft===Infinity?'Αλλαγές: χωρίς όριο':'Αλλαγές που μένουν: '+t.subsLeft;
@@ -1241,7 +1260,7 @@ const planScr={el:$('plan'),pick:null,msg:'',
       btn('auto','Αυτόματες αλλαγές: '+(t.auto?'Ναι':'Όχι'))+btn('opts','Ρυθμίσεις')+(live?btn('quit','Έξοδος στο μενού'):'')+'<span>'+subs+'</span></div>'+
       '<div class="pmid"><div class="ppitch">'+pitch+'</div><div class="pbench">'+bench+'</div><div class="pcard" id="pcard"></div></div>'+
       '<p class="pmsg">'+esc(this.msg||(this.pick?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε δύο παίκτες: αλλάζουν θέσεις ή γίνεται αλλαγή.'))+'</p>';
-    onClicks(this.el,{go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),quit:()=>showMenu(),
+    onClicks(this.el,{go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),quit:()=>G.comp?askConfirm('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;',()=>compMatchOver(true),()=>show(planScr)):showMenu(),
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no)});
     this.el.querySelectorAll('button[data-id^="m:"]').forEach(b=>b.onfocus=()=>this.card(+b.dataset.id.slice(2)));
     this.card(t.roster[t.lineup[0]].no);
@@ -1262,13 +1281,15 @@ const planScr={el:$('plan'),pick:null,msg:'',
   back(force){
     if(!force&&this.pick!=null){this.pick=null;this.msg='';return rerender(this)}
     this.pick=null;this.msg='';
-    if(PLANT.live)resumeGame();else show(menuScr);
+    if(PLANT.live)return resumeGame();
+    if(PLANT.comp){PLANT.comp.prep={form:PLANT.form,lineup:PLANT.lineup.slice()};saveComp(PLANT.comp)}
+    show(this.ret||menuScr);
   }};
 // before the match a new formation keeps the players, the best fitting ones move to the new spots
 function keepLineup(t){const keep=t.lineup.slice();bestLineup(t);return keep.every(i=>t.lineup.includes(i))?t.lineup:t.lineup}
-function openPlan(t){
+function openPlan(t,ret){
   if(!t){if(!PREP||PREP.ti!==OPT.team){PREP=teamState(OPT.team)}PREP.auto=OPT.auto===1;t=PREP}
-  PLANT=t;planScr.pick=null;planScr.msg='';show(planScr);
+  PLANT=t;planScr.ret=ret;planScr.pick=null;planScr.msg='';show(planScr);
 }
 function pauseGame(by){
   if(!G||G.phase==='end'||mode!=='match')return;
@@ -1284,7 +1305,153 @@ function starsSVG(n,h){
   return s;
 }
 
-const SCREENS=[menuScr,optScr,keyScr,planScr];
+// ---------- competitions: league and cup (version 2) ----------
+let COMP=null;
+const COMP_KEY={league:'soccer-league-v1',cup:'soccer-cup-v1'};
+const STR=[];   // a team's strength: mean overall of its best seven
+const strength=ti=>STR[ti]||(STR[ti]=(t=>t.lineup.reduce((s,i)=>s+t.roster[i].ov,0)/7)(teamState(ti)));
+function poisson(r,l){let k=0,p=Math.exp(-l),s=p;const u=r();while(u>s&&k<9){k++;p*=l/k;s+=p}return k}
+// a generated result from the two squads; slot makes it the same whatever order matches are played in
+function genMatch(c,a,b,slot,knock){
+  const r=lrng(c.seed*7919+slot*104729+13),d=(strength(a)-strength(b))/10;
+  const m={a,b,ga:poisson(r,1.35*Math.exp(d*.45)),gb:poisson(r,1.35*Math.exp(-d*.45)),gen:true};
+  if(knock&&m.ga===m.gb){let pa=0,pb=0;for(let n=0;n<5||pa===pb;n++){if(r()<.75)pa++;if(r()<.75)pb++}m.pa=pa;m.pb=pb}
+  return m;
+}
+const winner=m=>m.ga>m.gb||m.ga===m.gb&&m.pa>m.pb?m.a:m.b;
+const scoreTxt=m=>m.ga+'-'+m.gb+(m.pa!=null?', πέν. '+m.pa+'-'+m.pb:'');
+function shuffled(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function newComp(kind,team,seed){
+  const r=lrng(seed*31+(kind==='cup'?5:7)),ids=shuffled(r,[0,1,2,3,4,5,6,7]);
+  const c={kind,team,seed,level:OPT.level,mins:MINS[OPT.mins],fit:{},prep:null,stage:0,done:false};
+  if(kind==='league'){   // round robin, circle method, days shuffled
+    let rot=ids.slice(1);const days=[];
+    for(let d=0;d<7;d++){const arr=[ids[0]].concat(rot);days.push([0,1,2,3].map(i=>[arr[i],arr[7-i]]));rot.unshift(rot.pop())}
+    c.rounds=shuffled(r,days);
+  }else c.rounds=[[0,2,4,6].map(i=>[ids[i],ids[i+1]])];
+  c.res=c.rounds.map(d=>d.map(()=>null));
+  return c;
+}
+const slotOf=(c,st,k)=>st*4+k;
+function myMatch(c){if(c.done)return null;const k=c.rounds[c.stage].findIndex(p=>p.includes(c.team));return k<0?null:k}
+// the human's result is in: generate the rest of this stage and move on
+function recordMine(c,m){
+  const st=c.stage,k=myMatch(c);
+  c.res[st][k]=m;
+  c.rounds[st].forEach((p,j)=>{if(!c.res[st][j])c.res[st][j]=genMatch(c,p[0],p[1],slotOf(c,st,j),c.kind==='cup')});
+  advance(c);saveComp(c);
+}
+function advance(c){
+  if(c.kind==='league'){c.stage++;if(c.stage>=7)c.done=true;return}
+  for(;;){
+    const st=c.stage,res=c.res[st];
+    if(st===2){c.done=true;c.champion=winner(res[0]);return}
+    const w=res.map(winner),next=[];for(let i=0;i<w.length;i+=2)next.push([w[i],w[i+1]]);
+    c.rounds.push(next);c.res.push(next.map(()=>null));c.stage++;
+    if(myMatch(c)!=null)return;
+    c.out=true;c.rounds[c.stage].forEach((p,j)=>c.res[c.stage][j]=genMatch(c,p[0],p[1],slotOf(c,c.stage,j),true));   // you are out: the rest at once
+  }
+}
+function table(c){
+  const rows=[0,1,2,3,4,5,6,7].map(ti=>({ti,name:TEAMS[ti][0],p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
+  for(const day of c.res)for(const m of day)if(m){
+    const A=rows[m.a],B=rows[m.b];A.p++;B.p++;A.gf+=m.ga;A.ga+=m.gb;B.gf+=m.gb;B.ga+=m.ga;
+    if(m.ga>m.gb){A.w++;B.l++;A.pts+=3}else if(m.ga<m.gb){B.w++;A.l++;B.pts+=3}else{A.d++;B.d++;A.pts++;B.pts++}}
+  return rows.sort((x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.ti-y.ti);
+}
+function saveComp(c){store.set(COMP_KEY[c.kind],c)}
+function loadComp(kind){const c=store.get(COMP_KEY[kind]);return c&&c.kind===kind&&Array.isArray(c.rounds)&&Array.isArray(c.res)?c:null}
+// play the pending match for real (you are always the left team)
+function playComp(c){
+  const k=myMatch(c);if(k==null)return false;
+  const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0];
+  COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice()}
+  BOT=null;VPAD={};TAPS.length=0;
+  startMatch(Object.assign(matchOpts(),{level:c.level,mins:c.mins,team:[c.team,opp],seed:c.seed*1000+slotOf(c,c.stage,k)+1,noDraw:c.kind==='league',fit:c.fit}));
+  G.comp=true;
+  return true;
+}
+// the match ended (or was left): store the result and the squad's fitness, back to the competition page
+function compMatchOver(left){
+  const c=COMP,g=G,t=g.teams[0];if(!c||!g.comp)return;
+  const m={a:c.team,b:g.teams[1].ti,ga:left?0:t.score,gb:left?3:g.teams[1].score};
+  if(!left&&g.pen){m.pa=g.pen.sc[0];m.pb=g.pen.sc[1]}
+  t.players.forEach(p=>{p.m.fit=p.fit});t.roster.forEach(r=>c.fit[r.no]=Math.max(.8,r.fit));   // recover to at least .8
+  c.prep={form:t.form,lineup:t.lineup.slice()};
+  g.comp=false;recordMine(c,m);showComp(c);
+}
+function showComp(c){COMP=c;mode='menu';demo();if(joy){joy.hide();tbtn.hide()}show(c.kind==='league'?leagueScr:cupScr)}
+
+// ---------- title page and competition pages ----------
+const titleScr={el:$('title'),focus:'[data-id="friendly"]',
+  render(){
+    const L1=loadComp('league'),C1=loadComp('cup');
+    this.el.innerHTML='<h1 class="big">Ποδόσφαιρο</h1><div class="tlist">'+
+      '<div class="row">'+btn('friendly','Φιλικός αγώνας','tb')+'</div>'+
+      '<div class="row">'+btn('league','Πρωτάθλημα','tb')+(L1?btn('lgo','Συνέχεια'):'')+'</div>'+
+      '<div class="row">'+btn('cup','Κύπελλο','tb')+(C1?btn('cgo','Συνέχεια'):'')+'</div>'+
+      '<div class="row">'+btn('opts','Ρυθμίσεις','tb')+'</div><div class="row">'+btn('keys','Πλήκτρα','tb')+'</div></div>'+
+      '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?'<p class="sum">Χειριστήριο συνδεδεμένο</p>':'');
+    onClicks(this.el,{friendly:()=>show(menuScr),league:()=>openPick('league'),cup:()=>openPick('cup'),
+      lgo:()=>showComp(loadComp('league')),cgo:()=>showComp(loadComp('cup')),opts:()=>openOpts(titleScr),keys:()=>{keyScr.from=titleScr;show(keyScr)}});
+  },back(){}};
+// pick your team for a new league or cup
+const pickScr={el:$('pick'),kind:'league',
+  render(){
+    this.el.innerHTML='<h2>'+(this.kind==='league'?'Πρωτάθλημα':'Κύπελλο')+': διάλεξε ομάδα</h2><div class="row teams">'+
+      TEAMS.map(([n,sh,so],i)=>btn('t:'+i,emblem(i,30)+esc(n),'sw',' style="background:'+sh+';color:'+(/^#(f|e)/.test(sh)?'#111':'#fff')+';border-bottom:6px solid '+so+'"')).join('')+
+      '</div><p class="sum">'+esc(LEVELS[OPT.level]+' · '+MINS[OPT.mins]+' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)')+'</p><div class="row">'+btn('back','Πίσω')+'</div>';
+    this.focus='[data-id="t:'+OPT.team+'"]';
+    onClicks(this.el,{t:i=>{const go=()=>{const c=newComp(this.kind,+i,Date.now()%1e6);saveComp(c);showComp(c)};
+      if(loadComp(this.kind))askConfirm('Υπάρχει αποθηκευμένο '+(this.kind==='league'?'πρωτάθλημα':'κύπελλο')+'. Να σβηστεί και να αρχίσει νέο;',go,()=>show(this));else go()},
+      back:()=>this.back()});
+  },back(){show(titleScr)}};
+function openPick(kind){pickScr.kind=kind;show(pickScr)}
+const confirmScr={el:$('confirm'),focus:'[data-id="no"]',
+  render(){this.el.innerHTML='<h2>'+esc(this.text)+'</h2><div class="row">'+btn('yes','Ναι')+btn('no','Όχι')+'</div>';
+    onClicks(this.el,{yes:()=>this.yes(),no:()=>this.no()})},back(){this.no()}};
+function askConfirm(text,yes,no){Object.assign(confirmScr,{text,yes,no});show(confirmScr)}
+const emb=(ti,h)=>'<span class="emb">'+emblem(ti,h||22)+'</span>';
+const leagueScr={el:$('league'),focus:'[data-id="play"]',
+  render(){
+    const c=COMP,rows=table(c),last=c.stage-1,k=myMatch(c);
+    let next='';
+    if(k!=null){const p=c.rounds[c.stage][k],o=p[0]===c.team?p[1]:p[0];next='<p class="next">Αγωνιστική '+(c.stage+1)+': '+emb(c.team)+esc(TEAMS[c.team][0])+' – '+emb(o)+esc(TEAMS[o][0])+'</p>'}
+    else{const ch=rows[0].ti;next='<p class="next champ">'+emblem(ch,64)+'Πρωταθλητής: '+esc(TEAMS[ch][0])+(ch===c.team?'! Μπράβο!':'')+'</p>'}
+    const res=last<0?'<p>Δεν έχει παιχτεί ακόμα αγώνας.</p>':c.res[last].map(m=>'<p class="'+(m.a===c.team||m.b===c.team?'me':'')+'">'+
+      emb(m.a,18)+esc(TEAMS[m.a][0])+' <b>'+m.ga+' - '+m.gb+'</b> '+esc(TEAMS[m.b][0])+emb(m.b,18)+'</p>').join('');
+    this.el.innerHTML='<h2>Πρωτάθλημα · '+(c.done?'τέλος':'αγωνιστική '+(c.stage+1)+' από 7')+'</h2>'+next+
+      '<div class="lg"><div class="lres"><h3>'+(last<0?'':'Αποτελέσματα αγωνιστικής '+(last+1))+'</h3>'+res+'</div>'+
+      '<table><tr><th></th><th></th><th>Ομάδα</th><th>Αγ</th><th>Ν-Ι-Η</th><th>Γκολ</th><th>Β</th></tr>'+rows.map((r,i)=>
+        '<tr class="'+(r.ti===c.team?'me':'')+'"><td>'+(i+1)+'</td><td>'+emb(r.ti,18)+'</td><td>'+esc(r.name)+'</td><td>'+r.p+'</td><td>'+r.w+'-'+r.d+'-'+r.l+
+        '</td><td>'+r.gf+':'+r.ga+'</td><td><b>'+r.pts+'</b></td></tr>').join('')+'</table></div>'+
+      '<div class="row">'+(k!=null?btn('play','Παίξε')+btn('team','Ομάδα'):'')+btn('back','Πίσω')+'</div>';
+    if(c.done&&rows[0].ti===c.team&&G)G.cheer=8;
+    onClicks(this.el,{play:()=>playComp(c),team:()=>openPlan(compTeam(c),this),back:()=>this.back()});
+  },back(){show(titleScr)}};
+const cupScr={el:$('cup'),focus:'[data-id="play"]',
+  render(){
+    const c=COMP,k=myMatch(c),names=['Προημιτελικοί','Ημιτελικοί','Τελικός'];
+    const box=(p,m)=>'<div class="cm">'+[0,1].map(s=>{const ti=p[s],w=m&&winner(m)===ti;return '<p class="'+(ti===c.team?'me':'')+(w?' w':'')+'">'+
+      emb(ti,18)+esc(TEAMS[ti][0])+'<b>'+(m?(s?m.gb:m.ga)+(m.pa!=null?' ('+(s?m.pb:m.pa)+')':''):'')+'</b></p>'}).join('')+'</div>';
+    let cols='';
+    for(let st=0;st<3;st++)cols+='<div class="cc"><h3>'+names[st]+'</h3>'+(c.rounds[st]?c.rounds[st].map((p,j)=>box(p,c.res[st][j])).join(''):'')+'</div>';
+    let top='';
+    if(k!=null){const p=c.rounds[c.stage][k],o=p[0]===c.team?p[1]:p[0];top='<p class="next">'+names[c.stage]+': '+emb(c.team)+esc(TEAMS[c.team][0])+' – '+emb(o)+esc(TEAMS[o][0])+'</p>'}
+    else if(c.done)top='<p class="next champ">'+cupSVG(60)+emblem(c.champion,64)+(c.champion===c.team?'Κυπελλούχος! Μπράβο!':'Το κύπελλο πήρε: '+esc(TEAMS[c.champion][0]))+'</p>';
+    this.el.innerHTML='<h2>Κύπελλο</h2>'+top+'<div class="br">'+cols+'</div><div class="row">'+(k!=null?btn('play','Παίξε')+btn('team','Ομάδα'):'')+btn('back','Πίσω')+'</div>';
+    if(c.done&&c.champion===c.team&&G)G.cheer=8;
+    onClicks(this.el,{play:()=>playComp(c),team:()=>openPlan(compTeam(c),this),back:()=>this.back()});
+  },back(){show(titleScr)}};
+const cupSVG=h=>'<svg width="'+h+'" height="'+h+'" viewBox="0 0 60 60" aria-hidden="true"><path d="M14 6h32v10c0 14-7 22-16 22S14 30 14 16Z" fill="#ffd23f" stroke="#7a5a00" stroke-width="2"/>'+
+  '<path d="M14 12H6c0 9 5 14 10 14M46 12h8c0 9-5 14-10 14" fill="none" stroke="#ffd23f" stroke-width="4"/><rect x="26" y="38" width="8" height="9" fill="#e0b000"/><rect x="17" y="47" width="26" height="7" rx="2" fill="#8a5a20"/></svg>';
+// your squad between matches: fitness carried over, the plan you set last time
+function compTeam(c){
+  const t=teamState(c.team);if(c.prep){t.form=c.prep.form;t.lineup=c.prep.lineup.slice()}
+  t.roster.forEach(m=>{if(c.fit[m.no]!=null)m.fit=c.fit[m.no]});t.auto=OPT.auto===1;t.comp=c;return t;
+}
+
+const SCREENS=[titleScr,menuScr,pickScr,confirmScr,leagueScr,cupScr,optScr,keyScr,planScr];
 function startMatch(o){
   mode='match';show(null);
   if(document.activeElement)document.activeElement.blur();
@@ -1293,7 +1460,7 @@ function startMatch(o){
 }
 function demo(){newMatch({level:1,mins:3,powers:true,team:[OPT.team,OPT.opp],seed:Date.now()%1e9},null);G.autoSwitch=true}
 function showMenu(){
-  mode='menu';demo();show(menuScr);
+  mode='menu';COMP=null;demo();show(titleScr);
   for(const k in down)down[k]=false;
   if(joy){joy.hide();tbtn.hide()}
 }
@@ -1336,6 +1503,13 @@ const game={
   resume(){resumeGame()},
   star(){return useStar(G.teams[0])},
   keys(o){if(o){for(const a in o)if(KEYMAP[0].keys[a])bindKey(a,o[a]);setHints()}return JSON.parse(JSON.stringify(KEYMAP[0]))},
+  league(o){o=o||{};const c=newComp('league',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.table()},
+  cup(o){o=o||{};const c=newComp('cup',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.bracket()},
+  next(o){const c=COMP,k=c&&myMatch(c);if(k==null)return null;
+    if(o&&o.sim){const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0];recordMine(c,genMatch(c,c.team,opp,slotOf(c,c.stage,k),c.kind==='cup'));showComp(c);return c.res}
+    playComp(c);return game.state()},
+  table(){return COMP&&COMP.kind==='league'?table(COMP):null},
+  bracket(){return COMP&&COMP.kind==='cup'?{rounds:COMP.rounds,results:COMP.res,champion:COMP.champion!=null?COMP.champion:null,out:!!COMP.out}:null},
   options(o){if(o){Object.assign(OPT,o);saveOpts()}return Object.assign({},OPT)},
   input(o){if(!o)VPAD={};else Object.assign(VPAD,o)},
   tap(n,s){TAPS.push({n,left:s==null?.1:s})},
@@ -1452,6 +1626,7 @@ function runTest(){
   out.push('4. Αίσθηση (Κανονικό)');
   feel(seed).forEach(l=>out.push('    '+l));
   testV2(seed,out,fails);
+  testComp(seed,out,fails);
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
 // ---------- version 2 checks: squads, substitutions, stars, pause, keys, options, controller ----------
@@ -1462,6 +1637,16 @@ function labV2(seed,o){   // empty pitch: everyone but one player and the keeper
 }
 const runFor=s=>{for(let i=Math.round(s*60);i>0;i--)simStep(1/60)};
 const key=(code,type)=>dispatchEvent(new KeyboardEvent(type||'keydown',{code,bubbles:true,cancelable:true}));
+function goTo(sel){   // arrow keys toward a button until it has the focus
+  const tg=UI.cur.el.querySelector(sel);if(!tg)return false;
+  const seen=new Set();
+  for(let i=0;i<60&&document.activeElement!==tg;i++){const from=document.activeElement,a=from.getBoundingClientRect(),b=tg.getBoundingClientRect(),
+      dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2,h=dx>0?'ArrowRight':'ArrowLeft',v=dy>0?'ArrowDown':'ArrowUp';
+    const order=Math.abs(dx)>Math.abs(dy)?[h,v]:[v,h];
+    for(const k of order){if(Math.abs(k===h?dx:dy)<4)continue;key(k);if(document.activeElement!==from&&!seen.has(document.activeElement))break}
+    seen.add(from)}
+  return document.activeElement===tg;
+}
 function testV2(seed,out,fails){
   const f2=x=>x.toFixed(2),F=(c,msg)=>{if(!c)fails.push(msg)};
   // squads
@@ -1538,10 +1723,8 @@ function testV2(seed,out,fails){
   // keyboard-only substitution on the game-plan screen
   game.start({level:1,mins:3,seed,auto:true});game.pause(0);
   const act=()=>document.activeElement,isSpot=()=>act().classList.contains('spot'),isBench=()=>act().classList.contains('brow');
-  for(let i=0;i<8&&!isSpot();i++)key('ArrowDown');
-  const na=isSpot()?+act().dataset.id.slice(2):null;key('Enter');
-  for(let i=0;i<10&&!isBench();i++)key('ArrowRight');
-  const nb=isBench()?+act().dataset.id.slice(2):null;key('Enter');
+  const p0=game.plan(),na=goTo('[data-id="m:'+p0.pitch[3].no+'"]')?p0.pitch[3].no:null;key('Enter');
+  const nb=goTo('[data-id="m:'+p0.bench[6].no+'"]')?p0.bench[6].no:null;key('Enter');
   const pp=game.plan(),okKb=na&&nb&&pp.pitch.some(m=>m.no===nb)&&pp.bench.some(m=>m.no===na);
   key('Escape');
   out.push('    Αλλαγή μόνο με πλήκτρα: '+na+' ↔ '+nb+' '+(okKb?'έγινε':'ΔΕΝ έγινε')+', παύση μετά το Esc: '+(G.paused?'ναι':'όχι'));
@@ -1550,10 +1733,7 @@ function testV2(seed,out,fails){
   // «Πλήκτρα» screen with synthetic keys, then a reload of the map from storage
   out.push('7. Πλήκτρα, ρυθμίσεις, χειριστήριο');
   mode='menu';show(keyScr);
-  const goTo=id=>{const tg=keyScr.el.querySelector('[data-id="'+id+'"]');   // arrow keys toward a button
-    for(let i=0;i<40&&act()!==tg;i++){const a=act().getBoundingClientRect(),b=tg.getBoundingClientRect(),dx=b.left-a.left,dy=b.top-a.top;
-      key(Math.abs(dy)>4?(dy>0?'ArrowDown':'ArrowUp'):(dx>0?'ArrowRight':'ArrowLeft'))}};
-  goTo('k:e');
+  goTo('[data-id="k:e"]');
   key('Enter');key('KeyJ');
   const kOk=KEYMAP[0].keys.e[0]==='KeyJ';loadKeys();const kKeep=KEYMAP[0].keys.e[0]==='KeyJ';
   out.push('    Πάσα/κυνήγι στο J: '+(kOk?'ναι':'όχι')+', μετά από φόρτωση: '+(kKeep?'ναι':'όχι'));
@@ -1610,6 +1790,53 @@ function testV2(seed,out,fails){
     if(lv===2)F((a-c)/4<4,"το 'runner' κερδίζει το Δύσκολο με 4 ή περισσότερα");
   }
   game.bot(null);
+}
+// ---------- competitions: league, cup, saves, pages by keys ----------
+function testComp(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)};
+  out.push('9. Πρωτάθλημα και κύπελλο');
+  const playAll=()=>{let n=0;while(!COMP.done&&n++<20)game.next({sim:true})};
+  game.league({team:5,seed});playAll();
+  const res=COMP.res.flat().filter(Boolean),tb=game.table();
+  out.push('    Πρωτάθλημα (σπόρος '+seed+'): '+res.length+' αγώνες, πρωταθλητής '+tb[0].name+' '+tb[0].pts+' β.');
+  tb.forEach((r,i)=>out.push('      '+(i+1)+'. '+r.name+'  '+r.p+' αγ. '+r.w+'-'+r.d+'-'+r.l+'  '+r.gf+':'+r.ga+'  '+r.pts+' β.'));
+  F(res.length===28,'το πρωτάθλημα δεν έχει 28 αγώνες');F(tb.every(r=>r.p===7),'δεν έπαιξαν όλοι 7 αγώνες');
+  const pts={};res.forEach(m=>{pts[m.a]=(pts[m.a]||0)+(m.ga>m.gb?3:m.ga===m.gb?1:0);pts[m.b]=(pts[m.b]||0)+(m.gb>m.ga?3:m.ga===m.gb?1:0)});
+  F(tb.every(r=>r.pts===pts[r.ti]&&r.pts===3*r.w+r.d),'οι βαθμοί δεν ταιριάζουν με τα αποτελέσματα');
+  F(tb.every((r,i)=>!i||tb[i-1].pts>r.pts||tb[i-1].pts===r.pts&&(tb[i-1].gf-tb[i-1].ga>r.gf-r.ga||tb[i-1].gf-tb[i-1].ga===r.gf-r.ga&&tb[i-1].gf>=r.gf)),'η βαθμολογία δεν είναι σωστά ταξινομημένη');
+  const lg1=JSON.stringify(COMP.res);game.league({team:5,seed});playAll();F(JSON.stringify(COMP.res)===lg1,'ίδιος σπόρος, άλλο πρωτάθλημα');
+  // saved state restores to the same table
+  game.league({team:2,seed:seed+1});game.next({sim:true});game.next({sim:true});game.next({sim:true});
+  const t1=JSON.stringify(game.table());COMP=null;COMP=loadComp('league');F(COMP&&JSON.stringify(game.table())===t1,'η αποθήκευση δεν δίνει την ίδια βαθμολογία');
+  // a real league match: the result and the squad's fitness are kept
+  game.league({team:3,seed:seed+2});game.next();game.set({period:2,clock:.1,score:[2,1]});
+  for(let i=0;i<600&&G.phase!=='end';i++)simStep(1/60);
+  const ended=G.phase;compMatchOver();const mine=COMP.res[0].find(m=>m&&m.a===3);
+  out.push('    Αγώνας πρωταθλήματος που παίχτηκε (2-1 στο τέλος): '+(mine?TEAMS[mine.a][0]+' '+scoreTxt(mine)+' '+TEAMS[mine.b][0]:'κανένα αποτέλεσμα')+', φυσική κατάσταση ≥ .8: '+(Object.values(COMP.fit).every(v=>v>=.8)?'ναι':'όχι'));
+  F(ended==='end'&&mine&&mine.ga===2&&mine.gb===1&&COMP.stage===1,'ο αγώνας πρωταθλήματος δεν γράφτηκε');
+  game.next();compMatchOver(true);const left=COMP.res[1].find(m=>m&&m.a===3);
+  F(left&&left.ga===0&&left.gb===3,'η έξοδος από αγώνα δεν μετράει 0-3');
+  // cup
+  game.cup({team:5,seed});playAll();
+  const cr=COMP.res.flat().filter(Boolean);
+  out.push('    Κύπελλο (σπόρος '+seed+'): '+cr.map(m=>TEAMS[m.a][0]+' '+scoreTxt(m)+' '+TEAMS[m.b][0]).join(' · ')+' → κυπελλούχος '+TEAMS[COMP.champion][0]);
+  F(cr.length===7,'το κύπελλο δεν έχει 7 αγώνες');F(COMP.champion!=null&&winner(cr[6])===COMP.champion,'το κύπελλο δεν έχει έναν νικητή');
+  F(cr.every(m=>m.ga!==m.gb||m.pa!=null&&m.pa!==m.pb),'ισοπαλία στο κύπελλο χωρίς πέναλτι');
+  const cp1=JSON.stringify(COMP.res);game.cup({team:5,seed});playAll();F(JSON.stringify(COMP.res)===cp1,'ίδιος σπόρος, άλλο κύπελλο');
+  // every page from the title page and back, by keys only
+  mode='menu';show(titleScr);const walk=[];
+  const visit=(id,steps)=>{
+    if(UI.cur!==titleScr)show(titleScr);
+    if(!goTo('[data-id="'+id+'"]')){walk.push(id+' ΔΕΝ βρέθηκε');return false}
+    key('Enter');const pages=[UI.cur.el.id];
+    for(const s of steps||[]){if(s.go&&!goTo('[data-id="'+s.go+'"]')){walk.push(s.go+' ΔΕΝ βρέθηκε');return false}key(s.key||'Enter');pages.push(UI.cur.el.id)}
+    for(let i=0;i<4&&UI.cur!==titleScr;i++){key('Escape');pages.push(UI.cur.el.id)}
+    walk.push(pages.join('→'));return UI.cur===titleScr;
+  };
+  const ok=[visit('friendly',[{go:'plan'}]),visit('league',[{go:'t:1'}]),visit('cup'),visit('lgo',[{go:'team'}]),visit('cgo'),visit('opts'),visit('keys')].every(Boolean);
+  out.push('    Σελίδες με πλήκτρα: '+walk.join(' · '));
+  F(ok,'δεν περπατιούνται όλες οι σελίδες με πλήκτρα από την αρχική και πίσω');
+  show(null);
 }
 function feel(seed){
   const res=[],b=()=>G.ball,f1=x=>x.toFixed(1),f2=x=>x.toFixed(2);

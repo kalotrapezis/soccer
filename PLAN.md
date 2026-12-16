@@ -277,6 +277,8 @@ Both: level and match length are fixed when the competition starts (taken from �
 The state (schedule, results, table or bracket, your team, seed) is saved in `localStorage` (`soccer-league-v1`, `soccer-cup-v1`) after every match, so a lesson can stop and continue another day; «Νέο» asks before deleting a saved one.
 Leaving a competition match through the pause menu counts as a 0–3 loss, after a confirm.
 
+As built: generated scores are Poisson with mean `1.35·exp(±.045·(strength difference))`, strength = mean overall of the best seven; a generated shoot-out is 5 kicks each at 75 %, then sudden death.
+Each generated match has its own seed slot, so results do not depend on the order matches are played. Your match always has you as the left team. A new competition takes level and duration from «Ρυθμίσεις».
 API: `game.league({team, seed})`, `game.cup({team, seed})`, `game.next()` (play the pending match, with `{sim:true}` to generate the human's match too), `game.table()`, `game.bracket()`.
 Test rules: a whole league with `sim` gives 28 results, every team 7 played, points consistent with results, table sorted correctly; a whole cup gives 7 results, one winner, no level result without a shoot-out;
 the same seed gives the same competition; the saved state restores to the same table; all pages can be walked by synthetic keys from the title page and back without a mouse.
@@ -319,6 +321,83 @@ Touch: joystick + buttons for pass, shoot, cross, forward pass, run, and one sma
 API: `game.keys()` returns the map, `game.keys({action: code})` changes it, `game.input` gains `through`, `change`, `chase`, `chase2`, `keeper`, `slide` (named by job, so tests do not depend on the map).
 Test rules added: rebinding through the «Πλήκτρα» screen with synthetic keys changes the map and survives a reload of the map from storage; with the ball E passes and without it E makes the controlled player close on the carrier;
 Q without the ball changes `sel`; R without the ball brings the keeper out; C without the ball slides.
+
+## Feel pass (version 3): body, power and accuracy, keeper, marking
+
+### One power key
+**Shift** is the power key (it no longer sprints; Space and Q still do). X and Z are freed. Powers are of two kinds:
+- **Shot powers** (Κεραυνός, Μπανάνα, and the fire box) need no key: when the star meter is full, or the box is held, the next **charged shot with `c ≥ .5`** by a player who owns that move
+  (for the box: any player) becomes the power shot automatically. The ball and the player's feet glow while a power shot is ready, and the power bar turns orange.
+- **Activated powers** (Μαγνήτης, Πάγος, Σεισμός, Τούρμπο, Φάντασμα, Γίγαντας, and the matching boxes) fire on Shift: the box first if one is held, otherwise the controlled player's star move.
+  If the controlled player's move is a shot power, Shift does nothing and a short hint says «σούταρε δυνατά». Γίγαντας still fires from the keeper when the controlled player's move cannot be used.
+Controller: L2 = power (R2 freed). The «Πλήκτρα» screen and hints follow.
+
+### Body: turning and facing
+A player has a body direction `face` (angle) separate from his velocity.
+- `face` turns toward the wanted direction at a limited rate: 720°/s standing or jogging, 420°/s with the ball, 300°/s sprinting, 220°/s sprinting with the ball; × `(.85 + .3·Ταχύτητα)`.
+- He accelerates along `face`: wanted speed × `max(0, cos(angle between face and wanted direction))^.5`, so a sharp turn makes him slow down, plant and go; a sprinting player runs a wider curve.
+- The ball sits in front of `face`. Turning more than 100° with the ball at sprint speed pushes it 10 px further away for .25 s (a heavy touch): an opponent can nick it.
+- Slide tackles and tackles from behind the body (more than 110° from `face`) cannot be shielded: the rob radius is 4 px larger from the front, 4 px smaller from behind. Shielding = turning your back.
+
+### Running with the ball (Q): open the ball and go
+Dribbling and sprinting are different states.
+- **Close control** (no Q): the ball stays at the feet (13 px), speed 150, full turn rate, hard to rob.
+- **Q held with the ball**: the player knocks the ball ahead in the direction he faces and chases it: each touch sends it 45–70 px in front (longer with speed, shorter with low energy),
+  it rolls free until he reaches it and touches again. Top speed with the ball is then the full sprint speed (165 × 1.3, not the slower dribble speed).
+  While the ball is away from his feet he does not own it: anyone who gets there first takes it, he cannot shoot or pass until he reaches it (a kick key held meanwhile becomes a first-time kick on arrival), and turning more than 40° means the ball keeps going straight.
+- **Pressing Q at the first moment** (a tap from standing or jogging) gives one big touch of 110 px past a defender, then normal knock-ons.
+- The CPU uses it only in open space (no opponent within 120 px ahead).
+- Without the ball Q still changes player; Space sprints off the ball.
+Test numbers: speed with close control vs with Q, distance of a normal and a big touch, and that a defender standing 40 px ahead takes a knocked ball. Failure rule: Q with the ball is not faster than close control, or the ball stays glued to the feet.
+
+### Kicks: power and accuracy
+Every kick (pass, forward pass, cross, shot) has a **power** (the held charge `c`, and the meter) and an **accuracy** (0–1) computed at the moment of release:
+
+```
+accuracy = ability                                    (Πάσα for passes and crosses, Σουτ for shots; a = ability/100)
+         × facing    : 1 within 35° of face, falling to .35 at 120°, .2 beyond (back-heel)
+         × balance   : 1 standing/jogging, .85 running, .7 sprinting
+         × pressure  : 1, or .8 with an opponent within 30 px
+         × overhit   : 1, or .75 when c > .92
+         × tiredness : .8 + .2·energy
+aim error (rad) = (1 − accuracy) · .32 · random sign and size        power = base speed × (.75 + .25·facing factor)
+```
+
+- The kick goes toward the **direction held** (not auto-snapped onto the mate): the mate nearest that line still becomes the receiver and runs to meet it, but a pass 15° off really is 15° off.
+  With no direction held, the pass goes where the body faces. Assisted aim remains only as an option («Βοήθεια στόχευσης: Ναι/Όχι», default Ναι on Εύκολο, Όχι otherwise): with it, the direction is pulled up to 12° toward the receiver or the goal corner.
+- Kicking across the body costs a wind-up: if the kick direction is more than 60° from `face`, the player first turns (at the ball-carrying turn rate) and kicks when within 60°, at most .35 s later. So face first, then pass, is quicker and truer than turn-and-pass.
+- First-time kicks: holding a kick key before the ball arrives charges it, and the kick happens on contact, with accuracy × .8.
+- Receiving: a pass faster than 520 px/s bounces 14–30 px off a player with low Πάσα (first touch = `rand < .5 + .5a` to kill it dead).
+- The power bar shows the charge and, as a small needle above it, the accuracy the kick would have right now (green / yellow / red), so the child learns to face, slow down and not overhit.
+
+### Goalkeeper
+Automatic by default, with better rules, and the human can take him over.
+- **Positioning**: on the line from the ball to the goal centre, on an arc 20–55 px off the goal line (further out the further the ball), never beyond the goal area unless rushing. Sets his feet (stops moving) when a shot is being charged within 350 px.
+- **Save types**, chosen from the ball's speed, height and how far he must go, each with its own reach, duration and animation:
+  catch (within 16 px, slow or straight: he holds it) · parry (dive reach up to `60 + 50·a` px at dive speed; the ball is pushed wide at 40 % speed, corner side) ·
+  tip over (ball z > 22: deflected up and back off the bar area) · block with the legs in a 1-v-1 · miss. A dive commits him: .5 s on the ground afterwards.
+- **Rushing out**: when a through ball will reach the box before any attacker, or a carrier is alone inside 220 px with no defender within 60 px, he comes out and spreads himself; if he gets it wrong the goal is open.
+- **Crosses**: claims a high ball landing inside the goal area if he is first to it; otherwise stays.
+- **With the ball in his hands** (6 s limit): the human controls the release — E throw to the mate in the held direction (short, accurate), C long kick (hold for power), R quick roll forward to the nearest defender. No key for 3 s on «Εύκολο» = he picks a free mate himself. Opponents must stay 60 px away.
+- **Taking control**: while **R** is held without the ball, the keeper is the controlled player: W A S D move him, F dives toward the held direction (or the ball), C comes out and slides at the feet. Release R and he is automatic again and walks back.
+  A ring under the keeper shows when he is yours.
+- Back-pass rule: a ground pass from a mate must be played with the feet (he cannot pick it up): he kicks it first time in the held direction, or clears it.
+
+### Team shape: marking and zones (automatic until you take a player)
+Players the human is not controlling follow the team's instructions; the moment he switches to one (Q, or automatic switching) that player is his, and when he lets go the player returns to his job.
+- **Defending**: each outfield spot owns a zone (its formation area, sliding with the ball and squeezed toward the ball side). Rules in order: the nearest man presses the carrier (if «double chase» is held, two do);
+  a defender whose zone holds an opponent marks him goal-side, 25–40 px away, tighter near the box; everyone else covers the passing lane to the most dangerous free opponent; the last line keeps a line 180–260 px from goal and drops when a pass is played behind it.
+- **Attacking**: the nearest mate offers a short pass at an angle (not behind an opponent); one runs in behind when the carrier faces forward (this is the forward-pass target); the far-side wide player stays wide; one stays back as cover. Mates in an offside-like huddle spread at least 90 px apart.
+- **Instructions** on the game-plan screen (three small rows): «Άμυνα: Ζώνη / Παίκτη-παίκτη» · «Πίεση: Χαμηλά / Κανονικά / Ψηλά» (where pressing starts) · «Επίθεση: Υπομονή / Κανονικά / Γρήγορα» (how early mates run in behind and how long the CPU holds the ball).
+  The CPU team picks instructions by level and score (behind late → Ψηλά, Γρήγορα).
+
+### API and test additions
+`game.input` gains `power`; `game.state().sel` gains `face`, `accuracy`; `game.tactics({defence, press, attack})`; events gain `save` type (`catch|parry|tip|block`), `rush`, `heavy-touch`, `first-time`.
+Printed feel numbers: seconds to turn 180° (standing / with ball / sprinting), distance lost in a 180° sprint turn, accuracy and resulting error of a pass faced vs 90° off vs back-heel, of a shot standing vs sprinting vs overhit,
+share of saves by type in a CPU match, goals from 1-v-1 against the keeper (rush vs stay), average distance of each defender to his man in «Παίκτη-παίκτη», and width/depth of the team shape in each press setting.
+New failure rules: a 180° turn is instant; a back-heel is as accurate as a faced pass; a faced standing pass by an 85-ability player misses a mate 300 px away more than 1 time in 10;
+a shot power needs a key, or an activated power fires without Shift; holding R does not give keeper control or releasing it does not give it back; the keeper picks up a back-pass;
+marking defenders are not goal-side of their men; goal rate CPU-vs-CPU on «Κανονικό» leaves the range one goal per 25–70 s (retune if the new keeper or accuracy pushes it out).
 
 ## Controller (version 2)
 
