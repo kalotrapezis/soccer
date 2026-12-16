@@ -1,0 +1,225 @@
+# Ποδόσφαιρο — design
+
+Original arcade soccer for the browser: 7-a-side on a big pitch, tilted late-90s TV camera that follows the ball, mini-map, energy and power meters, optional power-ups.
+One self-contained `index.html` (inline CSS + JS, canvas 2D). No emoji, no images, no libraries, no network.
+The only other file it loads is `touch-controls.js` (copied from htmlGames, do not edit it).
+No real teams, no real player names, no real logos, badges or sponsors: teams are invented «colour + city» names with our own simple striped shield (list under Match), plain one-colour shirts, boards are plain colour panels.
+UI text is Greek. Players are primary-school children on old school PCs (Windows 7, keyboard only) and tablets.
+
+## Screen
+
+- Canvas 960×540 logical, CSS-scaled to fit the window (keep aspect). DOM HUD above it: team colour chip + score each side, clock in the middle.
+- World pitch `L=100 R=1700 T=100 B=1100` (1600×1000), centre `CX=900 CY=600`. Mown stripes, white lines, centre circle, penalty boxes.
+- Goals at both ends: mouth `CY±80` (`GH=80`), net depth 30 outside the pitch, crossbar height `BAR=34` (ball z). Posts, bar and net are drawn with height.
+- The pitch is walled (advertising boards with plain coloured panels, no text): no throw-ins, corners, fouls or offside. The ball bounces off the boards.
+- Behind the far board: a stand with a crowd of coloured dots that jump after a goal.
+
+### Camera
+The pitch is seen from the near (bottom) touchline, tilted, and only part of it is on screen. One projection function is used for everything:
+
+```
+u  = yNear - y                 // depth: 0 at the bottom edge of the view, grows toward the far side
+k  = zoom * D / (D + u)        // scale at that depth
+SX = 480 + (x - camX) * k
+SY = 500 - u * k * TILT - z * k        // TILT = .62
+```
+
+It is a projective map, so straight lines stay straight: project line end points, draw circles and arcs as polylines, stripes as quads.
+Everything drawn on the pitch (players, ball, shadows, boxes, markers) is scaled by its own `k`. Sort by y.
+`camX` follows the ball (a little ahead of it in its direction of travel) and `yNear` follows `ball.y + viewDepth/2`, both eased and clamped so the view never leaves the stadium.
+In code: `viewDepth = 560`, target `camX = ball.x + ball.vx·.35`, easing `cam += (target − cam)·min(1, 5·dt)` (a firm 600 px pass: the camera settles ~.15 s after the ball arrives).
+
+Camera choices (menu, and key **C** cycles during a match): «Κοντινή» `zoom 1.55, D 1100` · «Κανονική» `zoom 1.2, D 1300` (default) · «Μακρινή» `zoom .85, D 1700` · «Όλο το γήπεδο» `zoom .5, D 20000`, `yNear = B + 250` fixed, `camX = CX` (whole pitch on screen, almost flat).
+Tune these numbers by eye so the controlled player is about 34 px tall on «Κανονική».
+
+Controls stay in world axes: up = toward the far touchline, right = toward the right goal.
+
+### On-screen panels (drawn on the canvas, over the pitch)
+- **Mini-map**, bottom centre, about 190×118, half-transparent dark green with white pitch lines: every player as a dot in the team colour (controlled player ringed white), ball as a white dot, the camera's view as a thin outline. Always the whole pitch.
+- **Player panel**, bottom left: two bars for the controlled player — energy (green → yellow → red) and kick power (fills while pass, cross or shoot is held).
+- Each team's held power icon: top corners of the canvas, on its side.
+- Players are drawn about 34 px tall at k = 1: ground shadow, two legs that swing while running, shirt (team colour, white shorts), arms, head with hair.
+  Keeper: his own colour (see Match). Stunned = lying down with stars. Frozen = pale blue.
+  Ball has height `z`: shadow on the ground, ball drawn higher by `z·k`.
+- The controlled player has a small coloured arrow over the head.
+
+## Model (units: px, seconds)
+
+```
+team   { i, dir (+1 attacks right, -1 left), color, human (input index or null), score,
+         item (null|'fire'|'turbo'|'freeze'|'magnet'|'shock'), turbo, frozen, sel, passTo, passT, players[7] }
+player { team, k (0 = keeper), gk, hx, hy (formation), x, y, vx, vy, fx, fy (facing unit vector),
+         stun, lunge, noBall (cannot touch ball), hold (cannot be robbed), energy (0–1), charge, charging ('pass'|'cross'|'shoot'|null), gkT, think, run (leg phase) }
+ball   { x, y, z, vx, vy, vz, owner, lastTeam, kickT, fire, magnet {p, t} }
+box    { x, y }                      power box lying on the pitch
+phase  'kick' (whistle, 1.2 s) | 'play' | 'goal' (2.2 s) | 'half' (3 s) | 'pens' | 'end'
+period 1 | 2 | 3 | 4 (extra time) | 5 (penalties)
+```
+
+Formation `[hx, hy]`, hx = fraction of pitch length from own goal, hy = −1…1 across:
+keeper `[.03,0]`, defenders `[.22,−.4]` `[.22,.4]`, midfield `[.45,−.68]` `[.42,0]` `[.45,.68]`, striker `[.68,0]`.
+In play each outfield player's target is its formation spot shifted with the ball
+(`hx + (ballProgress − .5)·.45`, `+.10` when the team has the ball, `−.04` when not, clamp .1–.92;
+`y = CY + hy·(B−T)/2·.85 + (ball.y − CY)·.35`).
+
+Step with `step(dt)`, `dt ≤ 1/30`, no rendering inside it (the test runs it thousands of times).
+
+### Movement
+- Run 165 px/s, 150 with the ball, ×1.45 under turbo, 0 when frozen (keeper ×0.5). CPU team ×`[.82,.93,1.03]` by level.
+- **Sprint** (held): ×1.3 while `energy > 0`; it drains energy 1→0 in 6 s. Not sprinting, energy comes back 0→1 in 12 s. After reaching 0 no sprint until energy is back to .2.
+  Below .3 energy the top kick power is 80 %. The CPU sprints when chasing or carrying while its energy is above .35. Turbo does not use energy.
+- Velocity eases to the wanted velocity (`v += (want − v)·min(1, 10·dt)`). Facing follows velocity above 20 px/s.
+- Players push each other apart when closer than `2·PR − 2` (`PR = 11`). Clamp to the pitch.
+
+### Ball
+- Owned: sits 13 px in front of the owner, z = 0.
+- Free: gravity 900 on z, bounce ×0.5, ground friction `v *= exp(−1.15·dt)`. Boards bounce ×0.7.
+- At an end line, if `|y − CY| < GH` and `z < BAR` the ball goes into the net (clamped inside it) and once fully over the line it is a goal;
+  otherwise it bounces back.
+- Pick-up: a free ball within `PR + 6 + 3` of a player (keeper: `+9`) and below z 16 (keeper 28) is taken, unless `stun > 0` or `noBall > 0`.
+  Taking the ball sets `hold = .7`, clears fire and magnet, sets `lastTeam`.
+- Robbing: an opponent whose body reaches the ball (within `PR + 5`) takes it if the owner's `hold ≤ 0`; old owner gets `noBall = .6`. Never from a keeper.
+- Slide tackle (`lunge = .26` at 340 px/s in the facing direction, no steering, then `stun = .3`): reach `PR + 11`, ignores `hold`,
+  knocks the ball loose at 230 px/s and stuns the owner .6 s.
+
+### Actions
+Pass, cross and shoot all work the same way: hold the key to fill the power meter (`c` 0→1 in .7 s), the kick happens on release. A quick tap is `c ≈ .15`.
+Only one of them charges at a time.
+- **Pass** (along the ground): pick the teammate with the best `cos(angle to held direction) − dist/700 − .5·(opponent within 18 px of the lane)`, dist > 40, not a lying (stunned) mate.
+  Speed `clamp(170 + 1.15·dist, 280, 620) · (.85 + .5·c)` toward `mate + mate.v·.25`. Set `team.passTo` for 1.5 s: the receiver runs onto the ball by itself and becomes the controlled player.
+- **Cross / lob** (through the air): same choice of teammate but distance is not punished (`+ dist/1400`, dist > 120), so it finds the far player.
+  `vz = 300 + 90·c`, speed `min(300 + 360·c, distance / flight time)` with flight time `2·vz/900`, aimed where the mate will be when it lands, so it drops at his feet. Opponents under a high ball cannot take it (z rule below). `passTo` for 2.5 s.
+- **Shoot**: speed `480 + 300·c`, `vz = 40 + 190·c`.
+  If the goal is ahead (`facing·dir > −.2`, within 650 px) aim into the goal: held up/down picks that corner, otherwise the side away from the keeper.
+  Aim error ±.04 rad for humans, `±[.15,.09,.05]` for the CPU. Kicker gets `noBall = .3`.
+- **Tackle**: shoot key without the ball.
+- **Power**: use the team's held item.
+
+### Selection
+The controlled player of a team (`sel`): the ball owner; else the pass receiver while the pass is in flight;
+else the outfield player nearest the ball, switching only when another is 45 px nearer. Never a stunned player if another is available.
+A human steers `sel` (not the keeper, not a receiver while the pass is in flight). On the CPU team `sel` is the chaser.
+
+### AI
+- Keeper: stands 16 px off his line at `CY + (ball.y − CY)·.3`, clamped to the mouth. When a free ball is flying at his goal (> 150 px/s toward it,
+  arriving within 1.2 s) he waits a reaction time (CPU `[.30,.22,.16]`, human team's keeper .20) and then dives to the predicted crossing point at
+  300 px/s (CPU ×`[.85,1,1.1]`). Comes out for a slow loose ball within 110 px. With the ball he waits .7 s and passes forward.
+- Chaser (CPU `sel`): runs at the ball (free ball: its position .3 s ahead). Within 42 px of an opposing owner he slide-tackles with chance `[.25,.5,.8]` per think.
+- Carrier (CPU with ball), thinks every .2 s: shoots when within `360 + 25·level` px of the goal and `|y − CY| < 200` (charge .3–.9); on a wing past the penalty box line it crosses to a mate in the middle;
+  passes forward with chance `[.5,.7,.85]` when an opponent is within 50 px; otherwise runs at the goal, steering away from opponents within 80 px.
+- CPU helpers (not `sel`) within `[0, 70, 110]` px (by level) of the human side's ball carrier run at the ball too, so a straight dribble is not a sure goal.
+- Everyone else, and the human's team-mates: formation target.
+- Powers (CPU): fire when carrying within 350 px of goal; turbo or freeze when it has the ball; shock when an opposing owner is within 110 px of `sel`; magnet when it has not got the ball.
+
+### Power-ups (menu option, on by default)
+A box appears every 7–11 s at a random spot (at most 2). The player who runs over it gives the team a random item if its slot is empty. One slot per team.
+
+| item | effect |
+|---|---|
+| fire | only with the ball: instant shot at 900 px/s to the corner away from the keeper, burning 1.5 s. It knocks down outfield opponents it touches (stun 1.2) and keeps going; the keeper stops it only if it hits his body (`PR + 6 + 1`) |
+| turbo | team runs ×1.45 for 6 s |
+| freeze | opposing outfield players cannot move for 3 s, their keeper is half speed |
+| magnet | for 2.5 s the ball flies to the controlled player at 460 px/s; an opposing owner loses it |
+| shock | opponents within 140 px of the controlled player are knocked down 1.2 s and drop the ball |
+
+Icons are drawn with canvas paths (flame, lightning bolt, snowflake, horseshoe magnet, burst), no emoji.
+
+### Match
+Teams (the user's choice of names; shirt / shorts colour). The menu has two rows of team buttons: «Η ομάδα σου» and «Αντίπαλος» (not the same one twice).
+The DOM HUD shows the two names with their colour chip.
+
+| name | shirt | shorts |
+|---|---|---|
+| Πράσινοι Αθήνας | green `#1f9d55` | white |
+| Κίτρινοι Αθήνας | yellow `#f5c518` | black |
+| Κόκκινοι Αθήνας | red `#d92d2d` | white |
+| Μαύροι Θεσσαλονίκης | black `#1c1c1c` | white |
+| Κίτρινοι Θεσσαλονίκης | gold `#e8a800` | navy `#1b2a6b` |
+| Μπλε Πάτρας | blue `#2563eb` | white |
+| Βυσσινί Λάρισας | maroon `#7b1e3a` | white |
+| Λευκοί Κρήτης | white `#f4f4f4` | navy `#1b2a6b` |
+
+**Emblem**: every team has a shield drawn by code (one inline SVG function `emblem(team, size)`, also usable on the canvas as a path): classic shield outline
+(flat top, pointed bottom), dark outline, filled with the shirt colour, with 1, 2 or 3 vertical stripes in the team's other colours, a soft highlight on the left.
+No letters, no animals, no symbols. Stripes: Πράσινοι Αθήνας 1 white · Κίτρινοι Αθήνας 2 black · Κόκκινοι Αθήνας 3 white ·
+Μαύροι Θεσσαλονίκης 2 white · Κίτρινοι Θεσσαλονίκης 3 navy · Μπλε Πάτρας 1 white · Βυσσινί Λάρισας 2 white · Λευκοί Κρήτης 3 navy.
+The emblem is on each team button in the menu (above the name), next to the names in the HUD, large on the kick-off and full-time screens, and small on the centre advertising board.
+
+If the two shirts are hard to tell apart (the two yellow teams), the opponent plays in its away shirt: white, with its own shirt colour as shorts.
+Keepers wear lime `#a3e635` (left team) and orange `#fb923c` (right team) so they never match an outfield shirt. Mini-map dots use the shirt actually worn.
+
+Kick-off from the centre (the team that conceded; the left team starts the first half, the other team the second), everyone in own half. The clock runs only in `play`.
+
+**Length**: menu choice of 3, 5 or 10 minutes for the whole match, played as two halves. At half-time: whistle, a 3 s screen with the emblems and score, then the teams change ends
+(`dir` flips, formation mirrors, the human still controls with the same keys in world axes).
+**Extra time**: if it is a draw at full time, two more halves of `mins·10` seconds each (30 s, 50 s, 100 s), changing ends between them. Energy is refilled to at least .6 before extra time.
+**Penalties**: still a draw → shoot-out, new phase `'pens'`. Five kicks each, alternating, then sudden death. Stop early when one side cannot be caught.
+- All at one goal (the right one), camera «Κοντινή» fixed on it. Ball on the penalty spot (180 px from the goal line), only the kicker and the keeper on the pitch, the rest stand on the halfway line.
+- Kicker: up/down chooses the corner (nothing = middle), hold **G** and release for power. The usual shot formula; `c > .9` adds `vz` so the ball goes over the bar. Aim error as for shots. 6 s to shoot or it is a miss.
+- Keeper: stays on the line until the kick, then dives at 300 px/s toward one side or stays. A human keeper dives the way held at the moment of the kick (up/down, nothing = stays).
+  The CPU keeper picks the right side with chance `[.25,.40,.55]` by level, otherwise a wrong one. The CPU kicker picks corner or middle with the seeded generator and power .4–.85.
+- Goal, save or miss is decided by the normal ball rules; 1.5 s pause, then the next kick. A row of small circles per team (filled = scored, crossed = missed) is drawn at the top of the canvas.
+- The winner is shown as «3-3 (πέναλτι 4-2)».
+The HUD clock shows the period: «1ο», «2ο», «Παρ. 1», «Παρ. 2», «Πέν.».
+
+## Controls (version 1: one player against the computer)
+
+- Move: arrows **or** W A S D. **F** pass · **G** shoot / tackle · **H** cross · **Space** sprint · **R** use power · **C** camera. Read `event.code`, so the Greek layout works.
+- **Esc** during a match returns to the menu.
+- Menu: every choice is a real `<button>`; arrows move the focus between buttons, Enter/Space presses, the Start button has focus first. Visible focus ring.
+  Choices: level (Εύκολο / Κανονικό / Δύσκολο), duration (3 / 5 / 10 λεπτά), camera, powers (Ναι / Όχι), your team and the opponent (team list under Match).
+- Touch (only on touch devices, via `TouchControls`): joystick bottom-left, buttons bottom-right (pass, shoot, cross, sprint, power), `requireLandscape()`.
+- Key hints under the canvas.
+- Sound: a few WebAudio beeps written inline (kick, tackle, whistle, goal, power). No files.
+
+Keep the input layer as an array of per-player inputs `{x, y, pass, shoot, cross, sprint, power}` built from a key map, so a second human is one more entry.
+
+## Test and remote control
+
+The game must be drivable and measurable from code (the browser console, a headless run, or an assistant testing how it feels), without a person at the keyboard.
+
+### `window.game` API
+All randomness in the simulation goes through one seeded generator, so the same seed and the same inputs give the same match.
+
+```
+game.start({level, mins, camera, powers, team, opponent, seed, auto})   start a match, skipping the menu.
+                       auto: true = the real-time loop does not advance the simulation; only game.run() does
+game.input({x, y, pass, shoot, cross, sprint, power})   virtual pad for the human; held until changed, merged with the keyboard
+game.tap(name, seconds)    hold one action for that long of game time, then release (e.g. game.tap('shoot', .5))
+game.bot(name | null)      let a scripted "child" play the human side: 'runner' (dribble at goal, shoot inside the box),
+                           'passer' (pass when an opponent is near, shoot inside the box), 'idle' (does nothing)
+game.set({clock, score, period})   jump inside a match (e.g. to 2 s before full time at 1-1), for tests
+game.run(seconds)          advance the simulation that much game time at 1/60 steps (no real time passes), then draw one frame
+game.state()               {phase, clock, score, ball:{x,y,z,speed,owner}, sel:{x,y,energy,charge,hasBall}, item, camera,
+                            teams:[{name, players:[{x,y,gk,stun,energy}]}]}
+game.events(sinceIndex)    the event log: {t, type, team, ...} for kick-off, pass, pass-complete, cross, shot (speed, onTarget),
+                           save, goal, tackle (won), steal, item-picked, item-used, sprint-empty, whistle, full-time
+game.stats()               per team: possession %, passes, pass completion %, shots, shots on target, goals, saves, tackles won/tried,
+                           items used, average length of a possession (s; a possession lasts until the other team gains the ball, free balls included), metres... (px) run by the controlled player; plus goals per minute
+game.camera(name)          switch camera
+game.shot()                canvas.toDataURL() of the current frame
+```
+
+### `index.html?test`
+Runs without drawing and writes into `<pre id="testOut">` a first line `PASS` or `FAIL`, then the numbers:
+1. CPU against CPU, 3 simulated minutes at each level with powers on, then one match with powers off: score and `game.stats()` line per match.
+2. Each bot ('runner', 'passer', 'idle') as the human against the CPU on each level, 3 minutes: score and stats.
+3. Feel numbers, each measured by driving `game.input`: seconds to run goal line to goal line (plain and sprinting until empty),
+   seconds of sprint from full energy, speed and travel distance of a tap pass, a full pass, a full cross (plus its hang time) and a tap and a full shot,
+   seconds from kick to the keeper's dive, seconds for the camera to settle after a 600 px pass.
+
+It fails when: any coordinate is not finite; the ball or a player leaves the playing area (pitch plus nets); anything projects to a non-finite screen
+position on any camera; a CPU-vs-CPU match has no shot; all CPU-vs-CPU matches together have no goal; the 'runner' bot scores nothing in its match on «Εύκολο»;
+the 'idle' bot's side concedes nothing on «Δύσκολο» (the CPU must be able to score); the same seed run twice gives different scores;
+a match set to 1-1 near full time with both sides 'idle' does not go through extra time and a shoot-out to end with a winner; ends are not changed at half-time;
+a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong way is not a goal, or one with `c = 1` does not go over the bar.
+`?test&seed=N` picks the seed (default 1). `test.sh` (same pattern as `../ixnos/test.sh`) runs it in headless Chrome and exits 0 on PASS.
+
+## Future list
+
+- Two players on the same keyboard: P1 W A S D + F G H (+ sprint, power), P2 arrows + I O P (+ sprint, power); menu choice «1 παίκτης / 2 παίκτες»; two joysticks on tablets.
+- Two players in the same team against the computer.
+- Team names and a small cup (three matches in a row).
+- Headers and volleys from crosses; 11-a-side; an end-to-end (behind the goal) camera.
+- More powers (giant keeper, banana shot, small goal).
+- Card on the htmlGames home page and a place in the offline bundle.
