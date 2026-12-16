@@ -722,7 +722,8 @@ Keys do not change; Q (pad L1) becomes a modifier when held with the ball and a 
   Tap lengths as for shots (light = short, high loop; normal = longer; slight hold = long lob). Height and dip come from distance to goal and the keeper's position (aimed to peak above him and come down before the line); accuracy from Σουτ and the situation factors, ball control matters more (×1.2 weight on the "ball position" factor).
   A keeper on his line, or one who backs off in time, catches it; one caught off his line is beaten if it is on target.
 - **Q + R = lofted through ball**: the through ball played in the air over the defenders, landing in the space ahead of the runner (near / middle / far by tap length). Useful against a high line; harder to control on arrival (first touch counts).
-- Q pressed alone with the ball still sprints (knock-on); the chip / lofted version needs Q to be **down when** F or R is pressed. C toward goal no longer chips (C is the long pass).
+- **Q + E (pad L1 + ✕) = high pass**: the normal pass to the chosen mate (close / middle / far by tap length) but in the air, dropping at his feet — over a defender in the lane. Aimed and weighted by the game; quality from Πάσα and the situation, and the receiver's first touch counts.
+- Q pressed alone with the ball still sprints (knock-on); the high versions need Q to be **down when** E, F or R is pressed. C toward goal no longer chips (C is the long pass).
 - Test: Q+F from 14 m against a keeper 6 m off his line scores at least 50 % on target; the same against a keeper on his line is caught at least 70 %; Q+R travels above z 40 over the defensive line and lands within 50 px of the chosen point for a Πάσα 85 passer.
 
 ### Keeper in the one-against-one (user: he is bad at taking the ball off the attacker)
