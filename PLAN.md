@@ -601,6 +601,11 @@ No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's
 - API: `game.stance(n, team)`; `state().stance`. Test prints, per stage, the average x of the back line and of the forwards with and without the ball, the time for the block to move up 300 px after winning the ball, and the team width.
   Failure rules: the back line on stage 5 with the ball is not within 60 px of halfway; on stage 1 any player without the ball spends more than 5 % of the time beyond halfway + 40 px; a higher stage does not move up faster; R2 on a stubbed pad or key 1 does not move one stage up, or does not wrap from stage 5 to stage 1.
 
+### The bar always has its blue
+Seen by the user: for a pass (here the keeper's) the bar showed only green, yellow and red. Every kick's bar must start with a **blue** zone = too weak, the ball will not even reach the player (or the goal):
+blue ends at the charge where the ball, with its real friction or flight, just arrives at the receiver's feet (for a moving receiver, at the meeting point). It is never narrower than 10 % of the bar, and it grows with distance (a 5 m pass has a small blue, a 40 m one a large blue).
+The same for throws by the keeper, throw-ins, crosses and shots. Test rule: for passes of 100, 300, 600 and 900 px the blue zone exists, is at least 10 %, grows with distance, and a kick released in the middle of blue stops short of the receiver.
+
 ### HUD tidy: nothing floating over the crowd
 The star rows and the item squares in the top corners of the canvas go away (the user found them unexplained clutter). Instead:
 - In the bottom-left player panel, under energy and power, one more labelled bar: «Αστέρι» — the star meter as a gold bar that pulses when full, with the name of the controlled player's move beside it («Αστέρι: Πάγος — Shift», or «— σούταρε δυνατά» for shot powers).
