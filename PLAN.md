@@ -733,6 +733,15 @@ Keys do not change; Q (pad L1) becomes a modifier when held with the ball and a 
 - **Going round him**: possible only with a tight dribble at an angle; a wide heavy touch gets smothered.
 - Target over 40 one-on-ones (CPU and bot attackers): attacker scores 30–50 %; at least a quarter of the keeper's wins are smothers or steals at the feet, not only saves.
 
+### Short pass vs long pass: two different ranges (user's rule)
+The main difference between E (pad ✕) and C (pad ○) is distance; tap length only chooses inside each key's own range (20 px = 1 m):
+- **E — short pass**, never far even with the longest press: light tap = a mate within 8 m, normal = 8–16 m, slight hold = 16–25 m (≤ 500 px). Along the ground.
+  **Q + E — high short pass**: the same short range, lofted over a player in the lane.
+- **C — long pass / switch of play**: 25–60 m. Light tap = 25–35 m, normal = 35–45 m, slight hold = 45–60 m. In the air. This is how the play is switched from one side to the other: a C toward the far side picks the mate on the far side (the direction's cone for C is wide, ±50°, so a sideways C finds the far winger). Near the opponents' box C is the cross into the box.
+- If the chosen range has no mate in the direction, the nearest band of the **same key** is used; E never sends the ball beyond 25 m and C never plays it under 20 m.
+- R (through ball) and Q + R keep their own rule (space ahead of a runner).
+- Test: E with the longest press never travels more than 520 px; C with a light tap never less than 400 px; C held sideways from one touchline reaches a mate past the far half of the pitch width.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
