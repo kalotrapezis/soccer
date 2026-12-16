@@ -742,6 +742,14 @@ The main difference between E (pad ✕) and C (pad ○) is distance; tap length 
 - R (through ball) and Q + R keep their own rule (space ahead of a runner).
 - Test: E with the longest press never travels more than 520 px; C with a light tap never less than 400 px; C held sideways from one touchline reaches a mate past the far half of the pitch width.
 
+### Run vs lift: Shift / R1 runs, Q / L1 lifts (user's correction)
+- **Shift (and Space) on the keyboard, R1 on the pad = run.** Held with the ball: a controlled run at a steady pace — the ball stays close (about 18 px ahead), speed × 1.2 of dribbling, turning a bit slower, hard to rob. Held without the ball: sprint.
+- **Tapping it again and again** (each tap within .4 s of the last) **opens the ball and runs faster**: every tap knocks the ball 45–75 px ahead and he sprints after it (the knock-on, «πέταγμα της μπάλας»), faster than the controlled run, but a defender who gets to the ball first takes it. The faster the taps, the longer the touches.
+- **Q (pad L1) with the ball does not run any more**: it is only the **lift** modifier (Q + E high short pass, Q + F chip, Q + R lofted through ball). Q without the ball still changes player. Q tapped alone with the ball does nothing.
+- Key hints: «Q: ψηλά / αλλαγή παίκτη» · «Shift: τρέξιμο (ξανά και ξανά: πέταγμα της μπάλας)». The «Πλήκτρα» screen gets the run action on Shift/Space and R1.
+- The energy rules stay (sprint drains energy; the knock-on drains it faster).
+- Test: Shift held with the ball: speed ≈ 1.2 × dribble and the ball never more than 24 px ahead; Shift tapped 4 times in 1.2 s: the ball goes more than 40 px ahead each touch and the speed is higher than the held run; Q with the ball alone: no knock-on, no speed change.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
