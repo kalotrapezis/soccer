@@ -713,7 +713,9 @@ The game now cares about ball height at contact. Jumping is automatic for whoeve
 | situation at contact | key | move | notes |
 |---|---|---|---|
 | ball at head height (z 30–62), player under it | shoot | **κεφαλιά** at goal | power from the ball's speed and Δύναμη; accuracy = Σουτ × .8; aim with up/down |
-| same | pass / forward pass | headed pass or flick-on | toward the held direction |
+| same | pass (E) | **short headed pass** to the mate in the held direction (auto-aimed, like every pass) | |
+| same | cross / long pass (C) | **long headed pass**: a looping header to a far mate | |
+| same | forward pass (R) | **headed through ball**: flicked into the space ahead of a running mate | |
 | same, defending | any kick key, or none | clearing header | the AI defenders do it by themselves |
 | ball low and ahead (z 8–30), player must throw himself forward (ball 25–60 px ahead) | shoot | **ψαράκι** (diving header) | reach +30 px; on the ground .7 s afterwards |
 | ball at z 25–55 and the player's back is to the goal (more than 110° off) | shoot | **ψαλίδι** (overhead kick) | power × 1.15, accuracy × .5, on the ground .8 s; rare and spectacular |
