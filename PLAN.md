@@ -541,7 +541,8 @@ API: `game.practice(name)`.
 - **Powers are removed completely**: power boxes, the star meter, the eight star moves (Κεραυνός … Γίγαντας), the fire/banana shot effects, the Shift power key (Shift is free), the «Δυνάμεις» setting, the «Αστέρι» and «Κουτί» rows, the move line on player cards,
   the CPU's use of them, their events, API (`game.star`, `power` input, `item`) and tests. Delete the code, do not just hide it. The sections of this plan about powers are history.
 - **No star rating in the in-match player panel** (name, number and position only). Star ratings stay on the team screen and team cards.
-- **Indicator bars, all the same thickness, 12 px**: energy, the kick bar («Πάσα» / «Σουτ» …) and the stance strip at the top. They are indicators only, flat, no extra decoration; labels beside or above in small text.
+- **Indicator bars, thin**: the user showed a reference with very thin bars — energy, the kick bar and the stance strip are **5 px** thick (not 12), flat, no frames or decoration, no word labels (colour says what they are).
+  The in-match player panel becomes a low, half-transparent strip (about 220 × 34 px) at the bottom left: number + name + position on one line, energy bar and kick bar under it, nothing else.
 
 ### Fixes from the user's play (do first)
 - **Kick-off must not feel stuck.** Found by driving the live build: with the kick-off waiting, the move keys and the shoot key do nothing for 8 s and then the pass happens by itself.
