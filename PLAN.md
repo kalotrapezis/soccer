@@ -652,6 +652,16 @@ and Q re-sorts all outfield players by distance to the ball at every press and s
 - Test: a 'runner' carrier at 160 px/s against a human jockeying with E held: the defender stays goal-side (between carrier and goal) 90 % of the time over 4 s and is never more than 45 px from him;
   Q pressed 5 times in a row visits 4 distinct players and returns to the first; no player chosen by Q is more than 250 px upfield of the ball; CPU-vs-CPU «Κανονικό» 5 minutes, 8 seeds: 3–5 goals on average.
 
+### E up close: escalating challenge (user's mechanic, replaces the push/shirt-pull rule above)
+Buttons do not change. While E is held the defender follows and blocks goal-side (jockey, above). Once he is **close (within 30 px)**, each further **press of E** (let go and press) is a challenge, and the presses count up while they come less than .5 s apart:
+1. **First press — poke and lean**: he spreads a leg toward the ball and leans in with the shoulder. Wins the ball if the leg reaches it (chance from Άμυνα vs the carrier's ball control, about 35–60 %), otherwise the carrier loses a little balance (.15). Fair; foul chance about 5 % (only from behind).
+2. **Second press — harder push**: a strong shoulder push, carrier balance −.35 (more with Δύναμη difference); may make him stumble and lose the ball. Foul chance about 20 % from the side, 45 % from behind.
+3. **Third and more presses (mashing)** — the defender loses control: he barges or pulls the shirt, the **attacker falls** and it is **a foul** every time (free kick, penalty in the box). Mashing five or more, or doing it to stop a clear run, is a yellow card.
+- A count that stops for .5 s resets to 1. Each challenge costs energy (.04, .07, .1) and a missed first poke leaves the defender off balance for .25 s, so a well-timed single press is the best defending and mashing is punished.
+- The CPU defenders use the same three levels (mostly 1, sometimes 2, level 3 only on «Δύσκολο» when beaten).
+- Tackles stay on C (tap = standing leg stretch, hold = slide), unchanged.
+- Test: with E held beside a carrier, one press gives a poke event; two quick presses give a push with balance loss ≥ .3; four quick presses give a foul with the carrier on the ground; presses .6 s apart never get past level 1; foul share over 100 trials of each level within the numbers above.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
