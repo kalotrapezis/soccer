@@ -393,6 +393,14 @@ Players the human is not controlling follow the team's instructions; the moment 
 - **Instructions** on the game-plan screen (three small rows): «Άμυνα: Ζώνη / Παίκτη-παίκτη» · «Πίεση: Χαμηλά / Κανονικά / Ψηλά» (where pressing starts) · «Επίθεση: Υπομονή / Κανονικά / Γρήγορα» (how early mates run in behind and how long the CPU holds the ball).
   The CPU team picks instructions by level and score (behind late → Ψηλά, Γρήγορα).
 
+### Numbers as built (version 3)
+- Knock-on (Q, or Space with the ball): the ball speed is solved so its lead over the runner peaks at `d − 20` px (d = 45–70, 110 for the first big touch); the touch is free, `noBall .15`, picked up again with `hold .1`. Measured: close control 158 px/s, knock-on 226 px/s, lead up to about 90 px.
+- Receivers step onto the ball's path instead of running to where it will be in .3 s (otherwise they ran away from slowing passes).
+- CPU kicks use the same accuracy formula with a level factor `[.85, 1.05, 1.15]`; CPU speed by level `[.82, .97, 1.03]` (was `[.82, .93, 1.03]`), so «Κανονικό» stays within 3 goals of the 'runner' bot.
+- «Βοήθεια στόχευσης» has three values: «Μόνο στο Εύκολο» (default), «Ναι», «Όχι».
+- Keeper: catch inside 16 px (or a ball slower than 300 px/s inside 20 px) when slower than 650 px/s, otherwise parry; diving reach 24 px around his moving body; a keeper who came out blocks shots within 29 px for .8 s; claims crosses with a 45 px hand height. «Πίεση» moves the team's block by `[−.12, 0, +.1]` of the pitch length; the CPU chaser waits in shape until the carrier passes `[50, 60, 110] %` of the pitch.
+- Goal rate CPU-vs-CPU «Κανονικό» after this pass: one goal every 45–60 s (8 seeds).
+
 ### API and test additions
 `game.input` gains `power`; `game.state().sel` gains `face`, `accuracy`; `game.tactics({defence, press, attack})`; events gain `save` type (`catch|parry|tip|block`), `rush`, `heavy-touch`, `first-time`.
 Printed feel numbers: seconds to turn 180° (standing / with ball / sprinting), distance lost in a 180° sprint turn, accuracy and resulting error of a pass faced vs 90° off vs back-heel, of a shot standing vs sprinting vs overhit,
