@@ -546,6 +546,22 @@ API: `game.practice(name)`.
   long = a **drop-kick volley out of his hands**. Both have a pose. He only plays it with his feet for a goal kick or a back-pass.
 - Test rules: after the whistle, a shoot key press at the kick-off starts play within .5 s; the ball is never stationary in a keeper's hands for more than 2.5 s; a keeper's release starts with ball z ≥ 14.
 
+### Passing aim in open play is automatic; the aim ring under the player
+(The user's correction to version 3's free-aimed passes.)
+- **In open play every pass — short, forward, and high — is aimed by the game at the receiver**: the held direction only chooses *which* mate (nearest that line). How well it arrives depends on the passer:
+  the aim error and the weight error come from Πάσα and from the accuracy factors (facing, balance, pressure, tiredness), so a good passer drops it at the mate's feet or onto his run, a poor one leaves it short, long or to one side.
+  The power key still matters: the bar's green zone is the right weight for that receiver.
+- The manual arrow (direction and height by hand) is only for set pieces. In open play nobody steers an arrow.
+- «Βοήθεια στόχευσης» now applies to **shots** only (pull toward the chosen corner).
+- **Aim ring**: whenever the human's controlled player has the ball, a flat ring (radius about 22 px, drawn on the ground under him, scaled with the camera) shows two things:
+  1. a bright **pointer** on the ring that jumps *immediately* to the direction held — where the kick will go;
+  2. a second, duller **body mark** showing where the player is facing now, which swings round after the pointer at his turn rate.
+  The arc between the two is shaded: none (they agree) = ring green, kick at full accuracy; small = yellow; large = red (a kick now would be across the body: slow and inaccurate).
+  A thin line runs from the pointer to the mate who would receive a pass right now, and that mate gets a small marker over his head.
+  With no direction held the pointer rests on the body mark.
+- The ring replaces the accuracy needle on the bar as the main teacher of "face first, then kick"; the needle stays.
+- Test rules: with a direction held, the pointer angle equals the input angle on the same step, while the body mark needs time to arrive; a high pass in open play by an 88-pass player standing and facing lands within 40 px of a mate 500 px away at least 8 times in 10, by a 60-pass player clearly fewer; no arrow tool is active in open play.
+
 ### HUD tidy: nothing floating over the crowd
 The star rows and the item squares in the top corners of the canvas go away (the user found them unexplained clutter). Instead:
 - In the bottom-left player panel, under energy and power, one more labelled bar: «Αστέρι» — the star meter as a gold bar that pulses when full, with the name of the controlled player's move beside it («Αστέρι: Πάγος — Shift», or «— σούταρε δυνατά» for shot powers).
