@@ -591,6 +591,26 @@ The game now cares about ball height at contact. Jumping is automatic for whoeve
 - Every move has its own drawn pose for its duration (jump with arched back, flat dive, upside-down overhead, swinging turn, stretched leg, shoulder lean, shirt pull, stumble, fall and get-up).
 - The CPU attempts headers always, volleys often, diving headers and overhead kicks rarely (more on «Δύσκολο»), by the same rules.
 
+### Keeper saves in detail (stage 2)
+The save is chosen from three things measured when the ball reaches him: **how hard** (ball speed), **how far from his body** (sideways distance he must cover, 0 = straight at him, up to the post), and **how high** (z). His Αντανακλαστικά and Δύναμη shift the borders.
+
+| distance from body | soft (< 380 px/s) | medium (380–600) | hard (> 600) |
+|---|---|---|---|
+| at him (< 14 px) | **πιάσιμο** standing catch | **αγκαλιά**: hugs it into the chest, bends over it | **μπουνιές**: two-fisted punch back out (40–60 % speed, toward the side) — or, low Αντανακλαστικά, a **spill**: it drops 15–35 px in front of him |
+| a step away (14–45 px) | side-step and catch | low: **πέσιμο πάνω στη μπάλα** (drops on it and holds); high: catch above the head | parry with both palms, wide |
+| far (45 px – full stretch) | diving catch, holds it on the ground | **βουτιά με απόκρουση**: full dive, palms it away (corner or back into play) | **με τα ακροδάχτυλα**: fingertip touch — the ball keeps 60–85 % of its speed and is only bent 8–20°: it may go round the post, hit the post, or still go in |
+| beyond full stretch | — | dives and misses | dives and misses |
+
+- High balls (z > 22): **tip over the bar** when rising, punch when a challenger is within 30 px, catch otherwise.
+- At an attacker's feet: **έξοδος** — slides out feet-first or spreads himself («αστέρι») to block with legs and body.
+- Every dive puts him on the ground: .5 s after a catch, .7 s after a parry, .9 s after a full-stretch dive; he gets up facing the ball. A second shot while he is down is saved only with a leg if it passes within 16 px.
+- Rebounds matter: a parry, punch, spill or fingertip leaves a live ball, and attackers follow in. Posts and bar are solid: the ball rebounds off them (with a sound).
+- Full stretch = `40 + 55·Αντανακλαστικά + 10·Δύναμη` px, reached at his dive speed, so a shot both hard and in the corner beats him, a hard one near him is punched, a soft one in the corner is caught at full stretch.
+- Each save has its own pose: standing catch, hug, drop on the ball, side dive with arms out, fingertip stretch, two fists, tip over, feet-first slide, spread block, on the ground, getting up.
+- Event `save` gets `kind`: `catch | hug | smother | dive-catch | parry | fingertip | punch | tip | block | leg | spill`, plus `post` and `bar` events.
+- Printed in the test: a table of 9 shots (3 speeds × 3 distances) with the save kind each produced, for a 90 and a 60 keeper; share of each kind over 4 CPU matches; goals from rebounds.
+- Failure rules: a soft shot straight at him is punched; a hard shot at full stretch is caught and held; a shot beyond full stretch is saved; he is upright again in less than .4 s after a dive; a 90 keeper does not reach further than a 60 one; no rebound goal is ever scored in 8 CPU matches.
+
 ### API and test additions
 `game.state()` players gain `balance`, `air` (pose name or null); events `push` (fair, pulled), `stumble`, `fall`, `header`, `diving-header`, `overhead`, `volley`, `turn-shot`, `toe-poke`, `leg-poke`, `aerial-duel` (winner), `punch`; `game.input` gains `push`.
 Printed: balance lost by a 60-strength carrier pushed by a 90-strength defender and the reverse; share of pushes that become shirt pulls from the side and from behind (200 trials each); headers, volleys, diving headers, overheads per CPU match and their on-target and goal rates;
