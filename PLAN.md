@@ -162,10 +162,95 @@ Kick-off from the centre (the team that conceded; the left team starts the first
 - The winner is shown as «3-3 (πέναλτι 4-2)».
 The HUD clock shows the period: «1ο», «2ο», «Παρ. 1», «Παρ. 2», «Πέν.».
 
+## Squads, stars and team management (version 2)
+
+### Squad
+Each team has 20 players: 7 on the pitch, 13 on the bench (2 keepers, 6 defenders, 7 midfielders, 5 forwards in all).
+A player has a shirt number (1–20), an invented first name only (common Greek first names from one list of about 40, dealt by a seeded shuffle per team, fixed for ever — no surnames, nobody real),
+a position zone (`ΤΦ` keeper, `ΑΜ` defender, `ΜΕ` midfielder, `ΕΠ` forward) and abilities 40–99:
+
+| ability | effect (a = ability/100) |
+|---|---|
+| Ταχύτητα | run speed × `(.82 + .30a)` |
+| Σουτ | shot speed × `(.85 + .25a)`, aim error × `(1.7 − 1.2a)` |
+| Πάσα | pass and cross aim error `(1 − a)·.10 rad`, cross lands closer to the mate |
+| Άμυνα | slide reach `+ 8a` px, tackle success, shorter `noBall` after losing it |
+| Αντοχή | sprint lasts `4 + 4a` s, fitness (below) falls slower |
+| Αντανακλαστικά (keepers) | reaction `.30 − .16a` s, dive speed × `(.8 + .4a)` |
+
+Overall = position-weighted mean (forwards: shot and speed count most; defenders: defence; midfielders: pass and stamina; keepers: reflexes), shown as a number and as 1–5 stars (half stars allowed).
+Squads are generated once from a fixed seed per team, all teams with the same total ability budget (within 2 %), each with 2 or 3 star players (overall ≥ 85) and a spread down to about 60.
+A player out of his zone plays with all abilities × .85 (an outfield player in goal: reflexes 30). The CPU level multipliers stay on top of abilities.
+
+### Fitness and energy
+`energy` (sprint) works as now but is capped by `fit` (1 at kick-off). `fit` falls with distance run (sprinting counts double), slower with Αντοχή: a hard-working player ends a match near .5.
+Half-time gives `+.1`. The energy bar shows the cap as a mark. Bench players keep `fit = 1`.
+
+### Star power
+Every player has one special move, named on his card. A team **star meter** (0–1, drawn as a row of five stars next to the team's item slot) fills with good play:
+completed pass `+.04`, tackle won `+.08`, shot on target `+.10`, save `+.12`, conceding a goal `+.25`. When full, **T** makes the controlled player use his move and empties the meter.
+Moves (the five old item effects plus three new ones), spread over each squad so that star players and keepers get the fitting ones:
+
+| move | effect |
+|---|---|
+| Κεραυνός | the fire shot |
+| Τούρμπο | this player only runs × 1.5 for 6 s, no energy cost |
+| Πάγος | the three nearest opponents freeze 3 s |
+| Μαγνήτης | the magnet |
+| Σεισμός | the shock |
+| Φάντασμα | for 4 s this player cannot be robbed or slide-tackled |
+| Μπανάνα | a shot that curves: aimed at the far post, bending in (sideways acceleration), keeper reacts .15 s later |
+| Γίγαντας (keepers) | the keeper is drawn 1.7× and his reach is 1.7× for 6 s; usable while the CPU attacks |
+
+Power boxes (the old items, key **R**) remain a separate menu option. Menu choice «Δυνάμεις»: Όχι · Κουτιά · Αστέρια · Και τα δύο (default).
+The CPU uses its star move with the same rules it uses for the matching item.
+
+### Formations and the game-plan screen
+Formations (7-a-side): `2-3-1` (default), `3-2-1`, `2-2-2`, `1-3-2`, `3-1-2`, each a list of `[hx, hy, zone]` for the six outfield spots.
+The **game plan** screen (DOM, over the dimmed pitch), used before the match (menu button «Ομάδα») and in a pause:
+- Left: a small pitch with the 7 spots, each showing number, name, overall, a thin fitness bar. Right: the bench list (zone, number, name, overall, fitness).
+- Below: the card of the player under the cursor — stars, ability bars coloured by value, his star move.
+- Top row of buttons: «Συνέχεια» · formation ◄ ► · «Αυτόματες αλλαγές: Ναι/Όχι» · «Κάμερα» · «Έξοδος στο μενού». It says how many substitutions are left.
+- Keyboard only: arrows move over buttons, pitch spots and bench rows; Enter picks a player, Enter on a second one swaps the two. Pitch ↔ pitch is a free change of position.
+  Pitch ↔ bench is a substitution. Esc cancels a pick, or resumes when nothing is picked.
+- Substitutions happen at once on resume (arcade: the new player appears on the spot). The match clock is stopped in a pause.
+
+### Substitutions
+Menu choice «Αλλαγές»: 3 · Χωρίς όριο. With 3, a player who came off cannot return and the 4th substitution is refused with a message; with no limit players may go off and on freely.
+Any two players may be swapped, but an outfield player in goal is bad (see Squad).
+
+**Automatic changes** (menu choice and pause button, default Ναι for the CPU always, Όχι for the human): at every stoppage (goal, half-time, start of extra time)
+any starter with `fit < .45` is replaced by the best overall bench player of the same zone with `fit ≥ .8`, while substitutions remain. Never more than two at one stoppage. A short line names the change («12 Νίκος ↔ 7 Γιάννης»).
+
+### Pause and who manages
+**Esc** or **P** pauses and opens the game plan of the team of the human who pressed it (version 1 has one human; the pause state stores `by` = input index so that, with two players later,
+each one's pause key opens his own team: P1 **Q**, P2 **Enter**). The other team's plan is never shown to him.
+
+### Controls added
+**T** star move · **Esc / P** pause and team · in the menu: «Ομάδα», «Αλλαγές», «Αυτόματες αλλαγές». Bottom-left panel in a match also shows number, name, zone and stars of the controlled player.
+
+### CPU defending (so «Δύσκολο» is hard)
+On «Κανονικό» and «Δύσκολο» the defender nearest his own goal does not chase: he stays goal-side, between the carrier and the goal, about 50 px (Κανονικό) / 35 px (Δύσκολο) in front of him,
+backing off at the carrier's pace, and tackles only when the carrier comes within 28 px. The chaser presses from the other side. The keeper comes out to narrow the angle (up to 60 px) when a carrier is alone inside the box.
+Target, reported by the test over 4 seeds of 3 minutes: the 'runner' bot wins «Εύκολο» clearly, about level on «Κανονικό» (within 3 goals), loses or draws «Δύσκολο».
+
+### API and test additions
+```
+game.plan(team)            {formation, subsLeft, auto, star, pitch:[{no,name,zone,spot,overall,stars,fit,energy,move,abil}], bench:[...]}
+game.swap(noA, noB)        the same action as two Enters on the game-plan screen; returns {ok, reason}
+game.formation(name)   game.auto(bool)   game.pause(by)   game.resume()   game.star()  (use the star move)   game.set({star, fit:{no: value}})
+```
+`?test` also prints: the eight squads' budgets and star players; run time goal-to-goal of the fastest and slowest outfield player; shot speed of the best and worst shooter;
+fitness of each starter after a 5-minute CPU match; star meter fills per match and moves used; the 'runner' table above.
+New failure rules: budgets differ by more than 2 %; a name or number repeats inside a squad; the 4th substitution is accepted or a subbed-off player returns in 3-mode; unlimited mode refuses a return;
+a position swap costs a substitution; automatic changes do not replace a starter set to `fit .3` at the next stoppage, or replace him with another zone;
+changing formation does not move the home spots; a faster player is not faster; any of the eight star moves, fired through `game.star()`, does not produce its effect;
+the pause does not stop the clock; a full keyboard-only substitution (synthetic key events on the game-plan screen) does not swap the two players; 'runner' does not win on «Εύκολο» or wins «Δύσκολο» by 4 or more on average.
+
 ## Controls (version 1: one player against the computer)
 
 - Move: arrows **or** W A S D. **F** pass · **G** shoot / tackle · **H** cross · **Space** sprint · **R** use power · **C** camera. Read `event.code`, so the Greek layout works.
-- **Esc** during a match returns to the menu.
+- **Esc** during a match pauses (version 2 section); the pause screen has «Έξοδος στο μενού».
 - Menu: every choice is a real `<button>`; arrows move the focus between buttons, Enter/Space presses, the Start button has focus first. Visible focus ring.
   Choices: level (Εύκολο / Κανονικό / Δύσκολο), duration (3 / 5 / 10 λεπτά), camera, powers (Ναι / Όχι), your team and the opponent (team list under Match).
 - Touch (only on touch devices, via `TouchControls`): joystick bottom-left, buttons bottom-right (pass, shoot, cross, sprint, power), `requireLandscape()`.
@@ -221,5 +306,5 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
 - Two players in the same team against the computer.
 - Team names and a small cup (three matches in a row).
 - Headers and volleys from crosses; 11-a-side; an end-to-end (behind the goal) camera.
-- More powers (giant keeper, banana shot, small goal).
+- A league or cup with the eight teams; players improving between matches.
 - Card on the htmlGames home page and a place in the offline bundle.
