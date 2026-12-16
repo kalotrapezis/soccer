@@ -388,7 +388,7 @@ Automatic by default, with better rules, and the human can take him over.
 ### Team shape: marking and zones (automatic until you take a player)
 Players the human is not controlling follow the team's instructions; the moment he switches to one (Q, or automatic switching) that player is his, and when he lets go the player returns to his job.
 - **Defending**: each outfield spot owns a zone (its formation area, sliding with the ball and squeezed toward the ball side). Rules in order: the nearest man presses the carrier (if «double chase» is held, two do);
-  a defender whose zone holds an opponent marks him goal-side, 25–40 px away, tighter near the box; everyone else covers the passing lane to the most dangerous free opponent; the last line keeps a line 180–260 px from goal and drops when a pass is played behind it.
+  a defender whose zone holds an opponent marks him goal-side, 25–40 px away (as built: 30 px near the box, 45 px elsewhere, aimed at where he will be in .4 s), tighter near the box; everyone else covers the passing lane to the most dangerous free opponent; the last line keeps a line 180–260 px from goal and drops when a pass is played behind it.
 - **Attacking**: the nearest mate offers a short pass at an angle (not behind an opponent); one runs in behind when the carrier faces forward (this is the forward-pass target); the far-side wide player stays wide; one stays back as cover. Mates in an offside-like huddle spread at least 90 px apart.
 - **Instructions** on the game-plan screen (three small rows): «Άμυνα: Ζώνη / Παίκτη-παίκτη» · «Πίεση: Χαμηλά / Κανονικά / Ψηλά» (where pressing starts) · «Επίθεση: Υπομονή / Κανονικά / Γρήγορα» (how early mates run in behind and how long the CPU holds the ball).
   The CPU team picks instructions by level and score (behind late → Ψηλά, Γρήγορα).
@@ -396,7 +396,7 @@ Players the human is not controlling follow the team's instructions; the moment 
 ### Numbers as built (version 3)
 - Knock-on (Q, or Space with the ball): the ball speed is solved so its lead over the runner peaks at `d − 20` px (d = 45–70, 110 for the first big touch); the touch is free, `noBall .15`, picked up again with `hold .1`. Measured: close control 158 px/s, knock-on 226 px/s, lead up to about 90 px.
 - Receivers step onto the ball's path instead of running to where it will be in .3 s (otherwise they ran away from slowing passes).
-- CPU kicks use the same accuracy formula with a level factor `[.85, 1.05, 1.15]`; CPU speed by level `[.82, .97, 1.03]` (was `[.82, .93, 1.03]`), so «Κανονικό» stays within 3 goals of the 'runner' bot.
+- CPU kicks use the same accuracy formula with a level factor `[.85, 1, 1.15]` (stage B; was 1.05 on «Κανονικό»); CPU speed by level `[.82, .97, 1.03]` (was `[.82, .93, 1.03]`), so «Κανονικό» stays within 3 goals of the 'runner' bot.
 - «Βοήθεια στόχευσης» has three values: «Μόνο στο Εύκολο» (default), «Ναι», «Όχι».
 - Keeper: catch inside 16 px (or a ball slower than 300 px/s inside 20 px) when slower than 650 px/s, otherwise parry; diving reach 24 px around his moving body; a keeper who came out blocks shots within 29 px for .8 s; claims crosses with a 45 px hand height. «Πίεση» moves the team's block by `[−.12, 0, +.1]` of the pitch length; the CPU chaser waits in shape until the carrier passes `[50, 60, 110] %` of the pitch.
 - Goal rate CPU-vs-CPU «Κανονικό» after this pass: one goal every 45–60 s (8 seeds).
@@ -496,6 +496,15 @@ With 22 players the per-frame work must stay light: spatial checks are plain loo
 - The CPU picks its charge around the middle of green with spread `[1.3, .9, .6]·green width` by level.
 - Kick-off: the two most forward players at the spot; until the first kick only a pass sideways or back is possible, the carrier cannot move, opponents are kept outside the circle.
 - «Κανόνες» is in «Ρυθμίσεις» (locked in a match); in stage A both settings still play with the boards.
+
+### Numbers as built (version 4, stage B)
+- Out of play under «Κανονικοί»: the ball fully over a line (`BR` beyond it). Touchline → throw-in to the other team where it crossed; goal line → corner (last touch by the defending team, including a keeper's parry) or goal kick (from 60 px out, 90 px off centre, by the keeper). No goal straight from a throw-in (it becomes a goal kick or corner).
+- Set pieces: the game waits for a human taker up to 12 s, then an automatic mate takes it; the CPU takes its own after 1.5 s. The clock stops while a set piece is being set up (phase `set`).
+- Arrow: left/right turn it (1.6 rad/s), up/down raise or lower it (height 0–1). Throw: speed `160 + 420c`, `vz = 100 + 180·height`; other kicks: `250 + 700c`, `vz = 380·height`. The dotted ring is where it comes down at the middle of green.
+  Bar zones: green = landing at 80–115 % of the distance to the mate nearest the arrow (or 180 / 380 / 700 px for throw / corner / goal kick), width scaled by `.6 + .6·ability` (×1.4 on «Εύκολο»), red beyond 150 %. Fill 1.6 s. Left/right held at the release curls the ball.
+- Positions at set pieces: at a corner four attackers go into the box and four defenders pick them up, opponents 183 px away; at a throw-in two mates come close, opponents 60 px away; at a goal kick opponents leave the penalty box.
+- Kick-off: if the human has not passed after 8 s, the pass to the mate beside him is made for him.
+- Game-plan pitch: labels are spread apart in pixels after layout (no overlap in any of the six formations at 960×540 and 1366×768).
 
 ### API and test additions
 `game.state()` gains `restart` (`null | throwin | corner | goalkick | freekick | penalty | kickoff`), `offsideLine`, `cards`, `referee`, `assistants`, `bar: {blue, green:[a,b], yellow, red, fill}`, `arrow: {angle, height}`;

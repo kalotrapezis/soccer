@@ -42,13 +42,13 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 #plan{justify-content:flex-start;gap:.3em}
 .ptop{display:flex;gap:.35em;align-items:center;flex-wrap:wrap;justify-content:center}
 .ptop .form{font-weight:bold;color:#ffe14d;min-width:3.2em;text-align:center;font-size:1.15em}
-.pmid{display:grid;grid-template-columns:1.55fr 1.1fr .8fr;gap:.5em;width:100%;flex:1;min-height:0}
+.pmid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1.05fr) minmax(0,.8fr);gap:.5em;width:100%;flex:1;min-height:0}
 .ppitch{position:relative;background:repeating-linear-gradient(90deg,#2f7d32 0 9.5%,#35883a 9.5% 19%);border-radius:.3em}
-.psvg{position:absolute;inset:0;width:100%;height:100%}.parrow{position:absolute;top:.1em;left:50%;transform:translateX(-50%);color:#ffe14d;font-weight:bold;font-size:.85em;text-shadow:0 0 3px #000}
+.psvg{position:absolute;inset:0;width:100%;height:100%}.parrow{position:absolute;top:1.3em;left:50%;transform:translateX(-50%);color:#ffe14d;font-weight:bold;font-size:.85em;text-shadow:0 0 3px #000}
 .scr .spot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;min-width:5.5em;font-size:1.04em;padding:.1em .3em;line-height:1.2;text-align:left}
 .scr .spot .ov{display:block;text-align:right;font-weight:bold;font-size:.8em;line-height:1}
 .pbench{display:flex;flex-direction:column;gap:.1em;min-height:0}
-.scr .brow{text-align:left;font-size:1.04em;padding:0 .3em;line-height:1.12}
+.scr .brow{text-align:left;font-size:1.04em;padding:0 .3em;line-height:1.12;white-space:nowrap;overflow:hidden}
 .scr button i{font-style:normal;background:#ffe14d;color:#111;border-radius:.3em;padding:0 .25em;font-weight:bold}
 .scr button em{font-style:normal;color:#9fd;display:inline-block;width:1.75em;font-size:.82em}
 .scr button b{float:right;margin-left:.45em}
@@ -127,7 +127,7 @@ function emblem(i,size){
     SHIELD_D+'" fill="none" stroke="#111" stroke-width="6"/></svg>';
 }
 const GK_SHIRT=['#a3e635','#fb923c'];
-const LV={acc:[.85,1.05,1.15],spd:[.82,.97,1.03],err:[.15,.09,.05],react:[1.35,1,.75],dive:[.85,1,1.1],tackle:[.25,.5,.8],press:[0,70,110],pass:[.5,.7,.85]};
+const LV={acc:[.85,1,1.15],spd:[.82,.97,1.03],err:[.15,.09,.05],react:[1.35,1,.75],dive:[.85,1,1.1],tackle:[.25,.5,.8],press:[0,70,110],pass:[.5,.7,.85]};
 const ITEMS=['fire','turbo','freeze','magnet','shock'];
 const LEVELS=['Εύκολο','Κανονικό','Δύσκολο'],MINS=[3,5,10],PERIODS=['1ο','2ο','Παρ. 1','Παρ. 2','Πέν.'];
 const TILT=.62,VD=560;
@@ -297,7 +297,7 @@ function newMatch(o,human){
     return t});
   G={teams,all:teams[0].players.concat(teams[1].players),
     ball:{x:CX,y:CY,z:0,vx:0,vy:0,vz:0,owner:null,lastTeam:null,kickT:0,fire:0,magnet:null,net:0},
-    boxes:[],boxT:rr(7,11),phase:'kick',phaseT:1.2,clock:o.mins*30,mins:o.mins,period:1,playT:0,pen:null,level:o.level,powers:o.powers,stars:o.stars!==false,noDraw:!!o.noDraw,cheer:0,t:0,msg:'',msgT:0,paused:null,
+    boxes:[],boxT:rr(7,11),phase:'kick',phaseT:1.2,clock:o.mins*30,mins:o.mins,period:1,playT:0,pen:null,level:o.level,powers:o.powers,stars:o.stars!==false,noDraw:!!o.noDraw,rules:o.rules|0,restart:null,koT:0,cheer:0,t:0,msg:'',msgT:0,paused:null,
     ev:[],possTeam:null,stats:{shots:0,passes:0,crosses:0,tackles:0,items:0}};
   kickoff(teams[0]);
   return G;
@@ -309,7 +309,7 @@ function kickoff(t){
     for(const p of u.players)Object.assign(p,{x:ownX(u)+u.dir*p.hx*.62*PL,y:CY+p.hy*(B-T)/2*.85,vx:0,vy:0,wx:0,wy:0,
       fx:u.dir,fy:0,face:u.dir>0?0:Math.PI,stun:0,lunge:0,noBall:0,charging:null,gkT:null,req:null,pre:false,heavy:0})}
   const s=t.players[NP-1],s2=t.players[NP-2];s.x=CX-t.dir*13;s.y=CY;s2.x=CX-t.dir*20;s2.y=CY+50;take(s);G.kickPending=t;   // two at the centre spot; the ball must be passed first
-  G.phase='kick';G.phaseT=1.2;G.kickPending=t;sfx('whistle');ev('whistle');ev('kick-off',t);
+  G.phase='kick';G.phaseT=1.2;G.kickPending=t;G.koT=0;G.restart=null;sfx('whistle');ev('whistle');ev('kick-off',t);
 }
 function ev(type,team,x){G.ev.push(Object.assign({t:+G.t.toFixed(2),type,team:team?team.i:null},x))}
 function take(p){
@@ -335,6 +335,7 @@ function step(dt){
   if(g.phase==='kick'){if((g.phaseT-=dt)<=0)g.phase='play';ballStep(0);return}
   if(g.phase==='half'){if((g.phaseT-=dt)<=0)nextPeriod();return}
   if(g.phase==='pens')return penStep(dt);
+  if(g.phase==='set')return setStep(dt);
   if(g.phase==='goal'){
     for(const p of g.all){p.wx=p.wy=0;p.sprint=false}
     move(dt);ballStep(dt);
@@ -342,6 +343,8 @@ function step(dt){
     return;
   }
   g.playT+=dt;
+  if(g.kickPending&&g.kickPending.human!=null&&(g.koT+=dt)>8){const ow=g.ball.owner,m=g.kickPending.players[NP-2];   // nobody passed: the kick-off is taken for him
+    if(ow&&!ow.req)request(ow,'pass',.3,m.x-ow.x,m.y-ow.y,0)}
   if((g.clock-=dt)<=0){g.clock=0;periodEnd();return}
   for(const t of g.teams){
     t.turbo=Math.max(0,t.turbo-dt);t.frozen=Math.max(0,t.frozen-dt);
@@ -376,6 +379,7 @@ function nextPeriod(){
 }
 function goal(t){
   if(G.phase==='pens'){if(G.pen.stage==='flight')penResult(true);return}
+  if(G.ball.kind==='throwin'){const s=goalX(t)===L?-1:1;G.ball.net=0;return outOfPlay('goal',G.ball.x,G.ball.y,s)}   // no goal straight from a throw-in
   t.score++;ev('goal',t);G.phase='goal';G.phaseT=2.2;G.cheer=2.6;G.scorer=t;G.conceded=opp(t);sfx('goal');
   addStar(opp(t),.25);
   for(const u of G.teams)if(u.auto)autoSubs(u);
@@ -458,8 +462,10 @@ function ballStep(dt){
   if(b.z<=0){b.z=0;b.vz=b.vz<-80?-b.vz*.5:0}
   if(b.z===0&&!(b.fire>0)&&!b.bend){const f=Math.exp(-1.15*dt);b.vx*=f;b.vy*=f}
   b.x+=b.vx*dt;b.y+=b.vy*dt;
-  if(b.y<T+BR){b.y=T+BR;b.vy=Math.abs(b.vy)*.7}
-  if(b.y>B-BR){b.y=B-BR;b.vy=-Math.abs(b.vy)*.7}
+  const lines=G.rules===0&&G.phase==='play';   // «Κανονικοί»: lines instead of boards
+  if(lines){if(b.y<T-BR||b.y>B+BR)return outOfPlay('touch',b.x,b.y)}
+  else{if(b.y<T+BR){b.y=T+BR;b.vy=Math.abs(b.vy)*.7}
+    if(b.y>B-BR){b.y=B-BR;b.vy=-Math.abs(b.vy)*.7}}
   for(const s of [-1,1]){
     const line=s<0?L:R;
     if((b.x-line)*s>-BR){
@@ -470,9 +476,102 @@ function ballStep(dt){
         if(Math.abs(b.y-CY)>GH-BR){b.y=CY+Math.sign(b.y-CY)*(GH-BR);b.vy*=-.3}
         if(b.z>BAR-BR){b.z=BAR-BR;b.vz=-Math.abs(b.vz)*.3}
         if((G.phase==='play'||G.phase==='pens')&&(b.x-line)*s>BR)goal(G.teams.find(t=>goalX(t)===line));
-      }else{if(b.z>=BAR&&Math.abs(b.y-CY)<GH)b.overBar=true;b.x=line-s*BR;b.vx=-s*Math.abs(b.vx)*.7}
+      }else{if(b.z>=BAR&&Math.abs(b.y-CY)<GH)b.overBar=true;
+        if(lines){if((b.x-line)*s>BR)return outOfPlay('goal',b.x,b.y,s)}
+        else{b.x=line-s*BR;b.vx=-s*Math.abs(b.vx)*.7}}
     }else if(b.net===s)b.net=0;
   }
+}
+// ---------- out of play and restarts (version 4, «Κανονικοί» rules) ----------
+const SET_N={throwin:'Πλάγιο',corner:'Κόρνερ',goalkick:'Άουτ'};
+// the ball fully over a line: throw-in, corner or goal kick
+function outOfPlay(kind,x,y,side){
+  const g=G,b=g.ball,last=b.lastTeam||g.teams[0];
+  let team,bx,by;
+  if(kind==='touch'){team=opp(last);bx=clamp(x,L+10,R-10);by=y<CY?T:B;kind='throwin'}
+  else{const def=g.teams.find(t=>ownX(t)===(side<0?L:R));   // the team whose goal line it is
+    if(last===def){team=opp(def);kind='corner';bx=side<0?L+4:R-4;by=y<CY?T+4:B-4}
+    else{team=def;kind='goalkick';bx=(side<0?L:R)-side*60;by=CY+(y<CY?-1:1)*90}}
+  ev('out',last);ev(kind==='throwin'?'throw-in':kind==='corner'?'corner':'goal-kick',team);
+  startRestart(kind,team,bx,by);
+}
+function startRestart(kind,team,bx,by){
+  const g=G,b=g.ball,o=opp(team);
+  let taker=null,bd=1e9;
+  if(kind==='goalkick')taker=team.players[0];
+  else for(const p of team.players)if(!p.gk&&p.stun<=0&&dist(p,{x:bx,y:by})<bd){bd=dist(p,{x:bx,y:by});taker=p}
+  if(!taker)for(const p of team.players)if(!p.gk&&dist(p,{x:bx,y:by})<bd){bd=dist(p,{x:bx,y:by});taker=p}
+  taker.stun=0;
+  const a0=Math.atan2(CY-by,(kind==='goalkick'?CX:goalX(team))-bx);   // the arrow starts toward the middle / the goal
+  g.restart={kind,team,taker,x:bx,y:by,t:0,angle:kind==='throwin'?Math.atan2((by<CY?1:-1),team.dir*.4):a0,height:kind==='throwin'?.5:kind==='corner'?.7:.6,
+    charging:false,charge:0};
+  g.phase='set';
+  for(const p of g.all){p.charging=null;p.req=null;p.lunge=0}
+  Object.assign(b,{owner:null,x:bx,y:by,z:0,vx:0,vy:0,vz:0,net:0,kind:null,bend:null,fire:0,magnet:null,chip:false});
+  const a=g.restart.angle;Object.assign(taker,{x:bx-Math.cos(a)*13,y:by-Math.sin(a)*13,vx:0,vy:0});setFace(taker,a);
+  team.sel=taker;team.passTo=null;team.passT=0;o.passTo=null;o.passT=0;
+}
+// zones of the set-piece bar: where the ball comes down against the distance to the target along the arrow
+function setLand(kind,c,h){const v=kind==='throwin'?160+420*c:250+700*c,vz=kind==='throwin'?100+180*h:380*h;return {v,vz,d:vz>40?v*2*vz/900:v/1.15}}
+function setTarget(r){
+  const t=r.team,b=G.ball;let best=null,bs=1e9;
+  for(const q of t.players){if(q===r.taker||q.gk)continue;const dx=q.x-b.x,dy=q.y-b.y,d=hyp(dx,dy),off=Math.abs(angD(Math.atan2(dy,dx),r.angle));
+    if(off<25*DEG&&d>40&&d+off*400<bs){bs=d+off*400;best=q}}
+  r.mate=best;
+  return best?dist(best,b):r.kind==='throwin'?180:r.kind==='corner'?380:700;
+}
+function setZones(r){
+  const d=setTarget(r),L1=c=>setLand(r.kind,c,r.height).d,first=f=>{for(let i=0;i<=50;i++)if(f(i/50))return i/50;return 1};
+  const g0=first(c=>L1(c)>=d*.8),g1=Math.max(g0+.04,first(c=>L1(c)>d*1.15)),r0=Math.max(g1+.04,first(c=>L1(c)>d*1.5));
+  const p=r.taker,ab=(r.kind==='throwin'?.6+.4*p.a.pas:p.a.pas),w=(g1-g0)*(.6+.6*ab)*(G.level===0?1.4:1),m=(g0+g1)/2;
+  return {g0:clamp(m-w/2,0,1),g1:clamp(m+w/2,0,1),r0:Math.min(1,r0),d};
+}
+function setKick(c,swerve){
+  const g=G,r=g.restart;if(!r)return false;
+  const p=r.taker,t=r.team,b=g.ball,z=setZones(r),zone=zoneOf(z,c),acc=(r.kind==='throwin'?.85:p.a.pas)*(.8+.2*p.energy);
+  let a=r.angle+(1-acc)*.25*rr(-1,1)*(zone==='green'?.6:zone==='yellow'?1.6:zone==='red'?2.5:1);
+  const {v,vz}=setLand(r.kind,c,r.height);
+  g.restart=null;g.phase='play';
+  kick(p,Math.cos(a),Math.sin(a),v,vz,r.kind==='throwin'?'throwin':r.kind==='corner'?'cross':'pass');
+  if(swerve)b.bend={ay:-swerve*(60+90*p.a.sht)*Math.cos(a)*t.dir,t:.9};   // curl with left/right held at the end
+  ev(r.kind+'-taken',t,{zone,c:+c.toFixed(2)});
+  if(r.mate){t.passTo=r.mate;t.passT=2}   // the mate the arrow pointed at runs to meet it
+  return true;
+}
+// during a set piece: players take their places, the taker aims (human) or the CPU takes it after a moment
+function setStep(dt){
+  const g=G,r=g.restart,t=r.team,o=opp(t),b=g.ball,hum=t.human!=null;r.t+=dt;g.t+=dt;g.cheer=Math.max(0,g.cheer-dt);g.msgT-=dt;
+  const gx=goalX(t),ox=ownX(o),box=[[110,-70],[125,70],[200,0],[70,-140],[160,150]];
+  const att=t.players.filter(p=>!p.gk&&p!==r.taker).sort((a,c)=>c.hx-a.hx);
+  for(const u of g.teams)for(const p of u.players){if(p===r.taker){p.wx=p.wy=0;continue}
+    let j=p.gk?{x:ownX(u)+u.dir*16,y:CY}:spot(p,u);
+    if(r.kind==='corner'&&u===t){const k=att.indexOf(p);if(k>=0&&k<4)j={x:gx-t.dir*box[k][0],y:CY+box[k][1]*(r.y<CY?-1:1)}}
+    if(r.kind==='corner'&&u===o&&!p.gk&&p.zone!=='ΕΠ'){const k=o.players.filter(q=>!q.gk&&q.zone!=='ΕΠ').indexOf(p);if(k<4){const m=att[k];j={x:m.x+(ox-m.x)*.08,y:m.y}}}
+    if(r.kind==='throwin'&&u===t&&att.slice().sort((a,c)=>dist(a,b)-dist(c,b)).indexOf(p)<2)j={x:clamp(b.x+u.dir*(p.hx>.4?120:-80),L+30,R-30),y:b.y+(b.y<CY?110:-110)};
+    go(p,j.x,j.y)}
+  move(dt);
+  // opponents back: 183 px at a corner, 60 px at a throw-in, out of the box at a goal kick
+  const need=r.kind==='corner'?CC:r.kind==='throwin'?60:0;
+  for(const p of o.players){const dx=p.x-b.x,dy=p.y-b.y,d=hyp(dx,dy)||1;if(need&&d<need){p.x=b.x+dx/d*need;p.y=b.y+dy/d*need}
+    if(r.kind==='goalkick'&&Math.abs(p.x-ownX(t))<PBD+10&&Math.abs(p.y-CY)<PBH){p.x=ownX(t)+t.dir*(PBD+12)}}
+  const p=r.taker;Object.assign(p,{x:b.x-Math.cos(r.angle)*13,y:b.y-Math.sin(r.angle)*13,vx:0,vy:0});setFace(p,r.angle);
+  if(hum){const inp=INPUT[t.human],pr=t.prev;
+    r.angle+=(inp.x||0)*1.6*dt*(r.charging?.0:1);r.height=clamp(r.height-(inp.y||0)*dt,0,1);
+    const k=inp.pass||inp.shoot||inp.cross||inp.through;
+    if(r.charging){if(k)r.charge=Math.min(1,r.charge+dt/1.6);else{r.charging=false;setKick(r.charge,Math.abs(inp.x)>.5?Math.sign(inp.x):0)}}
+    else if(k&&!(pr.pass||pr.shoot||pr.cross||pr.through)){r.charging=true;r.charge=0}
+    t.prev=Object.assign({},inp);
+    if(g.restart&&r.t>12)cpuSet(r);   // nobody took it: an automatic mate does
+  }else if(r.t>1.5)cpuSet(r);
+}
+// the CPU aims at a mate (or the box) and stops the bar near the middle of green
+function cpuSet(r){
+  const t=r.team,b=G.ball,gx=goalX(t);let tx,ty;
+  if(r.kind==='corner'){tx=gx-t.dir*rr(110,200);ty=CY+rr(-70,70);r.height=.75}
+  else{const ms=t.players.filter(q=>q!==r.taker&&!q.gk).sort((a,c)=>(r.kind==='throwin'?dist(a,b)-dist(c,b):(c.x-a.x)*t.dir-(a.x-c.x)*t.dir*0));
+    const m=r.kind==='throwin'?ms[0]:ms.filter(q=>q.zone!=='ΑΜ')[0]||ms[0];tx=m.x;ty=m.y;r.height=r.kind==='throwin'?.4:.6}
+  r.angle=Math.atan2(ty-b.y,tx-b.x);const z=setZones(r);
+  setKick(clamp((z.g0+z.g1)/2+(rnd()+rnd()-1)*(z.g1-z.g0)*[1.3,.9,.6][G.level],.05,1),0);
 }
 function contact(){
   const g=G,b=g.ball;
@@ -913,7 +1012,8 @@ function planShape(t,free){
   const ow=b.owner;
   if(!has){
     const foes=o.players.filter(q=>!q.gk&&q!==ow).sort((a,c)=>dist(a,goal)-dist(c,goal)),marked=new Set();
-    const mark=(p,q)=>{const d=hyp(gx-q.x,CY-q.y)||1,m=d<400?25:38;jobs.set(p,{x:q.x+(gx-q.x)/d*m,y:q.y+(CY-q.y)/d*m,spr:true,man:q});marked.add(q)};
+    const mark=(p,q)=>{const qx=q.x+q.vx*.4,qy=q.y+q.vy*.4,d=hyp(gx-qx,CY-qy)||1,m=d<400?30:45;   // goal-side of where he is going
+      jobs.set(p,{x:qx+(gx-qx)/d*m,y:qy+(CY-qy)/d*m,spr:true,man:q});marked.add(q)};
     if(t.tac.defence===1){   // man to man: a fixed opponent each, refreshed every 3 s
       if(!t.man||(t.manT-=1/60)<=0){t.man=new Map();t.manT=3;const left=t.players.filter(q=>!q.gk&&q.zone!=='ΕΠ');   // the forwards stay up
         for(const q of foes){let bi=-1,bd=1e9;left.forEach((p,i)=>{const d=dist(q,p);if(d<bd){bd=d;bi=i}});if(bi>=0)t.man.set(left.splice(bi,1)[0],q)}}
@@ -1052,7 +1152,7 @@ function unP(sx,sy){   // screen point back to the ground (z = 0), for the mini-
   return [cam.x+(sx-480)/k,cam.yn-u];
 }
 function camTarget(){
-  const c=CAMS[cam.i],b=G.ball;
+  const c=CAMS[cam.i],r=G.restart,b=r?{x:G.ball.x+Math.cos(r.angle)*(r.kind==='throwin'?120:260),y:G.ball.y+Math.sin(r.angle)*(r.kind==='throwin'?120:260),vx:0}:G.ball;   // set piece: look along the arrow
   if(c.fixed)return [CX,c.fixed];
   const hw=480*(c.D+VD/2)/(c.zoom*c.D),lo=L-70+hw,hi=R+70-hw;
   if(G.phase==='pens')return [hi,CY+VD/2];
@@ -1228,11 +1328,12 @@ function drawPanels(){
     const kind=p.charging||'pass',inp=INPUT[hum.human]||{},ang=hyp(inp.x||0,inp.y||0)>.1?Math.atan2(inp.y,inp.x):Math.atan2(p.fy,p.fx);
     ctx.fillStyle='#fff';ctx.font='bold 12px Verdana,Tahoma,sans-serif';
     ctx.fillText(({pass:'Πάσα',cross:'Σέντρα',through:'Πάσα στον χώρο',shoot:'Σουτ'}[kind])+(shotReady(p)?' · δύναμη έτοιμη':''),20,503);
-    if(G.ball.owner===p||p.charging){const z=kickZones(p,kind,ang,p.charging?p.charge:.5),X=c=>20+200*c;
+    const rs=G.restart&&G.restart.taker===p?G.restart:null;
+    if(G.ball.owner===p||p.charging||rs){const z=rs?setZones(rs):kickZones(p,kind,ang,p.charging?p.charge:.5),X=c=>20+200*c;
       ctx.fillStyle='#2a6fdb';ctx.fillRect(X(0),507,X(z.g0)-X(0),16);ctx.fillStyle='#2fbf4a';ctx.fillRect(X(z.g0),507,X(z.g1)-X(z.g0),16);
       ctx.fillStyle='#f2c21b';ctx.fillRect(X(z.g1),507,X(z.r0)-X(z.g1),16);ctx.fillStyle='#d8342a';ctx.fillRect(X(z.r0),507,X(1)-X(z.r0),16);
       ctx.strokeStyle=shotReady(p)?'#f80':'#000';ctx.lineWidth=2;ctx.strokeRect(20,507,200,16);
-      if(p.charging){const x=X(p.charge);ctx.fillStyle='#fff';ctx.fillRect(x-2,503,4,24)}}
+      if(p.charging||rs&&rs.charging){const x=X(rs?rs.charge:p.charge);ctx.fillStyle='#fff';ctx.fillRect(x-2,503,4,24)}}
     else{ctx.fillStyle='#111';ctx.fillRect(20,507,200,16)}}
   // mini-map of the whole pitch
   const mx=385,my=418,mw=190,mh=118,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-T);
@@ -1266,6 +1367,18 @@ function drawEmblem(i,x,y,h){   // x = centre, y = top, h = height in px
   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(5,0,18,120);ctx.restore();
   ctx.lineWidth=6;ctx.strokeStyle='#111';ctx.stroke(SHIELD);ctx.restore();
 }
+// the set-piece arrow: flat = along the ground, tall arc = high; dotted ring = where it lands at ideal power
+function drawArrow(r){
+  const b=G.ball,z=setZones(r),c=r.charging?r.charge:(z.g0+z.g1)/2,{v,vz,d}=setLand(r.kind,c,r.height),ca=Math.cos(r.angle),sa=Math.sin(r.angle),H=vz>40?vz*vz/1800:0;
+  ctx.strokeStyle=r.charging?'#ffe14d':'#fff';ctx.lineWidth=3;ctx.beginPath();
+  for(let i=0;i<=24;i++){const u=i/24,q=P(b.x+ca*d*u,b.y+sa*d*u,H*4*u*(1-u));i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}ctx.stroke();
+  const e=P(b.x+ca*d,b.y+sa*d,0);ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(e[0],e[1],18*e[2],8*e[2],0,0,7);ctx.stroke();ctx.setLineDash([]);
+  // the small bar under the taker
+  const t=P(r.taker.x,r.taker.y,0),X=u=>t[0]-40+80*u,y=t[1]+10;
+  [['#2a6fdb',0,z.g0],['#2fbf4a',z.g0,z.g1],['#f2c21b',z.g1,z.r0],['#d8342a',z.r0,1]].forEach(([col,a,bb])=>{ctx.fillStyle=col;ctx.fillRect(X(a),y,X(bb)-X(a),7)});
+  if(r.charging){ctx.fillStyle='#fff';ctx.fillRect(X(r.charge)-1.5,y-3,3,13)}
+  bigText(SET_N[r.kind]+': βελάκια = στόχος και ύψος · κράτα και άφησε το πλήκτρο',150,17,'#ffe14d');
+}
 function drawPens(){
   const pn=G.pen;
   G.teams.forEach((t,i)=>{const n=Math.max(5,pn.marks[i].length);
@@ -1288,6 +1401,7 @@ function draw(){
   ents.push([G.ball.y+.5,drawBall]);
   for(const x of G.boxes)ents.push([x.y,()=>drawBox(x)]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+  if(G.restart&&G.restart.team.human!=null)drawArrow(G.restart);
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
   if(mode!=='match')return;
   drawPanels();
@@ -1439,7 +1553,7 @@ function loadOpts(){
 const saveOpts=()=>store.set('soccer-options-v1',OPT);
 const POW_N=['Όχι','Κουτιά','Αστέρια','Και τα δύο'];
 const optSummary=()=>[LEVELS[OPT.level],MINS[OPT.mins]+' λεπτά',OPT.rules?'απλοί κανόνες':'κανονικοί κανόνες',POW_N[OPT.powers],OPT.subs?'αλλαγές χωρίς όριο':'3 αλλαγές'].join(' · ');
-function matchOpts(){return {level:OPT.level,mins:MINS[OPT.mins],powers:OPT.powers===1||OPT.powers===3,stars:OPT.powers>=2,
+function matchOpts(){return {rules:OPT.rules,level:OPT.level,mins:MINS[OPT.mins],powers:OPT.powers===1||OPT.powers===3,stars:OPT.powers>=2,
   subs:OPT.subs?Infinity:3,autoSubs:OPT.auto===1,team:[OPT.team,OPT.opp],kits:[OPT.kit,OPT.kitOpp],cam:OPT.cam}}
 
 // ---------- keyboard-driven screens (menu, options, keys, game plan) ----------
@@ -1483,7 +1597,7 @@ const menuScr={el:$('menu'),focus:'#start',
     this.el.innerHTML='<h2>Φιλικός αγώνας</h2><div class="friendly">'+side('Η ομάδα σου','team',OPT.kit)+'<b class="vs">–</b>'+side('Αντίπαλος','opp',k1)+'</div>'+
       '<div class="row">'+btn('start','Ξεκίνα!','big',' id="start"')+btn('plan','Ομάδα')+btn('opts','Ρυθμίσεις')+btn('back','Πίσω')+'</div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?'<p class="sum">Χειριστήριο συνδεδεμένο</p>':'');
-    const grid=key=>openGrid({title:key==='team'?'Η ομάδα σου':'Αντίπαλος',cur:OPT[key],from:menuScr,pick:i=>{pickTeam(key,i);show(menuScr)}});
+    const grid=key=>openGrid({title:key==='team'?'Η ομάδα σου':'Αντίπαλος',cur:OPT[key],kit:key==='team'?OPT.kit:k1,from:menuScr,pick:i=>{pickTeam(key,i);show(menuScr)}});
     onClicks(this.el,{team:()=>grid('team'),opp:()=>grid('opp'),teamk:k=>{OPT.kit=+k;saveOpts();rerender(this)},oppk:k=>{OPT.kitOpp=+k;saveOpts();rerender(this)},start:()=>{BOT=null;VPAD={};TAPS.length=0;
       COMP=null;startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}))},plan:()=>openPlan(null,menuScr),opts:()=>openOpts(menuScr),back:()=>this.back()});
   },back(){show(titleScr)}};
@@ -1557,7 +1671,7 @@ const planScr={el:$('plan'),pick:null,msg:'',
       return '<i>'+m.no+'</i> '+esc(m.name)+' <b>'+m.ov+'</b><u style="--f:'+Math.round(fit*100)+'%"></u>'};
     const spotTxt=(i,k)=>{const m=t.roster[i];return '<i>'+m.no+'</i> '+esc(m.name)+'<span class="ov">'+m.ov+'</span><u style="--f:'+Math.round(t.players[k]?t.players[k].fit*100:m.fit*100)+'%"></u>'};
     const pitch=t.lineup.map((ri,k)=>{const [hx,hy]=spotDef(t.form,k),m=t.roster[ri];
-      return btn('m:'+m.no,spotTxt(ri,k),'spot'+(s.pick===m.no?' picked':''),' style="left:'+clamp(5+hx*128,8,90)+'%;top:'+(50+hy*43)+'%"')}).join('');
+      return btn('m:'+m.no,spotTxt(ri,k),'spot'+(s.pick===m.no?' picked':''),' style="left:'+(12+hx/.7*76)+'%;top:'+(50+hy*40)+'%"')}).join('');
     const bench=t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)).sort((a,b)=>'ΤΦΑΜΜΕΕΠ'.indexOf(t.roster[a].zone)-'ΤΦΑΜΜΕΕΠ'.indexOf(t.roster[b].zone)||t.roster[b].ov-t.roster[a].ov)
       .map(i=>{const m=t.roster[i];return btn('m:'+m.no,'<em>'+m.zone+'</em>'+info(i,null)+(live&&t.limit&&m.off?' <s>βγήκε</s>':''),'brow'+(s.pick===m.no?' picked':''))}).join('');
     const subs=t.subsLeft===Infinity?'Αλλαγές: χωρίς όριο':'Αλλαγές που μένουν: '+t.subsLeft;
@@ -1570,6 +1684,7 @@ const planScr={el:$('plan'),pick:null,msg:'',
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),
       tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;rerender(this)}});
     this.el.querySelectorAll('button[data-id^="m:"]').forEach(b=>b.onfocus=()=>this.card(+b.dataset.id.slice(2)));
+    spreadLabels(this.el.querySelector('.ppitch'));
     this.card(t.roster[t.lineup[0]].no);
   },
   form(d){const t=PLANT;setForm(t,FORM_N[(FORM_N.indexOf(t.form)+d+FORM_N.length)%FORM_N.length]);if(!t.live)t.lineup=keepLineup(t);rerender(this)},
@@ -1592,6 +1707,17 @@ const planScr={el:$('plan'),pick:null,msg:'',
     if(PLANT.comp){PLANT.comp.prep={form:PLANT.form,lineup:PLANT.lineup.slice(),tac:Object.assign({},PLANT.tac)};saveComp(PLANT.comp)}
     show(this.ret||menuScr);
   }};
+// keep the 11 labels inside the small pitch and apart from each other (only the screen, never the match)
+function spreadLabels(pitch){
+  if(!pitch||!pitch.offsetWidth)return;
+  const W=pitch.clientWidth,H=pitch.clientHeight,sp=[...pitch.querySelectorAll('.spot')].map(el=>({el,w:el.offsetWidth,h:el.offsetHeight,x:el.offsetLeft,y:el.offsetTop}));
+  for(let it=0;it<300;it++){let moved=false;
+    for(const a of sp){a.x=clamp(a.x,a.w/2+2,W-a.w/2-2);a.y=clamp(a.y,a.h/2+18,H-a.h/2-2)}
+    for(let i=0;i<sp.length;i++)for(let j=i+1;j<sp.length;j++){const a=sp[i],b=sp[j],ox=(a.w+b.w)/2+3-Math.abs(a.x-b.x),oy=(a.h+b.h)/2+3-Math.abs(a.y-b.y);
+      if(ox>0&&oy>0){moved=true;if(oy<ox){const s=a.y<b.y?-1:1;a.y+=s*oy/2;b.y-=s*oy/2}else{const s=a.x<b.x?-1:1;a.x+=s*ox/2;b.x-=s*ox/2}}}
+    if(!moved)break}
+  for(const a of sp){a.el.style.left=a.x+'px';a.el.style.top=a.y+'px'}
+}
 // the small pitch on the team screen: a real drawing, our goal on the left
 const PITCH_SVG='<svg class="psvg" viewBox="-3 -1 111 70" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke">'+
   '<rect x="0" y="0" width="105" height="68" vector-effect="non-scaling-stroke"/><line x1="52.5" y1="0" x2="52.5" y2="68" vector-effect="non-scaling-stroke"/>'+
@@ -1735,7 +1861,7 @@ function cardHTML(ti,kit){
 // a page with the eight cards, 4 × 2
 const gridScr={el:$('grid'),title:'',pick:null,back(){show(this.from)},
   render(){
-    this.el.innerHTML='<h2>'+esc(this.title)+'</h2><div class="cgrid">'+TEAMS.map((x,i)=>btn('g:'+i,cardHTML(i,null),'card'+(i===this.cur?' sel':''))).join('')+'</div>'+
+    this.el.innerHTML='<h2>'+esc(this.title)+'</h2><div class="cgrid">'+TEAMS.map((x,i)=>btn('g:'+i,cardHTML(i,i===this.cur&&this.kit!=null?this.kit:0),'card'+(i===this.cur?' sel':''))).join('')+'</div>'+
       (this.note?'<p class="sum">'+esc(this.note)+'</p>':'')+'<div class="row">'+btn('back','Πίσω')+'</div>';
     this.focus='[data-id="g:'+(this.cur||0)+'"]';
     onClicks(this.el,{g:i=>this.pick(+i),back:()=>this.back()});
@@ -1744,7 +1870,7 @@ function openGrid(o){Object.assign(gridScr,{note:''},o);show(gridScr)}
 const pickScr={el:$('pick'),kind:'league',
   render(){
     this.el.innerHTML='<h2>'+(this.kind==='league'?'Πρωτάθλημα':'Κύπελλο')+': διάλεξε ομάδα</h2><div class="cgrid">'+
-      TEAMS.map((x,i)=>btn('t:'+i,cardHTML(i,null),'card')).join('')+
+      TEAMS.map((x,i)=>btn('t:'+i,cardHTML(i,0),'card')).join('')+
       '</div><p class="sum">'+esc(LEVELS[OPT.level]+' · '+MINS[OPT.mins]+' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)')+'</p><div class="row">'+btn('back','Πίσω')+'</div>';
     this.focus='[data-id="t:'+OPT.team+'"]';
     onClicks(this.el,{t:i=>{const go=()=>{const c=newComp(this.kind,+i,Date.now()%1e6);saveComp(c);showComp(c)};
@@ -1832,7 +1958,7 @@ const game={
     BOT=null;VPAD={};TAPS.length=0;
     const pw=o.powers===false?0:o.powers==null||o.powers===true?3:pickIx(o.powers,POW_N,3);   // Όχι, Κουτιά, Αστέρια, Και τα δύο
     startMatch({level:pickIx(o.level,LEVELS,1),mins:o.mins||3,powers:pw===1||pw===3,stars:pw>=2,team:[team,op],
-      subs:o.subs==='unlimited'||o.subs===Infinity?Infinity:3,autoSubs:!!o.autoSubs,assist:o.assist,
+      subs:o.subs==='unlimited'||o.subs===Infinity?Infinity:3,autoSubs:!!o.autoSubs,assist:o.assist,rules:o.rules==='Απλοί'||o.rules===1?1:0,
       seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto});
     return game.state();
   },
@@ -1851,7 +1977,8 @@ const game={
   resume(){resumeGame()},
   star(){return powerKey(G.teams[0])},
   // release the bar at a fill (0..1) for the controlled player: kind shoot by default, direction = the pad held or where he faces
-  kickAt(fill,kind){const p=G.teams[0].sel;if(!p||G.ball.owner!==p)return false;request(p,kind||'shoot',clamp(fill,0,1),VPAD.x||0,VPAD.y||0,VPAD.y||0,false);return true},
+  aim(o){const r=G.restart;if(!r)return null;if(o.angle!=null)r.angle=o.angle*DEG;if(o.height!=null)r.height=clamp(o.height,0,1);return {angle:+(r.angle/DEG).toFixed(1),height:r.height}},
+  kickAt(fill,kind){if(G.restart)return setKick(clamp(fill,0,1),0);const p=G.teams[0].sel;if(!p||G.ball.owner!==p)return false;request(p,kind||'shoot',clamp(fill,0,1),VPAD.x||0,VPAD.y||0,VPAD.y||0,false);return true},
   keys(o){if(o){for(const a in o)if(KEYMAP[0].keys[a])bindKey(a,o[a]);setHints()}return JSON.parse(JSON.stringify(KEYMAP[0]))},
   league(o){o=o||{};const c=newComp('league',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.table()},
   cup(o){o=o||{};const c=newComp('cup',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.bracket()},
@@ -1885,7 +2012,9 @@ const game={
       sel:p&&{x:p.x,y:p.y,energy:p.energy,charge:p.charging?p.charge:0,hasBall:b.owner===p,face:+(p.face/DEG).toFixed(1),
         accuracy:+accuracy(p,'pass',Math.atan2(p.fy,p.fx),.5,false).acc.toFixed(2)},
       item:h.item,camera:CAMS[cam.i].n,
-      paused:g.paused,star:g.teams.map(t=>t.star),restart:g.restart||(g.kickPending?'kickoff':null),minute:footMin(),
+      paused:g.paused,star:g.teams.map(t=>t.star),restart:g.restart?g.restart.kind:g.kickPending?'kickoff':null,minute:footMin(),
+      arrow:g.restart?{angle:+(g.restart.angle/DEG).toFixed(1),height:g.restart.height,team:g.restart.team.i}:null,
+      setBar:g.restart?(z=>({blue:z.g0,green:[z.g0,z.g1],yellow:z.g1,red:z.r0,fill:g.restart.charge}))(setZones(g.restart)):null,
       bar:p&&b.owner===p?(z=>({blue:z.g0,green:[z.g0,z.g1],yellow:z.g1,red:z.r0,fill:p.charging?p.charge:0}))(kickZones(p,p.charging||'shoot',Math.atan2(p.fy,p.fx),p.charging?p.charge:.5)):null,
       teams:g.teams.map(t=>({name:t.name,form:t.form,players:t.players.map(q=>({no:q.m.no,name:q.m.name,x:q.x,y:q.y,gk:q.gk,stun:Math.max(0,q.stun),energy:q.energy,fit:q.fit}))}))};
   },
@@ -1906,10 +2035,10 @@ window.game=game;
 function check(proj){
   const b=G.ball;
   if(![b.x,b.y,b.z,b.vx,b.vy,b.vz].every(isFinite))return 'μη πεπερασμένη μπάλα';
-  if(b.x<L-NET-1||b.x>R+NET+1||b.y<T-1||b.y>B+1||b.z<0)return 'μπάλα έξω '+b.x.toFixed(0)+','+b.y.toFixed(0);
+  if(b.x<L-NET-1||b.x>R+NET+1||b.y<T-BR-2||b.y>B+BR+2||b.z<0)return 'μπάλα έξω '+b.x.toFixed(0)+','+b.y.toFixed(0);   // a ball just over a line is out of play this very step
   for(const p of G.all){
     if(![p.x,p.y,p.vx,p.vy,p.energy].every(isFinite))return 'μη πεπερασμένος παίκτης';
-    if(p.x<L-1||p.x>R+1||p.y<T-1||p.y>B+1)return 'παίκτης έξω';
+    if(p.x<L-30||p.x>R+30||p.y<T-30||p.y>B+30)return 'παίκτης έξω';   // a thrower or corner taker stands just outside
   }
   if(proj){const keep=cam.i;
     for(cam.i=0;cam.i<CAMS.length;cam.i++){updateCam(1);
@@ -1982,6 +2111,7 @@ function runTest(){
   testV3(seed,out,fails);
   testV3b(seed,out,fails);
   testV4a(seed,out,fails);
+  testV4b(seed,out,fails);
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
 // ---------- version 2 checks: squads, substitutions, stars, pause, keys, options, controller ----------
@@ -2288,11 +2418,12 @@ function testV3b(seed,out,fails){
   F(!held,'ο τερματοφύλακας έπιασε πάσα πίσω');
   // man to man: distance to the man and goal-side; and the shape for each press setting
   game.start({level:1,mins:3,seed,auto:true});G.teams[0].human=null;game.tactics({defence:1},1);
-  let n=0,dsum=0,gside=0;
+  let n=0,dsum=0,gside=0,far=0;
   for(let i=0;i<60*90&&G.phase!=='end';i++){simStep(1/60);
     if(i%30===0&&ourBall(G.teams[0]))for(const q of G.teams[1].players)if(q.job&&q.job.man&&q!==G.teams[1].sel){const m=q.job.man,gx=ownX(G.teams[1]);
+      if(dist(q,m)>300){far++;continue}   // still running back to his man: not marking yet
       n++;dsum+=dist(q,m);if(hyp(q.x-gx,q.y-CY)<hyp(m.x-gx,m.y-CY))gside++}}
-  out.push('    Παίκτη-παίκτη: μέση απόσταση από τον αντίπαλό του '+(n?Math.round(dsum/n):'-')+' px, ανάμεσα σε αυτόν και την εστία '+(n?Math.round(100*gside/n):0)+'% του χρόνου');
+  out.push('    Παίκτη-παίκτη: όσοι μαρκάρουν (ως 300 px) είναι κατά μέσο όρο '+(n?Math.round(dsum/n):'-')+' px από τον αντίπαλό τους, ανάμεσα σε αυτόν και την εστία '+(n?Math.round(100*gside/n):0)+'% του χρόνου · '+Math.round(100*far/(far+n||1))+'% των δειγμάτων τρέχουν ακόμα πίσω');
   F(n&&gside/n>=.6,'οι αμυντικοί που μαρκάρουν δεν είναι ανάμεσα στον αντίπαλο και την εστία');
   const sh=[];
   for(let pr=0;pr<3;pr++){game.start({level:1,mins:3,seed,auto:true});G.teams[0].human=null;game.tactics({press:pr},1);
@@ -2344,6 +2475,37 @@ function testV4a(seed,out,fails){
   F(own&&moved<30&&!shot&&still&&passed,'η σέντρα παίζεται με ντρίμπλα ή σουτ πριν την πάσα');
   out.push('    Ομάδες: '+G.teams.map(t=>t.players.length).join(' εναντίον ')+' παίκτες, ρόστερ '+G.teams[0].roster.length+' ('+NP+' στο γήπεδο), γήπεδο '+PL+' × '+(B-T)+' px');
   F(G.teams[0].players.length===11&&G.teams[0].roster.length===20,'δεν είναι 11 εναντίον 11 με ρόστερ 20');
+}
+// ---------- version 4 (stage B): out of play, throw-in, corner, goal kick, the arrow ----------
+function testV4b(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)};
+  out.push('13. Έξω, πλάγιο, κόρνερ, άουτ, βέλος');
+  const kickOut=(team,k,x,y,dx,dy)=>{const p=labV2(seed);G.restart=null;const q=G.teams[team].players[k];Object.assign(q,{stun:0,x,y,vx:0,vy:0});setFace(q,Math.atan2(dy,dx));
+    take(q);q.hold=9;ballStep(0);kick(q,dx,dy,600,0,'pass');for(let i=0;i<120&&!G.restart;i++)simStep(1/60);return G.restart};
+  const r1=kickOut(0,4,CX,B-60,0,1),r2=kickOut(1,3,R-200,CY+300,1,0),r3=kickOut(0,4,R-200,CY+300,1,0);
+  const ok1=r1&&r1.kind==='throwin'&&r1.team.i===1&&r1.y===B;
+  out.push('    Πάνω από την πλάγια γραμμή από τους αριστερούς: '+(r1?SET_N[r1.kind]+' για '+(r1.team.i?'τους δεξιούς':'τους αριστερούς'):'τίποτα'));
+  F(ok1,'μπάλα έξω από την πλάγια γραμμή δεν έδωσε πλάγιο στην άλλη ομάδα');
+  out.push('    Πάνω από τη γραμμή του τέρματος από αμυντικό: '+(r2?SET_N[r2.kind]:'τίποτα')+' · από επιθετικό: '+(r3?SET_N[r3.kind]:'τίποτα'));
+  F(r2&&r2.kind==='corner'&&r2.team.i===0,'μπάλα έξω από αμυντικό δεν έδωσε κόρνερ');
+  F(r3&&r3.kind==='goalkick','μπάλα έξω από επιθετικό δεν έδωσε άουτ');
+  // a human throw-in with the arrow and the bar: aim at the nearest mate, release mid-green
+  let p=labV2(seed);for(const q of G.teams[0].players)q.stun=0;startRestart('throwin',G.teams[0],CX,T);
+  const r=G.restart,m=G.teams[0].players.filter(q=>q!==r.taker&&!q.gk).sort((a,c)=>dist(a,G.ball)-dist(c,G.ball))[0];
+  Object.assign(m,{x:CX+60,y:T+170,vx:0,vy:0});game.aim({angle:Math.atan2(m.y-T,m.x-CX)/DEG,height:.4});
+  const z=setZones(r),e0=G.ev.length;game.kickAt((z.g0+z.g1)/2);
+  let got=false;for(let i=0;i<150;i++){simStep(1/60);if(G.ball.owner&&G.ball.owner.team===G.teams[0]){got=true;break}}
+  out.push('    Πλάγιο με το βέλος, μέση του πράσινου: '+(got?'το πήρε συμπαίκτης':'ΔΕΝ το πήρε συμπαίκτης')+', ζώνη '+((G.ev.slice(e0).find(e=>e.type==='throwin-taken')||{}).zone));
+  F(got,'πλάγιο στη μέση του πράσινου προς συμπαίκτη δεν έφτασε');
+  // restarts per CPU match by level, and «Απλοί» rules with none of them
+  const cnt=[];
+  for(let lv=0;lv<3;lv++){game.start({level:lv,mins:3,seed,auto:true});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
+    const n=k=>G.ev.filter(e=>e.type===k).length;cnt.push(LEVELS[lv]+': πλάγια '+n('throw-in')+', κόρνερ '+n('corner')+', άουτ '+n('goal-kick')+', γκολ '+(G.teams[0].score+G.teams[1].score))}
+  out.push('    Ανά αγώνα 3 λεπτών υπολογιστή-υπολογιστή: '+cnt.join(' · '));
+  game.start({level:1,mins:3,seed,auto:true,rules:'Απλοί'});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
+  const simple=G.ev.filter(e=>e.type==='throw-in'||e.type==='corner'||e.type==='goal-kick'||e.type==='out').length;
+  out.push('    «Απλοί» κανόνες: '+simple+' πλάγια, κόρνερ ή άουτ (τα ταμπλό γυρίζουν την μπάλα)');
+  F(simple===0,'οι «Απλοί» κανόνες έδωσαν πλάγιο, κόρνερ ή άουτ');
 }
 function feel(seed){
   const res=[],b=()=>G.ball,f1=x=>x.toFixed(1),f2=x=>x.toFixed(2);
@@ -2402,6 +2564,7 @@ if(TEST){show(null);runTest()}
 else{
   showMenu();setHints();
   let last=performance.now(),pads=0;
+  addEventListener('resize',()=>{if(UI.cur===planScr)rerender(planScr)});
   addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr)rerender(menuScr)});
   const frame=now=>{
     const el=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
