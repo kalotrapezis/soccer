@@ -234,6 +234,17 @@ On «Κανονικό» and «Δύσκολο» the defender nearest his own goal
 backing off at the carrier's pace, and tackles only when the carrier comes within 28 px. The chaser presses from the other side. The keeper comes out to narrow the angle (up to 60 px) when a carrier is alone inside the box.
 Target, reported by the test over 4 seeds of 3 minutes: the 'runner' bot wins «Εύκολο» clearly, about level on «Κανονικό» (within 3 goals), loses or draws «Δύσκολο».
 
+### Numbers as built (version 2)
+- Squads: budget = sum of the 20 overalls = 1440 (±0.4 %), stars = overall ≥ 85; star rating `round((overall − 45)/5)/2`, 1–5. Squads come from a fixed per-team seed, separate from the match seed.
+- Fitness: lost per px run `(sprinting ×2) · (1.3 − .6·Αντοχή) / (15000 · match minutes)`, floor .15 (a hard worker ends a 5-minute match near .5–.6 before half-time's +.1 is counted).
+- Keeper reaction `.30 − .16a`, CPU × `[1.35, 1, .75]` by level (replaces the old `[.30,.22,.16]`); dive `300 · (.8 + .4a)`, CPU × `[.85,1,1.1]`.
+- Defence: slide reach `PR + 7 + 8a`, a slide that reaches wins with chance `.55 + .55a`; CPU tackle chance × `(.6 + .6a)`; robbed owner `noBall = .6·(1.3 − .6a)`.
+- Pass, cross and forward pass: aim error `±(1 − Πάσα)·.10` rad. Penalties use the shot factors and aim 18 px inside the post.
+- Μπανάνα: aimed 80 px outside the far post at `720·(.85 + .25·Σουτ)`, sideways acceleration bends it 80 px back in over the flight, no ground friction while bending.
+- Γίγαντας: Z uses the controlled player's move; if that move cannot be used now and the opponents have the ball in our half, the keeper's Γίγαντας is used instead (the human never controls his keeper). The CPU also fires it when an opposing carrier is within 400 px of its goal.
+- Game plan: the player card is a third column on the right (it does not fit below at 960×540).
+- Controller: L1 also runs while you have the ball (it is the same action as Q).
+
 ### API and test additions
 ```
 game.plan(team)            {formation, subsLeft, auto, star, pitch:[{no,name,zone,spot,overall,stars,fit,energy,move,abil}], bench:[...]}
@@ -246,6 +257,93 @@ New failure rules: budgets differ by more than 2 %; a name or number repeats ins
 a position swap costs a substitution; automatic changes do not replace a starter set to `fit .3` at the next stoppage, or replace him with another zone;
 changing formation does not move the home spots; a faster player is not faster; any of the eight star moves, fired through `game.star()`, does not produce its effect;
 the pause does not stop the clock; a full keyboard-only substitution (synthetic key events on the game-plan screen) does not swap the two players; 'runner' does not win on «Εύκολο» or wins «Δύσκολο» by 4 or more on average.
+
+## Main menu, tournament and cup (version 2)
+
+**Title page** (replaces the short menu described below as the first screen): the game title large over a slow CPU-vs-CPU match, and a vertical list of big buttons, arrows / stick up-down, Enter / ✕:
+«Φιλικός αγώνας» · «Πρωτάθλημα» · «Κύπελλο» · «Ρυθμίσεις» · «Πλήκτρα». A saved competition shows «Συνέχεια» next to its button.
+- **Φιλικός αγώνας** → the team page: your team, opponent, «Ομάδα», «Ξεκίνα!». Draw → extra time and penalties, as now.
+- Every page has a clear title, a «Πίσω» button, and Esc / ○ goes back one page.
+
+**Πρωτάθλημα** (league): pick your team; all eight teams play each other once (7 match days, 4 matches each, fixed round-robin schedule shuffled by a seed).
+You play your match; the three others are decided instantly by a seeded result generator from the two squads' overall of the 7 starters (typical scores 0–4, the stronger side a little likelier).
+League matches may end in a draw (no extra time). 3 points a win, 1 a draw. After each match day: results, then the table (position, emblem, name, played, W-D-L, goals, points; your row highlighted), sorted by points, goal difference, goals for.
+After day 7: a champion screen with the emblem large; if it is you, the crowd jumps.
+
+**Κύπελλο** (knock-out): pick your team; the eight are drawn into quarter-finals by a seed, then semi-finals and the final. A bracket page shows the tree with emblems and scores, your path highlighted.
+Cup matches never end level: extra time, then penalties; generated matches that are level get a generated shoot-out («2-2, πέν. 4-3»). Lose and you see who won the cup (the rest is generated at once); win the final and you get the cup screen.
+
+Both: level and match length are fixed when the competition starts (taken from «Ρυθμίσεις»). Between matches you may open «Ομάδα»; fitness of your squad carries over partly (each player recovers to at least .8 between matches).
+The state (schedule, results, table or bracket, your team, seed) is saved in `localStorage` (`soccer-league-v1`, `soccer-cup-v1`) after every match, so a lesson can stop and continue another day; «Νέο» asks before deleting a saved one.
+Leaving a competition match through the pause menu counts as a 0–3 loss, after a confirm.
+
+API: `game.league({team, seed})`, `game.cup({team, seed})`, `game.next()` (play the pending match, with `{sim:true}` to generate the human's match too), `game.table()`, `game.bracket()`.
+Test rules: a whole league with `sim` gives 28 results, every team 7 played, points consistent with results, table sorted correctly; a whole cup gives 7 results, one winner, no level result without a shoot-out;
+the same seed gives the same competition; the saved state restores to the same table; all pages can be walked by synthetic keys from the title page and back without a mouse.
+
+## Menu and options page (version 2)
+
+The main menu is short: your team and the opponent (emblem buttons), then «Ξεκίνα!» (focused first), «Ομάδα» (game plan), «Ρυθμίσεις».
+Everything else lives on the **«Ρυθμίσεις»** page, one row per setting, arrows up/down between rows, left/right or Enter to change the value, Esc or «Πίσω» to return:
+δυσκολία · διάρκεια · κάμερα · δυνάμεις (Όχι / Κουτιά / Αστέρια / Και τα δύο) · αλλαγές (3 / χωρίς όριο) · αυτόματες αλλαγές · αυτόματη αλλαγή παίκτη (Ναι / Όχι: with Όχι only Q changes player) · ήχος (Ναι / Όχι) · «Πλήκτρα» (opens the key mapping screen).
+All of it, with the two chosen teams, is saved in `localStorage` (`soccer-options-v1`) and restored at start. The pause screen has the same «Ρυθμίσεις» button; level, duration, powers and substitution limit are shown there but locked during a match.
+Under the menu a one-line summary shows the current choices («Κανονικό · 5 λεπτά · Αστέρια · 3 αλλαγές»).
+Test rule: changing a value on the page with synthetic keys changes `game.options()` and survives a reload from storage.
+
+## Keys (version 2, replaces the key list of version 1)
+
+Every action key has two jobs: one when your team has the ball, one when it has not. Default map (the user's own choice, left hand around W A S D):
+
+| key | with the ball | without the ball |
+|---|---|---|
+| W A S D (arrows too) | move | move |
+| **Q** | run (sprint) | change player: next nearest to the ball; automatic switching then waits 1.5 s |
+| **E** | pass (hold = harder) | chase / mark: while held, the controlled player runs by himself at the ball carrier (or the loose ball) |
+| **F** | shoot (hold = harder) | double chase: while held, the second nearest teammate also presses the carrier |
+| **C** | cross / high pass (hold = longer) | slide tackle |
+| **R** | forward pass into space: aimed ahead of the mate nearest the direction held (`mate + mate.v·.6 + 120 px` toward the goal), he runs onto it | call the keeper: while held he rushes at the ball |
+| **Shift** or **Space** | run (sprint), with or without the ball | same |
+| **X** | use the power box | same |
+| **Z** | star move | same |
+| **V** | camera | same |
+| **Esc** / **P** | pause and team | same |
+
+Chase (E) and double chase (F) may sprint by themselves while energy lasts. The CPU never needs these keys.
+
+**Key mapping option**: menu button «Πλήκτρα» opens a screen listing every action with its key. Arrows move, Enter on a row then the next key pressed becomes its key
+(Esc cancels; a key already used by another action swaps with it). Buttons: «Προεπιλογή» (the table above) and «Πίσω». The map is saved in `localStorage` (`soccer-keys-v1`) and
+loaded at start; the key hints under the canvas and on the pause screen are written from the current map, never hard-coded. Keys are stored as `event.code` and shown by their
+physical letter (KeyQ → «Q»). The map is one object per input index, so the second player later gets his own.
+Touch: joystick + buttons for pass, shoot, cross, forward pass, run, and one small button each for box and star; each does the same two jobs.
+
+API: `game.keys()` returns the map, `game.keys({action: code})` changes it, `game.input` gains `through`, `change`, `chase`, `chase2`, `keeper`, `slide` (named by job, so tests do not depend on the map).
+Test rules added: rebinding through the «Πλήκτρα» screen with synthetic keys changes the map and survives a reload of the map from storage; with the ball E passes and without it E makes the controlled player close on the carrier;
+Q without the ball changes `sel`; R without the ball brings the keeper out; C without the ball slides.
+
+## Controller (version 2)
+
+Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
+Default buttons (the user's choice, PlayStation names; the same positions on any pad):
+
+| button (index) | with the ball | without the ball |
+|---|---|---|
+| left stick (analog) or d-pad (12–15) | move | move |
+| ✕ (0) | pass | chase / mark |
+| ○ (1) | cross / high pass | slide tackle |
+| □ (2) | shoot | double chase |
+| △ (3) | forward pass into space | call the keeper |
+| R1 (5) | run | run |
+| L1 (4) | — | change player |
+| L2 (6) | power box | same |
+| R2 (7) | star move | same |
+| Select / Share (8) | camera | same |
+| Start / Options (9) | pause and team | same |
+
+Stick dead zone .25, analog speed above it. In menus, the game plan and the options page: stick or d-pad moves the focus (with key-repeat timing), ✕ presses, ○ goes back.
+A small line «Χειριστήριο συνδεδεμένο» appears in the menu when a pad is seen, and the key hints then show the button names drawn as shapes on the canvas or as words in the DOM («Χ», «Κύκλος», «Τετράγωνο», «Τρίγωνο»), no emoji.
+The «Πλήκτρα» screen gets a second column for the controller: Enter on it, then press the pad button to bind. Saved with the key map.
+The pad is read into the same per-player input object as the keyboard; a second pad is kept for the second player later (future list).
+Test: `?test` stubs `navigator.getGamepads` with a fake pad and checks that □ held and released produces a shot, R1 sprints, the stick moves the player, and Start pauses.
 
 ## Controls (version 1: one player against the computer)
 
@@ -304,7 +402,6 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
 
 - Two players on the same keyboard: P1 W A S D + F G H (+ sprint, power), P2 arrows + I O P (+ sprint, power); menu choice «1 παίκτης / 2 παίκτες»; two joysticks on tablets.
 - Two players in the same team against the computer.
-- Team names and a small cup (three matches in a row).
 - Headers and volleys from crosses; 11-a-side; an end-to-end (behind the goal) camera.
-- A league or cup with the eight teams; players improving between matches.
+- Players improving between matches; home and away league.
 - Card on the htmlGames home page and a place in the offline bundle.
