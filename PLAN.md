@@ -539,8 +539,8 @@ API: `game.practice(name)`.
 
 ### Fixes from the user's play (do first)
 - **Kick-off must not feel stuck.** Found by driving the live build: with the kick-off waiting, the move keys and the shoot key do nothing for 8 s and then the pass happens by itself.
-  New rule: a large hint over the centre circle («Σέντρα: πάτα E») while it waits; **any** kick key (pass, forward pass, shoot, cross) takes the kick-off as a pass to the mate beside him, a move key turns the taker toward that side
-  (so pressing a direction visibly does something); the automatic kick-off for an idle human comes only after 15 s. The CPU kicks off after 1 s.
+  New rule: a large hint over the centre circle («Σέντρα: πάτα E») while it waits; **any** kick key (pass, forward pass, shoot, cross) takes the kick-off. The kick-off has **no direction and no choice**: it always goes to the one fixed mate standing beside the taker (the user's rule);
+  held directions are ignored until that mate has the ball, and the aim ring is not shown; the automatic kick-off for an idle human comes only after 15 s. The CPU kicks off after 1 s.
 - **The keeper must not stand holding the ball.** Measured: he held it 5–6 s waiting for a key. New rule: the hint «Τερματοφύλακας: E ρίξιμο · C βολέ · R κοντινή» appears over him, and if no key comes within 2 s he releases by himself on every level (Εύκολο: 1.2 s).
 - **The keeper releases from his hands, never by putting the ball down.** Short and medium release = a **throw** (underarm roll-out for under 250 px, overarm throw up to 600 px, the ball leaves from hand height with an arc);
   long = a **drop-kick volley out of his hands**. Both have a pose. He only plays it with his feet for a goal kick or a back-pass.
