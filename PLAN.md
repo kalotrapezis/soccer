@@ -638,6 +638,20 @@ Found: the AudioContext is created lazily inside the first sound call, which com
 - The other sounds also louder and a little richer (kick thump with noise, crowd roar of filtered noise swelling on a goal and on a near miss, a soft crowd bed during play that the sound setting turns off). Sound also plays in «Προπόνηση».
 - Test (headless cannot hear): the AudioContext state is 'running' after a synthetic keydown, and `sfx('whistle')` schedules nodes.
 
+### Defending the human way: jockey (E) and switching (Q) — user's report
+Found in the code (`chase()` and `changeSel()`, version 5): holding E against a carrier runs **straight at the ball**, so the defender dives in, is beaten and chases from behind ("runs all over the place");
+and Q re-sorts all outfield players by distance to the ball at every press and steps one place down that new list, so it ping-pongs between two players and reaches midfielders and forwards instead of cycling the defenders who matter.
+- **E held against a carrier = jockey / contain**, not charge: the defender goes to a point **goal-side** of the carrier — on the line from the carrier to the centre of our goal, 24–32 px from him (closer near our box), ahead of where the carrier will be in .25 s —
+  faces the carrier, mirrors his sideways moves, backs off at the carrier's speed, never runs past him. He only commits when the carrier lets the ball run more than 18 px from his feet (heavy touch, knock-on) or when the human presses E again (push) or C (leg / slide).
+  Against a loose ball E still runs to it as now. Sprinting while jockeying only to recover goal-side; otherwise at jogging pace so he can turn.
+- **Q without the ball cycles the right players in a stable order**: candidates are outfield players ranked by how well placed they are to defend — time to reach the goal-side point of the carrier (or the ball's landing point),
+  with a bonus for players between ball and our goal; take the best **4**, freeze that order when Q is first pressed, and each further press within 1.5 s goes to the next of those 4 and wraps. After 1.5 s without Q the order is rebuilt.
+  Never the keeper, never a player far upfield behind the play.
+- **Team-mates the human is not controlling** defend the same way (the AI defender nearest the carrier jockeys goal-side rather than charging; the next one covers the space behind him; others mark).
+  The CPU team uses the same jockey logic. Too many goals came from defenders being taken out of the game, so **the goal rate must be brought down by better defending, not by making keepers or shots worse.**
+- Test: a 'runner' carrier at 160 px/s against a human jockeying with E held: the defender stays goal-side (between carrier and goal) 90 % of the time over 4 s and is never more than 45 px from him;
+  Q pressed 5 times in a row visits 4 distinct players and returns to the first; no player chosen by Q is more than 250 px upfield of the ball; CPU-vs-CPU «Κανονικό» 5 minutes, 8 seeds: 3–5 goals on average.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
