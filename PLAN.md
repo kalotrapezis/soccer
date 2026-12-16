@@ -537,6 +537,12 @@ New title-page button «Προπόνηση», a list: Πλάγιο · Κόρνε
 Each drill sets the situation up at once, with your team attacking, and after the ball is dead it sets up again (Esc = back). The matching key hints are shown large. No clock, no score.
 API: `game.practice(name)`.
 
+### No powers at all; plain indicator bars (user's decision)
+- **Powers are removed completely**: power boxes, the star meter, the eight star moves (Κεραυνός … Γίγαντας), the fire/banana shot effects, the Shift power key (Shift is free), the «Δυνάμεις» setting, the «Αστέρι» and «Κουτί» rows, the move line on player cards,
+  the CPU's use of them, their events, API (`game.star`, `power` input, `item`) and tests. Delete the code, do not just hide it. The sections of this plan about powers are history.
+- **No star rating in the in-match player panel** (name, number and position only). Star ratings stay on the team screen and team cards.
+- **Indicator bars, all the same thickness, 12 px**: energy, the kick bar («Πάσα» / «Σουτ» …) and the stance strip at the top. They are indicators only, flat, no extra decoration; labels beside or above in small text.
+
 ### Fixes from the user's play (do first)
 - **Kick-off must not feel stuck.** Found by driving the live build: with the kick-off waiting, the move keys and the shoot key do nothing for 8 s and then the pass happens by itself.
   New rule: the **referee blows his whistle** (sound, and he is drawn at the centre with his arm up) and then the first pass has to be made: the hint over the centre circle says «Σέντρα: δώσε την πρώτη πάσα» with the pass key of the current map beside it. The pass key makes it (the other kick keys count as the same pass). Nothing can happen before the whistle. The kick-off has **no direction and no choice**: it always goes to the one fixed mate standing beside the taker (the user's rule);
