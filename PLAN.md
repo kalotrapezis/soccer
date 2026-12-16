@@ -340,6 +340,7 @@ A player has a body direction `face` (angle) separate from his velocity.
 - Slide tackles and tackles from behind the body (more than 110° from `face`) cannot be shielded: the rob radius is 4 px larger from the front, 4 px smaller from behind. Shielding = turning your back.
 
 ### Running with the ball (Q): open the ball and go
+In the game's Greek text this action is called **«πέταγμα της μπάλας»** (the user's name for it): key hints and the «Πλήκτρα» screen say «Q: σπριντ (πέταγμα της μπάλας) / αλλαγή παίκτη»; the short form, where space is tight, is «σπριντ».
 Dribbling and sprinting are different states.
 - **Close control** (no Q): the ball stays at the feet (13 px), speed 150, full turn rate, hard to rob.
 - **Q held with the ball**: the player knocks the ball ahead in the direction he faces and chases it: each touch sends it 45–70 px in front (longer with speed, shorter with low energy),
@@ -347,7 +348,8 @@ Dribbling and sprinting are different states.
   While the ball is away from his feet he does not own it: anyone who gets there first takes it, he cannot shoot or pass until he reaches it (a kick key held meanwhile becomes a first-time kick on arrival), and turning more than 40° means the ball keeps going straight.
 - **Pressing Q at the first moment** (a tap from standing or jogging) gives one big touch of 110 px past a defender, then normal knock-ons.
 - The CPU uses it only in open space (no opponent within 120 px ahead).
-- Without the ball Q still changes player; Space sprints off the ball.
+- Without the ball Q still changes player; Space sprints off the ball (with the ball Space does exactly what Q does).
+- Wording: the word «τρέξιμο» must not appear twice in the hints. Q is «σπριντ (πέταγμα της μπάλας) / αλλαγή παίκτη», Space is «σπριντ χωρίς μπάλα». Shift is only «δύναμη».
 Test numbers: speed with close control vs with Q, distance of a normal and a big touch, and that a defender standing 40 px ahead takes a knocked ball. Failure rule: Q with the ball is not faster than close control, or the ball stays glued to the feet.
 
 ### Kicks: power and accuracy
@@ -398,6 +400,86 @@ share of saves by type in a CPU match, goals from 1-v-1 against the keeper (rush
 New failure rules: a 180° turn is instant; a back-heel is as accurate as a faced pass; a faced standing pass by an 85-ability player misses a mate 300 px away more than 1 time in 10;
 a shot power needs a key, or an activated power fires without Shift; holding R does not give keeper control or releasing it does not give it back; the keeper picks up a back-pass;
 marking defenders are not goal-side of their men; goal rate CPU-vs-CPU on «Κανονικό» leaves the range one goal per 25–70 s (retune if the new keeper or accuracy pushes it out).
+
+## Real football (version 4): 11-a-side, rules, officials, set pieces, coloured power bar
+
+Built after version 3. Menu setting «Κανόνες»: **Κανονικοί** (default, everything below) · **Απλοί** (boards instead of lines, no fouls, no offside — the old arcade game, for the youngest). Offside has its own on/off under Κανονικοί.
+
+### Pitch and teams
+- 11 against 11. Squad of 20 = 11 on the pitch + 9 on the bench (2 keepers, 7 defenders, 7 midfielders, 4 forwards). Budget and star rules as before.
+- World pitch at 20 px per metre: 105 × 68 m = **2100 × 1360** (`L=150 R=2250 T=150 B=1510`). Goal mouth `GH = 80`, penalty box 330 deep × 806 wide, goal area 110 × 366, penalty spot 220 from the line,
+  centre circle and the free-kick distance 183, corner arcs 20. Cameras, mini-map and formation code use the constants, nothing hard-coded.
+- Formations: `4-4-2` (default), `4-3-3`, `3-5-2`, `4-2-3-1`, `5-3-2`, `4-5-1`.
+- The clock shows football minutes: each half counts 0′→45′ (second half 45′→90′, extra time to 105′ and 120′) however long the chosen real duration is.
+- **Game-plan pitch** (the small pitch on the team screen) is a real drawing: touchlines, halfway line, centre circle and spot, both penalty boxes and goal areas, both goals, own goal on the left with the keeper in it,
+  an arrow «επίθεση →». All 11 spots visible without overlap (labels: number + name, overall under it); bench of 9 on the right.
+
+### Kick-off
+Two players of the kicking team stand at the centre spot, everyone else in own half, opponents outside the centre circle. The ball is in play only when it is passed: the controlled player can only pass (E or R) to the mate beside him or backwards;
+shooting or running with it is not allowed until that first pass. The CPU does the same. Opponents may enter the circle once the ball moves.
+
+### Out of play
+The ball fully over a line stops play (whistle only for fouls; the assistant's flag for out and offside).
+- **Throw-in** (πλάγιο): the nearest player takes it with his hands. Arrow for direction, short bar for length. Mates come close to offer.
+- **Corner** (κόρνερ) and **goal kick** (from the goal area, usually by the keeper).
+- No goal directly from a throw-in. Restarts are taken quickly: after 6 s the CPU or an automatic mate takes it.
+
+### Fouls, cards, advantage
+- A slide tackle that reaches the man before the ball, or comes from behind (more than 110° off his `face`) without winning the ball cleanly, is a foul. So is charging a keeper who holds the ball, and pulling down (running into) a player in a knock-on sprint from behind.
+- A clean slide that takes the ball first is never a foul.
+- Advantage: if the fouled team keeps the ball going forward for 1.2 s, play goes on (the referee's arms go out), otherwise the whistle and a free kick at the spot. Inside the offender's penalty box: **penalty**.
+- Cards: yellow for a foul from behind or one that stops a clear run on goal; second yellow or a last-man foul = red, the player leaves and the team plays one short (formation closes the gap). Setting «Κάρτες: Ναι/Όχι».
+- A fouled player stays down 1 s and loses a little fitness. No injuries.
+
+### Offside
+Judged at the moment a pass is played forward: a mate in the opponents' half, ahead of the ball and of the second-last defender, who then plays the ball or runs for it, is offside.
+Not from a goal kick, throw-in or corner. The assistant on that side raises his flag, the referee whistles, indirect free kick where the player stood.
+A thin dashed line across the pitch at the second-last defender shows the offside line on «Εύκολο» and «Κανονικό» (setting «Γραμμή οφσάιντ»). AI forwards hold their runs onside most of the time (better on higher levels); AI defenders step up on «Δύσκολο».
+
+### People around the pitch (drawn, with simple behaviour)
+- **Referee** in black with a whistle: runs to stay 150–250 px diagonally behind play, never in the way of the ball (the ball passes through him). Points for free kicks, holds a card up, blows for half-time and full-time.
+- **Two assistants** on the touchlines (far side, near side), each covering one half, running level with the second-last defender, flag up for out and offside.
+- **Benches**: on the far side, either side of halfway: a dug-out with the substitutes sitting (their real numbers and shirt), and a **coach** standing in a marked technical area who walks, and waves when his team scores or concedes.
+  A substitution shows the player running off to the bench and the new one running on at halfway while play is stopped (substitutions now happen at the next stoppage, not instantly).
+- The boards and crowd stay, behind the touchlines. Nobody around the pitch takes part in collisions.
+
+### Set pieces: the arrow
+Free kick, corner, throw-in, goal kick and penalty all use one aiming tool. The camera moves behind the taker, the game waits (up to 12 s).
+- An **arrow** on the pitch starts at the ball. Left/right turn it; up/down raise or lower it, shown by its curve: a flat arrow = along the ground, a tall arc = high ball. A dotted line shows where the ball would land at ideal power.
+- Hold the kick key to fill the bar, release to kick. Holding left/right during the last moment adds swerve (how much depends on Σουτ / Πάσα).
+- **Free kick**: the defending team builds a **wall** of 2–5 players 183 px away (more men the closer and more central the kick), which jumps on «Δύσκολο»; the keeper covers the other side. Indirect ones (offside) must touch another player before a goal counts.
+- **Corner**: the same arrow from the corner arc; mates and markers pack the box; the keeper may come for it.
+- **Penalty** in a match: the shoot-out mechanic, with the arrow and the bar.
+
+### The power bar: blue, green, yellow, red
+One bar for every kick, in open play and at set pieces. It fills left to right while the key is held and is painted in four zones:
+
+| zone | meaning |
+|---|---|
+| **blue** | too soft: the ball will not get there (a pass stops short; a shot is easy for the keeper) |
+| **green** | right: for a shot, the ball goes inside the goal frame at the height aimed; for a pass or cross, it reaches the mate. The middle of green is perfect |
+| **yellow** | hard: faster and harder to save or reach, but less accurate (aim error ×1.6) and rising |
+| **red** | too hard: over the bar or out of play, or far beyond the mate |
+
+The zones are not fixed: they are worked out for the kick about to be made, from the distance to the target (goal or receiver), the arrow's height, the player's ability and his accuracy at that moment (facing, balance, pressure, tiredness from version 3).
+A good player close to goal, standing and facing it, sees a wide green; a tired defender sprinting sideways 30 m out sees a sliver. Landing in green means **on target**; whether it is a goal is then the keeper's business (his position, reflexes, the corner chosen, the speed).
+The needle from version 3 becomes the edges of the green zone. The bar is large enough to read at a glance (about 200 × 16 px), bottom left with the energy bar, and also small under the player at set pieces.
+Fill time 0→full is 1.0 s in open play and 1.6 s at set pieces, so stopping in green is a skill but possible for a child; on «Εύκολο» green is 40 % wider.
+
+### AI additions
+The CPU takes all set pieces with the same tool (its stopping point on the bar is drawn from a distribution centred on green, wider on lower levels), keeps its line for offside, avoids fouls on «Εύκολο» (slides only from the front) and gives away some on harder levels.
+With 22 players the per-frame work must stay light: spatial checks are plain loops, no allocations inside `step`.
+
+### API and test additions
+`game.state()` gains `restart` (`null | throwin | corner | goalkick | freekick | penalty | kickoff`), `offsideLine`, `cards`, `referee`, `assistants`, `bar: {blue, green:[a,b], yellow, red, fill}`, `arrow: {angle, height}`;
+`game.aim({angle, height})`, `game.kickAt(fill)` (release the bar at that fill), events `out`, `throw-in`, `corner`, `goal-kick`, `foul` (type, card), `advantage`, `offside`, `free-kick`, `penalty`, `sub-on`.
+Printed: zones of the bar for a shot from 12 m, 20 m and 30 m by a 90 and a 60 player, standing and sprinting; share of shots released in each zone that end on target, saved, scored;
+fouls, cards, offsides, throw-ins, corners per CPU match at each level; frame time of `step` with 22 players (must average under 1.5 ms in headless Chrome); goals per match.
+Failure rules: a shot released mid-green from 16 m by an 85 player misses the frame more than 1 time in 10; a red release is on target more than 1 time in 5; a blue shot reaches the goal line faster than a green one;
+the kick-off can be dribbled or shot before the pass; a ball fully over the touchline does not give a throw-in to the other team; a ball over the goal line off a defender is not a corner, off an attacker not a goal kick;
+a slide from behind that misses the ball is not a foul, or a clean front slide is; a foul in the box is not a penalty; a player clearly offside at the pass is not flagged, or one level with the second-last defender is;
+the wall is not 183 px (±6) from the ball; a second yellow does not send the player off; the referee or an assistant ever blocks the ball; «Απλοί» rules produce any foul, offside or throw-in;
+a CPU-vs-CPU match on «Κανονικό» with 5 real minutes ends with fewer than 1 or more than 9 goals on average over 4 seeds, or more than 14 fouls.
 
 ## Controller (version 2)
 
