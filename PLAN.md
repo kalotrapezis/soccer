@@ -683,6 +683,21 @@ New behaviour while F is held and the opponents have the ball:
   Where it goes (corner, error) is decided **only by the shooter's stats and situation**; up/down still choose the corner.
 - Test: E released at 10 %, 50 % and 90 % in the same direction reaches three different mates at increasing distance; F pressed in our half gives a clearance in the same step (no charge); a shot released mid-green from 12 m and from 28 m both stay under the bar; two shooters with Σουτ 90 and 55 from the same spot and release spread differently (90 tighter).
 
+### Quick actions: tap lengths, not a loading bar (user's rule)
+Football here is fast; the old filling bar felt turn-based. Every kick in open play is decided by **how long the key is down**, and it fires on release (or by itself when the longest band is reached):
+
+| press | pass / long pass / through ball | shot (their half) |
+|---|---|---|
+| light tap, under .09 s | close | low and placed |
+| normal tap, .09 – .18 s | middle | firm (the best) |
+| slight hold, .18 – .28 s | far | hard and rising |
+| held past .28 s | fires by itself as far (passes) | over the bar (fires by itself at .36 s) |
+
+- The bar is no longer something to watch fill: it flashes for .4 s after the kick showing which band was chosen (three shades for passes, four colours for shots), as feedback.
+- Set pieces keep the arrow but use the same three tap lengths for the power, no slow fill.
+- Clearances (F in our half) fire on key-down, instantly.
+- Test: synthetic presses of .05, .13 and .23 s give close / middle / far mates; a .32 s press fires at .28 s; a shot key held .5 s fires at .36 s over the bar; no kick waits more than .36 s after key-down.
+
 ### Weak passes are contested; shape at our free kicks
 - **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
   and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
