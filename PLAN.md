@@ -625,6 +625,15 @@ Found: the AudioContext is created lazily inside the first sound call, which com
 - The other sounds also louder and a little richer (kick thump with noise, crowd roar of filtered noise swelling on a goal and on a near miss, a soft crowd bed during play that the sound setting turns off). Sound also plays in «Προπόνηση».
 - Test (headless cannot hear): the AudioContext state is 'running' after a synthetic keydown, and `sfx('whistle')` schedules nodes.
 
+### Weak passes are contested; shape at our free kicks
+- **Weak pass**: when a pass is going to stop short of the receiver (released in blue, or slowed by its error), the receiver runs **toward the ball** (to the point where it will stop), not to where he stands,
+  and the nearest opponent who can reach that point first-or-close also goes for it. Whoever arrives first takes it; arriving together is a 50/50 (shoulder contest, Δύναμη and speed decide).
+  The same for any loose ball: from each team the player who can get there soonest goes for it (the human's controlled player only if he is the soonest or the human steers him).
+  Test: a pass released mid-blue with an opponent 80 px off the line: the receiver moves toward the ball within .3 s, the opponent too, and over 20 trials the ball is won by each side at least 3 times.
+- **Our free kick (outside the box) in open play**: midfielders and forwards move **ahead of the ball** (upfield of the free kick, 120–450 px, spread across the width, one short option 80–140 px away to the side) so the taker has passes;
+  defenders stay **level with the free kick or a little behind it** (0–150 px behind), keeping the back line; the keeper stays in his area. In the attacking third the usual box-packing for a shot or cross applies.
+  Test: at a free kick on halfway, every ΜΕ/ΕΠ is upfield of the ball and every ΑΜ is between level and 150 px behind it after 1.5 s; at least two mates are free (no opponent within 60 px).
+
 ### The bar always has its blue
 Seen by the user: for a pass (here the keeper's) the bar showed only green, yellow and red. Every kick's bar must start with a **blue** zone = too weak, the ball will not even reach the player (or the goal):
 blue ends at the charge where the ball, with its real friction or flight, just arrives at the receiver's feet (for a moving receiver, at the meeting point). It is never narrower than 10 % of the bar, and it grows with distance (a 5 m pass has a small blue, a 40 m one a large blue).
