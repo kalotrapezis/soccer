@@ -537,6 +537,15 @@ New title-page button «Προπόνηση», a list: Πλάγιο · Κόρνε
 Each drill sets the situation up at once, with your team attacking, and after the ball is dead it sets up again (Esc = back). The matching key hints are shown large. No clock, no score.
 API: `game.practice(name)`.
 
+### Fixes from the user's play (do first)
+- **Kick-off must not feel stuck.** Found by driving the live build: with the kick-off waiting, the move keys and the shoot key do nothing for 8 s and then the pass happens by itself.
+  New rule: a large hint over the centre circle («Σέντρα: πάτα E») while it waits; **any** kick key (pass, forward pass, shoot, cross) takes the kick-off as a pass to the mate beside him, a move key turns the taker toward that side
+  (so pressing a direction visibly does something); the automatic kick-off for an idle human comes only after 15 s. The CPU kicks off after 1 s.
+- **The keeper must not stand holding the ball.** Measured: he held it 5–6 s waiting for a key. New rule: the hint «Τερματοφύλακας: E ρίξιμο · C βολέ · R κοντινή» appears over him, and if no key comes within 2 s he releases by himself on every level (Εύκολο: 1.2 s).
+- **The keeper releases from his hands, never by putting the ball down.** Short and medium release = a **throw** (underarm roll-out for under 250 px, overarm throw up to 600 px, the ball leaves from hand height with an arc);
+  long = a **drop-kick volley out of his hands**. Both have a pose. He only plays it with his feet for a goal kick or a back-pass.
+- Test rules: after the whistle, a shoot key press at the kick-off starts play within .5 s; the ball is never stationary in a keeper's hands for more than 2.5 s; a keeper's release starts with ball z ≥ 14.
+
 ### HUD tidy: nothing floating over the crowd
 The star rows and the item squares in the top corners of the canvas go away (the user found them unexplained clutter). Instead:
 - In the bottom-left player panel, under energy and power, one more labelled bar: «Αστέρι» — the star meter as a gold bar that pulses when full, with the name of the controlled player's move beside it («Αστέρι: Πάγος — Shift», or «— σούταρε δυνατά» for shot powers).
