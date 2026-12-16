@@ -610,7 +610,16 @@ No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's
 - **A shot is always a shot at goal** (user's rule): the shoot key never sends the ball anywhere else, wherever the player faces and however far he is. It always goes toward the opponents' goal; held up / down only picks the corner.
   The old "shoot in the held direction when the goal is not ahead" is removed. Far away or facing away it is still aimed at goal, just weaker and less accurate (wind-up turn first, accuracy from facing and distance), and a shot from his own half is simply a hopeful long ball at goal.
   Test rule: from 20 random positions and facings, every shot's initial direction points between the posts ± the player's error.
+  An awkward shot (across the body, at a sprint, off balance, under pressure) is paid for in **balance and accuracy**, not direction: the shooter loses balance (.15–.45 by how awkward; he may stumble) and the error grows, so it can go wide or high — but it is always a shot at goal.
   The error is the player's (stats + situation), never the human's thumb. «Βοήθεια στόχευσης» is removed as an option (it is now always the case).
+
+### Sound that is actually heard
+Found: the AudioContext is created lazily inside the first sound call, which comes from the game loop (the kick-off whistle), not from a user gesture — browsers start it suspended, so nothing is ever heard. And the whistle is two quiet 2200 Hz sine beeps.
+- Create and `resume()` the AudioContext on the first keydown / pointerdown / gamepad button (and on «Ξεκίνα!»), and resume it again if it is found suspended.
+- A real referee's whistle: a pea-whistle trill — a square/triangle tone around 2.8–3.2 kHz with a fast 25–35 Hz frequency wobble plus a little band-passed noise, volume clearly audible (about .25 of full).
+  Short single blast for fouls, offside, out of play restarts that need it; two short + one long for half-time; three long for full time; one long for the kick-off.
+- The other sounds also louder and a little richer (kick thump with noise, crowd roar of filtered noise swelling on a goal and on a near miss, a soft crowd bed during play that the sound setting turns off). Sound also plays in «Προπόνηση».
+- Test (headless cannot hear): the AudioContext state is 'running' after a synthetic keydown, and `sfx('whistle')` schedules nodes.
 
 ### The bar always has its blue
 Seen by the user: for a pass (here the keeper's) the bar showed only green, yellow and red. Every kick's bar must start with a **blue** zone = too weak, the ball will not even reach the player (or the goal):
