@@ -58,6 +58,7 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 .scr button.picked{background:#9a6c00}
 .pcol{display:flex;flex-direction:column;gap:.3em;min-height:0}.tac{display:flex;flex-direction:column;gap:.2em}
 .scr .tac button{text-align:left;font-size:.9em;padding:.15em .4em}.scr .tac b{float:none}
+.tsl{display:flex;align-items:center;gap:.25em;flex-wrap:wrap;font-size:.9em}.scr .tsl button{padding:.1em .5em}.scr .tsl .empty{opacity:.55}.scr .tsl button[aria-pressed=true]{background:#9a6c00}
 .pcard{flex:1;background:rgba(0,0,0,.45);border-radius:.4em;padding:.4em .6em;font-size:.9em}
 .pcard h3{margin:0 0 .2em;font-size:1.2em}.pcard p{margin:.2em 0;display:flex;gap:.4em;align-items:center;flex-wrap:wrap}
 .ab{display:grid;grid-template-columns:7.6em 1fr 1.7em;align-items:center;gap:.3em;margin:.3em 0}
@@ -332,7 +333,7 @@ function newMatch(o,human){
   const lim=o.subs===Infinity?Infinity:3;
   const teams=[0,1].map(i=>{const name=TEAMS[o.team[i]][0],[shirt,shorts]=kitOf(o.team[i],kits[i]),hum=i===0?human:null;
     const t=teamState(o.team[i]),pre=hum!=null&&PREP&&PREP.ti===o.team[i]?PREP:null;
-    if(pre){t.form=pre.form;t.lineup=pre.lineup.slice();t.tac=Object.assign({},pre.tac);t.stance=pre.stance!=null?pre.stance:2}
+    if(pre){t.form=pre.form;t.lineup=pre.lineup.slice();t.tac=Object.assign({},pre.tac);t.stance=pre.stance!=null?pre.stance:2;t.tSlot=pre.tSlot}
     if(hum!=null&&o.fit)t.roster.forEach(m=>{if(o.fit[m.no]!=null)m.fit=m.energy=o.fit[m.no]});
     Object.assign(t,{i,dir:i?-1:1,name,color:shirt,shorts,human:hum,
       auto:hum==null?true:pre?pre.auto:!!o.autoSubs,limit:lim!==Infinity,subsLeft:lim,live:true,
@@ -1955,10 +1956,10 @@ const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['
   ['q','Αλλαγή παίκτη / σήκωμα (μαζί με E, F, R)','αλλαγή παίκτη / σήκωμα'],['e','Πάσα / κυνήγι','πάσα / κυνήγι'],
   ['f','Σουτ / διπλό κυνήγι','σουτ / διπλό κυνήγι'],['c','Σέντρα / τάκλιν','σέντρα / τάκλιν'],
   ['r','Πάσα στον χώρο / τερματοφύλακας','πάσα στον χώρο / τερματοφύλακας'],['sprint','Τρέξιμο (με μπάλα: δύο γρήγορα πατήματα = πέταγμα)','τρέξιμο / πέταγμα'],
-  ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['camera','Κάμερα','κάμερα'],['pause','Παύση και ομάδα','παύση']];
+  ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)','τακτικές 1·2·3'],['camera','Κάμερα','κάμερα'],['pause','Παύση και ομάδα','παύση']];
 const DEF_KEYS={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],
-  q:['KeyQ'],e:['KeyE'],f:['KeyF'],c:['KeyC'],r:['KeyR'],sprint:['Space','ShiftLeft','ShiftRight'],stance:['Digit1'],camera:['KeyV'],pause:['Escape','KeyP']};
-const DEF_PAD={up:12,down:13,left:14,right:15,q:4,e:0,f:2,c:1,r:3,sprint:5,stance:7,camera:8,pause:9};
+  q:['KeyQ'],e:['KeyE'],f:['KeyF'],c:['KeyC'],r:['KeyR'],sprint:['Space','ShiftLeft','ShiftRight'],stance:['Digit1'],tactic:['Digit2'],camera:['KeyV'],pause:['Escape','KeyP']};
+const DEF_PAD={up:12,down:13,left:14,right:15,q:4,e:0,f:2,c:1,r:3,sprint:5,stance:7,tactic:10,camera:8,pause:9};
 const PAD_N={0:'Χ',1:'Κύκλος',2:'Τετράγωνο',3:'Τρίγωνο',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3',12:'Σταυρός πάνω',13:'Σταυρός κάτω',14:'Σταυρός αριστερά',15:'Σταυρός δεξιά'};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const KEYMAP=[];   // one entry per input index: {keys:{action:[codes]}, pad:{action:button}}
@@ -2040,6 +2041,7 @@ addEventListener('keydown',e=>{
   if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return G.comp?compMatchOver():showMenu();
   if((is('pause')||e.code==='Escape')&&!e.repeat)return pauseGame(0);
   if(is('camera')&&!e.repeat)cycleCam();
+  if(is('tactic')&&!e.repeat)nextTac(G.teams.find(t=>t.human===0));
   down[e.code]=true;
 });
 addEventListener('keyup',e=>{down[e.code]=false;if(UI.cur&&e.code==='Space')e.preventDefault()});
@@ -2048,7 +2050,7 @@ function hintText(){
   const m=KEYMAP[0],k=a=>m.keys[a].slice(0,2).map(keyName).join('/'),pad=padList().length>0;
   let s='Κίνηση: '+['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join(' ')+' ή βελάκια';
   for(const [a,,h] of ACTS.slice(4))s+=' · '+k(a)+': '+h;
-  if(pad)s+='<br>Χειριστήριο: '+['e','c','f','r','q','sprint','stance','camera','pause'].map(a=>PAD_N[m.pad[a]]+': '+ACTS.find(x=>x[0]===a)[2]).join(' · ');
+  if(pad)s+='<br>Χειριστήριο: '+['e','c','f','r','q','sprint','stance','tactic','camera','pause'].map(a=>PAD_N[m.pad[a]]+': '+ACTS.find(x=>x[0]===a)[2]).join(' · ');
   return s;
 }
 
@@ -2065,8 +2067,31 @@ function loadOpts(){
   for(const k of ['team','opp'])if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<TEAMS.length)OPT[k]=s[k];
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
+  const tc=store.get('soccer-tactics-v1');TACS=tc&&typeof tc==='object'&&!Array.isArray(tc)?tc:{};
 }
 const saveOpts=()=>store.set('soccer-options-v1',OPT);
+// ---------- saved tactics (L3 / 2): three slots per team (by team index), each formation, stance, marking and line-up ----------
+let TACS={};   // loaded with the options
+const saveTacs=()=>store.set('soccer-tactics-v1',TACS);
+const tacOf=(t,n)=>{const s=Array.isArray(TACS[t.ti])&&TACS[t.ti][n];
+  return s&&FORMS[s.form]&&Number.isInteger(s.stance)&&s.stance>=0&&s.stance<5&&Array.isArray(s.lineup)&&s.lineup.length===NP&&
+    new Set(s.lineup).size===NP&&s.lineup.every(i=>Number.isInteger(i)&&t.roster[i])?s:null};
+function storeTac(t,n){if(n==null)n=t.tSlot||0;if(!Array.isArray(TACS[t.ti]))TACS[t.ti]=[null,null,null];
+  TACS[t.ti][n]={form:t.form,stance:t.stance,defence:t.tac.defence,lineup:t.lineup.slice()};t.tSlot=n;saveTacs()}
+// shape, stance and marking always; the line-up only within the substitution rules (each newcomer is a substitution)
+function useTac(t,n){
+  const s=tacOf(t,n);if(!s)return '';
+  t.tSlot=n;setForm(t,s.form);if(G&&t.players.length)setStance(t,s.stance);else t.stance=s.stance;t.tac.defence=s.defence===1?1:0;t.man=null;
+  const inn=s.lineup.filter(i=>!t.lineup.includes(i)),ok=!t.live||!t.players.some(p=>p.off)&&inn.length<=t.subsLeft&&!(t.limit&&inn.some(i=>t.roster[i].off));
+  if(ok)s.lineup.forEach((i,k)=>{if(t.lineup[k]!==i)swapNo(t,t.roster[t.lineup[k]].no,t.roster[i].no)});
+  return 'Τακτική '+(n+1)+': '+s.form+' · '+STANCE[s.stance][0]+(ok?'':' (δεν φτάνουν οι αλλαγές: άλλαξε μόνο το σχήμα)');
+}
+// in a match: the next saved slot after the current one, empty ones skipped; the CPU never calls this
+function nextTac(t){
+  if(!t||!G||G.practice||G.phase==='end'||G.phase==='pens')return;
+  const c=t.tSlot==null?-1:t.tSlot;
+  for(let i=1;i<=3;i++){const n=(c+i)%3;if(tacOf(t,n)){G.msg=useTac(t,n);G.msgT=2;return}}
+}
 const optSummary=()=>[LEVELS[OPT.level],MINS[OPT.mins]+' λεπτά',OPT.rules?'απλοί κανόνες':'κανονικοί κανόνες',OPT.subs?'αλλαγές χωρίς όριο':'3 αλλαγές'].join(' · ');
 function matchOpts(){return {rules:OPT.rules,offside:OPT.offside===0,offLine:OPT.offLine===0,cards:OPT.cards===0,level:OPT.level,mins:MINS[OPT.mins],
   subs:OPT.subs?Infinity:3,autoSubs:OPT.auto===1,team:[OPT.team,OPT.opp],kits:[OPT.kit,OPT.kitOpp],cam:OPT.cam}}
@@ -2174,7 +2199,7 @@ function pollPad(dt){
       if(edge(0))screenKey({code:'Enter',preventDefault(){}});else if(edge(1))screenKey({code:'Escape',preventDefault(){}});
     }
   }else if(mode==='match'){const m=KEYMAP[0].pad;
-    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(edge(m.pause))pauseGame(0);else if(edge(m.camera))cycleCam()}
+    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(edge(m.pause))pauseGame(0);else if(edge(m.camera))cycleCam();else if(edge(m.tactic))nextTac(G.teams.find(t=>t.human===0))}
   if(now.some(Boolean))audio();   // a pad button is a gesture too
   padPrev=now;
 }
@@ -2198,11 +2223,14 @@ const planScr={el:$('plan'),pick:null,msg:'',
       btn('auto','Αυτόματες αλλαγές: '+(t.auto?'Ναι':'Όχι'))+btn('opts','Ρυθμίσεις')+(live?btn('quit','Έξοδος στο μενού'):'')+'<span>Ομάδα: <b>'+Math.round(t.lineup.reduce((a,i,k)=>a+playOv(t.roster[i],t.form,k),0)/NP)+'</b> · '+subs+'</span></div>'+
       '<div class="pmid"><div class="ppitch">'+PITCH_SVG+'<span class="parrow">επίθεση →</span>'+pitch+'</div><div class="pbench">'+bench+'</div><div class="pcol"><div class="pcard" id="pcard"></div><div class="tac">'+
       btn('st','Τακτική: <b style="color:'+STANCE[t.stance][1]+'">'+STANCE[t.stance][0]+'</b>')+
-      Object.keys(TAC_N).map(k=>btn('tac:'+k,TAC_L[k]+': <b>'+TAC_N[k][t.tac[k]]+'</b>')).join('')+'</div></div></div>'+
+      Object.keys(TAC_N).map(k=>btn('tac:'+k,TAC_L[k]+': <b>'+TAC_N[k][t.tac[k]]+'</b>')).join('')+
+      '<div class="tsl">Τακτικές:'+[0,1,2].map(n=>btn('ts:'+n,''+(n+1),tacOf(t,n)?'':'empty',t.tSlot===n?' aria-pressed="true"':'')).join('')+btn('tsave','Αποθήκευση')+'</div></div></div></div>'+
       '<p class="pmsg">'+esc(this.msg||(this.pick?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε δύο παίκτες: αλλάζουν θέσεις ή γίνεται αλλαγή.'))+'</p>';
     onClicks(this.el,{go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),quit:()=>G.comp?askConfirm('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;',()=>compMatchOver(true),()=>show(planScr)):showMenu(),
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),
-      tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;rerender(this)},st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)}});
+      tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;rerender(this)},st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)},
+      ts:n=>{const m=useTac(t,+n);t.tSlot=+n;this.msg=m||'Άδεια θέση: «Αποθήκευση» βάζει εδώ το τωρινό σχήμα.';rerender(this)},
+      tsave:()=>{storeTac(t);this.msg='Αποθηκεύτηκε στην τακτική '+(t.tSlot+1)+'.';rerender(this)}});
     this.el.querySelectorAll('button[data-id^="m:"]').forEach(b=>b.onfocus=()=>this.card(+b.dataset.id.slice(2)));
     spreadLabels(this.el.querySelector('.ppitch'));
     this.card(t.roster[t.lineup[0]].no);
@@ -2506,6 +2534,8 @@ const game={
   stance(n,ti){const t=G.teams[ti||0];if(n!=null){t.tacFixed=true;setStance(t,n-1)}return t.stance+1},
   tactics(o,ti){const t=G.teams[ti||0];if(o)t.tacFixed=true;if(o)for(const k in TAC_N)if(o[k]!=null)t.tac[k]=typeof o[k]==='number'?o[k]:Math.max(0,TAC_N[k].indexOf(o[k]));t.man=null;
     return Object.fromEntries(Object.keys(TAC_N).map(k=>[k,TAC_N[k][t.tac[k]]]))},
+  tactic(n,ti){const t=G.teams[ti||0];if(n==null)nextTac(t);else{const m=useTac(t,n-1);if(m){G.msg=m;G.msgT=2}}return t.tSlot==null?null:t.tSlot+1},   // saved slots 1–3; no n = next
+  saveTactic(n,ti){storeTac(G&&mode==='match'?G.teams[ti||0]:PREP||(PREP=teamState(OPT.team)),n==null?null:n-1)},
   pause(by){pauseGame(by||0);return !!G.paused},
   resume(){resumeGame()},
   // release the bar at a fill (0..1) for the controlled player: kind shoot by default, direction = the pad held or where he faces
@@ -2544,7 +2574,7 @@ const game={
       sel:p&&{x:p.x,y:p.y,energy:p.energy,charge:p.charging?p.charge:0,hasBall:b.owner===p,face:+(p.face/DEG).toFixed(1),
         accuracy:+accuracy(p,'pass',Math.atan2(p.fy,p.fx),.5,false).acc.toFixed(2)},
       camera:CAMS[cam.i].n,
-      paused:g.paused,stance:g.teams.map(t=>t.stance+1),restart:g.restart?g.restart.kind:g.kickPending?'kickoff':null,minute:footMin(),
+      paused:g.paused,stance:g.teams.map(t=>t.stance+1),tacticSlot:h.tSlot==null?null:h.tSlot+1,restart:g.restart?g.restart.kind:g.kickPending?'kickoff':null,minute:footMin(),
       cards:g.cardsGiven,referee:{x:Math.round(g.ref.x),y:Math.round(g.ref.y)},assistants:g.asst.map(a=>({x:Math.round(a.x),y:Math.round(a.y),flag:a.flag>0})),
       offsideLine:g.ball.lastTeam?Math.round(ownX(g.ball.lastTeam)+g.ball.lastTeam.dir*offLine(g.ball.lastTeam)):null,
       arrow:g.restart?{angle:+(g.restart.angle/DEG).toFixed(1),height:g.restart.height,team:g.restart.team.i}:null,
@@ -2649,6 +2679,7 @@ function runTest(){
   testV4c(seed,out,fails);
   testV5a(seed,out,fails);
   testV5b(seed,out,fails);
+  testTac(seed,out,fails);
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
 // ---------- version 2 checks: squads, substitutions, stars, pause, keys, options, controller ----------
@@ -3233,6 +3264,43 @@ function testV5a(seed,out,fails){
   game.input();
 }
 // ---------- version 5, stage 2: the ball in the air, the keeper's saves ----------
+// saved tactics (L3 / 2): the plan-screen row by keys, key 2 and pad L3 round the slots, storage, the substitution limit
+function testTac(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)},keep=JSON.stringify(TACS);
+  out.push('17. Αποθηκευμένες τακτικές (L3 / 2)');
+  game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0];TACS={};
+  // keyboard only, in the pause: slot 2, next formation, «Αποθήκευση»
+  game.pause(0);const kb1=goTo('[data-id="ts:1"]');key('Enter');const kb2=goTo('[data-id="fn"]');key('Enter');const f2=t.form,kb3=goTo('[data-id="tsave"]');key('Enter');
+  const kbOk=kb1&&kb2&&kb3&&tacOf(t,1)&&tacOf(t,1).form===f2&&t.tSlot===1;key('Escape');
+  out.push('    Με πλήκτρα στην παύση: θέση 2, '+f2+', «Αποθήκευση» '+(kbOk?'έγινε':'ΔΕΝ έγινε'));F(kbOk,'η αποθήκευση τακτικής με πλήκτρα στην οθόνη της ομάδας δεν έγινε');
+  // three different slots, same line-up
+  const forms=[FORM_N[0],FORM_N[1],FORM_N[2]],st=[0,4,2];
+  forms.forEach((f,i)=>{setForm(t,f);t.stance=st[i];t.tac.defence=i%2;game.saveTactic(i+1)});
+  game.tactic(1);const k2=()=>{key('Digit2');simStep(1/60);key('Digit2','keyup');simStep(1/60);return t.tSlot+1};
+  const seq=[1],shape=[t.form===forms[0]&&t.stance===st[0]];let hx0=t.players.map(p=>p.hx).join();const moved=[];
+  for(let i=0;i<3;i++){const n=k2();seq.push(n);shape.push(t.form===forms[n-1]&&t.stance===st[n-1]&&t.tac.defence===(n-1)%2);const hx=t.players.map(p=>p.hx).join();moved.push(hx!==hx0);hx0=hx}
+  TACS[t.ti][1]=null;const seq2=[k2(),k2(),k2()];
+  out.push('    Πλήκτρο 2: '+seq.join('→')+', με άδεια τη 2: 1→'+seq2.join('→')+', σχήμα και τακτική σωστά '+(shape.every(Boolean)?'ναι':'ΟΧΙ')+', θέσεις άλλαξαν '+(moved.every(Boolean)?'ναι':'ΟΧΙ'));
+  F(seq.join()==='1,2,3,1','το πλήκτρο 2 δεν πάει 1→2→3→1');F(seq2.join()==='3,1,3','το πλήκτρο 2 δεν προσπερνά την άδεια θέση');
+  F(shape.every(Boolean)&&moved.every(Boolean),'η τακτική δεν αλλάζει σχηματισμό, τακτική ομάδας ή θέσεις');
+  // storage: a reload from localStorage keeps the slot
+  const want=JSON.stringify(TACS[t.ti][2]);TACS={};loadOpts();const back=JSON.stringify(tacOf(t,2))===want;
+  out.push('    Μετά από φόρτωση: θέση 3 '+(back?'ίδια':'ΧΑΘΗΚΕ'));F(back,'η αποθηκευμένη τακτική δεν κρατήθηκε μετά από φόρτωση');
+  // substitution limit (3): four newcomers change only the shape; two count as two substitutions
+  const bench=t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)&&t.roster[i].zone!=='ΤΦ'),lu=t.lineup.slice(),slot=(n,f,s)=>{const l=lu.slice();for(let i=0;i<n;i++)l[6+i]=bench[i];TACS[t.ti][0]={form:f,stance:s,defence:0,lineup:l}};
+  slot(4,forms[2],3);game.tactic(1);const over=t.form===forms[2]&&t.stance===3&&t.lineup.join()===lu.join()&&t.subsLeft===3&&/αλλαγές/.test(G.msg),om=G.msg;
+  slot(2,forms[1],1);game.tactic(1);const two=t.form===forms[1]&&t.stance===1&&t.lineup.join()===TACS[t.ti][0].lineup.join()&&t.subsLeft===1;
+  out.push('    Όριο αλλαγών: 4 νέοι → '+(over?'μόνο σχήμα, «'+om+'»':'ΛΑΘΟΣ')+' · 2 νέοι → '+(two?'έγιναν, μένει 1 αλλαγή':'ΛΑΘΟΣ'));
+  F(over,'τακτική πάνω από το όριο αλλαγών δεν άλλαξε μόνο σχήμα και τακτική');F(two,'τακτική με δύο νέους δεν μέτρησε δύο αλλαγές');
+  // pad L3 (button 10) does what key 2 does
+  TACS[t.ti]=[{form:forms[0],stance:0,defence:0,lineup:t.lineup.slice()},null,{form:forms[2],stance:4,defence:1,lineup:t.lineup.slice()}];game.tactic(1);
+  const real=navigator.getGamepads;let b10=false;const pad={axes:[0,0],buttons:Array.from({length:17},(_,i)=>({get pressed(){return i===10&&b10},get value(){return i===10&&b10?1:0}}))};
+  navigator.getGamepads=()=>[pad];padPrev=[];const pseq=[];
+  try{for(let i=0;i<2;i++){b10=true;pollPad(1/60);b10=false;pollPad(1/60);pseq.push(t.tSlot+1+(t.form===forms[t.tSlot]?'':'!'))}}finally{navigator.getGamepads=real}
+  out.push('    L3 στο χειριστήριο: 1→'+pseq.join('→')+', state().tacticSlot '+game.state().tacticSlot);
+  F(pseq.join()==='3,1'&&game.state().tacticSlot===1,'το L3 του χειριστηριού δεν κάνει ό,τι το πλήκτρο 2');
+  TACS=JSON.parse(keep);saveTacs();
+}
 function testV5b(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},pc=x=>Math.round(x*100);
   out.push('16. Η μπάλα στον αέρα, αποκρούσεις τερματοφύλακα');
