@@ -449,7 +449,7 @@ The ball fully over a line stops play (whistle only for fouls; the assistant's f
 ### Offside
 Judged at the moment a pass is played forward: a mate in the opponents' half, ahead of the ball and of the second-last defender, who then plays the ball or runs for it, is offside.
 Not from a goal kick, throw-in or corner. The assistant on that side raises his flag, the referee whistles, indirect free kick where the player stood.
-A thin dashed line across the pitch at the second-last defender shows the offside line on «Εύκολο» and «Κανονικό» (setting «Γραμμή οφσάιντ»). AI forwards hold their runs onside most of the time (better on higher levels); AI defenders step up on «Δύσκολο».
+No offside line is drawn (removed at the user's request). AI forwards hold their runs onside most of the time (better on higher levels); AI defenders step up on «Δύσκολο».
 
 ### People around the pitch (drawn, with simple behaviour)
 - **Referee** in black with a whistle: runs to stay 150–250 px diagonally behind play, never in the way of the ball (the ball passes through him). Points for free kicks, holds a card up, blows for half-time and full-time.
@@ -600,6 +600,14 @@ No «Νίκησες!» / «Έχασες…» / «Ισοπαλία!» (the user's
 - The CPU chooses its stance by level and situation: behind late → up, ahead late → down, a man short → one down; never changes more than once every 20 s.
 - API: `game.stance(n, team)`; `state().stance`. Test prints, per stage, the average x of the back line and of the forwards with and without the ball, the time for the block to move up 300 px after winning the ball, and the team width.
   Failure rules: the back line on stage 5 with the ball is not within 60 px of halfway; on stage 1 any player without the ball spends more than 5 % of the time beyond halfway + 40 px; a higher stage does not move up faster; R2 on a stubbed pad or key 1 does not move one stage up, or does not wrap from stage 5 to stage 1.
+
+### Stats decide, not the child's timing (user's rule)
+- **The power bar fills fast**: 0 → full in **.35 s** in open play (was 1.0 s), .6 s at set pieces (was 1.6 s). A short press already gives a sensible kick.
+- The game is not a timing test. Where the ball goes and how well comes from **the player's stats** (the shirt), not from how precisely the human stops the bar:
+  the green zone is wide (at least 45 % of the bar for a good player standing and facing, at least 25 % for anyone), and inside green the result no longer depends on where in green it stopped.
+  The width of green and the size of the error come from Πάσα / Σουτ, facing, balance, pressure and tiredness, as before. Blue and red still exist at the ends.
+- **Aiming in open play is automatic for every kick**: the human shows only the **general direction**. Passes: the direction picks the mate, the game aims at him. Shots: the direction (up / down / straight) picks the corner, the game aims there.
+  The error is the player's (stats + situation), never the human's thumb. «Βοήθεια στόχευσης» is removed as an option (it is now always the case).
 
 ### The bar always has its blue
 Seen by the user: for a pass (here the keeper's) the bar showed only green, yellow and red. Every kick's bar must start with a **blue** zone = too weak, the ball will not even reach the player (or the goal):
