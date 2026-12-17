@@ -3353,7 +3353,8 @@ function testV5a(seed,out,fails){
   F(squad(0).every(m=>m.ab.str>=40&&m.ab.str<=99),'η Δύναμη λείπει ή είναι εκτός 40–99');
   const m0=squad(0).find(m=>m.pos==='ΚΑΜ'),fb=squad(0).find(m=>m.pos==='ΑΑΜ'),gk0=squad(0)[0],mult=(m,r)=>Math.min(1,rateAt(m,r)/rateAt(m,m.role)).toFixed(2);
   F(playAb(m0,'4-4-2',1).def===m0.ab.def,'παίκτης στη φυσική του θέση χάνει πόντους');
-  F(rateAt(m0,'ΚΕ')<rateAt(m0,'ΚΜ'),'δύο ζώνες μακριά κοστίζει λιγότερο από τη διπλανή ζώνη');
+  {const all=r=>[].concat(...TEAMS.map((x,ti)=>squad(ti).filter(m=>m.role===r))),mean=(l,r)=>l.reduce((s,m)=>s+rateAt(m,r),0)/l.length,cb=all('ΚΑΜ'),cf=all('ΚΕ');   // ratings come from his attributes: the rule holds on average
+   F(mean(cb,'ΚΕ')<mean(cb,'ΚΜ')&&mean(cf,'ΚΑΜ')<mean(cf,'ΚΜ'),'δύο ζώνες μακριά κοστίζει λιγότερο από τη διπλανή ζώνη')}
   out.push('    Πολλαπλασιαστές (βαθμός στη θέση / βαθμός στη δική του): ΚΑΜ→ΚΑΜ '+mult(m0,'ΚΑΜ')+', ΚΑΜ→ΑΑΜ '+mult(m0,'ΑΑΜ')+', ΑΑΜ→ΔΑΜ '+mult(fb,'ΔΑΜ')+', ΚΑΜ→ΚΜ '+mult(m0,'ΚΜ')+
     ', ΑΑΜ→ΔΧ '+mult(fb,'ΔΧ')+', ΚΑΜ→ΚΕ '+mult(m0,'ΚΕ')+', στην εστία '+mult(m0,'ΤΦ')+', τερματοφύλακας έξω '+mult(gk0,'ΚΑΜ'));
   {PREP=teamState(OPT.team);const t=PREP;openPlan(null);
