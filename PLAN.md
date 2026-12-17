@@ -993,6 +993,84 @@ team-mates knock each other down; each practice drill does not set up its situat
 - Chip (Q+F): against a keeper more than 90 px off his line it is aimed inside the post (45 % of the half-goal), not the corner; a keeper within 70 px of his line deals with a chip under it at .30 + .35·Αντανακλαστικά (.18 further out). Measured over 120 tries, seeds 9–20: keeper 6 m out 66–81 % goals, on his line 21–38 %.
 - Tests changed: section 11 one-on-one now 200 tries on seeds of its own; the man-marking sample leaves out a defender turning and sprinting back to his spot after a turnover; the far-side corner framing check; section 19 headers/rebounds and section 21 clear a plan saved by an earlier test; section 19 headers/rebounds over 16 matches; section 16 F helper over 30 runs and the chip over 120 tries, on seeds of their own; the Q fixtures put the ball at the carrier's feet before setting the shape; the feint-vs-step rule compares rates (kept after a feint that works / step-overs kept of 20); the E-ladder rule counts only runs where he still had the ball at the third press.
 
+### Fourth play-test: design for the next batch
+Found with the scripted child on b4bdec4: passing now holds (80–89 %), but a breakaway never scores, the E challenge never starts in midfield, the CPU passes sideways for ever, and counters walk in on «Εύκολο».
+
+1. **The one-on-one is football's best moment: make it a real chance.** A shot is a goal or not because of position, run-up, body angle, pressure and the stats (see "shot quality factors"), never a blanket rule. The keeper must be beatable when the attacker does it right.
+   - Normal F from 12–18 m, alone, on the run, facing goal, ball at stride distance: goals 35–50 % on «Κανονικό», 50–65 % on «Εύκολο». Placed low and wide beats a keeper who comes out; struck at him is saved.
+   - Near the keeper (under 8 m) a normal shot is worse (he narrows the angle, 15–30 %), but a lift (Q+F) over him is the right choice.
+   - The keeper's low-shot block (z under 24) only catches a shot struck close to his body; it must not swallow a chip that leaves the boot. A chip leaves at a clear lift angle.
+   - Chip (Q+F) against a keeper standing 6 m out: 60–80 %, never certain (over-hit, under-hit, the keeper backpedals and tips it). Against a keeper on his line: 20–35 %. On a real breakaway from 15–20 m: 35–55 % on «Κανονικό».
+2. **E in midfield.** The user's rule: holding E follows and blocks; *tapping E once the defender is close* sticks a leg in to take the ball. "Close" is the jockey distance itself. A tap while jockeying must start the challenge (a step in plus the leg); no gap where the press does nothing. Midfield and near the box must behave alike. Ladder targets against a default carrier, from a jockey anywhere: L1 starts 8/8; L2 5–8/8; L3 when he still has the ball at the third press.
+3. **The CPU plays football, not keep-ball.** Possession is a means to get forward.
+   - CPU-vs-CPU «Κανονικό» targets of completed passes: forward 30–40 %, square 40–50 %, back 10–20 %.
+   - Switch of play (a pass that moves the ball 22 m or more across the pitch): 1–3 per side per 5 minutes, when the near side is crowded and the far side free. This is the long pass (C) "that changes the game of the team".
+   - Shots: 4–8 per side per 5 minutes. Keep pass completion 75–85 % and the median spell 5–10 s.
+   - Forward when a lane opens, and the attacking stances (green/orange/red) play forward and shoot sooner; the defensive ones keep it more.
+4. **Rest defence.** In possession the team keeps a back line behind the ball: on «Πλήρης αμυντική» to «Κανονική» stances, at least the two centre-backs plus one holding midfielder stay goal-side of the ball; on «Επιθετική» two; on «Πλήρως επιθετική» the back two only. After a turnover the team that lost the ball should have 3 or more outfield players goal-side at 2 s in 90 % of midfield turnovers on «Κανονικό» (80 % on «Εύκολο»; an easy CPU is allowed to be caught a little more, but not with its whole back line upfield). The man-marking test's "sprinting back" exclusion should then shrink well below 30 %.
+5. **Throw-in:** the light throw goes to a free mate only; if none is free near the arrow, the next nearest free mate, never an opponent.
+6. **CPU fouls** against a human: 1–2 per 5 minutes on «Κανονικό» (the child measured about 0.8). It should come from real challenges (late slides, pulling a runner who has beaten him), not random whistles.
+7. **Cosmetic:** at a near-side corner the taker and his bar stay inside the screen; the set-piece hint goes at the top, never over the box. Players lying down (the keeper too) get up before a restart is taken.
+
+### Match statistics on screen (the user, 2026-12-17)
+The game already counts passes, possession and shots; show them like a TV broadcast.
+- **«Τέλος» screen and half-time:** under the score, a calm panel of mirrored bars, home on the left and away on the right, each in its shirt colour, with the number at each end and the name in the middle:
+  Κατοχή (%) · Σουτ · Σουτ στην εστία · Πάσες · Ακρίβεια πάσας (%) · Κόρνερ · Φάουλ · Οφσάιντ · Κίτρινες / Κόκκινες.
+- Under each emblem: that team's scorers with the football minute (Γιώργος 23′, 67′), plus «(πέν.)» for a penalty and «(αυτ.)» for an own goal. Shoot-out kicks are not listed.
+- Possession is the share of play time each side had the ball (a loose ball counts for the last team to touch it; stoppages don't count).
+- Same font sizes and look as the half-time panel. No emoji. It must fit 960×540. Enter continues as now. The keyboard and pad work as before.
+- After a shoot-out the panel still shows the 120′ match stats.
+- API: `game.stats()` returns the same per-team numbers the panel shows, so the test can check one against the other.
+- Test: after a CPU-vs-CPU match the possession percentages add up to 100, passes completed ≤ passes, shots on target ≤ shots, and the scorers listed equal the goals (excluding the shoot-out). A frame of the end screen is rendered.
+
+### Numbers as built (version 5, fourth play-test)
+- One-on-one (keeper off his line): he comes out to about 6.5 m on the line ball→goal and closes to the feet only once the attacker is near. The save is decided at the shot from what decides it in football: time (pace against his reaction ×0.85–1.2 and dive), how wide it passes him (need / stretch), low (−.06), whether he was still moving (−.1), how close he is (+.55 within 150 px, steep), his Αντανακλαστικά, and on «Εύκολο» −.06 for a CPU keeper; base .54 (`SV1V1`). Beaten = his dive ends short of the ball; the spread block only takes a low shot close to his body (chance falls with the distance) and never a chip on its way up. Measured over 400 tries per seed (seeds 1–20): F from 14–18 m 37–48 % «Κανονικό», 54–64 % «Εύκολο»; F within 7.5 m of the keeper 20–30 %.
+- Chip: over a keeper 4 m or more off his line the outcome is decided at the strike — time of flight against his read and backpedal, coming out or set, the chip quality (shotQual, run-up: +.4 on the run), his Αντανακλαστικά; a keeper who gets back tips it or holds it, one who does not is beaten; over- or under-hit by (1−acc)·.5 + (1−Τεχνική)·.25. Aimed inside the post (45 %) when the keeper is well out. Base .1, run-up +.45 (`CHIP1`). On a breakaway from 14–18 m 43–49 %; fixture (400 tries each): keeper 6 m out 71–79 %, on his line 22–32 %.
+- E from the jockey: a tap while jockeying (within 62 px) starts the challenge with a step in (up to 26 px) and the leg; L1 8/8 in midfield and near the box.
+- CPU passing (12 CPU matches «Κανονικό», open play, kick-offs excluded): a forward pass when a lane opens to a free mate 10 m or more further up (`FWD` .2 per look, lane 14/24 px), the long switch (C) when three opponents are within 240 px and a mate 22 m across is free (10 %); under pressure forward first, else back to a free man, else square. The intended receiver of our pass steps onto its line instead of running back to meet it (unless an opponent is near or it would stop short). Seeds 1–20: completed passes forward 34–39 %, square 43–48 %, back 16–19 %; switches 1.3–1.9 per side per 5 min (crosses from the wing not counted); shots 4.1–6.6 per side per 5 min; completion 84–85 %; median spell 4.9–5.8 s. Attacking stances shoot from up to 30 px further per stage. CPU finishing on «Κανονικό» ×1.35 (shotQual).
+- Duels: foot-in steal .18 + .3·Άμυνα − .3·Τεχνική, leg stretch .2 + .3·Άμυνα (they were .25/.35). CPU shooting range +20 px (+60 on «Εύκολο»).
+- Rest defence: the rear men stay at least 260 px behind the ball in possession, and on the defensive stances the back men 13 % of the pitch behind the deepest forward; after a midfield turnover 3+ outfield players goal-side of the ball at 2 s: 92–97 % «Κανονικό», 95–100 % «Εύκολο». Man-marking test exclusion now only in the 3 s after a turnover: it fires on 9–19 % of samples (defenders 15–28 %); defenders goal-side 68–84 %.
+- Light throw-in: a free mate near the arrow (nobody within 60 px, the lane clear by 45 px), else the nearest free one within 230 px, else into the space our men reach first; the two short options sprint to show. 0/12 to an opponent per seed.
+- CPU fouls: a beaten defender pulls back a runner going at goal (1.8 % per look on «Κανονικό»; level-3 challenge, always a foul); a beaten last man within 520 px of goal never challenges or slides (he chases: no needless reds). A beaten defender who is not the last man may also slide from behind (3 % per look on «Κανονικό»). Seeds 1–24 against the «passer» bot: 1.3–2.7 per 5 min over 20 matches (section 22), 0.5–3.3 over the 3 matches of section 21 (at least one in 9 minutes on every seed).
+- Corners: counted correctly (out over the goal line off the defending team, keeper included); they come from fingertip saves, blocked shots, tips and parries. CPU-vs-CPU «Κανονικό» 1.3–2.5 per 5 minutes over 20 three-minute matches per seed (seeds 1–24); a 3-minute match often has none, which is why the frames showed 0. Rule in section 22: 1–3.
+- Near-side corner: the camera may look 190 px past the goal line, so the taker stays on screen; the set-piece hint is at the top (y 56). Players on the ground get up during the set-up (timers run in the set phase) and nothing is taken while anyone is still down.
+- Match statistics on screen at half-time (7 s, Enter goes on) and «Τέλος»: mirrored bars in the shirt colours for possession (play time, a loose ball for the last team to touch it), shots, on target, passes, pass accuracy, corners, fouls, offsides, yellow / red; scorers with the football minute, (πέν.) and (αυτ.). `game.stats()` gives the same numbers plus `scorers`, `corners`, `fouls`, `offsides`, `cards`, `done`.
+- Tests: section 22 (new, with the stats check); the marking exclusion narrowed to the 3 s after a turnover (stricter than before); section 20's human-vs-CPU pass comparison over 3 matches instead of 1; the 1-v-1 smother .78 (loose) / .5 (tight), the CPU 1-v-1 over 400 tries and the keeper-on-his-line one over 60, the chip fixture over 400 tries each, the man-marking sample over 8 matches — all on seeds of their own. Seeds 1–26 PASS and the untouched check seeds 101–110 PASS.
+
+### Cards by the Laws, and close-ups of the people (the user, 2026-12-17)
+**Cards (what is built now):** red for denying an obvious goal-scoring chance (DOGSO: within 25 m, going at goal with the ball, no outfield defender left) and for a second yellow. Yellow for a foul from behind in the attacking third, for stopping a clear run when one defender is left, and for five or more barges. Make it follow the Laws of the Game more fully:
+- **DOGSO (red)**, judged on four things together: distance to goal (up to about 35 m, not only 25), going towards goal, likely to keep the ball, and no defender other than the keeper able to cover. A last man who trips or tackles from behind a runner going through on goal = red (the user's example). Inside the penalty area, a foul with a genuine try for the ball (a tackle or a poke) = penalty + yellow. Holding, pulling, pushing, or no try for the ball = penalty + red.
+- **Stopping a promising attack (SPA, yellow)** anywhere on the pitch: pulling back a runner who has beaten his man, or a tactical trip on a counter. Inside the box with a genuine try for the ball: penalty, no card.
+- **Reckless (yellow)**: a slide from behind or a late lunge anywhere, not only in the attacking third. **Excessive force (red)**: a slide from behind at full sprint into the man, without reaching the ball. This should be rare: about 1 in 30 matches.
+- **Persistent fouling**: a third foul by the same player = yellow.
+- **Advantage**: when advantage is played, the card is still shown at the next stoppage.
+- **League and cup**: a red card means the player misses the next match (marked on the team page, the game plan won't pick him). Yellows are not carried over.
+- The same rules apply to the CPU and the human. «Απλοί» rules: no cards, as now.
+
+**Close-ups.** The look of a match on TV, short and calm. Every close-up is a camera move into the action at about 2× zoom, people acting with simple body poses (the same stick-and-shirt figures), then back to the match camera.
+- Any key or pad button skips a close-up at once.
+- The match clock does not run during close-ups.
+- The options page gets «Κοντινά πλάνα: Ναι / Όχι» (default Ναι). The ?test suite and `game.auto` matches run with them off, except their own tests.
+1. **Walk-out (start of a match only, about 4 s):** the referee and his two assistants lead the teams out from the tunnel by the halfway line, two lines side by side. They stop facing the crowd, then cut to the kick-off positions.
+2. **Card (about 2.5 s):**
+   - The referee runs to the player and raises the card high, yellow or red.
+   - The player either spreads his arms wide (protest) or puts his hands together (pleading); choose at random.
+   - One or two team-mates come in with raised palms.
+   - For a red, the player then walks off towards the tunnel with his head down. The match restarts while he is still walking off, as now.
+3. **Free kick (in the set-up time):** the taker walks to the spot, bends and puts the ball down, then steps back. The referee paces out 9.15 m with his arm pointing, and the wall forms and settles. Then the set-piece camera.
+4. **Corner:** the taker jogs to the corner flag, bends and sets the ball in the quadrant, then steps back for his run-up. Then the corner camera.
+5. **Throw-in:** the taker walks out to the touchline, picks the ball up, and raises it over his head with both hands. He holds that pose until the throw.
+6. **Goal kick:** the keeper goes to the six-yard line, puts the ball down and steps back.
+Close-ups 3–6 replace waiting time that is already there (the restart is ready to take when the ball is set). They are not extra waiting. If the human presses a key before the ball is set, the set-up finishes at once and the press counts.
+
+**Goal kick: "everybody up" (the user's idea):** if the human is the kicking side and does not press C (long; ○ on the pad) or any pass within 2 s:
+- The keeper waves both arms forward. His team pushes up: the back line to about 40 % of the pitch, the full-backs high and wide, the forwards on the last defender.
+- Leave it at least 2–3 s for the men to get there. The automatic take for a goal kick moves from 5 s to 8 s.
+- The long kick then lands among more of our men.
+- The risk is real: if the ball is lost, the back line is high, and a quick counter can go in behind. The push-up shape stays until the ball is won back, the ball goes out, or 8 s pass; then normal shape for the stance.
+- The CPU does the same sometimes: when it is behind after 70′, or on an attacking stance.
+- Test: after 2 s the keeper waves and the team's average x moves up at least 250 px by 4.5 s. A long kick (C) at 4.5 s has more of our men within 200 px of where it lands than at 0.5 s. Losing it there gives counters that are measurably more dangerous (shots against within 10 s).
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
