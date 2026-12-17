@@ -39,31 +39,34 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 .kgrid{display:grid;grid-template-columns:auto auto auto auto;gap:.3em .35em}
 .scr .krow{display:flex;justify-content:space-between;gap:.8em;width:19em;font-size:.8em;text-align:left}
 .scr .kpad{width:8.5em;font-size:.8em}
-#plan{justify-content:flex-start;gap:.3em}
-.ptop{display:flex;gap:.35em;align-items:center;flex-wrap:wrap;justify-content:center}
-.ptop .form{font-weight:bold;color:#ffe14d;min-width:3.2em;text-align:center;font-size:1.15em}
-.pmid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1.05fr) minmax(0,.8fr);gap:.5em;width:100%;flex:1;min-height:0}
-.ppitch{position:relative;background:repeating-linear-gradient(90deg,#2f7d32 0 9.5%,#35883a 9.5% 19%);border-radius:.3em}
-.psvg{position:absolute;inset:0;width:100%;height:100%}.parrow{position:absolute;top:1.3em;left:50%;transform:translateX(-50%);color:#ffe14d;font-weight:bold;font-size:.85em;text-shadow:0 0 3px #000}
-.scr .spot{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;min-width:5.5em;font-size:1.04em;padding:.1em .3em;line-height:1.2;text-align:left}
-.scr .spot .ov{display:block;text-align:right;font-weight:bold;font-size:.8em;line-height:1}
-.scr .spot .pos{font-style:normal;font-size:.78em;color:#9fd;font-weight:bold}.scr .pv{color:#ffe14d;font-weight:bold}
-.pbench{display:flex;flex-direction:column;gap:.1em;min-height:0}
-.scr .brow{text-align:left;font-size:1.04em;padding:0 .3em;line-height:1.12;white-space:nowrap;overflow:hidden}
 .scr button i{font-style:normal;background:#ffe14d;color:#111;border-radius:.3em;padding:0 .25em;font-weight:bold}
 .scr button em{font-style:normal;color:#9fd;display:inline-block;width:2.5em;font-size:.82em}
 .scr button b{float:right;margin-left:.45em}
 .scr button s{color:#f99}
 .scr button u{display:block;height:.28em;margin-top:.12em;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}
-.scr button.picked{background:#9a6c00}
-.pcol{display:flex;flex-direction:column;gap:.3em;min-height:0}.tac{display:flex;flex-direction:column;gap:.2em}
-.scr .tac button{text-align:left;font-size:.9em;padding:.15em .4em}.scr .tac b{float:none}
-.tsl{display:flex;align-items:center;gap:.25em;flex-wrap:wrap;font-size:.9em}.scr .tsl button{padding:.1em .5em}.scr .tsl .empty{opacity:.55}.scr .tsl button[aria-pressed=true]{background:#9a6c00}
-.pcard{flex:1;background:rgba(0,0,0,.45);border-radius:.4em;padding:.4em .6em;font-size:.9em}
-.pcard h3{margin:0 0 .2em;font-size:1.2em}.pcard p{margin:.2em 0;display:flex;gap:.4em;align-items:center;flex-wrap:wrap}
-.ab{display:grid;grid-template-columns:7.6em 1fr 1.7em;align-items:center;gap:.3em;margin:.3em 0}
-.ab u{height:.65em;background:linear-gradient(90deg,var(--c) var(--f),#333 var(--f))}
-.pcard .mv{display:block;margin-top:.5em}
+.scr button.picked{background:#9a6c00}.scr .pv{color:#ffe14d;font-weight:bold}
+#plan{justify-content:flex-start;gap:.2em;padding:.25em .35em}
+.pv3{display:grid;grid-template-columns:1fr 1fr;gap:.35em;width:100%;flex:1;min-height:0}
+.half{display:flex;flex-direction:column;gap:.2em;min-height:0;background:rgba(0,0,0,.3);border-radius:.3em;padding:.25em .3em;font-size:.7em}.half.ro{background:rgba(30,10,10,.35)}
+.hhead{display:flex;align-items:center;gap:.4em;height:1.9em;white-space:nowrap;overflow:hidden}
+.hhead .hn{font-size:1.1em}.hhead .hr{color:#ffe14d;font-size:1.3em}.hhead .hf,.hhead .form{color:#ffe14d;font-weight:bold}.hhead .hx{color:#cfe3d2}.scr .hhead button{padding:0 .4em}
+.hbody{display:grid;grid-template-columns:1.12fr 1fr;gap:.3em;flex:1;min-height:0}
+.ppitch{position:relative;border-radius:.3em;background:repeating-linear-gradient(0deg,#2f7d32 0 10%,#35883a 10% 20%)}
+.psvg{position:absolute;inset:0;width:100%;height:100%}
+.scr .spot{position:absolute;transform:translate(-50%,-50%);width:max-content;display:flex;flex-direction:column;align-items:center;padding:0 .2em;border-width:1px;background:rgba(8,25,12,.6);line-height:1.08}
+.spot .st{display:flex;gap:.2em;align-items:center}.scr .spot b,.scr .brow b{float:none;margin:0}.spot .sn{font-size:.92em;max-width:6.5em;overflow:hidden;white-space:nowrap}
+.scr button em.tg{color:#fff;width:2.5em;text-align:center;border-radius:.2em;font-size:.85em;font-weight:bold}
+.plist{display:flex;flex-direction:column;min-height:0;overflow:hidden}.plist hr{border:0;border-top:1px solid #7fae8a;margin:.15em 0;width:100%}
+.scr .plist .brow{display:flex;align-items:center;gap:.3em;padding:0 .25em;border-width:1px;line-height:1.25;text-align:left;white-space:nowrap}
+.brow .rn{flex:1;overflow:hidden;text-overflow:ellipsis}.scr .brow u{width:3em;margin:0}
+.scr button i.fa,.ovl i.fa{background:none;color:#ffe14d;padding:0 0 0 .2em;font-style:normal;font-weight:bold}.scr button i.mkb{background:#ff8c1a;border-radius:50%;margin-left:.2em}
+.hfoot{height:9.4em;display:flex}.ovw .radar{height:100%;width:auto;flex:none}.ovl .shirt{width:3em;height:2.7em;flex:none}.tg{font-style:normal;color:#fff;border-radius:.2em;padding:0 .25em;font-weight:bold;font-size:.85em}.ovw{display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;overflow:hidden}
+.ovl{display:flex;gap:.5em;align-items:center;line-height:1.4;font-size:1.12em}.ovl .en{display:block;width:8em;height:.45em;margin:.2em 0;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}.scr .ovl button{padding:0 .4em}
+.ptabs{display:flex;gap:.3em;width:100%;align-items:center}.scr .ptabs button{font-size:.8em;padding:.15em .5em}.scr .ptabs .tab{display:flex;align-items:center;gap:.3em}
+.scr .ptabs .tab[aria-pressed=true]{background:#9a6c00;border-color:#ffe14d}.tsp{flex:1}
+.half .tac{display:grid;grid-template-columns:1fr 1fr;gap:.25em;width:100%;align-content:start}.half .tsl{grid-column:1/3}
+.scr .tac button{text-align:left;padding:.15em .4em}.scr .tac b{float:none}
+.tsl{display:flex;align-items:center;gap:.25em;flex-wrap:wrap}.scr .tsl button{padding:.1em .5em}.scr .tsl .empty{opacity:.55}.scr .tsl button[aria-pressed=true]{background:#9a6c00}
 .scr h1.big{font-size:3.2em;margin-bottom:.3em}
 .tlist{display:flex;flex-direction:column;gap:.45em}
 .scr .tb{width:11em;font-size:1.35em;padding:.3em}
@@ -89,7 +92,7 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 .card .ck{display:flex;gap:.3em}.friendly{display:flex;align-items:center;gap:1.5em}.fside{display:flex;flex-direction:column;align-items:center;gap:.3em}
 .scr button.card.big{font-size:1em;width:13em}.kits{display:flex;gap:.3em}.scr button.kitb{display:flex;align-items:center;gap:.3em;font-size:.85em;padding:.15em .4em}
 .vs{font-size:2em;color:#ffe14d}
-.pmsg{margin:0;color:#ffe14d;min-height:1.2em}
+.pmsg{margin:0;color:#ffe14d;min-height:1.2em;font-size:.75em}
 .phint{margin:0;font-size:.62em;color:#cfe3d2;text-align:center}
 #ppage{padding:0}#ppage canvas{width:100%;height:100%;cursor:pointer}
 </style>
@@ -333,8 +336,9 @@ function newMatch(o,human){
   const lim=o.subs===Infinity?Infinity:3;
   const teams=[0,1].map(i=>{const name=TEAMS[o.team[i]][0],[shirt,shorts]=kitOf(o.team[i],kits[i]),hum=i===0?human:null;
     const t=teamState(o.team[i]),pre=hum!=null&&PREP&&PREP.ti===o.team[i]?PREP:null;
-    if(pre){t.form=pre.form;t.lineup=pre.lineup.slice();t.tac=Object.assign({},pre.tac);t.stance=pre.stance!=null?pre.stance:2;t.tSlot=pre.tSlot}
+    if(pre){t.form=pre.form;t.lineup=pre.lineup.slice();t.tac=Object.assign({},pre.tac);t.stance=pre.stance!=null?pre.stance:2;t.tSlot=pre.tSlot;t.marks=pre.marks}
     if(hum!=null&&o.fit)t.roster.forEach(m=>{if(o.fit[m.no]!=null)m.fit=m.energy=o.fit[m.no]});
+    if(hum!=null&&o.hist)t.roster.forEach(m=>{m.ab=formAb(m,formOf(o.hist[m.no]))});   // league and cup: form from playing time
     Object.assign(t,{i,dir:i?-1:1,name,color:shirt,shorts,human:hum,
       auto:hum==null?true:pre?pre.auto:!!o.autoSubs,limit:lim!==Infinity,subsLeft:lim,live:true,
       score:0,sel:null,passTo:null,passT:0,think:0,tacT:0,lock:0,prev:{},
@@ -1679,6 +1683,8 @@ function planShape(t,free){
     }else for(const p of free){   // zone: mark whoever is in my zone
       const z=jobs.get(p);let best=null,bd=160;for(const q of foes)if(!marked.has(q)&&dist(q,z)<bd){bd=dist(q,z);best=q}
       if(best)mark(p,best)}
+    if(t.marks)for(const [a,c] of t.marks){const p=free.find(q=>q.m.no===a),q=o.players.find(q=>q.m.no===c&&!q.off);if(!p||!q||q===ow)continue;   // the plan's fixed pairs («Μαρκαρίσματα»): tight, goal-side, anywhere; his zone is left open
+      const qx=q.x+q.vx*.1,qy=q.y+q.vy*.1,d=hyp(gx-qx,CY-qy)||1,jx=qx+(gx-qx)/d*20,jy=qy+(CY-qy)/d*20;jobs.set(p,{x:jx,y:jy,spr:hyp(jx-p.x,jy-p.y)>30,man:q,fix:true});marked.add(q)}   // sprints only to catch up
     // the rest cover the passing lane to the most dangerous free opponent
     const danger=foes.find(q=>!marked.has(q));
     if(danger&&ow)for(const p of free)if(!jobs.get(p).man){const mx=ow.x+(danger.x-ow.x)*.55,my=ow.y+(danger.y-ow.y)*.55,d=hyp(gx-mx,CY-my)||1;
@@ -1705,7 +1711,7 @@ function planShape(t,free){
       for(const p of free)if(p.zone==='ΑΜ'){const j=jobs.get(p);if(j&&!j.run&&(j.x-gx)*t.dir>Math.max(.1*PL,dp-.13*PL))j.x=gx+t.dir*Math.max(.1*PL,dp-.13*PL)}}
   }
   {const s=t.stance;
-   if(!has)for(const [p,j] of jobs){const cap=(p.zone==='ΕΠ'?ST.capF[s]:ST.cap[s])*PL;if((j.x-gx)*t.dir>cap)j.x=gx+t.dir*cap;if((p.x-gx)*t.dir>cap)j.spr=true}   // over the line: run back
+   if(!has)for(const [p,j] of jobs){const cap=(p.zone==='ΕΠ'?ST.capF[s]:ST.cap[s])*PL;if((j.x-gx)*t.dir>cap&&!j.fix)j.x=gx+t.dir*cap;if((p.x-gx)*t.dir>cap)j.spr=true}   // over the line: run back
    else{for(const [p,j] of jobs){const cap=ST.capOn[s]*PL;if((j.x-gx)*t.dir>cap)j.x=gx+t.dir*cap}   // defensive stages: no runs past this even in possession
     const bp=(b.x-gx)*t.dir,rear=free.slice().sort((a,c)=>a.hx-c.hx).slice(0,ST.behind[s]);   // the rearmost stay behind the ball
      for(const p of rear){const j=jobs.get(p);if(j&&!j.run&&(j.x-gx)*t.dir>Math.max(bp-260,t.line*PL))j.x=gx+t.dir*Math.max(bp-260,t.line*PL)}}}
@@ -2226,11 +2232,11 @@ const tacOf=(t,n)=>{const s=Array.isArray(TACS[t.ti])&&TACS[t.ti][n];
   return s&&FORMS[s.form]&&Number.isInteger(s.stance)&&s.stance>=0&&s.stance<5&&Array.isArray(s.lineup)&&s.lineup.length===NP&&
     new Set(s.lineup).size===NP&&s.lineup.every(i=>Number.isInteger(i)&&t.roster[i])?s:null};
 function storeTac(t,n){if(n==null)n=t.tSlot||0;if(!Array.isArray(TACS[t.ti]))TACS[t.ti]=[null,null,null];
-  TACS[t.ti][n]={form:t.form,stance:t.stance,defence:t.tac.defence,lineup:t.lineup.slice()};t.tSlot=n;t.tDirty=false;saveTacs()}
+  TACS[t.ti][n]={form:t.form,stance:t.stance,defence:t.tac.defence,lineup:t.lineup.slice(),marks:(t.marks||[]).slice()};t.tSlot=n;t.tDirty=false;saveTacs()}
 // shape, stance and marking always; the line-up only within the substitution rules (each newcomer is a substitution)
 function useTac(t,n){
   const s=tacOf(t,n);if(!s)return '';
-  t.tSlot=n;t.tDirty=false;setForm(t,s.form);if(G&&t.players.length)setStance(t,s.stance);else t.stance=s.stance;t.tac.defence=s.defence===1?1:0;t.man=null;
+  t.tSlot=n;t.tDirty=false;setForm(t,s.form);if(G&&t.players.length)setStance(t,s.stance);else t.stance=s.stance;t.tac.defence=s.defence===1?1:0;t.man=null;t.marks=Array.isArray(s.marks)?s.marks.filter(p=>Array.isArray(p)&&p.length===2).slice(0,2):[];
   const inn=s.lineup.filter(i=>!t.lineup.includes(i)),ok=!t.live||!t.players.some(p=>p.off)&&inn.length<=t.subsLeft&&!(t.limit&&inn.some(i=>t.roster[i].off));
   if(ok)s.lineup.forEach((i,k)=>{if(t.lineup[k]!==i)swapNo(t,t.roster[t.lineup[k]].no,t.roster[i].no)});
   return 'Τακτική '+(n+1)+': '+s.form+' · '+STANCE[s.stance][0]+(ok?'':' (δεν φτάνουν οι αλλαγές: άλλαξε μόνο το σχήμα)');
@@ -2345,7 +2351,7 @@ function pollPad(dt){
     else{
       const ax=p.axes[0]||0,ay=p.axes[1]||0,dir=now[12]||ay<-.5?'ArrowUp':now[13]||ay>.5?'ArrowDown':now[14]||ax<-.5?'ArrowLeft':now[15]||ax>.5?'ArrowRight':null;
       if(dir){if((padRep-=dt)<=0){screenKey({code:dir,preventDefault(){}});padRep=padRep<-1?.35:.12}}else padRep=-2;
-      if(edge(0))screenKey({code:'Enter',preventDefault(){}});else if(edge(1))screenKey({code:'Escape',preventDefault(){}});else if(edge(3))screenKey({code:'KeyI',preventDefault(){}});   // △: the player page
+      if(edge(0))screenKey({code:'Enter',preventDefault(){}});else if(edge(1))screenKey({code:'Escape',preventDefault(){}});else if(edge(3))screenKey({code:'KeyI',preventDefault(){}});else if(edge(4)||edge(5))screenKey({code:edge(4)?'KeyQ':'KeyE',preventDefault(){}});   // △: the player page; L1 / R1: the plan's tabs
     }
   }else if(mode==='match'){const m=KEYMAP[0].pad;
     if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(0);else if(edge(m.camera))cycleCam();else if(edge(m.tactic))nextTac(G.teams.find(t=>t.human===0))}
@@ -2353,57 +2359,120 @@ function pollPad(dt){
   padPrev=now;
 }
 
-// game plan: pitch spots, bench, player card; Enter on two players swaps them
+// ---------- game plan v3: one team per half (yours left, the opponent right and read-only), four tabs, compact like PES ----------
 let PLANT=null;
-const planScr={el:$('plan'),pick:null,msg:'',
+const ZC={'ΤΦ':'#c9a000','ΑΜ':'#2f6fd6','ΜΕ':'#23913a','ΕΠ':'#d23c3c'},RZ={};   // position tag colours: keeper, defenders, midfielders, forwards
+'ΤΦ:ΤΦ ΚΑΜ:ΑΜ ΑΑΜ:ΑΜ ΔΑΜ:ΑΜ ΑμΜ:ΜΕ ΚΜ:ΜΕ ΑΧ:ΜΕ ΔΧ:ΜΕ ΕπΜ:ΜΕ ΑΕ:ΕΠ ΔΕ:ΕΠ ΔΕπ:ΕΠ ΚΕ:ΕΠ'.split(' ').forEach(s=>{const [r,z]=s.split(':');RZ[r]=z});
+const tagH=r=>'<em class="tg" style="background:'+ZC[RZ[r]]+'">'+r+'</em>';
+const FORM_A=['↓','↘','→','↗','↑'];
+// form over a run of league or cup matches (h: 1 played, 0 not): a long run of starts tires him, a long spell out makes him rusty, rotation keeps him fresh
+function formOf(h){if(!h||!h.length)return 0;const last=h[h.length-1];let n=0;for(let i=h.length-1;i>=0&&h[i]===last;i--)n++;
+  return n>6?-2:n>4?-1:n>2?0:last||n>1?1:2}
+const formAb=(m,f)=>f?oldAb(Object.fromEntries(ATTR.map(k=>[k,m.at[k]+f*1.5]))):m.ab;   // ±3 at the ends, through the compatibility layer
+function addHist(c,nos){c.hist=c.hist||{};for(const m of squad(c.team)){const h=c.hist[m.no]=c.hist[m.no]||[];h.push(nos.includes(m.no)?1:0);if(h.length>8)h.shift()}}
+function shirtSVG(col,no,h){const lum=parseInt(col.slice(1,3),16)*.3+parseInt(col.slice(3,5),16)*.59+parseInt(col.slice(5,7),16)*.11;
+  return '<svg class="shirt" width="'+Math.round(h*1.1)+'" height="'+h+'" viewBox="0 0 44 40" aria-hidden="true"><path d="M14 2 4 8 0 18 8 21 9 38H35L36 21 44 18 40 8 30 2Q22 8 14 2Z" fill="'+col+
+    '" stroke="#111" stroke-width="1.5"/><text x="22" y="31" text-anchor="middle" font-size="17" font-weight="bold" font-family="Verdana,sans-serif" fill="'+(lum>150?'#111':'#fff')+'">'+no+'</text></svg>'}
+const RADAR=[['ΠΑΣ',4],['ΣΟΥ',1],['ΣΩΜ',3],['ΑΜΥ',5],['ΤΑΧ',0],['ΝΤΡ',2]];   // the six summary numbers of the player page, as a radar
+function radarSVG(m,h){const avg=i=>PSUM[i][1].reduce((s,k)=>s+m.at[k],0)/PSUM[i][1].length,pt=(i,r)=>(50+Math.sin(i*Math.PI/3)*r).toFixed(1)+','+(50-Math.cos(i*Math.PI/3)*r).toFixed(1);
+  let s='<svg class="radar" width="'+h+'" height="'+h+'" viewBox="-16 -8 132 116" aria-hidden="true">';
+  for(const f of [1,.66,.33])s+='<polygon points="'+RADAR.map((x,i)=>pt(i,40*f)).join(' ')+'" fill="none" stroke="#4d7a5a"/>';
+  s+='<polygon points="'+RADAR.map(([,j],i)=>pt(i,40*clamp((avg(j)-40)/50,.05,1))).join(' ')+'" fill="rgba(255,225,77,.5)" stroke="#ffe14d" stroke-width="1.5"/>';
+  RADAR.forEach(([n,j],i)=>{const [x,y]=pt(i,53).split(',');s+='<text x="'+x+'" y="'+(+y+4)+'" text-anchor="middle" font-size="11" font-family="Verdana,sans-serif" fill="#cfe3d2">'+n+' <tspan fill="'+atCol(avg(j))+'">'+Math.round(avg(j))+'</tspan></text>'});
+  return s+'</svg>'}
+const TABS=['Ενδεκάδα','Αλλαγές','Μαρκαρίσματα','Τακτική'];
+const TICON=['<path d="M7 2 2 5 0 10 4 11 4 20H16V11L20 10 18 5 13 2Q10 5 7 2Z"/>','<path d="M2 6H14L10 2M18 14H6L10 18" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+  '<circle cx="5" cy="14" r="4"/><circle cx="15" cy="6" r="4"/><path d="M5 14 15 6" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/>','<rect x="1" y="2" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 14 9 9 12 12 16 6" fill="none" stroke="currentColor" stroke-width="2"/>']
+  .map(d=>'<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'+d+'</svg>');
+// the opponent on the right half: in a match the other side, in a league or cup the next opponent, else the friendly's opponent
+function planOpp(t){
+  if(t.live&&G)return G.teams.find(x=>x!==t);
+  const c=t.comp,k=c&&myMatch(c);if(k!=null){const p=c.rounds[c.stage][k];return teamState(p[0]===c.team?p[1]:p[0])}
+  return teamState(OPT.opp!==t.ti?OPT.opp:(t.ti+1)%TEAMS.length);
+}
+const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:null,
   render(){
-    const t=PLANT,live=t.live,s=this,info=(i,spot)=>{const m=t.roster[i],p=spot!=null&&t.players[spot],fit=p?p.fit:m.fit;
-      return '<i>'+m.no+'</i> '+esc(m.name)+' <b>'+m.ov+'</b><u style="--f:'+Math.round(fit*100)+'%"></u>'};
-    const pk=s.pick!=null?t.roster.find(m=>m.no===s.pick):null,pks=pk?t.lineup.indexOf(t.roster.indexOf(pk)):-1;
-    const ovTag=(m,k)=>{const v=playOv(m,t.form,k),d=m.ov-v;return '<b style="color:'+(d<=0?'#7f7':d<10?'#ec3':d<20?'#f93':'#f55')+'">'+v+(d>0?' ▼'+d:'')+'</b>'};
-    const spotTxt=(i,k)=>{const m=t.roster[i];return '<em class="pos">'+roleOf(t.form,k)+'</em> <i>'+m.no+'</i> '+esc(m.name)+'<span class="ov">'+ovTag(m,k)+
-      (pk&&pk!==m?' <small class="pv">'+pk.no+'→'+ovTag(pk,k)+'</small>':'')+'</span><u style="--f:'+Math.round(t.players[k]?t.players[k].fit*100:m.fit*100)+'%"></u>'};
-    const pitch=t.lineup.map((ri,k)=>{const [hx,hy]=spotDef(t.form,k),m=t.roster[ri];
-      return btn('m:'+m.no,spotTxt(ri,k),'spot'+(s.pick===m.no?' picked':''),' style="left:'+(12+hx/.7*76)+'%;top:'+(50+hy*40)+'%"')}).join('');
-    const bench=t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)).sort((a,b)=>'ΤΦΑΜΜΕΕΠ'.indexOf(t.roster[a].zone)-'ΤΦΑΜΜΕΕΠ'.indexOf(t.roster[b].zone)||t.roster[b].ov-t.roster[a].ov)
-      .map(i=>{const m=t.roster[i];return btn('m:'+m.no,'<em>'+m.role+'</em>'+info(i,null)+(pks>=0?' <small class="pv">→'+ovTag(m,pks)+'</small>':'')+(live&&t.limit&&m.off?' <s>βγήκε</s>':''),'brow'+(s.pick===m.no?' picked':''))}).join('');
-    const subs=t.subsLeft===Infinity?'Αλλαγές: χωρίς όριο':'Αλλαγές που μένουν: '+t.subsLeft;
-    this.el.innerHTML='<div class="ptop">'+btn('go',live?'Συνέχεια':'Έτοιμο')+btn('fp','◄')+'<span class="form">'+t.form+'</span>'+btn('fn','►')+
-      btn('auto','Αυτόματες αλλαγές: '+(t.auto?'Ναι':'Όχι'))+btn('opts','Ρυθμίσεις')+(live?btn('quit','Έξοδος στο μενού'):'')+'<span>Ομάδα: <b>'+Math.round(t.lineup.reduce((a,i,k)=>a+playOv(t.roster[i],t.form,k),0)/NP)+'</b> · '+subs+'</span></div>'+
-      '<div class="pmid"><div class="ppitch">'+PITCH_SVG+'<span class="parrow">επίθεση →</span>'+pitch+'</div><div class="pbench">'+bench+'</div><div class="pcol"><div class="pcard" id="pcard"></div>'+btn('page','Σελίδα παίκτη (Ι)')+'<div class="tac">'+
-      btn('st','Τακτική: <b style="color:'+STANCE[t.stance][1]+'">'+STANCE[t.stance][0]+'</b>')+
-      Object.keys(TAC_N).map(k=>btn('tac:'+k,TAC_L[k]+': <b>'+TAC_N[k][t.tac[k]]+'</b>')).join('')+
-      '<div class="tsl">Τακτικές:'+[0,1,2].map(n=>btn('ts:'+n,''+(n+1),tacOf(t,n)?'':'empty',t.tSlot===n?' aria-pressed="true"':'')).join('')+btn('tsave','Αποθήκευση')+'</div></div></div></div>'+
-      '<p class="pmsg">'+esc(this.msg||(this.pick?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε δύο παίκτες: αλλάζουν θέσεις ή γίνεται αλλαγή.'))+'</p>';
+    const t=PLANT,o=this.opp,live=t.live,s=this,comp=t.comp||(live&&G&&G.comp?COMP:null);
+    const pk=s.pick!=null?t.roster.find(m=>m.no===s.pick):null,pks=pk?t.lineup.indexOf(t.roster.indexOf(pk)):-1,marks=t.marks||[];
+    const fitOf=(tm,m)=>{const k=tm.lineup.indexOf(tm.roster.indexOf(m)),p=k>=0&&tm.players[k];return p?p.fit:m.fit};
+    const extra=(tm,m)=>{if(tm!==t)return s.tab===2&&marks.some(p=>p[1]===m.no)?'<i class="mkb">'+'ΑΒ'[marks.findIndex(p=>p[1]===m.no)]+'</i>':'';
+      if(s.tab===0&&comp)return '<i class="fa">'+FORM_A[formOf(comp.hist&&comp.hist[m.no])+2]+'</i>';
+      if(s.tab===1)return '<u class="en" style="--f:'+Math.round(fitOf(tm,m)*100)+'%"></u>';
+      const j=marks.findIndex(p=>p[0]===m.no);return s.tab===2&&(j>=0||s.mk===m.no)?'<i class="mkb">'+(j>=0?'ΑΒ'[j]:'?')+'</i>':''};
+    const half=side=>{
+      const tm=side?o:t,P=side?'o':'m',L=side?'ol':'l',col=tm.color||TEAMS[tm.ti][1];
+      const spots=tm.lineup.map((ri,k)=>{const m=tm.roster[ri],[hx,hy]=spotDef(tm.form,k),r=roleOf(tm.form,k),v=playOv(m,tm.form,k),d=m.ov-v;
+        return btn(P+':'+m.no,'<span class="st">'+tagH(r)+'<b style="color:'+atCol(v)+'">'+v+(d>0?'<small>▼'+d+'</small>':'')+'</b></span>'+shirtSVG(k?col:GK_SHIRT[side],m.no,20)+
+          '<span class="sn">'+esc(m.name)+extra(tm,m)+'</span>'+(!side&&pk&&pk!==m?'<small class="pv">'+pk.no+'→'+playOv(pk,t.form,k)+'</small>':''),
+          'spot'+(s.pick===m.no&&!side?' picked':''),' style="left:'+(50+hy*40)+'%;top:'+(93-hx/.7*84)+'%"')}).join('');
+      const row=(i,k)=>{const m=tm.roster[i],r=k!=null?roleOf(tm.form,k):m.role,v=k!=null?playOv(m,tm.form,k):m.ov;
+        return btn((k!=null?L:P)+':'+m.no,tagH(r)+'<span class="rn">'+esc(m.name)+'</span>'+extra(tm,m)+(!side&&pks>=0&&k==null?'<small class="pv">→'+playOv(m,t.form,pks)+'</small>':'')+
+          (live&&!side&&t.limit&&m.off?'<s>βγήκε</s>':'')+'<b style="color:'+atCol(v)+'">'+v+'</b>','brow'+(s.pick===m.no&&!side?' picked':''))};   // bench rows keep the m: id (no shirt)
+      const bench=tm.roster.map((m,i)=>i).filter(i=>!tm.lineup.includes(i)).sort((a,b)=>'ΤΦΑΜΜΕΕΠ'.indexOf(tm.roster[a].zone)-'ΤΦΑΜΜΕΕΠ'.indexOf(tm.roster[b].zone)||tm.roster[b].ov-tm.roster[a].ov);
+      const ov=Math.round(tm.lineup.reduce((a,i,k)=>a+playOv(tm.roster[i],tm.form,k),0)/NP);
+      let head='<b class="hn">'+esc(TEAMS[tm.ti][0])+'</b><b class="hr">'+ov+'</b>';
+      if(side||s.tab!==0)head+='<span class="hf">'+tm.form+'</span>';else head+=btn('fp','◄')+'<span class="form">'+t.form+'</span>'+btn('fn','►');
+      if(!side&&s.tab===1)head+='<span class="hx">'+(t.subsLeft===Infinity?'Αλλαγές: χωρίς όριο':'Αλλαγές: '+t.subsLeft)+'</span>'+btn('auto','Αυτόματες: '+(t.auto?'Ναι':'Όχι'));
+      if(!side&&s.tab===2)head+='<span class="hx">'+(marks.length?marks.map(([a,b],j)=>'ΑΒ'[j]+': '+a+'→'+b).join(' · '):'Κανένα μαρκάρισμα')+'</span>'+(marks.length?btn('mclr','Καθάρισμα'):'');
+      const foot=!side&&s.tab===3?'<div class="tac">'+btn('st','Τακτική: <b style="color:'+STANCE[t.stance][1]+'">'+STANCE[t.stance][0]+'</b>')+
+          Object.keys(TAC_N).map(k=>btn('tac:'+k,TAC_L[k]+': <b>'+TAC_N[k][t.tac[k]]+'</b>')).join('')+
+          '<div class="tsl">Τακτικές:'+[0,1,2].map(n=>btn('ts:'+n,''+(n+1),tacOf(t,n)?'':'empty',t.tSlot===n?' aria-pressed="true"':'')).join('')+btn('tsave','Αποθήκευση')+'</div></div>'
+        :'<div class="ovw" id="ov'+side+'"></div>';
+      return '<div class="half'+(side?' ro':'')+'"><div class="hhead">'+head+'</div><div class="hbody"><div class="ppitch v">'+PITCH_V+spots+'</div><div class="plist">'+
+        tm.lineup.map((i,k)=>row(i,k)).join('')+'<hr>'+bench.map(i=>row(i,null)).join('')+'</div></div><div class="hfoot">'+foot+'</div></div>'};
+    const hint=[pk?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε δύο παίκτες: αλλάζουν θέσεις · Q/E: καρτέλα · Ι: σελίδα παίκτη',
+      pk?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε παίκτη του γηπέδου και σε αναπληρωματικό: αλλαγή · ενέργεια στις μπάρες',
+      s.mk!=null?'Διάλεξε δεξιά τον αντίπαλο που θα μαρκάρει ο '+s.mk+' (Esc: άκυρο)':'Enter σε δικό σου παίκτη, μετά στον αντίπαλο που θα μαρκάρει (ως 2)',
+      'Η τακτική της ομάδας, η άμυνα και οι τρεις αποθηκευμένες τακτικές'][s.tab];
+    this.el.innerHTML='<div class="pv3">'+half(0)+half(1)+'</div><div class="ptabs">'+TABS.map((n,i)=>btn('tab:'+i,TICON[i]+n,'tab',i===s.tab?' aria-pressed="true"':'')).join('')+
+      '<span class="tsp"></span>'+btn('go',live?'Συνέχεια':'Έτοιμο')+btn('opts','Ρυθμίσεις')+(live?btn('quit','Έξοδος'):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
     onClicks(this.el,{go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),quit:()=>G.comp?askConfirm('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;',()=>compMatchOver(true),()=>show(planScr)):showMenu(),
-      auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),page:()=>openPage(t,this.no),
+      auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),l:no=>this.choose(+no),o:no=>this.target(+no),ol:no=>this.target(+no),
+      page:()=>openPage(t,this.cur[0]),tab:i=>this.setTab(+i),mclr:()=>{t.marks=[];this.mk=null;rerender(this)},
       tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;rerender(this)},st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)},
       ts:n=>{const m=useTac(t,+n);t.tSlot=+n;this.msg=m||'Άδεια θέση: «Αποθήκευση» βάζει εδώ το τωρινό σχήμα.';rerender(this)},
       tsave:()=>{storeTac(t);this.msg='Αποθηκεύτηκε στην τακτική '+(t.tSlot+1)+'.';rerender(this)}});
-    this.el.querySelectorAll('button[data-id^="m:"]').forEach(b=>b.onfocus=()=>this.card(+b.dataset.id.slice(2)));
-    spreadLabels(this.el.querySelector('.ppitch'));
-    this.card(t.roster[t.lineup[0]].no);
+    this.el.querySelectorAll('button[data-id*=":"]').forEach(b=>{const [p,no]=b.dataset.id.split(':');if('m l o ol'.includes(p))b.onfocus=()=>this.ov(p[0]==='o'?1:0,+no)});
+    this.el.querySelectorAll('.ppitch').forEach(spreadLabels);
+    for(const side of [0,1]){const tm=side?o:t;if(!tm.roster.some(m=>m.no===this.cur[side]))this.cur[side]=tm.roster[tm.lineup[0]].no;this.ov(side,this.cur[side])}
   },
+  // the overview at the bottom of a half: only the player under the cursor
+  ov(side,no){
+    this.cur[side]=no;const el=$('ov'+side),tm=side?this.opp:PLANT,m=tm.roster.find(x=>x.no===no);if(!el||!m)return;
+    const k=tm.lineup.indexOf(tm.roster.indexOf(m)),r=k>=0?roleOf(tm.form,k):m.role,v=Math.round(rateAt(m,r)),p=k>=0&&tm.players[k],c=tm.comp||(tm.live&&G&&G.comp?COMP:null);
+    el.innerHTML='<div class="ovl">'+shirtSVG(k?tm.color||TEAMS[tm.ti][1]:GK_SHIRT[side],m.no,34)+'<div><b>'+esc(m.name)+'</b><br>'+tagH(r)+' <b style="color:'+atCol(v)+'">'+v+'</b>'+
+      (c&&!side?' <i class="fa">'+FORM_A[formOf(c.hist&&c.hist[m.no])+2]+'</i>':'')+'<br><small>'+esc(m.style)+'</small><u class="en" style="--f:'+Math.round((p?p.fit:m.fit)*100)+'%"></u>'+
+      (side?'':btn('page','Σελίδα (Ι)'))+'</div></div>'+radarSVG(m,112);
+    const b=el.querySelector('[data-id="page"]');if(b)b.onclick=()=>openPage(PLANT,this.cur[0]);
+  },
+  setTab(i){this.tab=(i+4)%4;this.pick=null;this.mk=null;this.msg='';rerender(this)},
+  onKey(e){
+    if(e.code==='KeyQ'||e.code==='KeyE'){this.setTab(this.tab+(e.code==='KeyE'?1:-1));return true}
+    if(e.code!=='KeyI')return false;
+    const a=document.activeElement,id=a&&a.dataset.id||'',side=id[0]==='o'?1:0,no=/^(m|l|o|ol):/.test(id)?+id.split(':')[1]:this.cur[side];
+    openPage(side?this.opp:PLANT,no);return true},
   form(d){const t=PLANT;t.tDirty=true;setForm(t,FORM_N[(FORM_N.indexOf(t.form)+d+FORM_N.length)%FORM_N.length]);if(!t.live)t.lineup=keepLineup(t);rerender(this)},
   choose(no){
+    const t=PLANT;
+    if(this.tab===2){const marks=t.marks=t.marks||[],j=marks.findIndex(p=>p[0]===no);   // markings: your man first, then his opponent on the right
+      if(j>=0){marks.splice(j,1);this.mk=null;this.msg='Το μαρκάρισμα του '+no+' βγήκε.'}
+      else if(!t.lineup.some(i=>t.roster[i].no===no))this.msg='Μαρκάρουν μόνο παίκτες του γηπέδου.';
+      else if(marks.length>=2)this.msg='Ως 2 μαρκαρίσματα: βγάλε πρώτα ένα.';
+      else{this.mk=no;this.msg=''}
+      return rerender(this)}
     if(this.pick==null){this.pick=no;this.msg='';return rerender(this)}
     if(this.pick===no){this.pick=null;this.msg='';return rerender(this)}
-    const r=swapNo(PLANT,this.pick,no);this.pick=null;this.msg=r.ok?'Έγινε.':r.reason;rerender(this);
+    const r=swapNo(t,this.pick,no);this.pick=null;this.msg=r.ok?'Έγινε.':r.reason;rerender(this);
   },
-  // the side card: his own position and overall, the rating where he plays, the 4 attributes that spot lives on
-  card(no){
-    const t=PLANT,m=t.roster.find(x=>x.no===no),el=$('pcard');if(!m||!el)return;this.no=no;
-    const k=t.lineup.indexOf(t.roster.indexOf(m)),r=k>=0?roleOf(t.form,k):m.role,v=Math.round(rateAt(m,r));
-    el.innerHTML='<h3><i>'+m.no+'</i> '+esc(m.name)+'</h3><p>'+m.role+' · <b>'+m.ov+'</b></p>'+
-      '<p class="np">'+(r!==m.role?'παίζει <b>'+r+'</b> · <b style="color:'+atCol(v)+'">'+v+'</b>':esc(m.style))+'</p>'+
-      Object.entries(PW[r]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([a])=>'<div class="ab"><span>'+AT_N[a]+'</span><u style="--f:'+m.at[a]+'%;--c:'+atCol(m.at[a])+'"></u><b>'+m.at[a]+'</b></div>').join('');
+  target(no){
+    if(this.tab!==2||this.mk==null)return;const t=PLANT;
+    t.marks=(t.marks||[]).concat([[this.mk,no]]);this.msg='Ο '+this.mk+' μαρκάρει τον '+no+' του αντιπάλου.';this.mk=null;t.man=null;rerender(this);
   },
-  onKey(e){if(e.code!=='KeyI')return false;const a=document.activeElement,id=a&&a.dataset.id;openPage(PLANT,id&&id.startsWith('m:')?+id.slice(2):this.no);return true},
   back(force){
-    if(!force&&this.pick!=null){this.pick=null;this.msg='';return rerender(this)}
-    this.pick=null;this.msg='';
+    if(!force&&(this.pick!=null||this.mk!=null)){this.pick=null;this.mk=null;this.msg='';return rerender(this)}
+    this.pick=null;this.mk=null;this.msg='';
     if(PLANT.live)return resumeGame();
-    if(PLANT.comp){PLANT.comp.prep={form:PLANT.form,lineup:PLANT.lineup.slice(),tac:Object.assign({},PLANT.tac),stance:PLANT.stance};saveComp(PLANT.comp)}
+    if(PLANT.comp){PLANT.comp.prep={form:PLANT.form,lineup:PLANT.lineup.slice(),tac:Object.assign({},PLANT.tac),stance:PLANT.stance,marks:(PLANT.marks||[]).slice()};saveComp(PLANT.comp)}
     show(this.ret||menuScr);
   }};
 // ---------- the player page, like PES: drawn on its own canvas; ◄ ► the next player, Esc (or Ι) back to the game plan ----------
@@ -2452,7 +2521,7 @@ const pageScr={el:$('ppage'),t:null,i:0,
   step(d){const n=this.list().length;this.i=(this.i+d+n)%n;this.render()},
   onKey(e){if(e.code.startsWith('Arrow')){this.step(e.code==='ArrowRight'||e.code==='ArrowDown'?1:-1);return true}
     if(['Enter','NumpadEnter','Space','KeyI'].includes(e.code)){this.back();return true}return false},
-  back(){const no=this.t.roster[this.list()[this.i]].no;show(planScr);const b=planScr.el.querySelector('[data-id="m:'+no+'"]');if(b)b.focus()}};
+  back(){const no=this.t.roster[this.list()[this.i]].no,P=this.t===PLANT?['m','l']:['o','ol'];show(planScr);const b=planScr.el.querySelector('[data-id="'+P[0]+':'+no+'"]')||planScr.el.querySelector('[data-id="'+P[1]+':'+no+'"]');if(b)b.focus()}};
 pageScr.el.firstChild.onclick=e=>{const cv=e.currentTarget,x=e.offsetX*960/cv.clientWidth,y=e.offsetY*540/cv.clientHeight;
   for(const [,bx,w,d] of PBTN)if(y<46&&x>=bx&&x<bx+w)return d?pageScr.step(d):pageScr.back()};
 function openPage(t,no){pageScr.t=t;pageScr.i=Math.max(0,pageScr.list().indexOf(t.roster.findIndex(m=>m.no===no)));show(pageScr)}
@@ -2467,19 +2536,17 @@ function spreadLabels(pitch){
     if(!moved)break}
   for(const a of sp){a.el.style.left=a.x+'px';a.el.style.top=a.y+'px'}
 }
-// the small pitch on the team screen: a real drawing, our goal on the left
-const PITCH_SVG='<svg class="psvg" viewBox="-3 -1 111 70" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke">'+
-  '<rect x="0" y="0" width="105" height="68" vector-effect="non-scaling-stroke"/><line x1="52.5" y1="0" x2="52.5" y2="68" vector-effect="non-scaling-stroke"/>'+
-  '<ellipse cx="52.5" cy="34" rx="9.15" ry="9.15" vector-effect="non-scaling-stroke"/>'+
-  [0,88.5].map(x=>'<rect x="'+x+'" y="13.84" width="16.5" height="40.32" vector-effect="non-scaling-stroke"/>').join('')+
-  [0,99.5].map(x=>'<rect x="'+x+'" y="24.84" width="5.5" height="18.32" vector-effect="non-scaling-stroke"/>').join('')+
-  [-2,105].map(x=>'<rect x="'+x+'" y="30.34" width="2" height="7.32" vector-effect="non-scaling-stroke"/>').join('')+
-  '</g><g fill="#fff"><circle cx="52.5" cy="34" r=".7"/><circle cx="11" cy="34" r=".6"/><circle cx="94" cy="34" r=".6"/></g></svg>';
+// the small pitch on the game plan: a real drawing, upright, our goal at the bottom
+const PITCH_V='<svg class="psvg" viewBox="-1 -3 70 111" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.2" vector-effect="non-scaling-stroke">'+
+  '<rect x="0" y="0" width="68" height="105" vector-effect="non-scaling-stroke"/><line x1="0" y1="52.5" x2="68" y2="52.5" vector-effect="non-scaling-stroke"/>'+
+  '<ellipse cx="34" cy="52.5" rx="9.15" ry="9.15" vector-effect="non-scaling-stroke"/>'+
+  [0,88.5].map(y=>'<rect x="13.84" y="'+y+'" width="40.32" height="16.5" vector-effect="non-scaling-stroke"/>').join('')+
+  [0,99.5].map(y=>'<rect x="24.84" y="'+y+'" width="18.32" height="5.5" vector-effect="non-scaling-stroke"/>').join('')+'</g></svg>';
 // before the match a new formation keeps the players, the best fitting ones move to the new spots
 function keepLineup(t){const keep=t.lineup.slice();bestLineup(t);return keep.every(i=>t.lineup.includes(i))?t.lineup:t.lineup}
 function openPlan(t,ret){
   if(!t){if(!PREP||PREP.ti!==OPT.team){PREP=teamState(OPT.team)}PREP.auto=OPT.auto===1;t=PREP}
-  PLANT=t;planScr.ret=ret;planScr.pick=null;planScr.msg='';show(planScr);
+  PLANT=t;Object.assign(planScr,{ret,pick:null,mk:null,msg:'',tab:0,opp:planOpp(t)});show(planScr);
 }
 function pauseGame(by){
   if(G&&G.practice&&mode==='match'){mode='menu';G=null;demo();show(pracScr);if(joy){joy.hide();tbtn.hide()}return}   // practice: Esc goes back to the drill list
@@ -2551,9 +2618,9 @@ function playComp(c){
   const k=myMatch(c);if(k==null)return false;
   const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0];
   if(!prepOk(c.prep))c.prep=null;
-  COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice();if(c.prep.tac)PREP.tac={defence:c.prep.tac.defence|0};if(c.prep.stance!=null)PREP.stance=c.prep.stance}
+  COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice();if(c.prep.tac)PREP.tac={defence:c.prep.tac.defence|0};if(c.prep.stance!=null)PREP.stance=c.prep.stance;PREP.marks=c.prep.marks||[]}
   BOT=null;VPAD={};TAPS.length=0;
-  startMatch(Object.assign(matchOpts(),{level:c.level,mins:c.mins,team:[c.team,opp],seed:c.seed*1000+slotOf(c,c.stage,k)+1,noDraw:c.kind==='league',fit:c.fit}));
+  startMatch(Object.assign(matchOpts(),{level:c.level,mins:c.mins,team:[c.team,opp],seed:c.seed*1000+slotOf(c,c.stage,k)+1,noDraw:c.kind==='league',fit:c.fit,hist:c.hist}));
   G.comp=true;
   return true;
 }
@@ -2563,7 +2630,8 @@ function compMatchOver(left){
   const m={a:c.team,b:g.teams[1].ti,ga:left?0:t.score,gb:left?3:g.teams[1].score};
   if(!left&&g.pen){m.pa=g.pen.sc[0];m.pb=g.pen.sc[1]}
   t.players.forEach(p=>{p.m.fit=p.fit});t.roster.forEach(r=>c.fit[r.no]=Math.max(.8,r.fit));   // recover to at least .8
-  c.prep={form:t.form,lineup:t.lineup.slice(),tac:Object.assign({},t.tac),stance:t.stance};
+  c.prep={form:t.form,lineup:t.lineup.slice(),tac:Object.assign({},t.tac),stance:t.stance,marks:(t.marks||[]).slice()};
+  addHist(c,t.lineup.map(i=>t.roster[i].no).concat(g.ev.filter(e=>e.type==='sub'&&e.team===t.i).map(e=>e.out)));   // who played: the eleven at the end and the men taken off
   g.comp=false;recordMine(c,m);showComp(c);
 }
 function showComp(c){COMP=c;mode='menu';demo();if(joy){joy.hide();tbtn.hide()}show(c.kind==='league'?leagueScr:cupScr)}
@@ -2669,7 +2737,7 @@ const cupSVG=h=>'<svg width="'+h+'" height="'+h+'" viewBox="0 0 60 60" aria-hidd
   '<path d="M14 12H6c0 9 5 14 10 14M46 12h8c0 9-5 14-10 14" fill="none" stroke="#ffd23f" stroke-width="4"/><rect x="26" y="38" width="8" height="9" fill="#e0b000"/><rect x="17" y="47" width="26" height="7" rx="2" fill="#8a5a20"/></svg>';
 // your squad between matches: fitness carried over, the plan you set last time
 function compTeam(c){
-  const t=teamState(c.team);if(prepOk(c.prep)){t.form=c.prep.form;t.lineup=c.prep.lineup.slice();if(c.prep.tac)t.tac={defence:c.prep.tac.defence|0};if(c.prep.stance!=null)t.stance=c.prep.stance}
+  const t=teamState(c.team);if(prepOk(c.prep)){t.form=c.prep.form;t.lineup=c.prep.lineup.slice();if(c.prep.tac)t.tac={defence:c.prep.tac.defence|0};if(c.prep.stance!=null)t.stance=c.prep.stance;t.marks=c.prep.marks||[]}
   t.roster.forEach(m=>{if(c.fit[m.no]!=null)m.fit=c.fit[m.no]});t.auto=OPT.auto===1;t.comp=c;return t;
 }
 
@@ -2739,7 +2807,7 @@ const game={
   league(o){o=o||{};const c=newComp('league',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.table()},
   cup(o){o=o||{};const c=newComp('cup',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.bracket()},
   next(o){const c=COMP,k=c&&myMatch(c);if(k==null)return null;
-    if(o&&o.sim){const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0];recordMine(c,genMatch(c,c.team,opp,slotOf(c,c.stage,k),c.kind==='cup'));showComp(c);return c.res}
+    if(o&&o.sim){const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0],t=compTeam(c);addHist(c,t.lineup.map(i=>t.roster[i].no));recordMine(c,genMatch(c,c.team,opp,slotOf(c,c.stage,k),c.kind==='cup'));showComp(c);return c.res}
     playComp(c);return game.state()},
   table(){return COMP&&COMP.kind==='league'?table(COMP):null},
   bracket(){return COMP&&COMP.kind==='cup'?{rounds:COMP.rounds,results:COMP.res,champion:COMP.champion!=null?COMP.champion:null,out:!!COMP.out}:null},
@@ -2929,6 +2997,44 @@ function testPages(seed,out,fails){
   show(null);PREP=prep0;
   r.push('καρέ σελίδας ΚΕ/ΚΑΜ/ΤΦ '+fr.join('/')+' bytes, πλάτος επικεφαλίδας ως '+Math.round(wide)+' px');
   F(fr.every(n=>n>10000)&&new Set(fr).size===3,'η σελίδα παίκτη δεν ζωγραφίζεται');F(wide<PBTN[0][1]-8,'η επικεφαλίδα της σελίδας φτάνει στα κουμπιά');
+  // game plan v3: two halves (the opponent read-only), four tabs by Q / E, everything inside the screen
+  {const prep0=PREP;PREP=teamState(OPT.team);const t=PREP;openPlan(null);const el=planScr.el,has=id=>!!el.querySelector('[data-id="'+id+'"]'),tabs=[];
+   tabs.push(planScr.tab===0&&has('fn'));key('KeyE');tabs.push(planScr.tab===1&&has('auto'));key('KeyE');tabs.push(planScr.tab===2&&/μαρκάρει/.test(el.querySelector('.pmsg').textContent));
+   key('KeyE');tabs.push(planScr.tab===3&&has('tsave'));key('KeyE');tabs.push(planScr.tab===0);key('KeyQ');tabs.push(planScr.tab===3);planScr.setTab(0);
+   const ro=el.querySelectorAll('.half.ro .spot'),oppOk=ro.length===NP&&[...ro].every(b=>b.dataset.id.startsWith('o:'))&&planScr.opp.ti===OPT.opp,lu=t.lineup.join();
+   ro[3].click();ro[5].click();const roOk=t.lineup.join()===lu&&!!$('ov1').querySelector('.radar');
+   const fits=[...el.querySelectorAll('.plist,.hhead,.hfoot')].every(x=>x.scrollHeight<=x.clientHeight+1)&&el.querySelector('.ptabs').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom;
+   // markings by keys: our right-back takes their left midfielder; it goes into a saved tactic and back
+   const keepT=JSON.stringify(TACS),at=(tm,r)=>tm.roster[tm.lineup[tm.lineup.findIndex((i,k)=>roleOf(tm.form,k)===r)]].no,a=at(t,'ΔΑΜ'),o=planScr.opp,b=at(o,'ΑΧ');
+   planScr.setTab(2);goTo('[data-id="m:'+a+'"]');key('Enter');goTo('[data-id="o:'+b+'"]');key('Enter');const mk=JSON.stringify(t.marks)===JSON.stringify([[a,b]]);
+   storeTac(t,2);t.marks=[];useTac(t,2);const mkSave=JSON.stringify(t.marks)===JSON.stringify([[a,b]]);TACS=JSON.parse(keepT);saveTacs();
+   key('Escape');key('Escape');show(null);PREP=prep0;
+   r.push('πλάνο v3: καρτέλες '+tabs.map(x=>x?'ναι':'ΟΧΙ').join('/')+' · αντίπαλος δεξιά '+(oppOk&&roOk?'μόνο για ανάγνωση':'ΛΑΘΟΣ')+' · χωράει '+(fits?'ναι':'ΟΧΙ')+
+     ' · μαρκάρισμα με πλήκτρα '+(mk?a+'→'+b:'ΟΧΙ')+', στην τακτική '+(mkSave?'ναι':'ΟΧΙ'));
+   F(tabs.every(Boolean),'οι καρτέλες του πλάνου δεν αλλάζουν με Q/E');F(oppOk&&roOk,'ο αντίπαλος στο δεξί μισό δεν είναι σωστός ή αλλάζει');F(fits,'το πλάνο δεν χωράει στην οθόνη');
+   F(mk&&mkSave,'το μαρκάρισμα δεν ορίζεται με πλήκτρα ή δεν μπαίνει στην τακτική')}
+  // a fixed marking in a lab match (our centre-back on their centre-forward, the human idle): within 3 m while we defend; his home zone opens up
+  {const lab=(sd0,on)=>{game.start({level:1,mins:5,seed:sd0,auto:true});game.bot('idle');const t=G.teams[0],u=G.teams[1];
+      const a=t.players.find(p=>p.pos==='ΚΑΜ').m.no,b=u.players[NP-1].m.no;t.marks=on?[[a,b]]:[];let rec=0,free=0,prev=null,n=0,inn=0,ours=0;
+      while(G.phase!=='end'){simStep(1/60);const w=G.ball.owner,p=t.players.find(q=>q.m.no===a),q=u.players.find(q=>q.m.no===b),h=spot(p,t);
+        if(w&&w!==prev&&w.team===u&&prev&&prev.team===u&&w!==q&&dist(w,h)<300)rec++;if(w)prev=w;   // passes received near his home spot, not by the marked man
+        if(G.phase==='play'&&w&&w.team===u&&u.players.some(f=>f!==q&&!f.gk&&!f.off&&dist(f,h)<300&&t.players.every(d=>d.off||dist(d,f)>100)))free++;   // a free man (5 m) there
+        if(G.phase!=='play'||ourBall(t)||G.ball.lastTeam===t){ours=G.t;continue}
+        if(q!==w&&p!==t.sel&&!(p.stun>0)&&G.t-ours>3){n++;if(dist(p,q)<=60)inn++}}   // the human's own man and the 3 s after a turnover are not his marking
+      return {rec,free,n,inn}};
+   let r0={rec:0,free:0},r1={rec:0,free:0,n:0,inn:0};game.bot(null);
+   for(let i=0;i<6;i++){const x=lab(seed*10+i,false),y=lab(seed*10+i,true);r0.rec+=x.rec;r0.free+=x.free;for(const k in r1)r1[k]+=y[k]}game.bot(null);
+   const pc=r1.inn/Math.max(1,r1.n);
+   r.push('μαρκάρισμα ΚΑΜ→ΚΕ σε 6 αγώνες: μέσα σε 3 μ '+Math.round(100*pc)+'% της άμυνας · στη θέση του χωρίς / με μαρκάρισμα: ελεύθερος αντίπαλος '+r0.free+' / '+r1.free+' καρέ, πάσες που έφτασαν '+r0.rec+' / '+r1.rec);
+   F(pc>=.75,'ο μαρκαδόρος δεν μένει κοντά στον αντίπαλό του (μέσα σε 3 μ '+Math.round(100*pc)+'%)');F(r1.free>r0.free,'η θέση του μαρκαδόρου δεν μένει ανοιχτή');
+   F(r1.rec>=1.25*r0.rec,'οι πάσες στη θέση του μαρκαδόρου δεν αυξάνονται καθαρά ('+r0.rec+' → '+r1.rec+')')}
+  // form by playing time (league and cup): 5 starts in a row and 5 matches out both give ↘, and a match plays on it
+  {const keepC=COMP;game.league({team:0,seed:seed+7});for(let i=0;i<5;i++)game.next({sim:true});
+   const c=COMP,t=compTeam(c),st=t.roster[t.lineup[5]],bn=t.roster.find((m,i)=>!t.lineup.includes(i)&&m.zone!=='ΤΦ'),fa=m=>FORM_A[formOf(c.hist[m.no])+2];
+   openPlan(t,leagueScr);const shown=planScr.el.textContent.includes('↘');show(null);
+   game.next();const ab=G.teams[0].roster.find(m=>m.no===st.no).ab.sht,ab0=squad(0).find(m=>m.no===st.no).ab.sht;G.comp=false;showMenu();COMP=keepC;
+   r.push('φόρμα μετά από 5 αγωνιστικές: βασικός '+st.no+' '+fa(st)+', αναπληρωματικός '+bn.no+' '+fa(bn)+', εναλλαγή '+FORM_A[formOf([1,0,1,0,1])+2]+' · Σουτ στον αγώνα '+ab0+' → '+ab+' · βέλος στο πλάνο '+(shown?'ναι':'ΟΧΙ'));
+   F(formOf(c.hist[st.no])===-1&&formOf(c.hist[bn.no])===-1&&formOf([1,0,1,0,1])>0,'η φόρμα δεν πέφτει με 5 συνεχόμενους αγώνες ή 5 εκτός');F(ab<ab0&&shown,'η φόρμα δεν φαίνεται ή δεν αλλάζει τις ικανότητες')}
   out.push('    '+r.join('\n    '));
 }
 // ---------- version 2 checks: squads, substitutions, stars, pause, keys, options, controller ----------
@@ -3526,7 +3632,7 @@ function testTac(seed,out,fails){
   out.push('17. Αποθηκευμένες τακτικές (L3 / 2)');
   game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0];TACS={};
   // keyboard only, in the pause: slot 2, next formation, «Αποθήκευση»
-  game.pause(0);const kb1=goTo('[data-id="ts:1"]');key('Enter');const kb2=goTo('[data-id="fn"]');key('Enter');const f2=t.form,kb3=goTo('[data-id="tsave"]');key('Enter');
+  game.pause(0);key('KeyQ');const kb1=goTo('[data-id="ts:1"]');key('Enter');key('KeyE');const kb2=goTo('[data-id="fn"]');key('Enter');const f2=t.form;key('KeyQ');const kb3=goTo('[data-id="tsave"]');key('Enter');   // the plan's tabs: Τακτική is Q from Ενδεκάδα
   const kbOk=kb1&&kb2&&kb3&&tacOf(t,1)&&tacOf(t,1).form===f2&&t.tSlot===1;key('Escape');
   out.push('    Με πλήκτρα στην παύση: θέση 2, '+f2+', «Αποθήκευση» '+(kbOk?'έγινε':'ΔΕΝ έγινε'));F(kbOk,'η αποθήκευση τακτικής με πλήκτρα στην οθόνη της ομάδας δεν έγινε');
   // three different slots, same line-up
