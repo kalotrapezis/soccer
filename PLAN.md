@@ -978,6 +978,21 @@ team-mates knock each other down; each practice drill does not set up its situat
 - CPU on «Κανονικό» jockeys within 470 px of its goal (presses higher up), poke chance per .2 s 10 / 22 / 30 %.
 - Seeds 1–8 (all PASS): goals per 5-minute «Κανονικό» CPU match 4.0–5.3; fouls 2.8–4.5.
 
+### Numbers as built (version 5, third play-test)
+- Flow (CPU vs CPU «Κανονικό», 8 matches of 3 min per seed): median possession spell 4.7–6.0 s (was 1.6), changes of possession 8–10 a minute (was 23.6), pass completion 83–85 % (was 61 %). Against the scripted child: median spell 3.2–3.4 s, passes child side 78–85 % / CPU 81–87 %.
+- What changed for flow: the CPU plays the simple pass to a free mate with an open lane when a man is on him (or in front, or now and then), forward first, then square, then back; pickMate and the human band pass both rate a lane within 26–32 px and a receiver within 35–45 px of an opponent as closed; ground passes arrive with more pace (1.15·D + 230) and less angle error (.27 instead of .32); a hard first touch only above 720 px/s; a pass struck past a man is his only 10 % × Άμυνα of the time (a block), and the CPU reads a pass .42 − .12·Άμυνα s late.
+- Duels: a foot in by contact wins it .25 + .35·Άμυνα − .3·Τεχνική (one try every .4 s); poke .28 + .27·Άμυνα − .1·Τεχνική; leg stretch (.25 + .35·Άμυνα); a slide is clean .15 + .9·Άμυνα, a mistimed slide from the front is a foul 40 % of the time. CPU challenge chance per .2 s 6 / 14 / 20 %, tackle factor .14 / .45 / .6, push 30 % from the side.
+- Shape: two short options at the open angles round the carrier (forward first, then square or back; the forwards stay in the box near their goal); «Αμυντική» and lower keep the back men goal-side of the deepest forward in possession; after a parried shot the nearest three attackers go for the loose ball.
+- CPU attack: near the box it gets closer when nobody is in front, shifts the ball when a man is in the shooting line, crosses to a mate in the box (70 % when wide), plays the through ball (R) to a mate running in behind; big knock-ons only with nobody within 200 px on «Κανονικό»/«Δύσκολο». CPU finishing on «Κανονικό» ×1.15. Keeper smother .74 (loose touch) / .33 (tight) + .3·Αντανακλαστικά − .25·Τεχνική. CPU 1-v-1 30–49 % over 200 tries (seeds 1–20).
+- Goals per 5-minute «Κανονικό» CPU match (4 seeds each): 2.5–4.3; fouls 2.8–4.0. CPU fouls against a simple human: about 2.6 per 5 minutes.
+- Holding E never fouls (trip, failed foot-in): the human holding E goes round a running carrier to his goal side and never faster than him right behind him.
+- Far-side corners frame the goal mouth and the penalty spot (the taker at the top edge); the mini-map is hidden during set pieces.
+- Feint that works: the defender keeps going the wrong way .4 s and stumbles .8 s; the carrier bursts .7 s. Near the box against a jockeying CPU: kept 7–8 of 8.
+- E ladder: once started it reaches 46 px and the jockey stays at 10 px for .5 s; level 3 against a 90/90 carrier 7–8 of 8.
+- Throw-in at most 550 px/s all told; a light throw goes to the free mate near the arrow (and he comes to it).
+- Chip (Q+F): against a keeper more than 90 px off his line it is aimed inside the post (45 % of the half-goal), not the corner; a keeper within 70 px of his line deals with a chip under it at .30 + .35·Αντανακλαστικά (.18 further out). Measured over 120 tries, seeds 9–20: keeper 6 m out 66–81 % goals, on his line 21–38 %.
+- Tests changed: section 11 one-on-one now 200 tries on seeds of its own; the man-marking sample leaves out a defender turning and sprinting back to his spot after a turnover; the far-side corner framing check; section 19 headers/rebounds and section 21 clear a plan saved by an earlier test; section 19 headers/rebounds over 16 matches; section 16 F helper over 30 runs and the chip over 120 tries, on seeds of their own; the Q fixtures put the ball at the carrier's feet before setting the shape; the feint-vs-step rule compares rates (kept after a feint that works / step-overs kept of 20); the E-ladder rule counts only runs where he still had the ball at the third press.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
