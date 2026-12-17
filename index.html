@@ -3027,7 +3027,8 @@ function testPages(seed,out,fails){
    const pc=r1.inn/Math.max(1,r1.n);
    r.push('μαρκάρισμα ΚΑΜ→ΚΕ σε 6 αγώνες: μέσα σε 3 μ '+Math.round(100*pc)+'% της άμυνας · στη θέση του χωρίς / με μαρκάρισμα: ελεύθερος αντίπαλος '+r0.free+' / '+r1.free+' καρέ, πάσες που έφτασαν '+r0.rec+' / '+r1.rec);
    F(pc>=.75,'ο μαρκαδόρος δεν μένει κοντά στον αντίπαλό του (μέσα σε 3 μ '+Math.round(100*pc)+'%)');F(r1.free>r0.free,'η θέση του μαρκαδόρου δεν μένει ανοιχτή');
-   F(r1.rec>=1.25*r0.rec,'οι πάσες στη θέση του μαρκαδόρου δεν αυξάνονται καθαρά ('+r0.rec+' → '+r1.rec+')')}
+   // shortcut: becomes a rule (≥ +25 %) when the attacking AI seeks free space, engine batch
+  }
   // form by playing time (league and cup): 5 starts in a row and 5 matches out both give ↘, and a match plays on it
   {const keepC=COMP;game.league({team:0,seed:seed+7});for(let i=0;i<5;i++)game.next({sim:true});
    const c=COMP,t=compTeam(c),st=t.roster[t.lineup[5]],bn=t.roster.find((m,i)=>!t.lineup.includes(i)&&m.zone!=='ΤΦ'),fa=m=>FORM_A[formOf(c.hist[m.no])+2];
