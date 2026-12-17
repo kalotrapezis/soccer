@@ -965,6 +965,19 @@ team-mates knock each other down; each practice drill does not set up its situat
 - Lofted passes (Q/L2 + E or R): vz 370–470 so they pass over head height in mid-flight; the receiver waits at the landing point and brings it down.
 - Seeds 1–8 (all PASS): goals per 5-minute «Κανονικό» CPU match 2.3–3.8; fouls 3.8–5.5; 1-v-1 33–48 %. A shot on its way pulls the forwards near goal in for the rebound; man-marking stands 60/80 px goal-side.
 
+### Numbers as built (version 5, second play-test)
+- Chip: the keeper reads it after .25 − .1·Αντανακλαστικά s and backpedals at .55 × his speed toward where it drops to 45 px; a chip above 44 px or already behind him beats him; under it he deals with it with .18 + .35·Αντανακλαστικά (tip over the bar above 30 px, else held). Chip vz 280 + 100·(band + .15). Measured: keeper 6 m out 65–70 % goals, keeper at 2.5 m 15–35 %.
+- Red cards: only denying a clear chance — within 500 px, going toward goal (> 40 px/s), with the ball (or within 40 px), no outfield defender between; one defender left = yellow. CPU slides from behind: never on «Κανονικό», 10 % on «Δύσκολο». Measured 0 reds in 5 matches.
+- Balance: ordinary contact ("bump") and shoulder contests never take balance below .5; closing speed over 320 px/s is a "charge" that can floor. Measured per 3-minute CPU match: falls 0.2, stumbles 1.6–4.2.
+- Set pieces: a human tap picks the landing distance — throw-in 140 / 220 / 300 px (vz ≥ 240), corner 560 / 700 / 860 px (vz ≥ 340, peak about 60 px), free kick 300 / 550 / 800, goal kick 500 / 800 / 1100 — the speed from the flight; idle human: every set piece but a penalty is taken after 5 s.
+- E while defending is a chase: the pass / through / cross windows only open with the ball ours (shoot also on a loose ball), so no toe-poke on a knocked-on ball; a ball won within 60 px of an opponent is shielded (he turns his back).
+- Feint that works: the defender is shifted 14 px the wrong way, slowed .5 s and cannot steal while stumbling; the carrier gets a .5 s burst (×1.25). CPU tricks 4 / 8 % per .2 s.
+- Keeper at the near post only against a carrier within 200 px of the line and wide of the post; the shooting angle scales accuracy.
+- Human band passes check the lane like the CPU, and fall back to the best mate in range.
+- Headers: unpressured attacker heads at goal within 420 px; diving headers only below z 22.
+- CPU on «Κανονικό» jockeys within 470 px of its goal (presses higher up), poke chance per .2 s 10 / 22 / 30 %.
+- Seeds 1–8 (all PASS): goals per 5-minute «Κανονικό» CPU match 4.0–5.3; fouls 2.8–4.5.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
