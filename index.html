@@ -205,7 +205,6 @@ function playAb(m,form,k){
   return ab;
 }
 const playOv=(m,form,k)=>Math.round(rateAt(m,roleOf(form,k)));
-const starsOf=o=>clamp(Math.round((o-45)/10*2)/2,1,5);
 const BUDGET=20*72,SHOOT_R=430,SV1V1=[.54,.55,.06],CHIP1=[.1,.45],FWD=[.2,3,.08],BACK=1;   // CPU: forward pass chance per look, opponents near for a crowded side, switch chance   // one-on-one save: base, and how much a keeper close to the shooter adds
 const FITK=1/15000;   // fitness lost per px run, per minute of match length (a hard worker ends near .5)   // every squad: the same total overall, within 2 %
 function lrng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -217,7 +216,7 @@ function squad(ti){
   return SQ[ti]=SQUADS[ti].map(([pos,s,h,w,foot,star,style,age,wfu,wfa],i)=>{
     const at={};s.split(' ').forEach((v,j)=>at[ATTR[j]]=+v);
     const m={no:i===0?1:i===1?12:nos.pop(),name:names[i],pos,zone:pos==='ΤΦ'?pos:pos.slice(1),role:ROLE[pos]||pos,at,ab:oldAb(at),h,w,foot,star:!!star,style,age,wfu,wfa};
-    m.ov=Math.round(rateAt(m,m.role));m.stars=starsOf(m.ov);return m;
+    m.ov=Math.round(rateAt(m,m.role));return m;
   });
 }
 // a team's roster, line-up and plan (used in the menu and in a match)
@@ -2489,13 +2488,6 @@ function pauseGame(by){
   ev('pause',null,{by});openPlan(G.teams.find(t=>t.human===by)||G.teams[0]);
 }
 function resumeGame(){if(G)G.paused=null;show(null);if(document.activeElement)document.activeElement.blur()}
-function starsSVG(n,h){
-  let s='<svg width="'+h*5.4+'" height="'+h+'" viewBox="0 0 108 20" aria-hidden="true"><defs><clipPath id="sc'+(eid)+'"><rect width="'+(n*21.6)+'" height="20"/></clipPath></defs>';
-  const st=x=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?4:9.5;d+=(i?'L':'M')+(x+10+Math.cos(a)*r).toFixed(1)+' '+(10.5+Math.sin(a)*r).toFixed(1)}return d+'Z'};
-  let all='';for(let i=0;i<5;i++)all+=st(i*21.6);
-  s+='<path d="'+all+'" fill="#555"/><path d="'+all+'" fill="#ffd23f" clip-path="url(#sc'+(eid++)+')"/></svg>';
-  return s;
-}
 
 // ---------- competitions: league and cup (version 2) ----------
 let COMP=null;
@@ -2614,7 +2606,7 @@ const kitSVG=(ti,k,on,h)=>{const [sh,so]=kitOf(ti,k),r=h/2-2;
     'A'+r+' '+r+' 0 0 0 '+(h-2)+' '+(h/2)+'Z" fill="'+so+'"/><circle cx="'+(h/2)+'" cy="'+(h/2)+'" r="'+r+'" fill="none" stroke="'+(on?'#fff':'#111')+'" stroke-width="'+(on?3:1.2)+'"/></svg>'};
 function cardHTML(ti,kit){
   const r=teamRating(ti),b=(lab,v)=>'<span class="cb"><i>'+lab+'</i><u style="--f:'+v+'%"></u><b>'+v+'</b></span>';
-  return emblem(ti,34)+'<span class="cn">'+esc(TEAMS[ti][0])+'</span><span class="co"><b>'+r.ov+'</b>'+starsSVG(starsOf(r.ov),14)+'</span>'+
+  return emblem(ti,34)+'<span class="cn">'+esc(TEAMS[ti][0])+'</span><span class="co"><b>'+r.ov+'</b></span>'+
     b('Επίθεση',r.att)+b('Κέντρο',r.mid)+b('Άμυνα',r.def)+(kit!=null?'<span class="ck">'+kitSVG(ti,0,kit===0,22)+kitSVG(ti,1,kit===1,22)+'</span>':'');
 }
 // a page with the eight cards, 4 × 2
@@ -2726,7 +2718,7 @@ const game={
   },
   plan(ti){
     const t=G&&mode==='match'?G.teams[ti||0]:PREP||teamState(OPT.team),info=(i,spot)=>{const m=t.roster[i],p=spot!=null&&t.players[spot];
-      return {no:m.no,name:m.name,zone:m.zone,pos:m.pos,at:spot!=null?posOf(t.form,spot):null,played:spot!=null?playOv(m,t.form,spot):m.ov,spot,overall:m.ov,stars:m.stars,fit:p?p.fit:m.fit,energy:p?p.energy:m.energy,abil:Object.assign({},m.ab)}};
+      return {no:m.no,name:m.name,zone:m.zone,pos:m.pos,at:spot!=null?posOf(t.form,spot):null,played:spot!=null?playOv(m,t.form,spot):m.ov,spot,overall:m.ov,fit:p?p.fit:m.fit,energy:p?p.energy:m.energy,abil:Object.assign({},m.ab)}};
     return {formation:t.form,subsLeft:t.subsLeft===Infinity?null:t.subsLeft,auto:t.auto,
       pitch:t.lineup.map((i,k)=>info(i,k)),bench:t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)).map(i=>info(i,null))};
   },
@@ -2947,7 +2939,9 @@ function labV2(seed,o){   // empty pitch: everyone but one player and the keeper
 }
 // a defined test shooter: a good striker, overall about 84, at the new-attribute level (old abilities through oldAb), full value on any spot
 const STRIKER=Object.assign(Object.fromEntries(ATTR.map(k=>[k,70])),{fin:86,pow:84,cur:80,hdr:80,ctl:84,dri:84,spd:86,acc:86,mov:86,bal:82,str:76});
-function striker(p){p.m=Object.assign({},p.m,{at:STRIKER,ab:oldAb(STRIKER),role:roleOf(p.team.form,p.k)});equip(p);return p}
+// and a regular starting forward, overall about 75, for the rules that describe an ordinary attacker
+const FORWARD=Object.assign(Object.fromEntries(ATTR.map(k=>[k,66])),{fin:78,pow:76,cur:70,hdr:72,ctl:76,dri:76,spd:78,acc:78,mov:76,bal:74,str:72});
+function striker(p,at){at=at||STRIKER;p.m=Object.assign({},p.m,{at,ab:oldAb(at),role:roleOf(p.team.form,p.k)});equip(p);return p}
 const runFor=s=>{for(let i=Math.round(s*60);i>0;i--)simStep(1/60)};
 const key=(code,type)=>dispatchEvent(new KeyboardEvent(type||'keydown',{code,bubbles:true,cancelable:true}));
 function goTo(sel){   // arrow keys toward a button until it has the focus
@@ -3208,7 +3202,7 @@ function testV3b(seed,out,fails){
       if(G.phase==='goal')g++;else if(rush){kw++;if(G.ev.some(e=>e.type==='save'&&e.kind==='smother'||e.type==='steal'&&e.team===1))smo++}game.input();G.noRush=false}return g};
   // 400 one-on-ones with a CPU attacker running at the keeper (he chooses: shot, chip, going round), keeper free to come out
   const kinds={};const cpu1v1=()=>{let g=0;for(let i=0;i<400;i++){   // 400 on seeds of their own (v5, third play-test: 40 overlapping ones were too noisy for a 30–50 % band)
-     const p=striker(labV2(seed*1000+i));G.noRush=false;G.teams[0].human=null;
+     const p=striker(labV2(seed*1000+i),FORWARD);G.noRush=false;G.teams[0].human=null;
       Object.assign(p,{x:R-560+rr(-40,40),y:CY+rr(-120,120),vx:0,vy:0,energy:1});setFace(p,0);take(p);ballStep(0);const e0=G.ev.length;   // he runs in from outside shooting range
       for(let n=0;n<360&&G.phase==='play';n++){simStep(1/60);if(G.ball.owner&&G.ball.owner.team!==G.teams[0])break;if(!G.ball.owner&&G.ball.lastTeam!==G.teams[0])break}
       const E=G.ev.slice(e0);if(G.phase==='goal')g++;else{kw++;const k=E.find(e=>e.type==='save'||e.type==='steal'&&e.team===1);kinds[k?k.kind||'steal':'—']=(kinds[k?k.kind||'steal':'—']||0)+1;if(k&&(k.kind==='smother'||k.kind==='block'||k.type==='steal'))smo++}}   // at his feet: smother, steal, or the spread block («αστέρι»)
@@ -3714,7 +3708,7 @@ function testV5c(seed,out,fails){
    out.push('    Χειριστήριο: L2 + □ '+(chip?'κρεμαστό':'ΟΧΙ κρεμαστό')+' · R1 '+(run?'τρέξιμο με την μπάλα':'ΟΧΙ τρέξιμο')+' · L1 '+(ch?'αλλαγή παίκτη':'ΟΧΙ αλλαγή'));
    F(chip&&run&&ch,'το χειριστήριο δεν κάνει L2+□ κρεμαστό, R1 τρέξιμο ή L1 αλλαγή παίκτη')}
   // Q + F: the chip, against a keeper 6 m off his line and against one on his line
-  {const NC=400,chips=(off)=>{let on=0,caught=0,gl=0;for(let i=0;i<NC;i++){const p=striker(labV2(seed*1000+(off?0:500)+i));const t=G.teams[0],gx=goalX(t),k=G.teams[1].players[0];G.noRush=true;
+  {const NC=400,chips=(off)=>{let on=0,caught=0,gl=0;for(let i=0;i<NC;i++){const p=striker(labV2(seed*1000+(off?0:500)+i),off?STRIKER:FORWARD);const t=G.teams[0],gx=goalX(t),k=G.teams[1].players[0];G.noRush=true;
        Object.assign(p,{x:gx-t.dir*280,y:CY+rr(-60,60),vx:0,vy:0});setFace(p,t.dir>0?0:Math.PI);take(p);p.hold=0;ballStep(0);Object.assign(k,{x:gx-t.dir*(off?125:50),y:CY,vx:0,vy:0,stun:0});
        const e0=G.ev.length;game.input({lift:true});simStep(1/60);game.tap('shoot',.13);for(let n=0;n<150&&G.phase==='play';n++)simStep(1/60);game.input();G.noRush=false;
        const E=G.ev.slice(e0),sh=E.find(e=>e.type==='shot');if(sh&&sh.onTarget)on++;if(E.some(e=>e.type==='goal'))gl++;if(E.some(e=>e.type==='save'||e.type==='punch')||G.ball.owner===k)caught++}return {on,caught,gl}};
