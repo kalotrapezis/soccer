@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Ποδόσφαιρο — εργαστήριο υποδοχής και λακτισμάτων</title>
+<style>
+html,body{margin:0;height:100%;background:#16301d;overflow:hidden;font:13px Verdana,Tahoma,sans-serif;color:#fff}
+canvas{display:block}
+#out{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Εργαστήριο υποδοχής της μπάλας"></canvas>
+<pre id="out"></pre>
+<script src="skeleton.js"></script>
+<script src="draw2d.js"></script>
+<script src="reception.js"></script>
+<script>
+'use strict';
+const QS = new URLSearchParams(location.search), PPM = Body.PPM, RAD = Math.PI / 180, Rc = Reception;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const OFFS = [0, .3, .6, .9, 1.2, 1.6, 2.2, 2.6, 3.2], CTLS = [50, 65, 80, 92], NEXTL = [null, 'forward', 'left', 'right', 'back'];
+const NEXTGR = { null: 'καμία (σταμάτημα)', forward: 'μπροστά', left: 'αριστερά', right: 'δεξιά', back: 'πίσω' };
+const OUTGR = { clean: 'καθαρό κοντρόλ', heavy: 'βαρύ άγγιγμα (1,5–4 m)', deflect: 'κόντρα, του φεύγει', miss: 'δεν την ακουμπά' };
+const OUTCOL = { clean: '#3c3', heavy: '#ec3', deflect: '#e83', miss: '#e33' };
+const qn = (k, d) => QS.has(k) && QS.get(k) !== '' && isFinite(+QS.get(k)) ? +QS.get(k) : d;
+const idx = (list, v, f) => Math.max(0, list.findIndex(f || (x => x === v)));
+const S = {
+  mode: QS.get('mode') === 'kicks' ? 'kicks' : 'rec',
+  di: idx(Rc.DIRS, qn('dir', 0), x => x[2] === qn('dir', 0)), si: idx(Rc.SPEEDS, QS.get('speed') || 'firm', x => x[0] === (QS.get('speed') || 'firm')),
+  hi: idx(Rc.HEIGHTS, QS.get('height') || 'ground', x => x[0] === (QS.get('height') || 'ground')), oi: OFFS.reduce((b, x, i) => Math.abs(x - qn('off', 0)) < Math.abs(OFFS[b] - qn('off', 0)) ? i : b, 0),
+  side: qn('side', 1) < 0 ? -1 : 1, ri: idx(Rc.RUNS, QS.get('run') || 'stand', x => x[0] === (QS.get('run') || 'stand')), ctl: qn('ctl', 65),
+  press: qn('press', 0) ? 1.2 : 0, ni: idx(NEXTL, QS.get('next') || null), line: qn('line', 0) ? 4 : null,
+  zoom: qn('zoom', 1), t: qn('t', 0), paused: QS.has('t'), slow: qn('slow', 1), seed: qn('seed', 1), outcome: QS.get('outcome') || null, counts: null,
+  compare: QS.get('compare') ? QS.get('compare').split(',').map(Number) : null,
+  k: { target: qn('target', 10), power: qn('power', .5), foot: QS.get('foot') || 'R', time: qn('time', .6), cur: qn('cur', 70), dri: qn('dri', 70), stretched: qn('stretched', 0) ? true : false, kind: QS.get('kind') || 'pass', press: qn('kpress', 0), wfu: 2 },
+};
+let P = null, A = null;
+function sit(ctl) {
+  return { dir: Rc.DIRS[S.di][2], speed: Rc.SPEEDS[S.si][2], height: Rc.HEIGHTS[S.hi][0], off: OFFS[S.oi], side: S.side, run: Rc.RUNS[S.ri][2],
+    a: { ctl: ctl || S.ctl, dri: ctl || S.ctl }, press: S.press, next: NEXTL[S.ni], line: S.line };
+}
+function rebuild(keepT) {
+  P = Rc.plan(sit()); A = Rc.play(P, S.outcome || undefined, S.seed); if (!keepT) S.t = 0;
+  S.counts = QS.has('hundred') || S.counts ? Rc.hundred(P, S.seed) : null;
+}
+// ---------- cameras ----------
+function gameCam(cx, cy, x0, y0, zoom) { const D = 1300, TILT = .62; return (x, y, z) => { const u = y0 - y, k = zoom * D / (D + u); return [cx + (x - x0) * k, cy - u * k * TILT - (z || 0) * k, k]; }; }
+function sideCam(cx, cy, x0, y0, s) { return (x, y, z) => [cx + (x - x0) * s, cy - (z || 0) * s, s * (1 + (y - y0) * 2e-4)]; }
+const LOOK = { shirt: '#1f9d55', shorts: '#ffffff', socks: '#1f9d55', numCol: '#ffffff', skin: '#e8b48a', hair: '#3b2414', boots: '#1b1b1b', num: 8 };
+const OPP = { shirt: '#f5c518', shorts: '#1c1c1c', socks: '#f5c518', numCol: '#1c1c1c', skin: '#c68a5a', hair: '#151515', boots: '#1b1b1b', num: 4 };
+const sk = new Float64Array(Body.NP * 3), pr = new Float64Array(Body.NP * 3);
+function drawMan(B, q, place, P_, look) { Body.solve(B, q, place, sk); Body.project(sk, P_, PPM, pr); Body.draw2d(ctx, pr, B, look, PPM); return pr; }
+function ball(P_, w, flash) {
+  if (!w) return;
+  const g = P_(w[0] * PPM, w[1] * PPM, 0), s = P_(w[0] * PPM, w[1] * PPM, w[2] * PPM), k = g[2], r = Rc.BR * PPM;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(g[0], g[1], r * k, r * .45 * k, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, .012 * PPM * k);
+  ctx.beginPath(); ctx.arc(s[0], s[1], r * k, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(s[0] + .2 * r * k, s[1] - .1 * r * k, .36 * r * k, 0, 7); ctx.fill();
+  if (flash) { ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s[0], s[1], r * k * 2.2, 0, 7); ctx.stroke(); }
+}
+function pathLine(P_, pts, from, to, col, dash) {
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash(dash || []); ctx.beginPath(); let first = true;
+  for (const p of pts) { if (p[0] < from || p[0] > to) continue; const s = P_(p[1] * PPM, p[2] * PPM, p[3] * PPM); first ? ctx.moveTo(s[0], s[1]) : ctx.lineTo(s[0], s[1]); first = false; }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function groundPoly(P_, pts, fill) { ctx.beginPath(); pts.forEach((p, i) => { const s = P_(p[0] * PPM, p[1] * PPM, 0); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function grass(P_, rect, x0, y0) {
+  ctx.save(); ctx.beginPath(); ctx.rect(...rect); ctx.clip(); ctx.fillStyle = '#2f7d3a'; ctx.fillRect(...rect);
+  ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = Math.floor(x0) - 20; i < x0 + 20; i++) { const a = P_(i * PPM, (y0 - 20) * PPM, 0), b = P_(i * PPM, (y0 + 20) * PPM, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+  for (let j = Math.floor(y0) - 20; j < y0 + 20; j++) { const a = P_((x0 - 20) * PPM, j * PPM, 0), b = P_((x0 + 20) * PPM, j * PPM, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+  ctx.stroke();
+  if (S.line != null) {   // the touchline on his right, and beyond it
+    const a = P_((x0 - 20) * PPM, S.line * PPM, 0), b = P_((x0 + 20) * PPM, S.line * PPM, 0), c = P_((x0 + 20) * PPM, (S.line + 20) * PPM, 0), d = P_((x0 - 20) * PPM, (S.line + 20) * PPM, 0);
+    ctx.fillStyle = '#1f5a28'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  ctx.restore();
+}
+// the reach envelope at the contact moment: foot without a lunge, with a lunge, with 1 and 2 steps
+function envelope(P_, cx, cy, tAt) {
+  const R = P.R, n = Math.max(0, Math.min(2, Math.floor((tAt - R.tr - .12) / R.ts))), f = c => 1 - .45 * Math.pow((1 - c) / 2, 1.5);
+  const ring = r => { const o = []; for (let a = 0; a < 360; a += 10) o.push([cx + Math.cos(a * RAD) * r(Math.cos(a * RAD)), cy + Math.sin(a * RAD) * r(Math.cos(a * RAD))]); return o; };
+  for (let k = n; k >= 1; k--) groundPoly(P_, ring(c => f(c) * (R.rl + k * R.sl)), 'rgba(255,255,255,' + (.05) + ')');
+  groundPoly(P_, ring(c => f(c) * R.rl), 'rgba(120,200,255,.12)');
+  groundPoly(P_, ring(c => f(c) * R.rc), 'rgba(120,200,255,.18)');
+  return n;
+}
+function frameAt(t) { const fr = A.frames, i = Math.max(0, Math.min(fr.length - 1, Math.round(t * 60))); return fr[i]; }
+
+// ---------- the reception view ----------
+function drawRec(W, H) {
+  const panel = Math.max(360, Math.round(W * .32)), mw = W - panel, gh = Math.round(H * .6), sh = H - gh - 54;
+  const f = frameAt(S.t), tc = P.tc != null ? P.tc : P.tClose, Cx = P.C ? P.C[0] : P.sit.run * tc, Cy = P.C ? P.C[1] : 0;
+  const fx = (Cx + P.sit.run * tc) / 2 * .5 + Cx * .5, fy = S.line != null ? Math.max(Cy * .5, S.line * .45) : Cy * .5;
+  // the game view
+  const zoom = S.zoom * Math.min(mw / (9 * PPM), gh / (5 * PPM)), G = gameCam(mw / 2, gh * (.64 + .14 * Math.min(1, S.zoom - 1)), fx * PPM, fy * PPM, zoom);
+  grass(G, [0, 0, mw, gh], fx, fy);
+  const n = envelope(G, P.sit.run * tc, 0, tc);
+  if (P.C) { const g = G(P.C[0] * PPM, P.C[1] * PPM, 0); ctx.strokeStyle = '#ffe14d'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(g[0], g[1], 14, 6, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  pathLine(G, P.pre.pts, 0, tc, 'rgba(255,255,255,.55)', [5, 4]);
+  if (A.post) pathLine(G, A.post.pts, tc, 99, OUTCOL[A.outcome], [2, 3]);
+  else pathLine(G, P.pre.pts, tc, 99, OUTCOL.miss, [2, 3]);
+  if (S.press) { const qo = Body.sample(P.B, 'jockey', S.t, {}); drawMan(P.B, qo, { x: P.sit.run * tc - .9, y: -1.0, yaw: Math.atan2(1, 1) }, G, OPP); }
+  const bw = f.ball, behind = bw && G(bw[0] * PPM, bw[1] * PPM, 0)[2] < G(f.place.x * PPM, f.place.y * PPM, 0)[2];
+  if (behind) ball(G, bw, f.contact);
+  drawMan(P.B, f.q, f.place, G, LOOK);
+  if (!behind) ball(G, bw, f.contact);
+  if (f.contact || Math.abs(S.t - tc) < .05 && P.C) label(G, P.C, Rc.SURF[P.surface]);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '11px Verdana'; ctx.textAlign = 'left';
+  ctx.fillText('γαλάζιο: φτάνει με το πόδι (χωρίς / με τέντωμα) · λευκό: με ' + n + ' βήμα(τα) · κίτρινο: το σημείο επαφής', 10, gh - 8);
+  // the side view: from his right, with the chest and head bands
+  const s2 = Math.min(S.zoom * mw / (8 * PPM), sh / (2.6 * PPM)), Sd = sideCam(mw / 2, gh + sh - 14, fx * PPM, 0, s2);
+  ctx.fillStyle = '#1d3b24'; ctx.fillRect(0, gh, mw, sh);
+  const band = (z0, z1, col, txt) => { const a = Sd(0, 0, z1 * PPM)[1], b = Sd(0, 0, z0 * PPM)[1]; ctx.fillStyle = col; ctx.fillRect(0, a, mw, b - a); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '10px Verdana'; ctx.fillText(txt, 6, a + 11); };
+  const R = P.R;
+  band(R.head[0], R.head[1] + R.jump, 'rgba(255,200,120,.08)', 'κεφάλι (με άλμα ' + R.jump.toFixed(2) + ' m)');
+  band(R.chest[0], R.chest[1], 'rgba(120,200,255,.09)', 'στήθος');
+  band(R.thigh[0], R.thigh[1], 'rgba(200,255,160,.07)', 'μηρός');
+  band(0, R.foot[1], 'rgba(255,255,255,.05)', 'πόδι');
+  const gy = Sd(0, 0, 0)[1]; ctx.fillStyle = '#2f7d3a'; ctx.fillRect(0, gy, mw, gh + sh - gy);
+  pathLine(Sd, P.pre.pts, 0, tc, 'rgba(255,255,255,.55)', [5, 4]);
+  if (A.post) pathLine(Sd, A.post.pts, tc, 99, OUTCOL[A.outcome], [2, 3]);
+  drawMan(P.B, f.q, f.place, Sd, LOOK); ball(Sd, f.ball, f.contact);
+  // the timeline
+  const end = A.frames.length / 60, ty = gh + sh + 10;
+  ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(10, ty, mw - 20, 10);
+  if (P.tc != null) { ctx.fillStyle = '#ffe14d'; ctx.fillRect(10 + (mw - 20) * P.tc / end - 1, ty - 4, 2, 18); }
+  ctx.fillStyle = '#fff'; ctx.fillRect(10 + (mw - 20) * Math.min(1, S.t / end) - 1.5, ty - 5, 3, 20);
+  ctx.font = '11px Verdana'; ctx.textAlign = 'left'; ctx.fillText('t = ' + S.t.toFixed(2) + ' s' + (P.tc != null ? ' · επαφή ' + P.tc.toFixed(2) + ' s (κίτρινο)' : '') + (S.slow < 1 ? ' · αργή κίνηση ×' + S.slow : '') + (S.paused ? ' · παύση' : ''), 10, ty + 26);
+  ctx.fillStyle = 'rgba(255,255,255,.65)';
+  ctx.fillText('←/→ από πού · ↑/↓ πόσο μακριά · Q ύψος · W ταχύτητα · E τρέξιμο · C κοντρόλ · P πίεση · O πλευρά · N μετά · L γραμμή · Κενό · , . καρέ · Z αργά · R ξανά · H 100 φορές · K λακτίσματα · Esc', 10, ty + 42);
+  drawPanel(mw, panel, H);
+}
+function label(P_, w, txt) { const s = P_(w[0] * PPM, w[1] * PPM, w[2] * PPM); ctx.font = 'bold 13px Verdana'; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(txt, s[0] + 14, s[1] - 12); ctx.fillStyle = '#ffe14d'; ctx.fillText(txt, s[0] + 14, s[1] - 12); }
+function bars(x, y, w, p, title) {
+  ctx.font = 'bold 12px Verdana'; ctx.fillStyle = '#fff'; if (title) { ctx.fillText(title, x, y); y += 16; }
+  for (const k of ['clean', 'heavy', 'deflect', 'miss']) {
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, w, 12); ctx.fillStyle = OUTCOL[k]; ctx.fillRect(x, y, w * p[k], 12);
+    ctx.fillStyle = '#fff'; ctx.font = '11px Verdana'; ctx.fillText(Math.round(100 * p[k]) + ' %  ' + OUTGR[k], x + 4, y + 10); y += 16;
+  }
+  return y;
+}
+function drawPanel(x0, w, H) {
+  ctx.fillStyle = '#0f2415'; ctx.fillRect(x0, 0, w, H);
+  let y = 22; const x = x0 + 12, L = (s, c, f) => { ctx.fillStyle = c || '#fff'; ctx.font = f || '12px Verdana'; ctx.textAlign = 'left'; ctx.fillText(s, x, y); y += 16; };
+  L('Υποδοχή της μπάλας', '#ffe14d', 'bold 15px Verdana'); y += 2;
+  L('μπάλα από: ' + Rc.DIRS[S.di][1] + ' (←/→)'); L('ταχύτητα: ' + Rc.SPEEDS[S.si][1] + ', ' + Rc.SPEEDS[S.si][2] + ' m/s (W)'); L('ύψος: ' + Rc.HEIGHTS[S.hi][1] + ' (Q)');
+  L('φτάνει ' + OFFS[S.oi].toFixed(1) + ' m ' + (S.side > 0 ? 'μπροστά / δεξιά' : 'πίσω / αριστερά') + ' (↑/↓, O)'); L('παίκτης: ' + Rc.RUNS[S.ri][1] + ' (E) · κοντρόλ ' + S.ctl + ' (C)');
+  L('πίεση: ' + (S.press ? 'αντίπαλος στο 1,2 m' : 'όχι') + ' (P) · μετά: ' + NEXTGR[NEXTL[S.ni]] + ' (N)'); L('γραμμή πλαγίου: ' + (S.line != null ? '4 m δεξιά του' : 'όχι') + ' (L)');
+  y += 6;
+  L(Rc.TECH[P.tech][0], '#ffe14d', 'bold 14px Verdana');
+  L('επιφάνεια: ' + Rc.SURF[P.surface] + (P.surface !== 'none' && ['inside', 'outside', 'sole', 'instep', 'toe'].includes(P.surface) ? ' · ' + (P.s < 0 ? 'δεξί' : 'αριστερό') + ' πόδι' + (P.weak ? ' (αδύνατο)' : '') : ''));
+  if (P.hit) L('απόσταση ' + P.hit.r.toFixed(2) + ' m από ' + P.hit.env.toFixed(2) + ' m που φτάνει (' + Math.round(100 * P.hit.u) + ' %), βήματα ως ' + P.hit.n, '#cfe3d2');
+  if (P.tc != null && P.footYaw != null && P.part === 'foot') { const qc = A.frames[A.contactFrame].q, b = P.s > 0 ? 20 : 26; L('επαφή: ισχίο στροφή ' + qc[b + 2].toFixed(0) + '°, αστράγαλος ' + qc[b + 4].toFixed(0) + '° / ' + qc[b + 5].toFixed(0) + '°', '#cfe3d2'); }
+  y += 4;
+  if (S.compare) {
+    for (const c of S.compare) { const Pc = Rc.plan(sit(c)); y = bars(x, y, w - 30, Pc.p, 'κοντρόλ ' + c + ': ' + Rc.TECH[Pc.tech][0]) + 6; }
+  } else y = bars(x, y, w - 30, P.p, 'πιθανότητες') + 4;
+  const fs = Object.entries(P.f || {}).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ');
+  ctx.font = '10px Verdana'; ctx.fillStyle = '#9fd'; wrap(fs, x, y, w - 24, 13); y += 13 * Math.ceil(ctx.measureText(fs).width / (w - 24)) + 6;
+  L('αυτή τη φορά: ' + OUTGR[A.outcome] + (A.out ? ' — βγαίνει πλάγιο' : '') + ' (R ξανά)', OUTCOL[A.outcome], 'bold 12px Verdana');
+  if (S.counts) { const c = S.counts; L('100 φορές: καθαρό ' + c.clean + ' · βαρύ ' + c.heavy + ' · κόντρα ' + c.deflect + ' · χάνει ' + c.miss + ' · πλάγιο ' + c.out, '#fff'); }
+  y += 6;
+  const e = Rc.engineToday(P);
+  L('η μηχανή σήμερα:', '#e8b04a', 'bold 12px Verdana'); ctx.font = '11px Verdana'; ctx.fillStyle = '#e8d2a0'; wrap(e.what + (e.note ? ' — ' + e.note : ''), x, y, w - 24, 14);
+}
+function wrap(s, x, y, w, lh) { const words = s.split(' '); let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { ctx.fillText(line, x, y); y += lh; line = wd; } else line = t; } if (line) ctx.fillText(line, x, y); return y; }
+
+// ---------- the kicks view ----------
+function drawKicks(W, H) {
+  const panel = Math.max(380, Math.round(W * .34)), mw = W - panel, gh = Math.round(H * .62);
+  const KP = Rc.kickPlan(S.k), B = Body.make(180, 75), kp = Rc.kickPose(KP, B), zoom = Math.min(mw / (3 * PPM), gh / (2.6 * PPM));
+  const G = gameCam(mw / 2, gh * .8, .2 * PPM, 0, zoom);
+  grass(G, [0, 0, mw, gh], .2, 0);
+  const place = { x: 0, y: 0, yaw: 0 }, wb = Body.toWorld(place, kp.ball[0], kp.ball[1], 0);
+  const pts = Rc.kickPath(KP, 1);
+  pathLine(G, pts.slice(0, 20).map((p, i) => [0, p[0], p[1], Rc.BR]), -1, 99, '#ffe14d', [4, 3]);
+  drawMan(B, kp.q, place, G, LOOK); ball(G, [wb[0], wb[1], Rc.BR], true);
+  label(G, [wb[0], wb[1], Rc.BR], Rc.KSURF[KP.surface].gr);
+  // the ball's curve from above, 25 m
+  const my = gh + 8, mh = H - my - 40, sc = Math.min((mw - 40) / 26, mh / 14);
+  ctx.fillStyle = '#2f7d3a'; ctx.fillRect(10, my, mw - 20, mh);
+  const M = (x, y) => [30 + x * sc, my + mh / 2 + y * sc];
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.setLineDash([4, 4]); ctx.beginPath(); const a = KP.k.target * RAD, st = M(0, 0), en = M(25 * Math.cos(a), -25 * Math.sin(a)); ctx.moveTo(st[0], st[1]); ctx.lineTo(en[0], en[1]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.save(); ctx.beginPath(); ctx.rect(10, my, mw - 20, mh); ctx.clip();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); pts.forEach((p, i) => { if (Math.hypot(p[0], p[1]) > 25) return; const s = M(p[0], p[1]); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '11px Verdana'; ctx.textAlign = 'left'; ctx.fillText('από πάνω, 25 m: διακεκομμένη = ο στόχος, λευκή = η μπάλα με το φάλτσο της', 16, my + 14);
+  ctx.fillText('←/→ στόχος · ↑/↓ δύναμη · F πόδι · T χρόνος · U φάλτσο/ντρίμπλα · X τέντωμα · S πάσα/σουτ · P πίεση · K υποδοχή', 10, H - 14);
+  // the panel
+  const x0 = mw; ctx.fillStyle = '#0f2415'; ctx.fillRect(x0, 0, panel, H);
+  let y = 22; const x = x0 + 12, L = (s, c, f) => { ctx.fillStyle = c || '#fff'; ctx.font = f || '12px Verdana'; ctx.textAlign = 'left'; ctx.fillText(s, x, y); y += 16; };
+  L('Λακτίσματα: η επιφάνεια του ποδιού', '#ffe14d', 'bold 15px Verdana'); y += 2;
+  const k = KP.k;
+  L((k.kind === 'shot' ? 'σουτ' : 'πάσα') + ' · στόχος ' + k.target + '° ' + (k.target > 0 ? 'αριστερά' : k.target < 0 ? 'δεξιά' : 'μπροστά') + ' · δύναμη ' + k.power);
+  L('πόδι ' + (k.foot === 'R' ? 'δεξί' : 'αριστερό') + ' · χρόνος ' + k.time + ' s · φάλτσο/ντρίμπλα ' + k.cur + (k.stretched ? ' · στο τέντωμα' : '') + (k.press ? ' · πίεση' : ''));
+  y += 4;
+  L(Rc.KSURF[KP.surface].gr + (KP.weak ? ', με το αδύνατο' : ''), '#ffe14d', 'bold 14px Verdana');
+  L('γιατί: ' + KP.why, '#cfe3d2');
+  L('ακρίβεια ×' + KP.acc.toFixed(2) + ' · ταχύτητα ×' + KP.pace.toFixed(2));
+  L('φάλτσο: ' + (KP.curlSide > 0 ? 'στρίβει αριστερά' : KP.curlSide < 0 ? 'στρίβει δεξιά' : 'σχεδόν ίσια') + ', μέγεθος ' + KP.size.toFixed(2));
+  const b = KP.s > 0 ? 20 : 26, q = kp.q;
+  L('επαφή: ισχίο στροφή ' + q[b + 2].toFixed(0) + '°, κάμψη ' + q[b].toFixed(0) + '°, γόνατο ' + q[b + 3].toFixed(0) + '°', '#cfe3d2');
+  L('αστράγαλος κλειδωμένος: ' + q[b + 4].toFixed(0) + '° / στροφή ' + q[b + 5].toFixed(0) + '° · πόδι στήριξης δίπλα στην μπάλα', '#cfe3d2');
+  y += 8;
+  L('Οι τέσσερις επιφάνειες (για δεξιοπόδαρο)', '#fff', 'bold 12px Verdana');
+  for (const [n, s] of Object.entries(Rc.KSURF)) {
+    L(s.gr + ': ακρίβεια ×' + s.acc + ', ταχύτητα ×' + s.pace + ', φάλτσο ' + (s.curl > 0 ? 'αριστερά' : s.curl < 0 ? 'δεξιά' : '—') + ' ' + s.size, n === KP.surface ? '#ffe14d' : '#cfe3d2', '11px Verdana');
+    L('   μετράει: ' + s.attrs, '#9fd', '10px Verdana');
+  }
+}
+
+function frame() {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  ctx.fillStyle = '#16301d'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (S.mode === 'kicks') drawKicks(cv.width, cv.height); else drawRec(cv.width, cv.height);
+}
+const cyc = (v, n, d) => (v + d + n) % n;
+addEventListener('keydown', e => {
+  const c = e.code;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c)) e.preventDefault();
+  if (c === 'KeyK') { S.mode = S.mode === 'kicks' ? 'rec' : 'kicks'; frame(); return; }
+  if (S.mode === 'kicks') {
+    const k = S.k;
+    if (c === 'ArrowLeft' || c === 'ArrowRight') k.target = Math.max(-90, Math.min(90, k.target + (c === 'ArrowLeft' ? 10 : -10)));
+    else if (c === 'ArrowUp' || c === 'ArrowDown') k.power = Math.max(.3, Math.min(.9, +(k.power + (c === 'ArrowUp' ? .3 : -.3)).toFixed(1)));
+    else if (c === 'KeyF') k.foot = k.foot === 'R' ? 'L' : 'R';
+    else if (c === 'KeyT') k.time = k.time > .3 ? .2 : .6;
+    else if (c === 'KeyU') k.cur = k.dri = k.cur >= 90 ? 50 : k.cur + 20;
+    else if (c === 'KeyX') k.stretched = !k.stretched;
+    else if (c === 'KeyS') k.kind = k.kind === 'pass' ? 'shot' : 'pass';
+    else if (c === 'KeyP') k.press = k.press ? 0 : 1;
+    else return;
+    frame(); return;
+  }
+  let re = true;
+  if (c === 'ArrowLeft' || c === 'ArrowRight') S.di = cyc(S.di, 8, c === 'ArrowLeft' ? 1 : -1);
+  else if (c === 'ArrowUp' || c === 'ArrowDown') S.oi = Math.max(0, Math.min(OFFS.length - 1, S.oi + (c === 'ArrowUp' ? 1 : -1)));
+  else if (c === 'KeyQ') S.hi = cyc(S.hi, Rc.HEIGHTS.length, 1);
+  else if (c === 'KeyW') S.si = cyc(S.si, 3, 1);
+  else if (c === 'KeyE') S.ri = cyc(S.ri, 3, 1);
+  else if (c === 'KeyC') S.ctl = CTLS[(CTLS.indexOf(S.ctl) + 1) % CTLS.length];
+  else if (c === 'KeyP') S.press = S.press ? 0 : 1.2;
+  else if (c === 'KeyO') S.side = -S.side;
+  else if (c === 'KeyN') S.ni = cyc(S.ni, NEXTL.length, 1);
+  else if (c === 'KeyL') S.line = S.line == null ? 4 : null;
+  else if (c === 'KeyR') { S.seed++; S.outcome = null; }
+  else if (c === 'KeyH') { S.counts = Rc.hundred(P, S.seed); re = false; }
+  else if (c === 'Space') { S.paused = !S.paused; re = false; }
+  else if (c === 'Comma' || c === 'Period') { S.paused = true; S.t = Math.max(0, S.t + (c === 'Period' ? 1 : -1) / 60); re = false; }
+  else if (c === 'KeyZ') { S.slow = S.slow < 1 ? 1 : .25; re = false; }
+  else if (c === 'Escape') { Object.assign(S, { di: 0, si: 1, hi: 0, oi: 0, side: 1, ri: 0, ctl: 65, press: 0, ni: 0, line: null, outcome: null, t: 0, paused: false, slow: 1 }); }
+  else return;
+  if (re) { S.counts = null; rebuild(); }
+  frame();
+});
+rebuild(true);
+let last = null;
+function loop(ts) {
+  if (last != null && !S.paused && S.mode === 'rec') { S.t += Math.min(.05, (ts - last) / 1000) * S.slow; if (S.t > A.frames.length / 60 + .6) S.t = 0; }
+  last = ts; frame(); requestAnimationFrame(loop);
+}
+for (const key of (QS.get('keys') || '').split(',').filter(Boolean)) dispatchEvent(new KeyboardEvent('keydown', { code: key }));
+frame();
+if (!QS.has('still')) requestAnimationFrame(loop);
+</script>
+</body>
+</html>

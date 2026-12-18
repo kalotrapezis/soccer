@@ -186,14 +186,25 @@ function legIK(B, q, s, tx, ty, tz, yaw, pitch) {
   if (nl < 1e-6) { nx = 1 - dx * dx; ny = -dx * dy; nz = -dx * dz; nl = Math.hypot(nx, ny, nz) || 1; }
   nx /= nl; ny /= nl; nz /= nl;
   const ca = clamp((L1 * L1 + dc * dc - L2 * L2) / (2 * L1 * dc), -1, 1), sa = Math.sqrt(1 - ca * ca);
-  const tX = ca * dx + sa * nx, tY = ca * dy + sa * ny, tZ = ca * dz + sa * nz;   // the thigh
   const knee = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - dc * dc) / (2 * L1 * L2), -1, 1));
-  const psi = Math.asin(clamp(tY, -1, 1)), f = Math.atan2(tX, -tZ);
-  k = nx * tX + ny * tY + nz * tZ;
-  const kx = nx - k * tX, ky = ny - k * tY, kz = nz - k * tZ;   // the knee's front, square to the thigh
-  const cf = Math.cos(f), sf = Math.sin(f), cp = Math.cos(psi), sp = Math.sin(psi);
-  const ax = kx * cf + kz * sf, az = -kx * sf + kz * cf, by = ky * cp + az * sp;
-  const r = Math.atan2(by, ax);
+  let f = 0, psi = 0, r = 0;
+  for (let pass = 0; pass < 3; pass++) {
+    const tX = ca * dx + sa * nx, tY = ca * dy + sa * ny, tZ = ca * dz + sa * nz;   // the thigh
+    psi = Math.asin(clamp(tY, -1, 1)); f = Math.atan2(tX, -tZ);
+    k = nx * tX + ny * tY + nz * tZ;
+    const kx = nx - k * tX, ky = ny - k * tY, kz = nz - k * tZ;   // the knee's front, square to the thigh
+    const cf = Math.cos(f), sf = Math.sin(f), cp = Math.cos(psi), sp = Math.sin(psi);
+    const ax = kx * cf + kz * sf, az = -kx * sf + kz * cf, by = ky * cp + az * sp;
+    r = Math.atan2(by, ax);
+    const rc = clamp(r * DEG * s, LO[b + 2], HI[b + 2]) * s * RAD;
+    if (Math.abs(rc - r) < .02) break;
+    // the hip cannot turn that far: bend the knee in the plane it can reach, and let the ankle turn the foot the rest
+    yxz(Rl, -f, psi, rc);
+    let mx = Rl[0], my = Rl[3], mz = Rl[6];
+    k = mx * dx + my * dy + mz * dz; mx -= k * dx; my -= k * dy; mz -= k * dz;
+    const ml = Math.hypot(mx, my, mz); if (ml < 1e-6) break;
+    nx = mx / ml; ny = my / ml; nz = mz / ml;
+  }
   q[b] = clamp(f * DEG, LO[b], HI[b]); q[b + 1] = clamp(psi * DEG * s, LO[b + 1], HI[b + 1]);
   q[b + 2] = clamp(r * DEG * s, LO[b + 2], HI[b + 2]); q[b + 3] = clamp(knee * DEG, LO[b + 3], HI[b + 3]);
   // the ankle turns the foot to the wanted heading from wherever the clamped shin ended up

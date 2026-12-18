@@ -7,7 +7,9 @@ A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for mo
 | `skeleton.js` | The model. Pure (no DOM). It exposes the global `Body`, and `module.exports` under node. |
 | `draw2d.js` | Draws a projected skeleton in the game's flat 2D style: `Body.draw2d(ctx, pts, B, look, ppm)`. |
 | `viewer.html` | Inspects every pose by keyboard. It also measures the cost per player. |
-| `test.js` | `node body/test.js`: 80 checks. Exit code 0 means all passed. |
+| `reception.js` | Receiving the ball: the technique, the contact surface, the reach, the chances, and the animation with the ball. Also the kick surfaces. |
+| `reception.html` | The lab for receptions and kicks, by keyboard. |
+| `test.js` | `node body/test.js`: 96 checks. Exit code 0 means all passed. |
 
 ## Units and frames
 
@@ -213,6 +215,162 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 | `protest`, `plead`, `palms` | `protest` |
 
 **Not built yet** (the game's own drawing can stay for them): `dive` (diving header), `overhead`, `fists` (punch), `spread`, `bend`, `throw` (overarm) and the `trick-*` moves.
+
+## Receiving the ball (`reception.js`, `reception.html`)
+
+- **Physics:** real metres and real gravity, 9.81 m/s².
+  - A rolling ball slows by e^(−0.7 t).
+  - A bounce keeps 55 % of the vertical speed and 80 % of the pace.
+- **Frame:** the receiver starts at the origin facing +x. His left is −y, as in the game.
+- **Usage:**
+  1. `Reception.plan(sit)` gives the technique, the surface, the contact time `tc` and point, the reach and the four chances.
+  2. `Reception.play(plan, outcome)` gives the frames at 60 fps. The contact frame is exactly `tc`.
+
+**The situation:**
+- `dir`: where the ball comes from, in degrees (0 front, 90 his left, 180 behind).
+- `speed`: 6 / 11 / 17 m/s.
+- `height`: `ground` / `bounce` / `knee` / `waist` / `chest` / `head` / `drop` (steep).
+- `off`: how far from his body it arrives, with `side`.
+- `run`: his speed, 0 / 3.5 / 7 m/s.
+- `a`: the attributes `ctl dri bal acc jmp cur foot wfa h w`.
+- `press`: the nearest opponent's distance in m, or 0 for none.
+- `next`: the intended direction, `forward` / `left` / `right` / `back`, or none.
+- `line`: a touchline this many m to his right.
+
+### The reach envelope (from the skeleton)
+
+| What | Value (for 1.80 m) | From |
+|---|---|---|
+| Foot, standing (`rc`) | 0.50 m | Hip at 0.9 × hip height; leg reach `sqrt(L² − Δz²)` + hip offset + half the foot. |
+| Foot, lunge (`rl`) | about 1.0 m | Pelvis down to 0.64 × hip height and 0.3 m toward the ball. |
+| One adjustment step | `(0.5 + 0.25 acc) h / 1.8` m, taking `0.3 − 0.1 acc` s | Up to 2 steps, after a 0.25 s reaction. |
+| Direction | × `1 − 0.45 ((1 − cos θ) / 2)^1.5`: 1 ahead, 0.84 to the side, 0.55 behind | |
+| Thigh | 0.32–0.58 h | |
+| Chest | 0.56–0.78 h | Knees bend, he goes up on his toes. |
+| Head | 0.84–0.95 h + jump `(0.25 + 0.35 jmp)` m | |
+
+- **The moment of contact:** the planner searches every frame. It looks for when the ball is in a body part's height band and the move needed (shuffle + lunge + steps) is inside the envelope. Then it builds the real contact pose with the skeleton.
+- **If the surface doesn't meet the ball** (beyond ±5 cm of its designed gap), that moment is dropped and the next is tried. So **a ball the skeleton cannot reach is never touched**; the test checks this over 400 random situations.
+- **Turning:** he turns at `(8 − 0.6 run)(0.8 + 0.4 acc)` rad/s. Time he lacks to face the ball counts against him.
+
+### Technique and surface
+
+| Situation | Technique | Surface |
+|---|---|---|
+| Head high | header down to the feet | forehead |
+| Chest high | chest to the feet, or chest toward the next direction (if it is 40° or more off) | chest |
+| Waist high | thigh | thigh |
+| Knee high, bouncing or dropping | instep cushion (from behind: over the shoulder) | instep (the laces) |
+| On the grass, in reach | inside cushion; with a next direction, a directional first touch | inside |
+| … the next direction on the contact foot's side, ball from in front | outside touch, taking it away | outside |
+| … under pressure, a firm or hard ball, no next direction | sole stop | sole |
+| … from behind | half-turn: side-on, received across the body by the back foot | inside |
+| … from behind or the side, already going his way, no pressure | lets it run (dummy) | none |
+| Beyond `rc` | stretch (lunge); with steps sideways, a side step | inside |
+| Beyond `rl` + steps | not touched; under pressure, a toe at full stretch if the skeleton can reach | toe / none |
+
+**The foot at contact:**
+- **Inside:** toes out up to 75°, using the hip's external rotation (to 45°) plus the ankle's turn (30°), so the arch is square to the ball's path.
+- **Outside:** toes in up to 60° (internal rotation 40° plus the ankle).
+- **Sole:** foot raised, toes up.
+- **Instep:** foot stretched, laces under the ball.
+
+The lab shows the hip rotation and the ankle at contact.
+
+### The chances
+
+```
+clean = clamp(Pc · tech · speed · orient · press · reach · weak · bal · flair · bounce · run, .01, .97)
+miss  = (1 − clean) · clamp(.06 + .55 smooth((u − .6) / .4) + .15 if bouncing, 0, .9)        u = share of the reach used
+rest  = 1 − clean − miss;   deflect = rest · clamp(.2 + .4 hv + .2 if pressed + .4 for a toe poke, 0, .9)   hv = (vrel − 6) / 11
+heavy = rest − deflect
+```
+
+| Factor | Formula | Numbers |
+|---|---|---|
+| `Pc` (ctl) | `.55 + .45 (ctl − 50) / 45` | 50 → .55, 65 → .70, 80 → .85, 92 → .97 |
+| `tech` | per technique | inside 1, sole .96, directional .93, outside .9, sidestep .9, thigh .86, chest .86, half-turn .84, instep .82, stretch .82, chest to direction .78, over the shoulder .70, header .62 |
+| `speed` | `1 − (1.3 − ctl/100) · .0016 · (vrel − 5)²` | `vrel` = the ball's speed against his run. 17 m/s: .83 at ctl 50, .91 at ctl 92. |
+| `orient` | `1 − .2 (dir/180)^1.5 − .3 · (turn he lacked / 90°)` | from behind .8 |
+| `press` | `1 − .3 · clamp((3 − d) / 2.5)` | opponent at 1.2 m: .78 |
+| `reach` | `1 − .45 smooth((u − .5) / .5)` | full stretch .55 |
+| `weak` | `.7 + .075 wfa` (weak foot only) | wfa 1 → .78, 4 → 1 |
+| `bal` | `.8 + .2 bal` | stretch, toe, half-turn, side step, over the shoulder, header |
+| `flair` | outside: `.75 + .25 · ((ctl + dri)/2 − 50)/45`; directional: `.92 + .08 dri` | |
+| `bounce` | bouncing .85; a steep drop .9 (not the chest) | |
+| `run` | `1 − .012 · run speed` | sprinting .92 |
+
+**After the touch:**
+- **Clean:** the ball settles `0.25 + 0.85 (1 − ctl)` m ahead of him, in the next direction (0.32 m at ctl 92, 0.68 m at ctl 50).
+- **Heavy:** it runs `1.5 + 2.5 · clamp(vrel/17 · (1.25 − ctl) · 1.4)` m beyond him.
+- **Deflection:** it bounces off at 45 % of its pace, 40–80° off its line.
+- **Miss:** it runs on.
+
+If its path crosses the touchline, the lab says «βγαίνει πλάγιο» (out for a throw-in).
+
+**Reference** (the lab's numbers: clean / heavy / deflect / miss %):
+
+| Situation | Technique | ctl 50 | 65 | 80 | 92 |
+|---|---|---|---|---|---|
+| firm ground pass, front | inside | 52 / 28 / 17 / 3 | 67 / 19 / 12 / 2 | 83 / 10 / 6 / 1 | 95 / 3 / 2 / 0 |
+| hard ground pass, front | inside | 45 / 21 / 31 / 3 | 60 / 15 / 23 / 2 | 75 / 9 / 14 / 1 | 89 / 4 / 6 / 1 |
+| firm, from behind | halfTurn | 33 / 39 / 24 / 4 | 42 / 34 / 21 / 3 | 52 / 28 / 17 / 3 | 59 / 24 / 15 / 2 |
+| firm, from the left, 1.6 m ahead | stretch | 27 / 39 / 24 / 10 | 34 / 35 / 22 / 9 | 42 / 31 / 19 / 8 | 49 / 27 / 17 / 7 |
+| firm, front, opponent at 1.2 m | sole | 39 / 24 / 33 / 4 | 51 / 19 / 27 / 3 | 62 / 15 / 21 / 2 | 71 / 11 / 16 / 2 |
+| take it right with the outside | outside | 35 / 38 / 23 / 4 | 49 / 29 / 18 / 3 | 66 / 20 / 12 / 2 | 82 / 11 / 7 / 1 |
+| bouncing | instep | 37 / 31 / 19 / 13 | 47 / 26 / 16 / 11 | 58 / 21 / 13 / 9 | 66 / 17 / 10 / 7 |
+| waist high | thigh | 45 / 32 / 20 / 3 | 58 / 24 / 15 / 3 | 71 / 17 / 10 / 2 | 82 / 11 / 7 / 1 |
+| chest high | chest | 45 / 32 / 20 / 3 | 58 / 24 / 15 / 3 | 71 / 17 / 10 / 2 | 82 / 11 / 7 / 1 |
+| head high | header | 30 / 41 / 25 / 4 | 39 / 36 / 22 / 4 | 48 / 30 / 19 / 3 | 55 / 26 / 16 / 3 |
+| sprinting, ball from the front | inside | 39 / 23 / 34 / 4 | 53 / 18 / 27 / 3 | 67 / 12 / 18 / 2 | 80 / 8 / 11 / 1 |
+
+### What the engine does today (16cb6da), and the proposed changes
+
+| Today | Proposed |
+|---|---|
+| **Ground pickup:** any ground ball within PR + 9 = 20 px (1.0 m) of his centre and below 16 px (0.8 m) is `take()`n at once. That is 100 % clean, from any side, at any speed. | Use the envelope: reach from `h` (leg length), steps from `acc`, and the time to turn. |
+| **Placement:** the ball is snapped 13 px (0.65 m) ahead in his **facing**, wherever it came from. | **Directional first touch:** the ball settles `0.25 + 0.85(1 − ctl)` m in the next direction, which is the stick direction for the human and the AI's next action. A half-turn costs the turn time. |
+| **Bouncing off:** only passes over 720 px/s bounce off a poor first touch, with p = `.5 (1 − tec)`. The game's passes are 250–600 px/s, so it almost never happens. | A continuous speed term (`speed` above) and the four outcomes, with `ctl` as the main attribute and `dri` for the outside / directional touches. |
+| **Heavy touch:** only when turning more than 100° at a sprint with the ball, and the ball is always 23 px (1.15 m) away. | Heavy touches on reception too, 1.5–4 m by speed and `ctl`, and possibly out of play near a line. |
+| **Chest:** an unpressed man at z ≥ 30 px (1.5 m) always chest-cushions (×0.15 speed, dropped at his feet); a pressed one heads. | The chest band at 0.56–0.78 h, with chances by `ctl`. Heading by height and `jmp` (attributes v2). |
+| **0.4–1.5 m:** nothing happens without a shoot intent (then a volley); the ball passes through him. | Thigh (0.32–0.58 h) and instep cushion (up to 0.34 h), with chances. |
+| **Toe poke:** 1.0–2.1 m, only on a key press (the human) or rarely for the CPU. | The same idea at the very end of the reach, chosen by pressure: mostly deflections (`tech` .15, +.4 deflect). |
+| **Gravity:** 900 px/s² = 45 m/s², about 4.6 × real, so high balls drop fast. | Unchanged in the engine, but when porting these bands, convert heights, not times. |
+
+**To port:**
+- Each frame of a free ball, run the planner for the nearest 1–2 players of each team (about 0.2–0.7 ms per plan in node, so not for all 22).
+- Roll the outcome once at the contact moment, using the engine's seeded `rnd()`.
+- Apply the post-touch velocity from `afterBall`.
+- Units: the engine's px/s are about 1.8 × these m/s × 20, so scale `vrel` by the game's ball scale before the `speed` term.
+
+### Kick surfaces (the lab's «Λακτίσματα» mode, key K)
+
+The surface is chosen automatically. The player presses nothing extra; the model shows it at the contact frame: the plant foot beside the ball, the hip rotation, the ankle locked.
+
+| Surface | Accuracy × | Pace × | Curl | Size | Attributes |
+|---|---|---|---|---|---|
+| inside (πλασέ) | 1 · (.85 + .15 lps or fin) | .72 | inward (to the left for a right foot) | .45 | lps / fin; cur for the size |
+| instep (κόντρα) | .86 · (.85 + .15 fin) · (.85 + .15 bal) · .9 when pressed | 1 | almost none | .08 | pow, fin / hps, bal |
+| outside (έξω φάλτσο) | .55 + .4 · ((cur + dri)/2 − 50)/45, so .55 → .95 | .85 | outward (to the right for a right foot) | .55 | cur, dri |
+| toe | .5 | .65 | none | 0 | none; 0.1 s quicker |
+
+- **Shared terms:**
+  - pace is also × `(.75 + .25 pow)`;
+  - curl size is × `(.4 + .6 cur)`;
+  - the weak foot is × `(.7 + .075 wfa)`.
+- **Curl in the lab:** a sideways acceleration of `6 m/s² × size`, aimed outside the target so it bends back onto it at 20 m.
+- **The choice rule:**
+  1. At the end of a stretch: the toe.
+  2. Power over 0.7 and the target within 40° of his facing: the instep.
+  3. A target more than 25° to the strong foot's outside (to the right for a right-footer):
+     - the outside, if he is a flair player ((cur + dri)/2 ≥ 80), or has no time (under 0.35 s, or pressed within 1.5 m);
+     - else the weak foot's inside, if wfu ≥ 3;
+     - else he opens his body (+0.15 s) and uses the inside.
+  4. Otherwise the inside (accuracy), or the instep for power.
+- **Engine parameters to add:**
+  - `kick.surface` from the rule above;
+  - accuracy and pace multiply the existing `acc` and `pw` in `kick()` / `airKick()`;
+  - the curl sign and size feed the existing `b.bend` (sideways acceleration), which today is used only by the Μπανάνα move and free kicks.
 
 ## Roadmap (more detail later)
 

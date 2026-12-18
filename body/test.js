@@ -189,5 +189,62 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   ok(us < 50, 'solve is cheap');
 }
 
+// ---------- reception (reception.js) ----------
+{
+  const Rc = require('./reception.js'), r = Rc.rng(11), pick = a => a[Math.floor(r() * a.length)];
+  const sits = [];
+  for (let i = 0; i < 400; i++) sits.push({ dir: pick(Rc.DIRS)[2], speed: pick(Rc.SPEEDS)[2], height: pick(Rc.HEIGHTS)[0], off: pick([0, .3, .6, .9, 1.2, 1.6, 2.2, 3]),
+    side: pick([1, -1]), run: pick(Rc.RUNS)[2], press: pick([0, 1.2]), next: pick([null, 'forward', 'left', 'right', 'back']), a: { ctl: pick([50, 65, 80, 92]), h: pick([168, 180, 192]) }, line: pick([null, 4]) });
+  let sumBad = 0, touchedFar = 0, gapBad = null, frameBad = null, limBad = null, nTouched = 0, nNone = 0;
+  for (const c of sits) {
+    const P = Rc.plan(c), p = P.p, sum = p.clean + p.heavy + p.deflect + p.miss;
+    if (Math.abs(sum - 1) > 1e-9 || Object.values(p).some(v => v < 0)) sumBad++;
+    const pl = Rc.play(P);
+    if (P.tech === 'none') {   // never touched: no contact frame, and the ball keeps the path it had
+      nNone++;
+      if (pl.contactFrame >= 0 || pl.frames.some(f => f.ball && f.t < P.tClose + .5 && f.t < pl.post.end[0] - .02 && Rc.at(P.pre, f.t) && Math.hypot(f.ball[0] - Rc.at(P.pre, f.t)[0], f.ball[1] - Rc.at(P.pre, f.t)[1]) > .02)) touchedFar++;
+      continue;
+    }
+    if (P.tech === 'dummy') continue;
+    nTouched++;
+    const f = pl.frames[pl.contactFrame];
+    if (Math.abs(f.t - P.tc) > 1 / 60 + 1e-9 || Math.hypot(f.ball[0] - P.C[0], f.ball[1] - P.C[1], f.ball[2] - P.C[2]) > 1e-9) frameBad = frameBad || JSON.stringify(c);
+    const sk = Body.solve(P.B, f.q, f.place), pp = Rc.partPoint(P, sk), gap = Math.hypot(pp[0] - f.ball[0], pp[1] - f.ball[1], pp[2] - f.ball[2]);
+    if (Math.abs(gap - Rc.GAP[Rc.PART[P.tech]]) > .05) gapBad = gapBad || P.tech + ' ' + gap.toFixed(3) + ' ' + JSON.stringify(c);
+    if (Body.within(f.q)) limBad = limBad || P.tech + ' ' + Body.within(f.q);
+  }
+  ok(!sumBad, 'reception: the four outcomes sum to 1 (' + sits.length + ' situations, ' + sumBad + ' bad)');
+  ok(nNone > 20 && !touchedFar, 'reception: an unreachable ball is never touched (' + nNone + ' out of reach, ' + touchedFar + ' touched)');
+  ok(!gapBad, 'reception: at the contact frame the chosen surface meets the ball (' + nTouched + ' touches): ' + gapBad);
+  ok(!frameBad, 'reception: the contact frame is the ball\'s arrival within one frame: ' + frameBad);
+  ok(!limBad, 'reception: every contact pose is inside the joint limits: ' + limBad);
+  ok(Rc.plan({ dir: 0, off: 4 }).tech === 'none', 'reception: a ball 4 m to his side is not reached by a standing man');
+  const pc = o => Rc.plan(o).p.clean, base = { dir: 0, speed: 11 };
+  const byCtl = [50, 65, 80, 92].map(ctl => pc(Object.assign({}, base, { a: { ctl } })));
+  ok(byCtl[0] < byCtl[1] && byCtl[1] < byCtl[2] && byCtl[2] < byCtl[3], 'reception: clean control rises with ctl ' + byCtl.map(v => v.toFixed(2)).join(' < '));
+  const bySpd = [6, 11, 17].map(speed => pc({ dir: 0, speed }));
+  ok(bySpd[0] > bySpd[1] && bySpd[1] > bySpd[2], 'reception: and falls with ball speed ' + bySpd.map(v => v.toFixed(2)).join(' > '));
+  ok(pc({ dir: 0, speed: 6, press: 1.2 }) < pc({ dir: 0, speed: 6 }), 'reception: and with pressure ' + pc({ dir: 0, speed: 6, press: 1.2 }).toFixed(2) + ' < ' + pc({ dir: 0, speed: 6 }).toFixed(2));
+  ok(pc({ dir: 180 }) < pc({ dir: 0 }) && pc({ dir: 135 }) < pc({ dir: 45 }), 'reception: a ball from behind is harder than from the front (' + pc({ dir: 180 }).toFixed(2) + ' < ' + pc({ dir: 0 }).toFixed(2) + ')');
+  const tq = o => Rc.plan(o).tech;
+  ok(['chest', 'chestDir'].includes(tq({ height: 'chest' })) && tq({ height: 'waist' }) === 'thigh' && tq({ height: 'head' }) === 'header',
+    'reception: chest for a chest-high ball, thigh at the waist, header at the head (' + tq({ height: 'chest' }) + ', ' + tq({ height: 'waist' }) + ', ' + tq({ height: 'head' }) + ')');
+  ok(['inside', 'directional', 'sole', 'outside'].includes(tq({})) && tq({ press: 1.2 }) === 'sole' && tq({ next: 'right', dir: -45 }) === 'outside',
+    'reception: inside by default, sole under pressure, outside to take it away on the foot\'s side (' + tq({}) + ', ' + tq({ press: 1.2 }) + ', ' + tq({ next: 'right', dir: -45 }) + ')');
+  // kicks: the surface
+  const kin = Rc.kickPlan({ target: 10 }), kout = Rc.kickPlan({ target: -50, time: .2 });
+  ok(kin.surface === 'inside' && kout.surface === 'outside' && kin.s === kout.s && Math.sign(kin.curlSide) === -Math.sign(kout.curlSide) && kin.curlSide !== 0,
+    'kicks: the curl flips between the inside and the outside of the same foot (' + kin.curlSide + ', ' + kout.curlSide + ')');
+  const kl = Rc.kickPlan({ foot: 'L', target: -10 });
+  ok(kl.curlSide === -kin.curlSide, 'kicks: a left foot\'s inside curls the other way from a right foot\'s');
+  const lo = Rc.kickPlan({ target: -50, time: .2, cur: 50, dri: 50 }), hi = Rc.kickPlan({ target: -50, time: .2, cur: 90, dri: 90 });
+  ok(lo.surface === 'outside' && lo.acc < hi.acc - .2, 'kicks: low cur/dri makes the outside clearly less accurate (' + lo.acc.toFixed(2) + ' vs ' + hi.acc.toFixed(2) + ')');
+  let kbad = null;
+  for (const o of [{ target: 10 }, { target: 0, power: .9 }, { target: -50, time: .2 }, { stretched: true }, { foot: 'L', target: 50, time: .2 }]) {
+    const KP = Rc.kickPlan(o), kp = Rc.kickPose(KP, B), w = Body.within(kp.q); if (w) kbad = KP.surface + ' ' + w;
+  }
+  ok(!kbad, 'kicks: every surface\'s contact pose is inside the joint limits: ' + kbad);
+}
+
 console.log((fails ? 'FAIL' : 'PASS') + ': ' + (checks - fails) + '/' + checks + ' checks');
 process.exit(fails ? 1 : 0);
