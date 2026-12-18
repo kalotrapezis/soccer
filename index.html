@@ -3181,11 +3181,11 @@ function testPages(seed,out,fails){
    F(steps.join()==='1,2,3,4,5,6,7,8,9,10,10'&&wrap,'οι Θέσεις δεν αλλάζουν 1–10 με τα βελάκια');F(focusOk,'η καρτέλα Τακτική δεν βάζει την εστίαση στην τακτική');
    F(gp.style==='Σέντρες'&&gp.area==='Πλάγια'&&gp.free===5,'το game.plan δεν δείχνει τον τρόπο παιχνιδιού')}
   // a keeper to an outfield spot needs a «Ναι» (keys only): Esc leaves the line-up alone
-  {game.start({level:1,mins:3,seed,auto:true});game.pause(0);key('KeyE');const t=G.teams[0],gk=t.roster.find((m,i)=>m.zone==='ΤΦ'&&!t.lineup.includes(i)),k=t.lineup.findIndex((i,k)=>roleOf(t.form,k)==='ΔΧ'),out=t.roster[t.lineup[k]].no;
+  {const prep0=PREP;PREP=null;game.start({level:1,mins:3,seed,auto:true});PREP=prep0;game.pause(0);key('KeyE');const t=G.teams[0],gk=t.roster.find((m,i)=>m.zone==='ΤΦ'&&!t.lineup.includes(i)),k=NP-3,out=t.roster[t.lineup[k]].no;
    const pick=()=>{goTo('[data-id="m:'+gk.no+'"]');key('Enter');goTo('[data-id="m:'+out+'"]');key('Enter')};
    pick();const asked=UI.cur===confirmScr&&/τερματοφύλακας/.test(confirmScr.text);key('Escape');const kept=UI.cur===planScr&&t.lineup[k]===t.roster.indexOf(t.roster.find(m=>m.no===out));
    pick();goTo('[data-id="yes"]');key('Enter');const done=t.roster[t.lineup[k]]===gk;
-   const k2=t.lineup.findIndex((i,k)=>roleOf(t.form,k)==='ΚΑΜ'),fine=keeperMove(t,t.roster[t.lineup[k2]].no,t.roster[t.lineup[k2+1]].no)==='';key('Escape');show(null);
+   const fine=keeperMove(t,t.roster[t.lineup[1]].no,t.roster[t.lineup[2]].no)==='';key('Escape');show(null);
    r.push('τερματοφύλακας σε θέση παίκτη: ερώτηση '+(asked?'ναι':'ΟΧΙ')+', Esc '+(kept?'τίποτα':'ΑΛΛΑΞΕ')+', Ναι '+(done?'αλλαγή':'ΟΧΙ')+' · δύο παίκτες του γηπέδου χωρίς ερώτηση '+(fine?'ναι':'ΟΧΙ'));
    F(asked&&kept&&done&&fine,'η αλλαγή τερματοφύλακα σε θέση παίκτη δεν ρωτάει σωστά')}
   // form by playing time (league and cup): 5 starts in a row and 5 matches out both give ↘, and a match plays on it
