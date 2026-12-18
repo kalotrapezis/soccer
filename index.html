@@ -2309,10 +2309,10 @@ function drawPanels(){
   if(G.msgT>0)bigText(G.msg,118,20,'#fff');
   const km=hum&&(KEYMAP[hum.human]||KEYMAP[0]),pad=padList().length>0,
     kn=a=>{const l={pass:'e',cross:'c',through:'r'}[a];return !km?'':pad?PAD_N[km.pad[l]]||'':keyName(km.keys[l][0])};
-  if(hum&&!G.practice){const st=hum.stance,x0=VW/2-130;   // the stance strip, top centre under the scoreboard: five segments, the current one bright
-    for(let i=0;i<5;i++){ctx.globalAlpha=i===st?1:.35;ctx.fillStyle=STANCE[i][1];ctx.fillRect(x0+i*52+1,42,50,5)}ctx.globalAlpha=1;   // flat 5 px strip
+  if(hum&&!G.practice){const st=hum.stance,x0=10,sw=44,sy=492;   // the stance strip, just above the player panel (x 10–230), as thick as its bars (the user): five segments, the current one bright
+    for(let i=0;i<5;i++){ctx.globalAlpha=i===st?1:.35;ctx.fillStyle=STANCE[i][1];ctx.fillRect(x0+i*sw+1,sy,sw-2,5)}ctx.globalAlpha=1;   // flat 5 px strip
     if(hum.stanceT>0){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';
-      ctx.strokeText(STANCE[st][0],x0+st*52+26,62);ctx.fillStyle='#fff';ctx.fillText(STANCE[st][0],x0+st*52+26,62);ctx.textAlign='left'}}
+      ctx.strokeText(STANCE[st][0],x0+st*sw+sw/2,sy-6);ctx.fillStyle='#fff';ctx.fillText(STANCE[st][0],x0+st*sw+sw/2,sy-6);ctx.textAlign='left'}}
   if(G.practice&&hum){const pn=G.practice.name,h=pn==='crosses'?'Η μπάλα έρχεται ψηλά: '+kn('pass')+' πάσα, F σουτ / κεφαλιά':
       '';   // set pieces already show their own key line
     if(h)bigText(h,400,20,'#fff');if(G.practice.goals)bigText('Γκολ στην προπόνηση: '+G.practice.goals,64,18,'#cfe3d2')}
@@ -3551,7 +3551,7 @@ function testPages(seed,out,fails){
    for(const [w,h] of [[1024,768],[1600,900],[2520,1080]]){layout(w,h,true);const sr=stage.getBoundingClientRect(),hr=hd.getBoundingClientRect(),tag=w+'×'+h;
      if(Math.abs(sr.width-w)>1||Math.abs(sr.height-h)>1||Math.abs(cv.width/cv.height-w/h)>.01||Math.abs(VW/540-w/h)>.01)bad.push(tag+' γέμισμα');
      if(['n0','n1','clock'].some(id=>$(id).getBoundingClientRect().height>hr.height+1)||hd.scrollHeight>hd.clientHeight+1)bad.push(tag+' σκορ σε 2 γραμμές');
-     for(const [n,x0,y0,x1,y1] of [['παίκτης',10,500,230,534],['χάρτης',VW/2-75,440,VW/2+75,535],['τακτική',VW/2-130,42,VW/2+130,47],['τερματοφύλακας',5,84,VW-5,520]])
+     for(const [n,x0,y0,x1,y1] of [['παίκτης',10,500,230,534],['χάρτης',VW/2-75,440,VW/2+75,535],['τακτική',10,492,230,497],['τερματοφύλακας',5,84,VW-5,520]])
        if(x0<0||y0<0||x1>VW||y1>540)bad.push(tag+' '+n);
      if(hr.left<sr.left-1||hr.right>sr.right+1||hr.top<sr.top-1)bad.push(tag+' σκορ έξω')}
    layout();
