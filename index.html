@@ -18,6 +18,7 @@ canvas{display:block;width:100%;height:100%;background:#1f3d24}
 #hud svg{display:block;height:1.4em;width:auto;flex:none}
 #hud b{font-size:1.3em;min-width:1.2em;text-align:center;flex:none}
 #n0,#n1{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#added{flex:none;font-size:1.1em;font-family:'Courier New',monospace;color:#ff4a3d;background:#111;border:2px solid #555;padding:0 .3em;border-radius:.2em;margin-left:-.1em}#added:empty{display:none}   /* the fourth official's board */
 #clock{font-size:1.2em;background:#000;padding:.1em .5em;border-radius:.3em;flex:none}
 #hints{position:absolute;left:0;right:0;bottom:0;z-index:4;margin:0;padding:.15em .5em;text-align:center;font-size:calc(var(--fs)*.72);color:#cfe3d2;background:rgba(0,0,0,.6);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
@@ -108,7 +109,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
   <div id="stage">
   <div id="hud">
     <span class="tm"><span id="e0"></span><i id="c0"></i><span id="n0"></span><b id="s0">0</b></span>
-    <span id="clock">3:00</span>
+    <span id="clock">3:00</span><span id="added"></span>
     <span class="tm"><b id="s1">0</b><span id="n1"></span><i id="c1"></i><span id="e1"></span></span>
   </div>
     <canvas id="cv" width="960" height="540"></canvas>
@@ -2260,7 +2261,9 @@ function hud(){
   G.teams.forEach(t=>{$('s'+t.i).textContent=t.score;$('c'+t.i).style.background=t.color;
     const e=$('e'+t.i);if(e.dataset.t!=t.ti){e.dataset.t=t.ti;e.innerHTML=emblem(t.ti,28)}
     $('n'+t.i).textContent=t.name+(t.human!=null?' (εσύ)':'')});
-  $('clock').textContent=G.practice?DRILLS.find(d=>d[0]===G.practice.name)[2]:PERIODS[G.period-1]+(G.period<5?' '+footMin()+'′':'');
+  const len=G.period<3?G.mins*30:G.mins*10,span=G.period<3?45:15,over=G.clock<0&&G.period<5?' '+[45,90,105,120][G.period-1]+'+'+(Math.floor(-G.clock/len*span)+1)+'′':null;   // added time: 45+1′ (when the engine lets the clock run past the end)
+  $('clock').textContent=G.practice?DRILLS.find(d=>d[0]===G.practice.name)[2]:PERIODS[G.period-1]+(G.period<5?over||' '+footMin()+'′':'');
+  $('added').textContent=G.addedShown>0&&!G.practice&&G.period<5?'+'+G.addedShown:'';   // shown from the announcement to the end of the period (the engine sets G.addedShown)
   if(G.practice)G.teams.forEach(t=>$('s'+t.i).textContent='');
 }
 
@@ -2270,10 +2273,10 @@ const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['
   ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με E, F, R)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με E, F, R (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / κυνήγι','πάσα / κυνήγι'],
   ['f','Σουτ / διπλό κυνήγι','σουτ / διπλό κυνήγι'],['c','Σέντρα / τάκλιν','σέντρα / τάκλιν'],
   ['r','Πάσα στον χώρο / τερματοφύλακας','πάσα στον χώρο / τερματοφύλακας'],['sprint','Τρέξιμο (με μπάλα: δύο γρήγορα πατήματα = πέταγμα)','τρέξιμο / πέταγμα'],
-  ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)','τακτικές 1·2·3'],['camera','Κάμερα','κάμερα'],['pause','Παύση και ομάδα','παύση']];
+  ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)','τακτικές 1·2·3'],['pause','Παύση και ομάδα','παύση']];
 const DEF_KEYS={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],
-  q:['KeyQ'],lift:[],trick:['KeyG'],e:['KeyE'],f:['KeyF'],c:['KeyC'],r:['KeyR'],sprint:['Space','ShiftLeft','ShiftRight'],stance:['Digit1'],tactic:['Digit2'],camera:['KeyV'],pause:['Escape','KeyP']};
-const DEF_PAD={up:12,down:13,left:14,right:15,q:4,lift:6,trick:11,e:0,f:2,c:1,r:3,sprint:5,stance:7,tactic:10,camera:8,pause:9};
+  q:['KeyQ'],lift:[],trick:['KeyG'],e:['KeyE'],f:['KeyF'],c:['KeyC'],r:['KeyR'],sprint:['Space','ShiftLeft','ShiftRight'],stance:['Digit1'],tactic:['Digit2'],pause:['Escape','KeyP']};
+const DEF_PAD={up:12,down:13,left:14,right:15,q:4,lift:6,trick:11,e:0,f:2,c:1,r:3,sprint:5,stance:7,tactic:10,pause:9};   // no camera key: the camera is a choice in Ρυθμίσεις only
 const PAD_N={0:'Χ',1:'Κύκλος',2:'Τετράγωνο',3:'Τρίγωνο',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3',12:'Σταυρός πάνω',13:'Σταυρός κάτω',14:'Σταυρός αριστερά',15:'Σταυρός δεξιά'};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const KEYMAP=[];   // one entry per input index: {keys:{action:[codes]}, pad:{action:button}}
@@ -2314,7 +2317,7 @@ function readInputs(){
     const kq=m.keys.q.some(c=>down[c]);   // keyboard Q: change player and, with the ball, the lift (pad: L1 change, L2 lift)
     INPUT[i]={x,y,sprint:j('sprint','sprint'),change:j('q','change'),lift:!!(raw.lift||kq||v.lift||i===0&&TOUCH.q),trick:!!(raw.trick||v.trick),pass:j('e','pass'),chase:j('e','chase'),shoot:j('f','shoot'),
       chase2:j('f','chase2'),cross:j('c','cross'),slide:j('c','slide'),through:j('r','through'),keeper:j('r','keeper'),
-      push:!!v.push,stance:!!(raw.stance||v.stance),camera:!!raw.camera,pause:!!raw.pause};
+      push:!!v.push,stance:!!(raw.stance||v.stance),pause:!!raw.pause};
   });
 }
 // one simulation step with the virtual pad, taps and the scripted bot (nothing while paused)
@@ -2356,7 +2359,6 @@ function botStep(dt){
     if(b.owner&&d<35&&botT<=0){botT=.6;tap('slide',.05)}
   }
 }
-function cycleCam(){if(G.phase==='pens')return;cam.i=(cam.i+1)%CAMS.length;OPT.cam=cam.i;saveOpts();updateCam(1)}
 addEventListener('keydown',e=>{
   if(UI.cur)return screenKey(e);
   if(mode!=='match')return;
@@ -2366,7 +2368,6 @@ addEventListener('keydown',e=>{
   if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return G.comp?compMatchOver():showMenu();
   if(G.phase==='half'&&['Enter','NumpadEnter'].includes(e.code)){G.phaseT=Math.min(G.phaseT,.01);return}   // half-time: Enter goes on
   if((is('pause')||e.code==='Escape')&&!e.repeat)return pauseGame(0);
-  if(is('camera')&&!e.repeat)cycleCam();
   if(is('tactic')&&!e.repeat)nextTac(G.teams.find(t=>t.human===0));
   down[e.code]=true;
 });
@@ -2539,7 +2540,7 @@ function pollPad(dt){
     }
   }else if(mode==='match'){const m=KEYMAP[0].pad;
     if(G.scene&&now.some((v,i)=>v&&!padPrev[i])){endScene();padPrev=now;return}
-    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(0);else if(edge(m.camera))cycleCam();else if(edge(m.tactic))nextTac(G.teams.find(t=>t.human===0))}
+    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(0);else if(edge(m.tactic))nextTac(G.teams.find(t=>t.human===0))}
   if(now.some(Boolean))audio();   // a pad button is a gesture too
   padPrev=now;
 }
