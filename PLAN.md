@@ -1472,7 +1472,8 @@ The user: five stadiums; the player chooses the weather (rain, snow) and the tim
   Homes: Πράσινοι / Κίτρινοι Αθήνας: Νέα Αρένα · Κόκκινοι Αθήνας, Μπλε Πάτρας: Λιμάνι · Μαύροι / Κίτρινοι Θεσσαλονίκης: Παλιό Δημοτικό · Βυσσινί Λάρισας: Πεδιάδα · Λευκοί Κρήτης: Ορεινό.
 - **Shadows** (`envShadows`, all players in `envShadowsAll`: one fill per shade, under everybody):
   - day: one sun shadow (players, ball, referees, goal frame), Μέρα 0.5 × height toward the near right, alpha .32; Σούρουπο 1.7 × height, sideways, alpha .27; clouds, rain or snow: alpha × .4;
-  - night: one per floodlight (towers 380 px high, poles 260, roof lamps at the roof), length height × d / (H − height) capped at 1.7 × height, alpha .36 / √lights × (1.5 − d/1600, .3–1); 4, 6 or 8 shadows (cap 8; Ανάλυση «Χαμηλή»: the nearest 4). The stands go dark (.5), the far lamps are drawn lit with a glow, a cool tint over the frame; dusk: warm tint, stands .2 darker.
+  - night: one per floodlight (towers 380 px high, poles 260, roof lamps at the roof), faint and short: length height × clamp(.35 × d / (H − height), .8, 1.3), alpha .16 × clamp(1.25 − d/2400, .62, 1) = .10–.16 each; drawn as two tapering layers (all of it and the half by the feet, each at half the alpha) so it fades toward the tip, plus a .14 patch under the feet where they all meet; 4, 6 or 8 shadows (cap 8; Ανάλυση «Χαμηλή»: the nearest 4).
+  - night look (the coordinator's review): stands .62 darker, dark sky, the far lamps lit with a glow; the grass 25 % greyer and 12 % darker, the surround 30 % darker (mixed into the colours); at most 4 faint pools of light (alpha .07, not on «Χαμηλή»). Dusk: warm tint, stands .2 darker.
 - **Weather drawn:** rain streaks (one stroke a frame), a darker wet pitch (mixed into the grass colours, no overlay), splashes where the ball lands and spray from slides, puddle patches in Δυνατή βροχή (12, seeded); snow: flakes, a whitened pitch with the lines cleared (a green strip under each), the orange winter ball; Συννεφιά: grey sky, weak shadows. Particles: 150 / 200 / 110 / 45 (Ανάλυση Αυτόματη / Υψηλή / Μέση / Χαμηλή), × 1.5 in Δυνατή βροχή.
 - **Simulated: the table `ENV_FX`** (one row per surface; the hooks read `EF = G.env.fx`):
 
@@ -1501,7 +1502,7 @@ Test section 30 (`./test.sh SEED testEnv`, about 15 s), seed 1:
 - a fixed minute of shuttles in a 5-minute match, fitness left: dry .838, 4 °C .823, snow .817;
 - shadows day / night: Δημοτικό 1/4, Λιμάνι 1/6, Ορεινό 1/6, Αρένα 1/8, Πεδιάδα 1/4.
 
-Frame cost (`draw()`, headless Chrome without GPU, 1280 × 720 window, 22 players, mean of 300 frames): Αυτόματη: base 5.4 ms, day 5.1, night (8 lamps) + heavy rain 8.3; Χαμηλή: base 3.4, day 3.1, night (8 lamps) + heavy rain 3.9–4.7.
+Frame cost (`draw()`, headless Chrome without GPU, 1280 × 720 window, 22 players, mean of 300 frames, base measured in the same session): Αυτόματη: base 3.7 ms, day 3.5–3.8, night (8 lamps) + heavy rain 7.1–7.5; Χαμηλή: base 2.4, day 2.2, night (8 lamps) + heavy rain 3.0–3.1.
 
 ## Controller (version 2)
 

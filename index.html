@@ -1997,8 +1997,10 @@ function envOf(e,ti,seed){
   const pud=weather===3?Array.from({length:12},()=>({x:L+120+r()*(PL-240),y:T+80+r()*(B-T-160),rx:35+r()*45,ry:22+r()*28})):[];
   // the grass: a wet pitch darker, snow white (mixed into the colours, not laid over them: no extra fill each frame)
   const mix=(c,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*(1-f)+to[(i-1)/2]*f).toString(16).padStart(2,'0')).join('');
-  const tone=c=>weather===4?mix(c,[236,241,246],.82):weather>=2?mix(c,[6,20,30],.24):c;
-  return {stadium,weather,time,temp,st,fx,sun,lights:time===2?envLights(st):[],la:.36/Math.sqrt(envLights(st).length),pud,grass:st.grass.map(tone),edge:tone(st.edge)};
+  const tone0=c=>weather===4?mix(c,[236,241,246],.82):weather>=2?mix(c,[6,20,30],.24):c;
+  const night=c=>{const g=Math.round([1,3,5].reduce((a,i,j)=>a+parseInt(c.substr(i,2),16)*[.3,.59,.11][j],0));return mix(mix(c,[g,g,g],.25),[10,16,22],.12)};   // under the lights: a touch greyer and darker
+  const tone=c=>time===2?night(tone0(c)):tone0(c);
+  return {stadium,weather,time,temp,st,fx,sun,lights:time===2?envLights(st):[],pud,grass:st.grass.map(tone),edge:time===2?mix(tone(st.edge),[4,8,10],.3):tone(st.edge)};
 }
 let EF=ENV_FX.dry;   // the running match's multipliers (G.env.fx)
 const inPud=(x,y)=>G.env.pud.find(q=>((x-q.x)/q.rx)**2+((y-q.y)/q.ry)**2<1);
@@ -2025,22 +2027,27 @@ function envSlip(p,w){
 // the shadows of a thing standing at (x,y), h tall: by day one from the sun (time sets its length), at night one per floodlight, pointing away from it and fainter with distance
 function envShadows(x,y,h){
   const E=G.env;if(E.sun)return [[E.sun.dx*h,E.sun.dy*h,E.sun.a]];
-  return (OPT.res===3&&E.lights.length>4?E.lights.slice().sort((a,b)=>hyp(x-a[0],y-a[1])-hyp(x-b[0],y-b[1])).slice(0,4):E.lights).map(l=>{const dx=x-l[0],dy=y-l[1],d=hyp(dx,dy)||1,len=Math.min(h*d/Math.max(40,l[2]-h),h*1.7);return [dx/d*len,dy/d*len,E.la*clamp(1.5-d/1600,.3,1)]});
+  return (OPT.res===3&&E.lights.length>4?E.lights.slice().sort((a,b)=>hyp(x-a[0],y-a[1])-hyp(x-b[0],y-b[1])).slice(0,4):E.lights).map(l=>{const dx=x-l[0],dy=y-l[1],d=hyp(dx,dy)||1,len=h*clamp(.35*d/Math.max(40,l[2]-h),.8,1.3);return [dx/d*len,dy/d*len,.16*clamp(1.25-d/2400,.62,1)]});   // faint: .10–.16 each, 0.8–1.3 × his height
 }
 // all the players' shadows at once, under everybody: capsules (feet to tip) in one fill per shade, so night costs a few fills a frame, not one per player and light
+// at night each shadow is two layers (all of it, and the half by the feet), tapering, so it fades toward the tip; a small dark patch under the feet where they all meet
 function envShadowsAll(list){
-  const groups=new Map();
+  const groups=new Map(),nt=!G.env.sun,add=(key,v)=>{let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(...v)};
   for(const p of list){const s0=P(p.x,p.y,0),r=4*s0[2];
-    for(const [dx,dy,a] of envShadows(p.x,p.y,34)){const s1=P(p.x+dx,p.y+dy,0),key=Math.round(a*50);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(s0[0],s0[1],s1[0],s1[1],r)}}
+    if(nt)add(7,[s0[0],s0[1],s0[0]+.01,s0[1],r*1.1,1]);
+    for(const [dx,dy,a] of envShadows(p.x,p.y,34)){const s1=P(p.x+dx,p.y+dy,0);
+      if(!nt){add(Math.round(a*50),[s0[0],s0[1],s1[0],s1[1],r,1]);continue}
+      const key=Math.round(a*25);add(key,[s0[0],s0[1],s1[0],s1[1],r,.45]);add(key,[s0[0],s0[1],(s0[0]+s1[0])/2,(s0[1]+s1[1])/2,r,.8])}}
   for(const [key,g] of groups){ctx.beginPath();
-    for(let i=0;i<g.length;i+=5){const x0=g[i],y0=g[i+1],x1=g[i+2],y1=g[i+3],r=g[i+4],l=hyp(x1-x0,y1-y0)||1,ux=(x1-x0)/l*r,uy=(y1-y0)/l*r;   // a stretched octagon: feet to tip
+    for(let i=0;i<g.length;i+=6){const x0=g[i],y0=g[i+1],x1=g[i+2],y1=g[i+3],r=g[i+4],l=hyp(x1-x0,y1-y0)||1,ux=(x1-x0)/l*r,uy=(y1-y0)/l*r,t=g[i+5];   // a stretched octagon, its tip end t × as wide
       ctx.moveTo(x0-uy,y0+ux);ctx.lineTo(x0-ux*.7-uy*.7,y0-uy*.7+ux*.7);ctx.lineTo(x0-ux*.7+uy*.7,y0-uy*.7-ux*.7);ctx.lineTo(x0+uy,y0-ux);
-      ctx.lineTo(x1+uy,y1-ux);ctx.lineTo(x1+ux*.7+uy*.7,y1+uy*.7-ux*.7);ctx.lineTo(x1+ux*.7-uy*.7,y1+uy*.7+ux*.7);ctx.lineTo(x1-uy,y1+ux);ctx.closePath()}
-    ctx.fillStyle='rgba(0,0,0,'+(key/50)+')';ctx.fill()}
+      ctx.lineTo(x1+uy*t,y1-ux*t);ctx.lineTo(x1+(ux*.7+uy*.7)*t,y1+(uy*.7-ux*.7)*t);ctx.lineTo(x1+(ux*.7-uy*.7)*t,y1+(uy*.7+ux*.7)*t);ctx.lineTo(x1-uy*t,y1+ux*t);ctx.closePath()}
+    ctx.fillStyle='rgba(0,0,0,'+key/50+')';ctx.fill()}
 }
 function envShadow(x,y,h,w){   // a standing body: from the feet to the tip, round ends (the old 11 × 4 blob at noon)
   const s0=P(x,y,0);ctx.lineCap='round';ctx.lineWidth=w*s0[2];
-  for(const [dx,dy,a] of envShadows(x,y,h)){const s1=P(x+dx,y+dy,0);ctx.strokeStyle='rgba(0,0,0,'+a.toFixed(3)+')';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}
+  const nt=!G.env.sun;   // at night as in envShadowsAll: half the shade along it all, half again by the feet
+  for(const [dx,dy,a] of envShadows(x,y,h))for(const f of nt?[1,.5]:[1]){const s1=P(x+dx*f,y+dy*f,0);ctx.strokeStyle='rgba(0,0,0,'+(nt?a/2:a).toFixed(3)+')';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}
 }
 
 // ---------- drawing ----------
@@ -2100,6 +2107,12 @@ function envRoof(S,top){
   quad([[x0,b-10,z+10],[x1,b-10,z+10],[x1,f,z],[x0,f,z]],S.roof);   // the roof, seen from below its front edge
   quad([[x0,f,z-7],[x1,f,z-7],[x1,f,z],[x0,f,z]],'rgba(0,0,0,.35)');
 }
+function envPools(E){   // night: faint brighter pools on the pitch on the side of each floodlight
+  const n=E.lights.length,ls=n>4?E.lights.filter((l,i)=>i%(n/2)===0||i%(n/2)===n/2-1):E.lights;   // at most 4 pools (the outer lamps of a roof row): each one is a big gradient fill
+  for(const [x,y] of ls){const c=P(clamp(x,L+300,R-300),clamp(y,T+220,B-220),0),r=520*c[2];
+    ctx.save();ctx.translate(c[0],c[1]);ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(255,250,225,.07)');g.addColorStop(1,'rgba(255,250,225,0)');
+    ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()}
+}
 function envSurface(E){   // puddles in heavy rain (the wet and the snowy grass are in E.grass; in snow the lines are cleared, drawn after)
   if(E.pud.length){ctx.strokeStyle='rgba(225,238,248,.35)';ctx.lineWidth=1;
     for(const q of E.pud){const pts=[];for(let i=0;i<16;i++){const a=i*Math.PI/8;pts.push([q.x+Math.cos(a)*q.rx,q.y+Math.sin(a)*q.ry*(1+.15*Math.sin(3*a+q.x)),0])}
@@ -2135,12 +2148,13 @@ function drawStadium(){
   for(const d of CROWD){if(d.j>=S.rows||d.x<sx0+20||d.x>sx1-20)continue;const j=G.cheer>0?Math.abs(Math.sin(G.t*12+d.ph))*10:0,s=P(d.x,d.y,d.z+j);
     ctx.fillStyle=d.c;ctx.fillRect(s[0]-2.2*s[2],s[1]-4*s[2],4.4*s[2],5*s[2])}
   if(S.roof)envRoof(S,top);
-  if(tm)quad([[sx0,T-95,0],[sx1,T-95,0],[sx1,back,top],[sx0,back,top]],'rgba(0,0,12,'+(tm===2?.5:.2)+')');   // dusk and night: the stands fall dark, the pitch is lit
+  if(tm)quad([[sx0,T-95,0],[sx1,T-95,0],[sx1,back,top],[sx0,back,top]],'rgba(0,0,12,'+(tm===2?.62:.2)+')');   // dusk and night: the stands fall dark, the pitch is lit
   if(S.roof)envLamps(S,tm,true);
   quad([[L-1200,T-95,0],[R+1200,T-95,0],[R+1200,B+120,0],[L-1200,B+120,0]],E.edge);   // wide, so no sky shows beside a far view
   if(S.track){quad([[L-125,T-92,0],[R+125,T-92,0],[R+125,B+110,0],[L-125,B+110,0]],'#a4533f');quad([[L-70,T-40,0],[R+70,T-40,0],[R+70,B+58,0],[L-70,B+58,0]],E.edge);   // a running track
     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;for(const d of [52,70,88])path([[L-70-(d-52),T-40-d+52,0],[R+70+(d-52),T-40-d+52,0],[R+70+(d-52),B+58+d-52,0],[L-70-(d-52),B+58+d-52,0]],true),ctx.stroke()}
   envMow(S,E);
+  if(tm===2&&OPT.res!==3)envPools(E);
   envSurface(E);
   for(const [c,lw] of w===4?[['#3f7c3b',9],['rgba(255,255,255,.95)',2]]:[['rgba(255,255,255,.9)',2]]){   // in snow the lines are cleared: a green strip under each
   ctx.strokeStyle=c;ctx.lineWidth=lw;
@@ -2399,7 +2413,7 @@ function draw(){
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
   if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
   drawWeather();
-  {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?'rgba(0,8,32,.12)':E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
+  {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?null:E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
   if(mode!=='match')return;
   drawPanels();
   const g=G;
