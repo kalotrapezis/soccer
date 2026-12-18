@@ -1474,7 +1474,7 @@ The user: five stadiums; the player chooses the weather (rain, snow) and the tim
   - day: one sun shadow (players, ball, referees, goal frame), Μέρα 0.5 × height toward the near right, alpha .32; Σούρουπο 1.7 × height, sideways, alpha .27; clouds, rain or snow: alpha × .4;
   - night: one per floodlight (towers 380 px high, poles 260, roof lamps at the roof), faint and short: length height × clamp(.35 × d / (H − height), .8, 1.3), alpha .16 × clamp(1.25 − d/2400, .62, 1) = .10–.16 each; drawn as two tapering layers (all of it and the half by the feet, each at half the alpha) so it fades toward the tip, plus a .14 patch under the feet where they all meet; 4, 6 or 8 shadows (cap 8; Ανάλυση «Χαμηλή»: the nearest 4).
   - night look (the coordinator's review): stands .62 darker, dark sky, the far lamps lit with a glow; the grass 25 % greyer and 12 % darker, the surround 30 % darker (mixed into the colours); at most 4 faint pools of light (alpha .07, not on «Χαμηλή»). Dusk: warm tint, stands .2 darker.
-- **Weather drawn:** rain streaks (one stroke a frame), a darker wet pitch (mixed into the grass colours, no overlay), splashes where the ball lands and spray from slides, puddle patches in Δυνατή βροχή (12, seeded); snow: flakes, a whitened pitch with the lines cleared (a green strip under each), the orange winter ball; Συννεφιά: grey sky, weak shadows. Particles: 150 / 200 / 110 / 45 (Ανάλυση Αυτόματη / Υψηλή / Μέση / Χαμηλή), × 1.5 in Δυνατή βροχή.
+- **Weather drawn:** rain streaks (one stroke a frame), a darker wet pitch (mixed into the grass colours, no overlay), splashes where the ball lands and spray from slides, puddle patches in Δυνατή βροχή (12, seeded); snow (the user: you don't play football in snow, they clear the pitch): the pitch stays green (a hint colder) with normal white lines; snow lies only off it: low banks by the touchlines and behind the goals, the surround, the roofs, the track, the trees and hills; flakes fall but don't settle; the orange winter ball; Συννεφιά: grey sky, weak shadows. Particles: 150 / 200 / 110 / 45 (Ανάλυση Αυτόματη / Υψηλή / Μέση / Χαμηλή), × 1.5 in Δυνατή βροχή.
 - **Simulated: the table `ENV_FX`** (one row per surface; the hooks read `EF = G.env.fx`):
 
   | | roll | bounce | run | dev ° | acc | turn | slip | slide | spill | cold |
@@ -1482,7 +1482,7 @@ The user: five stadiums; the player chooses the weather (rain, snow) and the tim
   | dry (Καθαρός, Συννεφιά) | 1 | 1 | 1 | 0 | 1 | 1 | 0 | 1 | 1 | 1 |
   | wet (Βροχή) | .9 | .7 | .85 | 4 | .95 | .95 | 1 | 1.25 | 1.3 | 1 |
   | heavy (Δυνατή βροχή) | .9 | .7 | .85 | 4 | .95 | .95 | 1.2 | 1.25 | 1.35 | 1 |
-  | snow (Χιόνι) | 1.35 | .35 | .6 | 0 | .9 | .9 | 1.5 | .8 | 1.15 | 1.15 |
+  | snow (Χιόνι, a cleared, cold, hard pitch) | 1.12 | .85 | .97 | 0 | .97 | .97 | .7 | .9 | 1.1 | 1.15 |
 
   - roll × the ground friction 1.15; bounce × the restitution .5; run = pace kept along the ground at a bounce (in a puddle × .6 more); dev = random turn at a landing (× 1.5 in a puddle);
   - puddles: friction 5 /s inside, a ball under 70 px/s stops dead, 3–6° turn on entering;
@@ -1495,11 +1495,11 @@ The user: five stadiums; the player chooses the weather (rain, snow) and the tim
 ### Numbers as built (stadiums and weather)
 
 Test section 30 (`./test.sh SEED testEnv`, about 15 s), seed 1:
-- ground pass 480 px/s: dry 419 px, rain 465 (1.11 ×), snow 311 (.74 ×); heavy rain, 20 rolls at 620 px/s: mean 519 px (rain 601), 5 stopped dead in a puddle;
-- lofted ball (420 px/s, vz 330): first bounce 12.5 / 5.9 / 1.3 px, run after it 537 / 373 / 179 px (dry / rain / snow), mean turn at the landing in rain 1.9° (dry 0);
-- 120 sharp 90° turns at a sprint: slips dry 0, rain (Ισορροπία 60) ≈ 17–19 %, rain (85) ≈ 5–9 %, snow (60) ≈ 22–27 %;
+- ground pass 480 px/s: dry 419 px, rain 465 (1.11 ×), snow 374 (.89 ×) (band .85–.95); heavy rain, 20 rolls at 620 px/s: mean 519 px (rain 601), 5 stopped dead in a puddle;
+- lofted ball (420 px/s, vz 330): first bounce 12.5 / 5.9 / 8.8 px, run after it 537 / 373 / 433 px (dry / rain / snow: the order is dry > snow > rain), mean turn at the landing in rain 1.9° (dry 0);
+- 120 sharp 90° turns at a sprint: slips dry 0, rain (Ισορροπία 60) 25–29, rain (85) 12–15, snow (60) 21 (rule: rain ≥ snow > dry);
 - 40 firm shots at the keeper: spills dry 0, rain 4–9;
-- a fixed minute of shuttles in a 5-minute match, fitness left: dry .838, 4 °C .823, snow .817;
+- a fixed minute of shuttles in a 5-minute match, fitness left: dry .838, 4 °C .823, snow .815;
 - shadows day / night: Δημοτικό 1/4, Λιμάνι 1/6, Ορεινό 1/6, Αρένα 1/8, Πεδιάδα 1/4.
 
 Frame cost (`draw()`, headless Chrome without GPU, 1280 × 720 window, 22 players, mean of 300 frames, base measured in the same session): Αυτόματη: base 3.7 ms, day 3.5–3.8, night (8 lamps) + heavy rain 7.1–7.5; Χαμηλή: base 2.4, day 2.2, night (8 lamps) + heavy rain 3.0–3.1.

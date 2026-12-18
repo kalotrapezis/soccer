@@ -1959,7 +1959,7 @@ function updateCam(dt){
 // G.env = {stadium, weather, time, temp, st (the stadium), fx (= ENV_FX row), lights, sun, pud}; chosen before the match. The default (Καθαρός, Μέρα) is today's game: every multiplier 1.
 const WEATHERS=['Καθαρός','Συννεφιά','Βροχή','Δυνατή βροχή','Χιόνι'],TIMES=['Μέρα','Σούρουπο','Νύχτα'];
 // every number the weather changes in the simulation (1 = the dry pitch; the dry row must stay exactly 1 / 0 so the default changes nothing)
-//   roll   rolling friction of the ball on the ground (wet −10 %: it skids on; snow +35 %: it dies)
+//   roll   rolling friction of the ball on the ground (wet −10 %: it skids on; snow, a cold cleared pitch: +12 %)
 //   bounce height of a bounce (× the dry .5)        run  pace kept along the ground at a bounce        dev  random turn at a landing, ± degrees
 //   acc / turn   how fast a player changes speed / direction        slip   chance factor of a slip in a sharp turn or a hard brake at a sprint
 //   slide  slide-tackle speed (= its length)        spill  keeper: a wet ball slips out of the gloves (×, see keeperTouch)        cold  energy drain
@@ -1968,7 +1968,7 @@ const ENV_FX={
   dry:  {roll:1,   bounce:1,   run:1,   dev:0, acc:1,   turn:1,   slip:0,   slide:1,    spill:1,    cold:1},
   wet:  {roll:.9,  bounce:.7,  run:.85, dev:4, acc:.95, turn:.95, slip:1,   slide:1.25, spill:1.3,  cold:1},
   heavy:{roll:.9,  bounce:.7,  run:.85, dev:4, acc:.95, turn:.95, slip:1.2, slide:1.25, spill:1.35, cold:1, pud:[5,70,3,6]},
-  snow: {roll:1.35,bounce:.35, run:.6,  dev:0, acc:.9,  turn:.9,  slip:1.5, slide:.8,   spill:1.15, cold:1.15}};
+  snow: {roll:1.12,bounce:.85, run:.97, dev:0, acc:.97, turn:.97, slip:.7,  slide:.9,   spill:1.1,  cold:1.15}};   // a cleared, cold, hard pitch (the snow is off it): small effects
 const ENV_COLD=1.1;   // below 5 °C (not snow): energy drains 10 % faster
 const ENV_TEMP=[[18,14,10],[13,11,8],[9,8,6],[7,6,4],[2,0,-2]];   // °C by weather × time
 // five invented grounds (no real places). lights: 'corner' 4 towers · 'side4' 2 towers a side · 'side6' 3 short poles a side · 'roof6'/'roof8' along both roofs
@@ -1997,10 +1997,10 @@ function envOf(e,ti,seed){
   const pud=weather===3?Array.from({length:12},()=>({x:L+120+r()*(PL-240),y:T+80+r()*(B-T-160),rx:35+r()*45,ry:22+r()*28})):[];
   // the grass: a wet pitch darker, snow white (mixed into the colours, not laid over them: no extra fill each frame)
   const mix=(c,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*(1-f)+to[(i-1)/2]*f).toString(16).padStart(2,'0')).join('');
-  const tone0=c=>weather===4?mix(c,[236,241,246],.82):weather>=2?mix(c,[6,20,30],.24):c;
+  const tone0=c=>weather===4?mix(c,[205,220,228],.08):weather>=2?mix(c,[6,20,30],.24):c;   // snow: the pitch is cleared, the grass only a hint colder
   const night=c=>{const g=Math.round([1,3,5].reduce((a,i,j)=>a+parseInt(c.substr(i,2),16)*[.3,.59,.11][j],0));return mix(mix(c,[g,g,g],.25),[10,16,22],.12)};   // under the lights: a touch greyer and darker
   const tone=c=>time===2?night(tone0(c)):tone0(c);
-  return {stadium,weather,time,temp,st,fx,sun,lights:time===2?envLights(st):[],pud,grass:st.grass.map(tone),edge:time===2?mix(tone(st.edge),[4,8,10],.3):tone(st.edge)};
+  return {stadium,weather,time,temp,st,fx,sun,lights:time===2?envLights(st):[],pud,grass:st.grass.map(tone),snowEdge:weather===4?mix(tone(st.edge),[236,241,246],.85):null,edge:time===2?mix(tone(st.edge),[4,8,10],.3):tone(st.edge)};
 }
 let EF=ENV_FX.dry;   // the running match's multipliers (G.env.fx)
 const inPud=(x,y)=>G.env.pud.find(q=>((x-q.x)/q.rx)**2+((y-q.y)/q.ry)**2<1);
@@ -2104,7 +2104,7 @@ function envLamps(S,tm,roof){
 function envRoof(S,top){
   const z=roofZ(S),b=T-110-S.rows*15,x0=L+S.x0,x1=R+S.x1,f=T-110-S.rows*8;
   ctx.strokeStyle='#22252b';ctx.lineWidth=2;for(let x=x0+40;x<x1;x+=420)seg([x,b,top],[x,b,z]);   // the columns at the back of the stand
-  quad([[x0,b-10,z+10],[x1,b-10,z+10],[x1,f,z],[x0,f,z]],S.roof);   // the roof, seen from below its front edge
+  quad([[x0,b-10,z+10],[x1,b-10,z+10],[x1,f,z],[x0,f,z]],G.env.weather===4?'#eef2f5':S.roof);   // the roof, seen from below its front edge
   quad([[x0,f,z-7],[x1,f,z-7],[x1,f,z],[x0,f,z]],'rgba(0,0,0,.35)');
 }
 function envPools(E){   // night: faint brighter pools on the pitch on the side of each floodlight
@@ -2113,7 +2113,13 @@ function envPools(E){   // night: faint brighter pools on the pitch on the side 
     ctx.save();ctx.translate(c[0],c[1]);ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(255,250,225,.07)');g.addColorStop(1,'rgba(255,250,225,0)');
     ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()}
 }
-function envSurface(E){   // puddles in heavy rain (the wet and the snowy grass are in E.grass; in snow the lines are cleared, drawn after)
+function envBanks(side){   // snow cleared off the pitch: low white banks, the far touchline and both ends (side −1), the near touchline (+1, drawn before the near boards)
+  const W='#eef2f6',D='#cdd6de';
+  if(side>0){quad([[L-40,B+30,0],[R+40,B+30,0],[R+40,B+10,9],[L-40,B+10,9]],D);return}
+  quad([[L-40,T-30,0],[R+40,T-30,0],[R+40,T-10,9],[L-40,T-10,9]],W);
+  for(const s of [-1,1]){const x=s<0?L:R;for(const [y0,y1] of [[T-30,CY-GH-30],[CY+GH+30,B+30]])quad([[x+s*44,y0,9],[x+s*44,y1,9],[x+s*30,y1,0],[x+s*30,y0,0]],D)}
+}
+function envSurface(E){   // puddles in heavy rain (the wet grass is in E.grass)
   if(E.pud.length){ctx.strokeStyle='rgba(225,238,248,.35)';ctx.lineWidth=1;
     for(const q of E.pud){const pts=[];for(let i=0;i<16;i++){const a=i*Math.PI/8;pts.push([q.x+Math.cos(a)*q.rx,q.y+Math.sin(a)*q.ry*(1+.15*Math.sin(3*a+q.x)),0])}
       path(pts,true);ctx.fillStyle='rgba(78,104,124,.6)';ctx.fill();ctx.stroke()}}
@@ -2150,13 +2156,14 @@ function drawStadium(){
   if(S.roof)envRoof(S,top);
   if(tm)quad([[sx0,T-95,0],[sx1,T-95,0],[sx1,back,top],[sx0,back,top]],'rgba(0,0,12,'+(tm===2?.62:.2)+')');   // dusk and night: the stands fall dark, the pitch is lit
   if(S.roof)envLamps(S,tm,true);
-  quad([[L-1200,T-95,0],[R+1200,T-95,0],[R+1200,B+120,0],[L-1200,B+120,0]],E.edge);   // wide, so no sky shows beside a far view
-  if(S.track){quad([[L-125,T-92,0],[R+125,T-92,0],[R+125,B+110,0],[L-125,B+110,0]],'#a4533f');quad([[L-70,T-40,0],[R+70,T-40,0],[R+70,B+58,0],[L-70,B+58,0]],E.edge);   // a running track
+  quad([[L-1200,T-95,0],[R+1200,T-95,0],[R+1200,B+120,0],[L-1200,B+120,0]],E.snowEdge||E.edge);   // wide, so no sky shows beside a far view; in snow it lies white off the pitch
+  if(S.track){quad([[L-125,T-92,0],[R+125,T-92,0],[R+125,B+110,0],[L-125,B+110,0]],w===4?'#e6e2e0':'#a4533f');quad([[L-70,T-40,0],[R+70,T-40,0],[R+70,B+58,0],[L-70,B+58,0]],E.snowEdge||E.edge);   // a running track
     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;for(const d of [52,70,88])path([[L-70-(d-52),T-40-d+52,0],[R+70+(d-52),T-40-d+52,0],[R+70+(d-52),B+58+d-52,0],[L-70-(d-52),B+58+d-52,0]],true),ctx.stroke()}
+  if(w===4){quad([[L-24,T-24,0],[R+24,T-24,0],[R+24,B+24,0],[L-24,B+24,0]],E.edge);envBanks(-1)}   // snow: the pitch and a strip round it cleared, banks piled by the far touchline and behind the goals
   envMow(S,E);
   if(tm===2&&OPT.res!==3)envPools(E);
   envSurface(E);
-  for(const [c,lw] of w===4?[['#3f7c3b',9],['rgba(255,255,255,.95)',2]]:[['rgba(255,255,255,.9)',2]]){   // in snow the lines are cleared: a green strip under each
+  for(const [c,lw] of [['rgba(255,255,255,.9)',2]]){
   ctx.strokeStyle=c;ctx.lineWidth=lw;
   path([[L,T,0],[R,T,0],[R,B,0],[L,B,0]],true);ctx.stroke();
   seg([CX,T,0],[CX,B,0]);ring(CX,CY,CC,0,Math.PI*2);
@@ -2410,6 +2417,7 @@ function draw(){
   if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus){const r=G.restart;drawArrow(r);   // the arrow: set pieces only
     if(r.autoIn>0&&r.autoIn<=5)bigText('Εκτέλεση σε '+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
     if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?PAD_N[km.pad.sprint]:keyName(km.keys.sprint[0]))+': όλοι μπροστά',r.autoIn>0&&r.autoIn<=5?112:86,17,'#cfe3d2')}}
+  if(G.env.weather===4)envBanks(1);
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
   if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
   drawWeather();
@@ -3395,7 +3403,7 @@ function testEnv(seed,out,fails){
   const roll=w=>{const b=ballOnly(w);Object.assign(b,{x:L+200,y:CY+520,z:0,vx:480,vy:0,vz:0});let d=0;for(let n=0;n<1200&&hyp(b.vx,b.vy)>=3;n++){d+=hyp(b.vx,b.vy)/60;ballStep(1/60)}return d};
   const RL={dry:roll('dry'),wet:roll('wet'),snow:roll('snow')};
   r.push('πάσα στο έδαφος 480 px/s: στεγνό '+f0(RL.dry)+' px · βροχή '+f0(RL.wet)+' ('+f2(RL.wet/RL.dry)+'×) · χιόνι '+f0(RL.snow)+' ('+f2(RL.snow/RL.dry)+'×)');
-  F(RL.wet/RL.dry>1.05&&RL.wet/RL.dry<1.2,'στη βροχή η πάσα στο έδαφος δεν πάει λίγο πιο μακριά (5–20 %)');F(RL.snow/RL.dry>.65&&RL.snow/RL.dry<.85,'στο χιόνι η πάσα στο έδαφος δεν σταματάει νωρίτερα (15–35 %)');
+  F(RL.wet/RL.dry>1.05&&RL.wet/RL.dry<1.2,'στη βροχή η πάσα στο έδαφος δεν πάει λίγο πιο μακριά (5–20 %)');F(RL.snow/RL.dry>.85&&RL.snow/RL.dry<.95,'στο χιόνι (καθαρό, παγωμένο γήπεδο) η πάσα στο έδαφος δεν σταματάει λίγο νωρίτερα (5–15 %)');
   // puddles: 20 rolls across the pitch in heavy rain
   {let stop=0,dh=0,dw=0;for(let i=0;i<20;i++)for(const w of ['heavy','wet']){const b=ballOnly(w),y=T+100+i*(B-T-200)/19;Object.assign(b,{x:L+150,y,z:0,vx:620,vy:0,vz:0});let d=0,n=0;
       for(;n<1500&&hyp(b.vx,b.vy)>=3;n++){d+=hyp(b.vx,b.vy)/60;ballStep(1/60)}if(w==='heavy'){dh+=d/20;if(b.pud)stop++}else dw+=d/20}
@@ -3407,14 +3415,14 @@ function testEnv(seed,out,fails){
       for(;n<3000&&hyp(b.vx,b.vy)>=3;n++)ballStep(1/60);h+=top/20;run+=(b.x-x0)/20}return {h,run,turn}};
   const D=loft('dry'),Wt=loft('wet'),S=loft('snow');
   r.push('ψηλή μπάλα (420 px/s, vz 330): πρώτη αναπήδηση '+f1(D.h)+' / '+f1(Wt.h)+' / '+f1(S.h)+' px · τρέχει μετά '+f0(D.run)+' / '+f0(Wt.run)+' / '+f0(S.run)+' px (στεγνό / βροχή / χιόνι) · στροφή στην προσγείωση στη βροχή '+f1(Wt.turn)+'° (στεγνό '+f1(D.turn)+'°)');
-  F(D.h>Wt.h&&Wt.h>S.h,'η αναπήδηση δεν είναι στεγνό > βροχή > χιόνι');F(D.run>Wt.run&&Wt.run>S.run,'το τρέξιμο μετά την αναπήδηση δεν είναι στεγνό > βροχή > χιόνι');
+  F(D.h>S.h&&S.h>Wt.h,'η αναπήδηση δεν είναι στεγνό > χιόνι > βροχή');F(D.run>S.run&&S.run>Wt.run,'το τρέξιμο μετά την αναπήδηση δεν είναι στεγνό > χιόνι > βροχή');
   F(D.turn<.01&&Wt.turn>.5&&Wt.turn<4,'στη βροχή η μπάλα δεν αλλάζει λίγο πορεία στην προσγείωση (0,5–4° κατά μέσο όρο)');
   // a sharp turn at a sprint (90°), 80 tries each: slips
   const slips=(w,bal)=>{let n=0;for(let i=0;i<120;i++){const p=labV2(OS(seed,90,i),{env:{weather:W[w]}});p.a=Object.assign({},p.a,{bal,spd:.8});Object.assign(p,{x:CX-500,y:CY+300,energy:1,fit:1});Object.assign(G.ball,{owner:null,x:CX,y:B-30,vx:0,vy:0});
       const e0=G.ev.length;game.input({x:1,sprint:true});runFor(1.2);game.input({y:i%2?1:-1,sprint:true});runFor(.6);game.input();n+=G.ev.slice(e0).filter(e=>e.type==='stumble'&&e.why==='slip').length}return n};
   const sl={dry:slips('dry',.6),w60:slips('wet',.6),w85:slips('wet',.85),s60:slips('snow',.6)};
   r.push('απότομη στροφή 90° στο σπριντ, 120 φορές: γλιστράει στεγνό '+sl.dry+' · βροχή '+sl.w60+' (Ισορροπία 60), '+sl.w85+' (Ισορροπία 85) · χιόνι '+sl.s60);
-  F(sl.dry===0&&sl.w60>0&&sl.s60>sl.w60,'γλιστρήματα όχι στεγνό 0 < βροχή < χιόνι');F(sl.w85<=sl.w60*.75,'η καλή Ισορροπία (85) δεν γλιστράει καθαρά λιγότερο από την 60');
+  F(sl.dry===0&&sl.s60>0&&sl.w60>=sl.s60,'γλιστρήματα όχι βροχή ≥ χιόνι > στεγνό 0');F(sl.w85<=sl.w60*.75,'η καλή Ισορροπία (85) δεν γλιστράει καθαρά λιγότερο από την 60');
   // the keeper: 40 firm shots at his body, dry and in the rain
   const spills=w=>{let n=0,sv=0;for(let i=0;i<40;i++){const p=labV2(OS(seed,93,i),{env:{weather:W[w]}}),k=G.teams[1].players[0];Object.assign(k,{x:R-16,y:CY,vx:0,vy:0});
       G.ball.owner=null;Object.assign(G.ball,{x:R-240,y:CY+rr(-25,25),z:0});Object.assign(p,{x:R-252,y:G.ball.y});const e0=G.ev.length;
