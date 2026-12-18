@@ -2224,7 +2224,9 @@ function draw(){
     G.asst.forEach(a=>ents.push([a.y,()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([l.y,()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
-  if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus)drawArrow(G.restart);   // the arrow: set pieces only
+  if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus){const r=G.restart;drawArrow(r);   // the arrow: set pieces only
+    if(r.autoIn>0&&r.autoIn<=5)bigText('Εκτέλεση σε '+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
+    if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?PAD_N[km.pad.sprint]:keyName(km.keys.sprint[0]))+': όλοι μπροστά',r.autoIn>0&&r.autoIn<=5?112:86,17,'#cfe3d2')}}
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
   if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
   if(mode!=='match')return;
@@ -2968,13 +2970,14 @@ if(!TEST&&window.TouchControls&&TouchControls.isTouch){
     .forEach(([k,ix,iy])=>TB[k]=tbtn.button({label:'',anchorTo:cv,corner:'br',insetX:ix,insetY:iy,size:66,fontSize:12,
       onDown:()=>{TOUCH[k]=true},onUp:()=>{TOUCH[k]=false}}));
 }
+const goalKickPush=r=>!!r&&(r.kind==='goalkick'||r.kind==='goal-kick')&&'pushed' in r&&!r.pushed;   // our goal kick before the push-up: the run key sends everyone up (once the engine has it)
 // what each touch button really does now: with the ball, defending, at our set piece, with the keeper's ball (read from human(), keeper(), setPiece())
 function touchLabels(){
   const t=G&&G.teams.find(u=>u.human===0),L={e:'Πάσα',f:'Σουτ',c:'Σέντρα',r:'Κάθετη',q:'Ψηλά',sprint:'Τρέξιμο'},none={e:'—',f:'—',c:'—',r:'—',q:'—',sprint:'—'};
   if(!t||G.phase==='end'||G.phase==='half')return L;
   const b=G.ball,r=G.restart,kick=n=>Object.assign({},none,{e:n,f:n,c:n,r:n});
   if(G.phase==='pens')return G.pen.kicker.team===t?Object.assign({},none,{f:'Σουτ'}):none;   // our keeper: the stick dives
-  if(r&&r.team===t)return kick({freekick:'Φάουλ',ifreekick:'Φάουλ',corner:'Κόρνερ',throwin:'Πλάγιο',goalkick:'Άουτ',penalty:'Πέναλτι'}[r.kind]||'Εκτέλεση');   // any kick key takes it
+  if(r&&r.team===t)return Object.assign(kick({freekick:'Φάουλ',ifreekick:'Φάουλ',corner:'Κόρνερ',throwin:'Πλάγιο',goalkick:'Άουτ',penalty:'Πέναλτι'}[r.kind]||'Εκτέλεση'),goalKickPush(r)?{sprint:'Όλοι μπροστά'}:{});   // any kick key takes it
   if(G.kickPending===t)return kick('Πάσα');   // the kick-off: any kick key passes to the mate beside him
   if(b.owner&&b.owner.gk&&b.owner.team===t)return Object.assign({},none,{e:'Ρίξιμο',c:'Βολέ',r:'Κοντινή'});
   if(ourBall(t))return L;   // ours (a team-mate's ball: the first-time kick when it arrives); Q held: the high versions
