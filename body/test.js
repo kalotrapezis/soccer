@@ -2,7 +2,7 @@
 'use strict';
 const Body = require('./skeleton.js');
 let fails = 0, checks = 0;
-const ok = (c, msg) => { checks++; if (!c) { fails++; console.log('FAIL', msg); } };
+const ok = (c, msg) => { checks++; if (!c) { fails++; console.log('FAIL', msg); } else if (process.env.V) console.log('ok  ', msg); };   // V=1 node body/test.js lists every check
 const P = Body.PI, B = Body.make(180, 75), dt = 1 / 240;
 const pt = (sk, j) => [sk[3 * j], sk[3 * j + 1], sk[3 * j + 2]];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -194,10 +194,12 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   const Rc = require('./reception.js'), r = Rc.rng(11), pick = a => a[Math.floor(r() * a.length)];
   const sits = [];
   for (let i = 0; i < 400; i++) sits.push({ dir: pick(Rc.DIRS)[2], speed: pick(Rc.SPEEDS)[2], height: pick(Rc.HEIGHTS)[0], off: pick([0, .3, .6, .9, 1.2, 1.6, 2.2, 3]),
-    side: pick([1, -1]), run: pick(Rc.RUNS)[2], press: pick([0, 1.2]), next: pick([null, 'forward', 'left', 'right', 'back']), a: { ctl: pick([50, 65, 80, 92]), h: pick([168, 180, 192]) }, line: pick([null, 4]) });
+    side: pick([1, -1]), run: pick(Rc.RUNS)[2], press: pick([0, 1.2]), next: pick([null, 'forward', 'left', 'right', 'back']), a: { ctl: pick([50, 65, 80, 92]), h: pick([168, 180, 192]) }, line: pick([null, 4]),
+    weather: pick(['dry', 'wet', 'heavy', 'snow']), pass: r() < .5 ? null : { type: pick(Object.keys(Rc.PASSES)), dist: 0, q: pick([50, 65, 80, 92]), surf: pick(['inside', 'instep', 'outside', 'toe']), weak: r() < .3, press: r() < .3 } });
+  for (const c of sits) if (c.pass) c.pass.dist = pick(Rc.PASSES[c.pass.type][1]);
   let sumBad = 0, touchedFar = 0, gapBad = null, frameBad = null, limBad = null, nTouched = 0, nNone = 0;
-  for (const c of sits) {
-    const P = Rc.plan(c), p = P.p, sum = p.clean + p.heavy + p.deflect + p.miss;
+  for (const [ci, c] of sits.entries()) {
+    const P = Rc.plan(c, ci + 1), p = P.p, sum = p.clean + p.heavy + p.deflect + p.miss;
     if (Math.abs(sum - 1) > 1e-9 || Object.values(p).some(v => v < 0)) sumBad++;
     const pl = Rc.play(P);
     if (P.tech === 'none') {   // never touched: no contact frame, and the ball keeps the path it had
@@ -231,6 +233,42 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
     'reception: chest for a chest-high ball, thigh at the waist, header at the head (' + tq({ height: 'chest' }) + ', ' + tq({ height: 'waist' }) + ', ' + tq({ height: 'head' }) + ')');
   ok(['inside', 'directional', 'sole', 'outside'].includes(tq({})) && tq({ press: 1.2 }) === 'sole' && tq({ next: 'right', dir: -45 }) === 'outside',
     'reception: inside by default, sole under pressure, outside to take it away on the foot\'s side (' + tq({}) + ', ' + tq({ press: 1.2 }) + ', ' + tq({ next: 'right', dir: -45 }) + ')');
+  // the weather, the pass's distance and kind, and the passer
+  const mean = (o, n) => { let c = 0; for (let i = 0; i < n; i++) c += Rc.plan(o, i + 1).p.clean; return c / n; };
+  const q55 = mean({ pass: { type: 'short', dist: 15, q: 55 } }, 150), q90 = mean({ pass: { type: 'short', dist: 15, q: 90 } }, 150);
+  ok(q90 > q55 + .07, 'pass: the same reception is clearly cleaner from a 90 passer than a 55 one at 15 m (' + q90.toFixed(2) + ' vs ' + q55.toFixed(2) + ')');
+  const lo40 = mean({ pass: { type: 'lofted', dist: 40, q: 75 } }, 150), gr10 = mean({ pass: { type: 'short', dist: 10, q: 75 } }, 150);
+  ok(lo40 < gr10 - .1, 'pass: a 40 m lofted ball is harder than a 10 m ground pass (' + lo40.toFixed(2) + ' vs ' + gr10.toFixed(2) + ')');
+  const arr = w => { const P = Rc.plan({ weather: w, pass: { type: 'short', dist: 15, q: 92 } }, 3), v = Rc.at(P.pre, P.tClose), v2 = Rc.at(P.pre, P.tClose - .05); return Math.hypot(v[0] - v2[0], v[1] - v2[1]) / .05; };
+  ok(arr('wet') > arr('dry') * 1.03, 'weather: in rain the ground pass arrives faster (' + arr('wet').toFixed(2) + ' vs ' + arr('dry').toFixed(2) + ' m/s)');
+  ok(arr('snow') < arr('dry'), 'weather: on snow it arrives a little slower (' + arr('snow').toFixed(2) + ' m/s)');
+  const sole = w => Rc.plan({ weather: w, press: 1.2 }).p.clean;
+  ok(Rc.plan({ press: 1.2, weather: 'wet' }).tech === 'sole' && sole('wet') < sole('dry') - .03, 'weather: rain lowers the clean share of a sole stop (' + sole('wet').toFixed(2) + ' vs ' + sole('dry').toFixed(2) + ')');
+  let short = 0, checked = 0;
+  for (let i = 0; i < 300; i++) { const P = Rc.plan({ weather: 'heavy', pass: { type: 'long', dist: 40, q: 75 } }, i + 1); if (P.short) short++; if (P.checked) checked++; }
+  ok(short > 0 && short < 150, 'weather: heavy rain sometimes stops a ball short in a puddle (' + short + ' of 300; checked in a puddle ' + checked + ')');
+  const c100 = Rc.hundredSit({ pass: { type: 'short', dist: 15, q: 90 } }, 3), c55 = Rc.hundredSit({ pass: { type: 'short', dist: 15, q: 55 } }, 3);
+  ok(c100.clean + c100.heavy + c100.deflect + c100.miss === 100 && c100.clean > c55.clean, '100 tries sample the pass too: a 90 passer ' + c100.clean + ' clean, a 55 passer ' + c55.clean);
+
+  // the game's view: lock to lock. Nobody near → he gets every ball he can reach; an opponent near → the look's time decides
+  let own = 0; for (let i = 0; i < 200; i++) own += Rc.gameProbs(Rc.plan({ a: { ctl: 75, dri: 75 }, pass: { type: 'short', dist: 15, q: 75 } }, i + 1)).own;
+  ok(own / 200 >= .95, 'lock: an easy 15 m pass ends at his feet ' + (100 * own / 200).toFixed(1) + ' % (raw clean ' + (100 * mean({ a: { ctl: 75, dri: 75 }, pass: { type: 'short', dist: 15, q: 75 } }, 200)).toFixed(0) + ' %)');
+  let gbad = 0, free = 0, freeOwn = 0, unreach = 0, unOwn = 0;
+  for (const [ci, c] of sits.entries()) {
+    const P = Rc.plan(c, ci + 1), g = Rc.gameProbs(P);
+    if (Math.abs(g.own + g.loose + g.lost - 1) > 1e-9) gbad++;
+    if (!c.press && (P.tech !== 'none' || P.short)) { free++; if (g.own > 1 - 1e-9) freeOwn++; }
+    if (P.tech === 'none' && !P.short) { unreach++; if (g.own > 0) unOwn++; }
+  }
+  ok(!gbad, 'lock: the game view sums to 1');
+  ok(free > 50 && freeOwn === free, 'lock: with nobody near, every reachable ball is his, however hard or badly aimed (' + freeOwn + ' of ' + free + ')');
+  ok(unreach > 20 && unOwn === 0, 'lock: a ball truly beyond his reach is not his (' + unreach + ' cases)');
+  const hardP = Rc.gameProbs(Rc.plan({ press: 1.2, speed: 17, dir: 135 })), easyP = Rc.gameProbs(Rc.plan({ press: 1.2, speed: 6 }));
+  ok(hardP.loose > easyP.loose + .03, 'lock: with an opponent near, an awkward reception is contested more often (' + (100 * hardP.loose).toFixed(0) + ' % vs ' + (100 * easyP.loose).toFixed(0) + ' %)');
+  let maxCm = 0, maxDeg = 0;
+  for (const [ci, c] of sits.entries()) { const P = Rc.plan(c, ci + 1); if (P.tech === 'none' || P.tech === 'dummy') continue; for (const o of ['heavy', 'deflect']) { Rc.play(P, o, 3, true); maxCm = Math.max(maxCm, P.assistCm); maxDeg = Math.max(maxDeg, P.assistDeg); } }
+  ok(maxCm <= 5.01 && maxDeg <= 20.01, 'lock: the invisible assist stays small (at most ' + maxCm.toFixed(1) + ' cm before the touch, ' + maxDeg.toFixed(0) + '° after)');
+
   // kicks: the surface
   const kin = Rc.kickPlan({ target: 10 }), kout = Rc.kickPlan({ target: -50, time: .2 });
   ok(kin.surface === 'inside' && kout.surface === 'outside' && kin.s === kout.s && Math.sign(kin.curlSide) === -Math.sign(kout.curlSide) && kin.curlSide !== 0,

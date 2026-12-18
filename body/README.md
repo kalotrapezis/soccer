@@ -9,7 +9,7 @@ A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for mo
 | `viewer.html` | Inspects every pose by keyboard. It also measures the cost per player. |
 | `reception.js` | Receiving the ball: the technique, the contact surface, the reach, the chances, and the animation with the ball. Also the kick surfaces. |
 | `reception.html` | The lab for receptions and kicks, by keyboard. |
-| `test.js` | `node body/test.js`: 96 checks. Exit code 0 means all passed. |
+| `test.js` | `node body/test.js`: 109 checks (`V=1` lists them all). Exit code 0 means all passed. |
 
 ## Units and frames
 
@@ -342,6 +342,95 @@ If its path crosses the touchline, the lab says «βγαίνει πλάγιο» 
 - Roll the outcome once at the contact moment, using the engine's seeded `rnd()`.
 - Apply the post-touch velocity from `afterBall`.
 - Units: the engine's px/s are about 1.8 × these m/s × 20, so scale `vrel` by the game's ball scale before the `speed` term.
+
+### The weather (`ENV_FX`, the same names and numbers as index.html on branch `weather`)
+
+| Weather | Ball | Reception (multiplies clean) |
+|---|---|---|
+| Καθαρός (`dry`) | as above | 1 |
+| Βροχή (`wet`) | rolling friction × .9 (it skids on: a 15 m pass arrives at 8.9 m/s instead of 7.8); a bounce keeps × .7 of its height and × .85 of its pace, and turns ± 4° | × .96, the sole and the instep × .9 more; half-turn / lunge / side step × (.85 + .15 bal) for the footing; heavy touches run further (the same physics) |
+| Δυνατή βροχή (`heavy`) | as rain, plus puddles: the engine's 12 per pitch, laid along the ball's path. Inside one: friction 5 /s, a turn of 3–6° on entering, a landing keeps .6 of its pace, and it stops dead under 70 px/s (≈ 1.9 m/s here). | as rain; a ball that dies in a puddle before him is «σταμάτησε» (he walks to it) |
+| Χιόνι (`snow`, a cleared cold pitch) | rolling friction × 1.12 (the 15 m pass arrives at 6.5 m/s), a bounce × .85 | the chest and thigh × .93 (a hard cold ball) |
+
+**The passer calibrates his pace for a dry pitch,** so rain and snow change how the ball really arrives. That arrival, not a factor, changes the reception.
+
+### The pass: its distance, kind and passer (the lab: M, D, B, F, G, J)
+
+Lab time 0 is the strike. The passer stands `dist` m away in the chosen direction.
+
+| Kind | Distances | How it is struck |
+|---|---|---|
+| short ground | 5 / 10 / 15 m | arrival pace `7 + 0.1 D` m/s; `v0 = v_arr + 0.7 · distance` (the roll law) |
+| long ground | 25 / 32 / 40 m | arrival 6.5 m/s: it has slowed; bobbles 1.8 × more often |
+| driven | 10 / 20 / 30 m | `14 + 0.25 D` m/s at 4°: fast and low, skipping |
+| lofted | 30 / 45 / 60 m | 47°, aimed to drop at his waist; backspin: it keeps only .45 of its pace at the first bounce |
+| cross | 15 / 25 / 35 m | 24°, aimed at his head |
+
+**The passer** (`q` = lps for ground passes, hps / crs for lofted ones, 50–92; `qn = (q − 50)/42`):
+
+| Error | Formula |
+|---|---|
+| arrival point σ (each of along and across) | `D · (0.015 + 0.055 (1 − qn)) · kSurf · kType`; e.g. 15 m: 0.25 m at q 92, 0.98 m at q 50 |
+| `kSurf` | inside 1 · instep 1.25 · outside 1.15 + .6 (1 − qn) · toe 1.8; × 1.35 weak foot; × 1.35 when the passer is pressed |
+| `kType` | ground 1 · driven 1.1 · cross 1.3 · lofted 1.4 |
+| pace σ | `0.04 + 0.2 (1 − qn)` × kSurf (over- or under-hit) |
+| bobble chance (ground) | `(0.04 + 0.18 (1 − qn))` × 1.8 long × 2.5 toe: a 1.2–2.6 m/s hop 0.15–0.5 s before arrival |
+| lead | he aims `0.4 + 0.6 qn` of the way to where a running receiver will be: a poor passer plays it behind him |
+| side | aimed at the receiver's strong-foot side (0.18 m); the errors put some on his weak side |
+| curl | outside-foot pass 1.2 m/s² across the path, inside 0.4 the other way, halved by a good passer |
+| lofted angle | ± 6° × (1 − qn) |
+
+**On the reception:** the receiver's chances follow from where and how the ball really arrives: hopping, steep, fast, off to the side. A spin factor also applies: outside-foot pass .95, toe .93, lofted backspin .92, driven .96. «100 φορές» draws a new pass each time.
+
+A long flight leaves time to run: beyond 1.1 s of flight he can cover `(3.5 + 2 acc)` m/s on top of the two adjustment steps. Under a steep, dropping ball with nobody on him, he goes under it for the chest or thigh rather than heading.
+
+### The game's view: lock to lock (PLAN «The ball as a real body, with a soft lock»)
+
+In the game the ball locks to the receiver, as in every football game. Possession changes only when:
+- **an opponent contests it.** The opponent arrives in `0.25 + d/6` s. The share he wins is `min(.85, smooth((cost + 0.1 − t_opp) / 0.7))`;
+- **the ball is truly beyond his reach.** It runs past or out; the lab's `none`.
+
+The raw outcome only chooses **how the lock looks**, and each look has a time cost:
+
+| Raw outcome | The look | Time cost (s) |
+|---|---|---|
+| clean | a clean cushion | 0 |
+| heavy | a heavy-looking touch, then he gathers it | 0.55 |
+| deflect | an awkward touch, then he gathers it (it pops 15–30° off at 30 % of the pace) | 0.70 |
+| miss | it gets past him, he turns and collects it | 0.90 |
+
+- **Technique time added:** stretch 0.15, side step 0.2, half-turn 0.25, chest 0.25, thigh 0.2, header 0.35, over the shoulder 0.3, toe 0.3; a ball that died in a puddle +1.
+- **The weather, distance and passer** change the weights and the times, never possession by themselves.
+- **The invisible assist:**
+  - before the touch, the ball's last part is moved so the chosen surface meets it exactly: at most 5 cm, shown in the lab's panel;
+  - after it, a heavy touch is bent up to 20° toward where he is going.
+
+**Reference:** clean % raw / his ball % in the game, receiver ctl 65, nobody near him, 100 passes each.
+
+| Pass (passer 75) | dry | rain | heavy rain | snow |
+|---|---|---|---|---|
+| short 15 m | 60 / 100 | 55 / 99 | 53 / 99 (3 stopped short) | 61 / 100 |
+| long ground 32 m | 56 / 100 | 52 / 100 | 48 / 98 (5 stopped short) | 57 / 99 |
+| driven 20 m | 58 / 100 | 52 / 99 | 50 / 98 | 58 / 100 |
+| lofted 45 m | 40 / 93 | 40 / 93 | 40 / 93 | 39 / 93 |
+| cross 25 m | 28 / 78 | 26 / 78 | 26 / 78 | 27 / 78 |
+
+| Pass (dry) | passer 55 | 75 | 90 |
+|---|---|---|---|
+| short 15 m | 53 / 97 | 60 / 100 | 66 / 100 |
+| long ground 32 m | 52 / 97 | 56 / 100 | 61 / 100 |
+| lofted 45 m | 31 / 71 | 40 / 93 | 47 / 100 |
+| cross 25 m | 24 / 57 | 28 / 78 | 40 / 99 |
+
+With an opponent 1.2 m from the receiver, the short 15 m pass from a 75 passer is his in 71 % of tries; the rest are contested.
+
+### Dribbling with a soft lock (a sketch for the engine)
+
+- **The carrier's ball is a free body**, drawn where it is.
+- **Touches:** every 2–3 strides, a touch with a foot surface at the gait's touch frame. The inside or outside of the foot steers; the laces push it on at a sprint. Each touch is an impulse that sends the ball `0.5–1.2 m` ahead (more at a sprint, less for high dri / ctl).
+- **The invisible steer:** before each touch, the impulse is chosen so the ball's roll (the same law, with the weather) arrives where his next touch foot will be at the next touch frame. Any error after that is corrected by bending the ball's path by at most a few cm, so he never loses it on his own.
+- **What breaks it:** only an opponent's challenge (a duel), the knock-on (still catchable), or a deliberate release (pass, shot).
+- **What the weather changes:** in rain the touches run further, so the steer chooses smaller impulses; in puddles a touch can check, and the steer then waits for the ball (a visibly shorter stride).
 
 ### Kick surfaces (the lab's «Λακτίσματα» mode, key K)
 

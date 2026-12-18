@@ -35,19 +35,65 @@ const TECH = {   // name: [Greek, surface, base factor]
 };
 const SURF = { inside: 'εσωτερικό (πλασέ)', outside: 'έξω φτερό', sole: 'σόλα', instep: 'κουντεπιέ (κόντρα)', toe: 'μύτη', thigh: 'μηρός', chest: 'στήθος', forehead: 'μέτωπο', none: '—' };
 
+// ---------- the weather: the same names and numbers as ENV_FX in index.html (branch weather) ----------
+//   roll × rolling friction · bounce × bounce height · run pace kept at a bounce · dev ± degrees at a landing
+//   pud (heavy rain) [friction 1/s inside a puddle, stop-dead speed px/s, turn on entering ° min, max]; a landing in one keeps .6 of its pace
+const ENV_FX = {
+  dry:  { roll: 1,    bounce: 1,   run: 1,   dev: 0, acc: 1,   turn: 1,   slip: 0,   slide: 1,    spill: 1,    cold: 1 },
+  wet:  { roll: .9,   bounce: .7,  run: .85, dev: 4, acc: .95, turn: .95, slip: 1,   slide: 1.25, spill: 1.3,  cold: 1 },
+  heavy:{ roll: .9,   bounce: .7,  run: .85, dev: 4, acc: .95, turn: .95, slip: 1.2, slide: 1.25, spill: 1.35, cold: 1, pud: [5, 70, 3, 6] },
+  snow: { roll: 1.12, bounce: .85, run: .97, dev: 0, acc: .97, turn: .97, slip: .7,  slide: .9,   spill: 1.1,  cold: 1.15 } };
+const WEATHER = [['dry', 'Καθαρός'], ['wet', 'Βροχή'], ['heavy', 'Δυνατή βροχή'], ['snow', 'Χιόνι']];
+const PX = 20 * 1.8;   // the engine's px/s → real m/s here: 20 px per metre, and its balls fly about 1.8 × real pace
+// puddles in heavy rain: the engine's 12 per pitch (105 × 68 m), 1.75–4 m by 1.1–2.5 m, laid in a corridor along the ball's path
+function puddles(r, P0, A) {
+  const dx = A[0] - P0[0], dy = A[1] - P0[1], D = hyp(dx, dy) || 1, out = [];
+  const area = (D + 6) * 8, mean = area * 12 / 7140;
+  let k = 0, u = Math.exp(-mean), pr = u, x = r(); while (x > pr && k < 20) { k++; u *= mean / k; pr += u; }   // Poisson
+  for (let i = 0; i < k; i++) {
+    const along = -3 + r() * (D + 3), side = (r() - .5) * 8;
+    out.push([P0[0] + dx / D * along - dy / D * side, P0[1] + dy / D * along + dx / D * side, 1.75 + r() * 2.25, 1.1 + r() * 1.4]);
+  }
+  return out;
+}
+const inPud = (pud, x, y) => pud && pud.find(q => ((x - q[0]) / q[2]) ** 2 + ((y - q[1]) / q[3]) ** 2 < 1);
+
 // ---------- the ball: one simulator for before and after the touch ----------
-// state {t, x, y, z (centre), vx, vy, vz}; rolling slows by e^(−0.7 t); a bounce keeps 55 % of the drop and 80 % of the pace
-function simBall(s, tEnd, line, stopAt) {
-  const out = []; let { t, x, y, z, vx, vy, vz } = s, isOut = false;
+// state {t, x, y, z (centre), vx, vy, vz}; rolling slows by e^(−0.7 roll t); a bounce keeps 55 % × bounce of the drop and 80 % × run of the pace.
+// o = {fx (weather), r (random), pud (puddles), bob {t, vz} a hop on the way, bend {ax, ay, t1} curl, back: pace kept at the first bounce (backspin)}
+function simBall(s, tEnd, line, o) {
+  o = o || {};
+  const fx = o.fx || ENV_FX.dry, r = o.r || rng(5), out = [], pud = fx.pud ? o.pud : null, kr = KROLL * fx.roll;
+  let { t, x, y, z, vx, vy, vz } = s, isOut = false, inP = null, bounced = false, bobbed = !o.bob, checked = false, stopped = false;
+  const turn = a => { const c = Math.cos(a), sn = Math.sin(a), X = vx; vx = X * c - vy * sn; vy = X * sn + vy * c; };
   while (t <= tEnd + 1e-9) {
     out.push([t, x, y, z]);
-    if (stopAt && stopAt(x, y, z, t)) break;
-    if (z > BR + 1e-6 || vz > 0) { vz -= G * DT; z += vz * DT; if (z <= BR) { z = BR; if (vz < -1) { vz = -vz * REST; vx *= .8; vy *= .8; } else vz = 0; } }
-    else { const f = Math.exp(-KROLL * DT); vx *= f; vy *= f; }
+    if (!bobbed && t >= o.bob.t && z <= BR + 1e-6) { vz = o.bob.vz; bobbed = true; }
+    if (o.bend && t < o.bend.t1) { vx += o.bend.ax * DT; vy += o.bend.ay * DT; }
+    if (z > BR + 1e-6 || vz > 0) {
+      vz -= G * DT; z += vz * DT;
+      if (z <= BR) {
+        z = BR;
+        if (vz < -1) {
+          const q = inPud(pud, x, y), run = .8 * fx.run * (q ? .6 : 1) * (o.back && !bounced ? o.back : 1);
+          vz = -vz * REST * fx.bounce; vx *= run; vy *= run; bounced = true;
+          if (fx.dev) turn((r() * 2 - 1) * fx.dev * RAD);
+        } else vz = 0;
+      }
+    } else if (vx || vy) {
+      const f = Math.exp(-kr * DT); vx *= f; vy *= f;
+      if (pud) {
+        const q = inPud(pud, x, y);
+        if (q) { const g = Math.exp(-fx.pud[0] * DT); vx *= g; vy *= g; }
+        if (q && q !== inP) { checked = true; turn((fx.pud[2] + r() * (fx.pud[3] - fx.pud[2])) * (r() < .5 ? -1 : 1) * RAD); }
+        inP = q;
+        if (q && hyp(vx, vy) < fx.pud[1] / PX) { vx = vy = 0; stopped = true; }
+      }
+    }
     x += vx * DT; y += vy * DT; t += DT;
     if (line != null && y > line + BR) { isOut = true; out.push([t, x, y, z]); break; }
   }
-  return { pts: out, out: isOut, end: out[out.length - 1] };
+  return { pts: out, out: isOut, end: out[out.length - 1], checked, stopped };
 }
 function at(path, t) {   // the ball at time t on a sampled path (null before it starts)
   const p = path.pts; if (!p.length || t < p[0][0] - 1e-9) return null;
@@ -60,7 +106,8 @@ function makeSit(o) {
   o = o || {};
   const a = Object.assign({ ctl: 65, dri: 65, bal: 65, acc: 65, jmp: 65, cur: 65, foot: 'R', wfa: 2, h: 180, w: 75 }, o.a || {});
   return { dir: o.dir != null ? o.dir : 0, speed: o.speed != null ? o.speed : 11, height: o.height || 'ground', off: o.off || 0, side: o.side || 1,
-    run: o.run || 0, a, press: o.press || 0, next: o.next || null, line: o.line != null ? o.line : null, T: o.T || 1.2 };
+    run: o.run || 0, a, press: o.press || 0, next: o.next || null, line: o.line != null ? o.line : null, T: o.T || 1.2,
+    weather: o.weather || 'dry', pass: o.pass ? Object.assign({ type: 'short', dist: 10, q: 75, surf: 'inside', weak: false, press: false }, o.pass) : null };
 }
 // the ball's start: it arrives at A (where he will be at T, moved by the offset) with the chosen speed and height
 function launch(sit, B) {
@@ -91,6 +138,57 @@ function launch(sit, B) {
   return { s, d, A, from };
 }
 
+// ---------- the pass: distance, kind, and who makes it ----------
+const PASSES = { short: ['κοντή κατά γης', [5, 10, 15]], long: ['μακριά κατά γης', [25, 32, 40]], driven: ['δυνατή χαμηλή', [10, 20, 30]],
+  lofted: ['ψηλή μακριά', [30, 45, 60]], cross: ['σέντρα', [15, 25, 35]] };
+const PSURF = { inside: 'εσωτερικό', instep: 'κουντεπιέ', outside: 'έξω φτερό', toe: 'μύτη' };
+// the passer's errors: σ of the arrival point and of the pace, the chance of a bobble, his curl; q = lps (ground) or hps / crs (lofted, cross)
+function passErr(ps) {
+  const q = clamp((ps.q - 50) / 42, 0, 1), D = ps.dist;
+  const kS = { inside: 1, instep: 1.25, outside: 1.15 + .6 * (1 - q), toe: 1.8 }[ps.surf] * (ps.weak ? 1.35 : 1) * (ps.press ? 1.35 : 1);
+  const kT = { short: 1, long: 1, driven: 1.1, lofted: 1.4, cross: 1.3 }[ps.type];
+  return { q, kS, sPos: D * (.015 + .055 * (1 - q)) * kS * kT, sV: (.04 + .2 * (1 - q)) * kS,
+    pBob: ['short', 'long'].includes(ps.type) ? (.04 + .18 * (1 - q)) * (ps.type === 'long' ? 1.8 : 1) * (ps.surf === 'toe' ? 2.5 : 1) : 0,
+    curl: ps.surf === 'outside' ? 1.2 : ps.surf === 'inside' ? -.4 : 0, lead: .4 + .6 * q };
+}
+function gauss(r) { return Math.sqrt(-2 * Math.log(1 - r() * .999999)) * Math.cos(2 * Math.PI * r()); }
+function launchPass(sit, B, r) {
+  const ps = sit.pass, E = passErr(ps), D = ps.dist, ar = sit.dir * RAD, from = [Math.cos(ar), -Math.sin(ar)];
+  const P0 = [from[0] * D, from[1] * D], strong = sit.a.foot === 'L' ? -1 : 1;   // world y of his strong side: + = his right
+  const eA = gauss(r) * E.sPos, eL = gauss(r) * E.sPos, eV = gauss(r) * E.sV;
+  const o = {}, info = { type: ps.type, D, err: hyp(eA, eL), eA, eL, eV, q: E.q, sPos: E.sPos };
+  // where he aims: in front of a running receiver (a good passer leads him fully), on his strong-foot side
+  const aim = T => [sit.run * T * E.lead + (sit.run > 0 ? .6 : .3) * E.lead, strong * .18 * E.lead];
+  let T = D / 12, A, s, d;
+  for (let it = 0; it < 4; it++) {
+    const A0 = aim(T), dx0 = A0[0] - P0[0], dy0 = A0[1] - P0[1], l0 = hyp(dx0, dy0) || 1;
+    A = [A0[0] + dx0 / l0 * eA - dy0 / l0 * eL, A0[1] + dy0 / l0 * eA + dx0 / l0 * eL];
+    const dx = A[0] - P0[0], dy = A[1] - P0[1], dist = hyp(dx, dy) || 1; d = [dx / dist, dy / dist];
+    if (ps.type === 'short' || ps.type === 'long') {
+      // weighted for a dry pitch: v0 = v_arrival + k·distance (the passer does not know the pitch is wet)
+      const vArr = Math.max(1.5, (ps.type === 'short' ? 7 + .1 * D : 6.5) * (1 + eV)), v0 = vArr + KROLL * dist;
+      T = Math.log(v0 / vArr) / KROLL; info.vAim = vArr;
+      s = { t: 0, x: P0[0], y: P0[1], z: BR, vx: d[0] * v0, vy: d[1] * v0, vz: 0 };
+    } else if (ps.type === 'driven') {
+      const v0 = (14 + .25 * D) * (1 + eV * .6), th = 4 * RAD; T = dist / (v0 * .82);
+      s = { t: 0, x: P0[0], y: P0[1], z: BR, vx: d[0] * v0 * Math.cos(th), vy: d[1] * v0 * Math.cos(th), vz: v0 * Math.sin(th) };
+    } else {
+      // lofted to drop at his waist, a cross to his head; a poor passer's angle wanders
+      const th = ((ps.type === 'lofted' ? 47 : 24) + gauss(r) * 6 * (1 - E.q)) * RAD, zt = (ps.type === 'lofted' ? .5 : .93) * B.h - BR;
+      const den = 2 * Math.cos(th) ** 2 * (dist * Math.tan(th) - zt), v0 = Math.sqrt(G * dist * dist / Math.max(.5, den)) * (1 + eV * .5);
+      T = dist / (v0 * Math.cos(th));
+      s = { t: 0, x: P0[0], y: P0[1], z: BR, vx: d[0] * v0 * Math.cos(th), vy: d[1] * v0 * Math.cos(th), vz: v0 * Math.sin(th) };
+      if (ps.type === 'lofted') o.back = .45;   // backspin: it checks at the first bounce
+    }
+  }
+  if (r() < E.pBob) { o.bob = { t: Math.max(.05, T - .15 - .35 * r()), vz: 1.2 + 1.4 * r() }; info.bob = true; }
+  if (E.curl) {   // the passer's spin bends it sideways (to the right of its path for the outside of a right foot)
+    const side = [-d[1], d[0]], c = E.curl * (1 - .5 * E.q);   // a good passer allows for it
+    o.bend = { ax: side[0] * c, ay: side[1] * c, t1: T + 1 }; info.curl = c;
+  }
+  return { s, d, A, from, P0, T, o, info };
+}
+
 // ---------- reach envelope from the skeleton ----------
 function reach(B, a, run) {
   const sc = B.h / 1.8, L = (B.thigh + B.shin) * .95, acc = a.acc / 100;
@@ -102,6 +200,7 @@ function reach(B, a, run) {
     ts: .3 - .1 * acc,                       // its time
     tr: .25,                                 // reaction
     turn: (8 - .6 * run) * (.8 + .4 * acc),  // rad/s
+    rep: 3.5 + 2 * acc,                      // m/s: on a long flight he reads it and runs to it (after 1.1 s)
     jump: (.25 + .35 * a.jmp / 100) * Math.sqrt(sc),
     chest: [.56 * B.h, .78 * B.h], head: [.84 * B.h, .95 * B.h], thigh: [.32 * B.h, .58 * B.h], instep: [.14, .34 * B.h], foot: [0, .26],
   };
@@ -109,20 +208,24 @@ function reach(B, a, run) {
 // how far the contact point may be from where he would be anyway: steps cost time; reaching backward is harder than forward
 const fdir = c => 1 - .45 * Math.pow((1 - c) / 2, 1.5);
 function steps(R, t) { return clamp(Math.floor((t - R.tr - .12) / R.ts), 0, 2); }
+const repos = (R, t) => Math.max(0, t - 1.1) * R.rep;   // the run to a long ball before the last steps
 
 // ---------- the plan ----------
 // the distance from the ball's centre to the surface's reference point at contact (arch and outer edge: the foot's centre line)
 const GAP = { arch: .15, outer: .15, sole: .05, toe: .14, laces: .06, thigh: .11, chest: .11, forehead: .11 };
 const PART = { inside: 'arch', directional: 'arch', halfTurn: 'arch', stretch: 'arch', sidestep: 'arch', outside: 'outer', sole: 'sole', toe: 'toe',
   instep: 'laces', overShoulder: 'laces', thigh: 'thigh', chest: 'chest', chestDir: 'chest', header: 'forehead' };
-function plan(sitIn) {
-  const sit = makeSit(sitIn), a = sit.a, B = Body.make(a.h, a.w), R = reach(B, a, sit.run), L = launch(sit, B);
-  const tEnd = sit.T + 1.4, pre = simBall(L.s, tEnd + 2, null), d = L.d;
+function plan(sitIn, seed) {
+  const sit = makeSit(sitIn), a = sit.a, B = Body.make(a.h, a.w), R = reach(B, a, sit.run), r = rng((seed || 1) * 7919 + 13), fx = ENV_FX[sit.weather];
+  const L = sit.pass ? launchPass(sit, B, r) : launch(sit, B);
+  const simO = { fx, r: rng((seed || 1) * 31 + 7) };
+  if (fx.pud) simO.pud = puddles(r, [L.s.x, L.s.y], L.A);
+  const T = L.T || sit.T, tEnd = T + 1.4, pre = simBall(L.s, tEnd + 2, null, Object.assign({}, simO, L.o || {})), d = L.d;
   const Rt = t => [sit.run * t, 0];
   const strongS = a.foot === 'L' ? 1 : -1;
   const nextV = sit.next ? NEXTS[sit.next] : null;
   // the moment the ball passes closest to him (on the grass plane)
-  let tClose = sit.T, best = 1e9;
+  let tClose = T, best = 1e9;
   for (let i = Math.ceil(L.s.t * FPS); i <= tEnd * FPS; i++) { const t = i / FPS, b = at(pre, t); if (!b) continue; const r = hyp(b[0] - Rt(t)[0], b[1] - Rt(t)[1]); if (r < best) { best = r; tClose = t; } }
   const zClose = at(pre, tClose)[2];
   // a technique's best moment: the ball in its height band, the needed move within his envelope
@@ -132,7 +235,7 @@ function plan(sitIn) {
     for (let i = Math.ceil(Math.max(L.s.t, R.tr + .1) * FPS); i <= tEnd * FPS; i++) {
       const t = i / FPS, b = at(pre, t); if (!b || excl.has(i) || b[2] < band[0] - .02 || b[2] > band[1] + .02) continue;
       const R0 = Rt(t), dx = b[0] - R0[0], dy = b[1] - R0[1], r = hyp(dx, dy) + horiz, c = r > .05 ? dx / hyp(dx, dy) : 1;
-      const n = steps(R, t), env = fdir(c) * ((horiz ? .3 : R.rl) + n * R.sl);
+      const n = steps(R, t), env = fdir(c) * ((horiz ? .3 : R.rl) + n * R.sl + repos(R, t));
       if (r > env) continue;
       const cost = r / env + (zNat != null ? 2 * Math.abs(b[2] - zNat) / (band[1] - band[0] + .01) : 0) + .15 * Math.abs(t - tClose);
       if (!bestC || cost < bestC.cost) bestC = { t, C: b, r, env, n, c, cost, u: r / env };
@@ -147,7 +250,8 @@ function plan(sitIn) {
   let P;
   for (let tries = 0; tries < 40; tries++) {
     const z = zClose, h = B.h;
-    const order = z >= .84 * h ? ['head', 'chest'] : z >= .56 * h ? ['chest', 'head', 'thigh'] : z >= .32 * h ? ['thigh', 'chest', 'instep'] :
+    const dropping = stateAt(pre, tClose).vz < -5 && !sit.press;   // a steep long ball, nobody on him: he gets under it and takes it lower
+    const order = dropping && z > .26 ? ['chest', 'thigh', 'instep', 'head', 'foot'] : z >= .84 * h ? ['head', 'chest'] : z >= .56 * h ? ['chest', 'head', 'thigh'] : z >= .32 * h ? ['thigh', 'chest', 'instep'] :
       z >= .26 ? ['instep', 'thigh', 'foot'] : ['foot', 'instep'];
     let part = null, hit = null;
     for (const p of order) { hit = S[p](); if (hit) { part = p; break; } }
@@ -181,7 +285,7 @@ function plan(sitIn) {
       const o = opts.reduce((x, y) => Math.abs(angD(x.yaw, want)) < Math.abs(angD(y.yaw, want)) ? x : y);
       s = o.ss;
     }
-    P = { sit, B, R, L, pre, d, tech, part, s, weak: s !== strongS && TECH[tech][1] !== 'none' && ['inside', 'outside', 'sole', 'instep', 'toe'].includes(TECH[tech][1]),
+    P = { sit, B, R, L, pre, d, simO, fx, seed: seed || 1, tech, part, s, weak: s !== strongS && TECH[tech][1] !== 'none' && ['inside', 'outside', 'sole', 'instep', 'toe'].includes(TECH[tech][1]),
       surface: TECH[tech][1], hit, tClose, zClose, tEnd };
     if (hit) { P.tc = hit.t; P.C = hit.C; }
     P.yawC = contactYaw(P);
@@ -192,6 +296,8 @@ function plan(sitIn) {
     excl.add(Math.round(hit.t * FPS));
     if (tries === 39) { P.tech = 'none'; P.surface = 'none'; P.hit = null; P.tc = undefined; }
   }
+  P.short = P.tech === 'none' && pre.stopped;   // it died in a puddle before it reached him
+  P.checked = pre.checked;
   probs(P);
   return P;
 }
@@ -229,17 +335,53 @@ function probs(P) {
   f.weak = P.weak ? .7 + .075 * a.wfa : 1;
   f.bal = ['stretch', 'toe', 'halfTurn', 'sidestep', 'overShoulder', 'header'].includes(tech) ? .8 + .2 * a.bal / 100 : 1;
   f.flair = tech === 'outside' ? .75 + .25 * clamp(((a.ctl + a.dri) / 2 - 50) / 45, 0, 1) : tech === 'directional' ? .92 + .08 * a.dri / 100 : 1;   // the outside needs ctl and dri
-  f.bounce = sit.height === 'bounce' ? .85 : sit.height === 'drop' && !['chest', 'chestDir'].includes(tech) ? .9 : 1;
+  // how it really arrives: hopping at the feet, or dropping steeply
+  const at0 = vb, aerialTech = ['chest', 'chestDir', 'thigh', 'header'].includes(tech);
+  P.hopping = !aerialTech && (at0.z > BR + .03 || Math.abs(at0.vz) > .6); P.steep = at0.vz < -6;
+  f.bounce = P.hopping ? .85 : P.steep && !['chest', 'chestDir'].includes(tech) ? .9 : 1;
+  // the weather: a wet ball slips (more off the sole and the instep), footing on a turn or a lunge; a hard cold ball on the chest or thigh
+  const w = sit.weather, wetW = w === 'wet' || w === 'heavy';
+  f.weather = (wetW ? .96 * (['sole', 'instep', 'overShoulder'].includes(tech) ? .9 : 1) * (['halfTurn', 'stretch', 'sidestep'].includes(tech) ? .85 + .15 * a.bal / 100 : 1) : 1) *
+    (w === 'snow' && ['chest', 'chestDir', 'thigh'].includes(tech) ? .93 : 1);
+  // the pass's spin: an outside-foot pass curls across him, a toe poke has no true roll, a long ball's backspin, a skidding drive
+  const ps = sit.pass;
+  f.spin = !ps ? 1 : (ps.surf === 'outside' ? .95 : ps.surf === 'toe' ? .93 : 1) * (ps.type === 'lofted' ? .92 : ps.type === 'driven' ? .96 : 1);
   f.run = 1 - .012 * vr;
   let pc = 1; for (const k in f) pc *= f[k];
   pc = clamp(pc, .01, .97);
   if (tech === 'dummy') pc = clamp(f.ctl * f.press * .98, .01, .97);
   const u = P.hit ? P.hit.u : 1, hv = clamp((vrel - 6) / 11, 0, 1);
-  const pm = (1 - pc) * clamp(.06 + .55 * smooth((u - .6) / .4) + (sit.height === 'bounce' ? .15 : 0), 0, .9);
+  const pm = (1 - pc) * clamp(.06 + .55 * smooth((u - .6) / .4) + (P.hopping ? .15 : 0), 0, .9);
   const rest = 1 - pc - pm, pd = rest * clamp(.2 + .4 * hv + (sit.press ? .2 : 0) + (tech === 'toe' ? .4 : 0), 0, .9);
   P.p = { clean: pc, heavy: rest - pd, deflect: pd, miss: pm }; P.f = f; P.vrel = vrel;
 }
+// ---------- the game's view: lock to lock (PLAN «The ball as a real body, with a soft lock», the user's sharper rule) ----------
+// The receiver gets the ball unless an opponent contests it or it is truly beyond his reach. The raw outcome only chooses
+// how the lock looks, and each look takes time: an awkward one gives a nearby opponent the time to arrive.
+const LOOK = { clean: ['καθαρό μαξιλάρι', 0], heavy: ['βαρύ άγγιγμα, τη μαζεύει', .55], deflect: ['άτσαλο άγγιγμα, τη μαζεύει', .7], miss: ['του περνά, γυρίζει και τη μαζεύει', .9] };
+const TCOST = { stretch: .15, sidestep: .2, halfTurn: .25, header: .35, chest: .25, chestDir: .2, thigh: .2, instep: .15, overShoulder: .3, toe: .3 };   // s
+const lookCost = (P, o) => (TCOST[P.tech] || 0) + LOOK[o][1] + (P.short ? 1 : 0);
+// an opponent p m away arrives in .25 + p/6 s; the longer the look takes past that, the likelier he gets there first
+function contest(P, cost) { if (!P.sit.press) return 0; const tOpp = .25 + P.sit.press / 6; return Math.min(.85, smooth((cost + .1 - tOpp) / .7)); }
+const reachable = P => P.tech !== 'none' || P.short;
+function gameProbs(P) {
+  if (!reachable(P)) return { own: 0, loose: 0, lost: 1 };   // truly beyond his reach: it runs past (or out)
+  let own = 0, loose = 0;
+  for (const o of ['clean', 'heavy', 'deflect', 'miss']) { const L = contest(P, lookCost(P, o)); own += P.p[o] * (1 - L); loose += P.p[o] * L; }
+  return { own, loose, lost: 0 };
+}
+function gameOf(P, o, r) { if (!reachable(P)) return 'lost'; return r() < contest(P, lookCost(P, o)) ? 'loose' : 'own'; }
 function roll(P, r) { const p = P.p; let u = r(); for (const k of ['clean', 'heavy', 'deflect', 'miss']) { if (u < p[k]) return k; u -= p[k]; } return 'miss'; }
+// 100 tries of the whole thing: a new pass each time (the passer's errors, the weather's luck), then the reception
+function hundredSit(sit, seed) {
+  const r = rng((seed || 7) * 977), c = { clean: 0, heavy: 0, deflect: 0, miss: 0, out: 0, short: 0, own: 0, loose: 0, lost: 0 };
+  for (let i = 0; i < 100; i++) {
+    const P = plan(sit, (seed || 7) * 1000 + i), o = roll(P, r); c[o]++; c[gameOf(P, o, r)]++;
+    if (P.short) c.short++;
+    if (o !== 'clean' && afterBall(P, o, r).out) c.out++;
+  }
+  return c;
+}
 function hundred(P, seed) {
   const r = rng(seed || 7), c = { clean: 0, heavy: 0, deflect: 0, miss: 0, out: 0 };
   for (let i = 0; i < 100; i++) { const o = roll(P, r); c[o]++; if (o !== 'clean' && afterBall(P, o, r).out) c.out++; }
@@ -247,9 +389,10 @@ function hundred(P, seed) {
 }
 
 // ---------- the ball after the touch ----------
-function afterBall(P, outcome, r) {
+function afterBall(P, outcome, r, game) {
   const sit = P.sit, d = P.d, line = sit.line;
-  if (P.tech === 'none' || outcome === 'miss') return simBall(P.pre.pts.length ? stateAt(P.pre, P.tc != null ? P.tc : P.tClose) : P.L.s, P.tEnd + 3, line);
+  P.assistDeg = 0;
+  if (P.tech === 'none' || outcome === 'miss') return slice(P.pre, P.tc != null ? P.tc : P.tClose, line);   // it runs on along its own path
   const C = P.C, tc = P.tc, ctl = sit.a.ctl / 100, nv = sit.next ? NEXTS[sit.next] : [Math.cos(P.yawC), Math.sin(P.yawC)];
   const runV = [sit.run, 0], s0 = { t: tc, x: C[0], y: C[1], z: C[2], vx: 0, vy: 0, vz: 0 };
   if (outcome === 'clean') {
@@ -259,19 +402,31 @@ function afterBall(P, outcome, r) {
     const dist = hyp(tx - C[0], ty - C[1]), sp = KROLL * dist / (1 - Math.exp(-KROLL * hold)) * .7;
     s0.vx = (tx - C[0]) / (dist || 1) * sp; s0.vy = (ty - C[1]) / (dist || 1) * sp;
     if (['chest', 'chestDir', 'header', 'thigh'].includes(P.tech)) { s0.vx *= .5; s0.vy *= .5; s0.vz = P.tech === 'header' ? .5 : 0; }
-    return simBall(s0, P.tEnd + 3, line);
+    return simBall(s0, P.tEnd + 3, line, P.simO);
   }
   if (outcome === 'heavy') {   // it runs on 1.5–4 m past him
     const Lh = 1.5 + 2.5 * clamp((P.vrel / 17) * (1.25 - ctl) * 1.4, 0, 1) + (r ? (r() - .5) * .6 : 0);
-    const hx = lerp(d[0], nv[0], .5), hy = lerp(d[1], nv[1], .5), hl = hyp(hx, hy) || 1, dist = Lh + sit.run * .6;
+    let hx = lerp(d[0], nv[0], .5), hy = lerp(d[1], nv[1], .5);
+    if (game) {   // the assist: the heavy touch is bent up to 20° toward where he is going, so he can gather it
+      const a0 = Math.atan2(hy, hx), a1 = Math.atan2(nv[1], nv[0]), da = clamp(angD(a1, a0), -20 * RAD, 20 * RAD);
+      hx = Math.cos(a0 + da); hy = Math.sin(a0 + da); P.assistDeg = Math.abs(da) * DEG;
+    }
+    const hl = hyp(hx, hy) || 1, dist = Lh + sit.run * .6;
     const sp = KROLL * dist * 1.05;
     s0.vx = hx / hl * sp; s0.vy = hy / hl * sp; s0.vz = C[2] > .3 ? 1.5 : 0;
-    return simBall(s0, P.tEnd + 3, line);
+    return simBall(s0, P.tEnd + 3, line, P.simO);
   }
   // a deflection: it bounces off him at 45 % of its pace, 40–80° off its line
-  const sg = r ? (r() < .5 ? -1 : 1) : 1, ang = Math.atan2(d[1], d[0]) + sg * (40 + 40 * (r ? r() : .5)) * RAD, sp = .45 * hyp(P.L.s.vx, P.L.s.vy);
+  // raw: it bounces off him 40–80° off its line; in the game an awkward touch is its own look: it pops 15–30° off and he gathers it
+  const sg = r ? (r() < .5 ? -1 : 1) : 1, off = game ? 15 + 15 * (r ? r() : .5) : 40 + 40 * (r ? r() : .5);
+  const ang = Math.atan2(d[1], d[0]) + sg * off * RAD, sp = .45 * hyp(P.L.s.vx, P.L.s.vy) * (game ? .7 : 1);
   s0.vx = Math.cos(ang) * sp; s0.vy = Math.sin(ang) * sp; s0.vz = C[2] > .3 ? 2 : .8;
-  return simBall(s0, P.tEnd + 3, line);
+  return simBall(s0, P.tEnd + 3, line, P.simO);
+}
+function slice(path, t0, line) {   // the rest of a path from t0, cut where it crosses the touchline
+  const pts = [], p = path.pts, i0 = clamp(Math.round((t0 - p[0][0]) / DT), 0, p.length - 1); let out = false;   // same time grid as the path
+  for (let i = i0; i < p.length; i++) { const q = p[i]; pts.push(q); if (line != null && q[2] > line + BR) { out = true; break; } }
+  return { pts, out, end: pts[pts.length - 1], checked: path.checked, stopped: path.stopped };
 }
 function stateAt(path, t) {   // position and velocity on a sampled path
   const p = path.pts, i = clamp(Math.round((t - p[0][0]) / DT), 1, p.length - 1), a = p[i - 1], b = p[i];
@@ -370,10 +525,12 @@ function partPoint(P, sk) {
 }
 
 // ---------- the animation ----------
-function play(P, outcome, seed) {
+function play(P, outcome, seed, game) {
   const r = rng(seed || 1), B = P.B, sit = P.sit, frames = [];
   outcome = P.tech === 'none' ? 'miss' : outcome || roll(P, r);
-  const post = afterBall(P, outcome, r);   // a ball he never touches still runs on, and may go out
+  const post = afterBall(P, outcome, r, game);
+  // the assist before the touch: how far the ball's last part was moved so the surface meets it exactly (cm)
+  P.assistCm = P.gap != null ? Math.abs(P.gap - GAP[PART[P.tech]]) * 100 : 0;   // a ball he never touches still runs on, and may go out
   const qc = new Float64Array(Body.N), qf = new Float64Array(Body.N), qb = new Float64Array(Body.N);
   let Pc = null;
   if (P.tc != null && P.tech !== 'dummy') {
@@ -496,7 +653,7 @@ function kickPath(KP, sc) {
   return pts;
 }
 
-const Reception = { GAP, PART, DIRS, SPEEDS, HEIGHTS, RUNS, NEXTS, TECH, SURF, KSURF, BR, FPS, makeSit, plan, play, probs, roll, hundred, afterBall, reach, partPoint, contactPose,
+const Reception = { LOOK, lookCost, contest, gameProbs, gameOf, stateAt, repos, ENV_FX, WEATHER, PASSES, PSURF, passErr, launchPass, hundredSit, simBall, slice, GAP, PART, DIRS, SPEEDS, HEIGHTS, RUNS, NEXTS, TECH, SURF, KSURF, BR, FPS, makeSit, plan, play, probs, roll, hundred, afterBall, reach, partPoint, contactPose,
   engineToday, kickPlan, kickPose, kickPath, at, rng };
 if (typeof module !== 'undefined' && module.exports) module.exports = Reception;
 root.Reception = Reception;
