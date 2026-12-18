@@ -64,6 +64,7 @@ canvas{display:block;width:100%;height:auto;background:#1f3d24}
 .ovl{display:flex;gap:.5em;align-items:center;line-height:1.4;font-size:1.12em}.ovl .en{display:block;width:8em;height:.45em;margin:.2em 0;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}.scr .ovl button{padding:0 .4em}
 .ptabs{display:flex;gap:.3em;width:100%;align-items:center}.scr .ptabs button{font-size:.8em;padding:.15em .5em}.scr .ptabs .tab{display:flex;align-items:center;gap:.3em}
 .scr .ptabs .tab[aria-pressed=true]{background:#9a6c00;border-color:#ffe14d}.tsp{flex:1}
+.scr .tac .tfree{grid-column:1/3;display:flex;align-items:center;gap:.4em}.fbar{display:inline-block;width:8em}.scr .fbar u{display:block;height:.55em;margin:0}
 .half .tac{display:grid;grid-template-columns:1fr 1fr;gap:.25em;width:100%;align-content:start}.half .tsl{grid-column:1/3}
 .scr .tac button{text-align:left;padding:.15em .4em}.scr .tac b{float:none}
 .tsl{display:flex;align-items:center;gap:.25em;flex-wrap:wrap}.scr .tsl button{padding:.1em .5em}.scr .tsl .empty{opacity:.55}.scr .tsl button[aria-pressed=true]{background:#9a6c00}
@@ -226,7 +227,7 @@ function squad(ti){
 // a team's roster, line-up and plan (used in the menu and in a match)
 function teamState(ti){
   const roster=squad(ti).map(m=>Object.assign({},m,{ab:Object.assign({},m.ab),fit:1,energy:1,off:false}));
-  const t={ti,roster,form:'4-4-2',lineup:[],auto:false,subsLeft:3,limit:true,live:false,players:[],tac:{defence:0},stance:2};
+  const t={ti,roster,form:'4-4-2',lineup:[],auto:false,subsLeft:3,limit:true,live:false,players:[],tac:tacFrom(null,ti),stance:2};
   bestLineup(t);return t;
 }
 // the best (player, spot) pairs first: his rating there, a little extra for his own position and zone
@@ -854,7 +855,8 @@ function walkOut(){const g=G;
   g.scene={kind:'walkout',t:0,dur:4.5,save:g.all.map(p=>({p,x:p.x,y:p.y,fx:p.fx,fy:p.fy})),rs:{x:g.ref.x,y:g.ref.y},as:g.asst.map(a=>({x:a.x,y:a.y}))};g.cfocus={x:CX,y:T}}
 function cardScene(sc){const g=G,red=sc.card==='red',who=red?g.leavers.find(l=>l.m===sc.off.m)||sc.off:sc.off,t=sc.off.team;
   const mates=t.players.filter(q=>!q.off&&!q.gk&&q!==sc.off).sort((a,c)=>dist(a,who)-dist(c,who)).slice(0,rnd()<.5?1:2).filter(q=>dist(q,who)<400);
-  g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:rnd()<.5?'protest':'plead',mates};g.ref.card=null;g.cfocus={x:who.x,y:who.y}}
+  const r=g.ref,d=dist(r,who)||1;if(d>220){r.x=who.x+(r.x-who.x)/d*220;r.y=who.y+(r.y-who.y)/d*220}   // a cut: he starts in the frame and runs in
+  g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:rnd()<.5?'protest':'plead',mates};g.ref.card=null;g.cfocus={x:(who.x+r.x)/2,y:(who.y+r.y)/2}}
 function endScene(){const g=G,s=g.scene;if(!s)return;
   if(s.kind==='walkout'){for(const q of s.save){Object.assign(q.p,{x:q.x,y:q.y,vx:0,vy:0,fx:q.fx,fy:q.fy,face:Math.atan2(q.fy,q.fx),pose:null})}
     g.ref.x=s.rs.x;g.ref.y=s.rs.y;g.ref.vx=g.ref.vy=0;g.asst.forEach((a,i)=>{a.x=s.as[i].x;a.y=s.as[i].y;a.vx=a.vy=0})}
@@ -868,11 +870,11 @@ function sceneStep(dt){
     g.ref.x=CX;g.ref.y=head;g.asst.forEach((a,i)=>{a.x=CX+(i?-40:40);a.y=head-8});for(const o of [g.ref,...g.asst]){o.vx=0;o.vy=moving?92:0}
     g.cfocus={x:CX,y:head-130}}
   if(s.kind==='card'){const w=s.who,r=g.ref;   // the referee runs in and raises the card; the player protests or pleads; team-mates come in with raised palms
-    walk(r,w.x+(r.x<w.x?-30:30),w.y+6,260);if(s.t>.6){r.card={c:s.card,t:2};r.raise=1}
+    walk(r,w.x+(r.x<w.x?-30:30),w.y+6,260);if(!r.card&&(dist(r,w)<45||s.t>1.2)){r.card={c:s.card,t:2};r.raise=1}   // shown to the player, face to face
     if(w.k!=null){w.pose=s.pose;w.poseT=.2;w.vx=w.vy=0}else if(s.t<1.8)w.pose=s.pose;
     for(const m of s.mates){walk(m,w.x+(m.x<w.x?-34:34),w.y+(m.y<w.y?-14:14),170);if(dist(m,w)<60){m.pose='palms';m.poseT=.2}}
     if(s.red&&s.t>1.8&&w.k==null){w.pose=null;w.hold=0;w.head=1;walk(w,CX+(w.team.i?260:-260),T-50,90)}   // a red: he walks off, head down
-    g.cfocus={x:w.x,y:w.y}}
+    g.cfocus={x:(w.x+r.x)/2,y:(w.y+r.y)/2}}
   if(s.t>=s.dur)endScene()}
 // a set-piece set-up: the taker walks to the ball, bends to place it (or picks it up for a throw), steps back; at a free kick the referee paces out 9.15 m
 function setUp(r,dt){
@@ -882,6 +884,7 @@ function setUp(r,dt){
   else if(su.t<w+.45){Object.assign(p,at,{vx:0,vy:0});setFace(p,r.angle);p.pose='bend';p.poseT=.1}
   else if(r.kind!=='throwin'&&su.t<w+.75){const f=(su.t-w-.45)/.3;p.x=at.x+(spot.x-at.x)*f;p.y=at.y+(spot.y-at.y)*f;p.vx=p.vy=0;setFace(p,r.angle)}
   else su.done=true;
+  if(su.t>=w+.45&&p.pose==='bend')p.pose=null;   // the ball is placed: he stands up, ready to kick
   if(r.kind==='freekick'||r.kind==='ifreekick'){const gx=goalX(r.team),d=hyp(gx-b.x,CY-b.y)||1,f=Math.min(1,su.t/Math.max(.5,w+.6)),ref=g.ref,tx=b.x+(gx-b.x)/d*183*f,ty=b.y+(CY-b.y)/d*183*f+14;
     ref.vx=(tx-ref.x)/Math.max(dt,1e-3);ref.vy=(ty-ref.y)/Math.max(dt,1e-3);ref.x=tx;ref.y=ty;ref.point=Math.sign(gx-b.x)||1}
   g.cfocus=su.done?null:{x:(p.x+b.x)/2,y:(p.y+b.y)/2-(b.y>CY+300?90:0)};   // near the near touchline: a little higher, so the boards do not hide him
@@ -1740,8 +1743,14 @@ function keeperTouch(p,b){
   return false;
 }
 // ---------- team shape (version 3): zones, marking, lanes, support runs ----------
-const TAC_N={defence:['Ζώνη','Παίκτη-παίκτη']};
-const TAC_L={defence:'Άμυνα'};
+const TAC_N={defence:['Ζώνη','Παίκτη-παίκτη'],style:['Κατοχή','Αντεπιθέσεις','Σέντρες','Κάθετες','Μακριές μπαλιές'],area:['Πλάγια','Κέντρο','Και τα δύο']};
+const TAC_L={defence:'Άμυνα',style:'Τρόπος παιχνιδιού',area:'Περιοχή επίθεσης'};
+// each club's own way of playing (style, area, Θέσεις 1-10), by name; no behaviour yet, the engine batch reads them
+const TAC_DEF={'Κόκκινοι Αθήνας':[0,2,6],'Μαύροι Θεσσαλονίκης':[3,1,6],'Κίτρινοι Αθήνας':[0,1,5],'Πράσινοι Αθήνας':[2,0,5],
+  'Κίτρινοι Θεσσαλονίκης':[1,0,4],'Λευκοί Κρήτης':[3,2,5],'Μπλε Πάτρας':[1,1,3],'Βυσσινί Λάρισας':[4,2,3]};
+// a valid tactic for team ti from anything saved (an old save, a missing key): what is missing comes from the club's default
+function tacFrom(o,ti){o=o||{};const [st,ar,fr]=TAC_DEF[TEAMS[ti][0]],ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
+  return {defence:o.defence===1?1:0,style:ok(o.style,5)?o.style:st,area:ok(o.area,3)?o.area:ar,free:Number.isInteger(o.free)&&o.free>=1&&o.free<=10?o.free:fr}}
 // the team stance (version 5): five stages, R2 / key 1 goes round them; one table read by the team-shape code (fractions of pitch from own goal)
 const STANCE=[['Πλήρως αμυντική','#14532d'],['Αμυντική','#22c55e'],['Κανονική','#3b82f6'],['Επιθετική','#f97316'],['Πλήρως επιθετική','#ef4444']];
 const ST={lineOff:[.14,.2,.27,.34,.42],lineOn:[.3,.38,.45,.5,.52],capF:[.45,.55,.7,.85,2],cap:[.4,.55,.7,.85,2],behind:[5,4,3,2,2],
@@ -1819,7 +1828,7 @@ function planShape(t,free){
 // the CPU's instructions: by level, and pushing when it is behind late on
 function cpuTactics(t){
   const g=G,late=g.period>=2&&g.clock<(g.period<3?g.mins*30:g.mins*10)*.4,behind=t.score<opp(t).score;
-  t.tac={defence:g.level===2?1:0};
+  t.tac.defence=g.level===2?1:0;
   if(G.t-(t.stanceAt||-99)<20)return;   // never more than once every 20 s
   const ahead=t.score>opp(t).score,short=t.players.filter(p=>p.off).length>opp(t).players.filter(p=>p.off).length;
   setStance(t,clamp((late&&behind?4:late&&ahead?1:[1,2,3][g.level])-(short?1:0),0,4));
@@ -2038,7 +2047,7 @@ function drawPanels(){
         for(const [n,c,a,e] of zs){ctx.globalAlpha=n===fl.zone?1:.3;ctx.fillStyle=c;ctx.fillRect(X(a),KY,BW*(e-a)-1,5)}}
       ctx.globalAlpha=1}}
   // mini-map of the whole pitch (hidden at set pieces: it would cover the box)
-  if(!G.restart&&G.phase!=='end'&&G.phase!=='half'){const mx=405,my=440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-T);
+  if(!G.restart&&!G.scene&&G.phase!=='end'&&G.phase!=='half'){const mx=405,my=440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-T);
   const M=(x,y)=>[mx+6+(x-L+NET)*sx,my+5+(y-T)*sy];
   rrect(mx,my,mw,mh,6,'rgba(20,70,30,.42)');
   ctx.save();ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
@@ -2161,6 +2170,7 @@ function draw(){
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus)drawArrow(G.restart);   // the arrow: set pieces only
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
+  if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
   if(mode!=='match')return;
   drawPanels();
   const g=G;
@@ -2338,11 +2348,11 @@ const tacOf=(t,n)=>{const s=Array.isArray(TACS[t.ti])&&TACS[t.ti][n];
   return s&&FORMS[s.form]&&Number.isInteger(s.stance)&&s.stance>=0&&s.stance<5&&Array.isArray(s.lineup)&&s.lineup.length===NP&&
     new Set(s.lineup).size===NP&&s.lineup.every(i=>Number.isInteger(i)&&t.roster[i])?s:null};
 function storeTac(t,n){if(n==null)n=t.tSlot||0;if(!Array.isArray(TACS[t.ti]))TACS[t.ti]=[null,null,null];
-  TACS[t.ti][n]={form:t.form,stance:t.stance,defence:t.tac.defence,lineup:t.lineup.slice(),marks:(t.marks||[]).slice()};t.tSlot=n;t.tDirty=false;saveTacs()}
+  TACS[t.ti][n]={form:t.form,stance:t.stance,defence:t.tac.defence,style:t.tac.style,area:t.tac.area,free:t.tac.free,lineup:t.lineup.slice(),marks:(t.marks||[]).slice()};t.tSlot=n;t.tDirty=false;saveTacs()}
 // shape, stance and marking always; the line-up only within the substitution rules (each newcomer is a substitution)
 function useTac(t,n){
   const s=tacOf(t,n);if(!s)return '';
-  t.tSlot=n;t.tDirty=false;setForm(t,s.form);if(G&&t.players.length)setStance(t,s.stance);else t.stance=s.stance;t.tac.defence=s.defence===1?1:0;t.man=null;t.marks=Array.isArray(s.marks)?s.marks.filter(p=>Array.isArray(p)&&p.length===2).slice(0,2):[];
+  t.tSlot=n;t.tDirty=false;setForm(t,s.form);if(G&&t.players.length)setStance(t,s.stance);else t.stance=s.stance;t.tac=tacFrom(s,t.ti);t.man=null;t.marks=Array.isArray(s.marks)?s.marks.filter(p=>Array.isArray(p)&&p.length===2).slice(0,2):[];
   const inn=s.lineup.filter(i=>!t.lineup.includes(i)),ok=!t.live||!t.players.some(p=>p.off)&&inn.length<=t.subsLeft&&!(t.limit&&inn.some(i=>t.roster[i].off));
   if(ok)s.lineup.forEach((i,k)=>{if(t.lineup[k]!==i)swapNo(t,t.roster[t.lineup[k]].no,t.roster[i].no)});
   return 'Τακτική '+(n+1)+': '+s.form+' · '+STANCE[s.stance][0]+(ok?'':' (δεν φτάνουν οι αλλαγές: άλλαξε μόνο το σχήμα)');
@@ -2491,6 +2501,13 @@ const TABS=['Ενδεκάδα','Αλλαγές','Μαρκαρίσματα','Τα
 const TICON=['<path d="M7 2 2 5 0 10 4 11 4 20H16V11L20 10 18 5 13 2Q10 5 7 2Z"/>','<path d="M2 6H14L10 2M18 14H6L10 18" fill="none" stroke="currentColor" stroke-width="2.4"/>',
   '<circle cx="5" cy="14" r="4"/><circle cx="15" cy="6" r="4"/><path d="M5 14 15 6" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/>','<rect x="1" y="2" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 14 9 9 12 12 16 6" fill="none" stroke="currentColor" stroke-width="2"/>']
   .map(d=>'<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'+d+'</svg>');
+// a swap that sends a keeper to an outfield spot or an outfield man into goal: the question to ask, else ''
+function keeperMove(t,a,b){
+  const ia=t.roster.findIndex(m=>m.no===a),ib=t.roster.findIndex(m=>m.no===b),sa=t.lineup.indexOf(ia),sb=t.lineup.indexOf(ib),ask=(m,k)=>(m.zone==='ΤΦ')!==(k===0)?m:null;
+  const moves=sa>=0&&sb>=0?[[t.roster[ia],sb],[t.roster[ib],sa]]:sa>=0?[[t.roster[ib],sa]]:sb>=0?[[t.roster[ia],sb]]:[];
+  for(const [m,k] of moves)if(ask(m,k)){const r=roleOf(t.form,k);return m.zone==='ΤΦ'?'Ο '+m.no+' '+m.name+' είναι τερματοφύλακας. Να παίξει '+r+' ('+playOv(m,t.form,k)+');':'Ο '+m.no+' '+m.name+' δεν είναι τερματοφύλακας. Να μπει στην εστία ('+playOv(m,t.form,k)+');'}
+  return '';
+}
 // the opponent on the right half: in a match the other side, in a league or cup the next opponent, else the friendly's opponent
 function planOpp(t){
   if(t.live&&G)return G.teams.find(x=>x!==t);
@@ -2523,6 +2540,7 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
       if(!side&&s.tab===2)head+='<span class="hx">'+(marks.length?marks.map(([a,b],j)=>'ΑΒ'[j]+': '+a+'→'+b).join(' · '):'Κανένα μαρκάρισμα')+'</span>'+(marks.length?btn('mclr','Καθάρισμα'):'');
       const foot=!side&&s.tab===3?'<div class="tac">'+btn('st','Τακτική: <b style="color:'+STANCE[t.stance][1]+'">'+STANCE[t.stance][0]+'</b>')+
           Object.keys(TAC_N).map(k=>btn('tac:'+k,TAC_L[k]+': <b>'+TAC_N[k][t.tac[k]]+'</b>')).join('')+
+          btn('free','Θέσεις: <span class="fbar"><u style="--f:'+t.tac.free*10+'%"></u></span><b>'+t.tac.free+'</b> <small>'+(t.tac.free<4?'σταθερές':t.tac.free>7?'ελεύθερες':'')+'</small>','tfree')+
           '<div class="tsl">Τακτικές:'+[0,1,2].map(n=>btn('ts:'+n,''+(n+1),tacOf(t,n)?'':'empty',t.tSlot===n?' aria-pressed="true"':'')).join('')+btn('tsave','Αποθήκευση')+'</div></div>'
         :'<div class="ovw" id="ov'+side+'"></div>';
       return '<div class="half'+(side?' ro':'')+'"><div class="hhead">'+head+'</div><div class="hbody"><div class="ppitch v">'+PITCH_V+spots+'</div><div class="plist">'+
@@ -2530,13 +2548,13 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
     const hint=[pk?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε δύο παίκτες: αλλάζουν θέσεις · Q/E: καρτέλα · Ι: σελίδα παίκτη',
       pk?'Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)':'Enter σε παίκτη του γηπέδου και σε αναπληρωματικό: αλλαγή · ενέργεια στις μπάρες',
       s.mk!=null?'Διάλεξε δεξιά τον αντίπαλο που θα μαρκάρει ο '+s.mk+' (Esc: άκυρο)':'Enter σε δικό σου παίκτη, μετά στον αντίπαλο που θα μαρκάρει (ως 2)',
-      'Η τακτική της ομάδας, η άμυνα και οι τρεις αποθηκευμένες τακτικές'][s.tab];
+      'Enter αλλάζει την επιλογή · ←/→ στις Θέσεις · 1·2·3 οι αποθηκευμένες τακτικές'][s.tab];
     this.el.innerHTML='<div class="pv3">'+half(0)+half(1)+'</div><div class="ptabs">'+TABS.map((n,i)=>btn('tab:'+i,TICON[i]+n,'tab',i===s.tab?' aria-pressed="true"':'')).join('')+
       '<span class="tsp"></span>'+btn('go',live?'Συνέχεια':'Έτοιμο')+btn('opts','Ρυθμίσεις')+(live?btn('quit','Έξοδος'):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
     onClicks(this.el,{go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),quit:()=>G.comp?askConfirm('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;',()=>compMatchOver(true),()=>show(planScr)):showMenu(),
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),l:no=>this.choose(+no),o:no=>this.target(+no),ol:no=>this.target(+no),
       page:()=>openPage(t,this.cur[0]),tab:i=>this.setTab(+i),mclr:()=>{t.marks=[];this.mk=null;rerender(this)},
-      tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;rerender(this)},st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)},
+      tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;t.tDirty=true;rerender(this)},free:()=>this.setFree(t.tac.free%10+1),st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)},
       ts:n=>{const m=useTac(t,+n);t.tSlot=+n;this.msg=m||'Άδεια θέση: «Αποθήκευση» βάζει εδώ το τωρινό σχήμα.';rerender(this)},
       tsave:()=>{storeTac(t);this.msg='Αποθηκεύτηκε στην τακτική '+(t.tSlot+1)+'.';rerender(this)}});
     this.el.querySelectorAll('button[data-id*=":"]').forEach(b=>{const [p,no]=b.dataset.id.split(':');if('m l o ol'.includes(p))b.onfocus=()=>this.ov(p[0]==='o'?1:0,+no)});
@@ -2552,9 +2570,11 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
       (side?'':btn('page','Σελίδα (Ι)'))+'</div></div>'+radarSVG(m,112);
     const b=el.querySelector('[data-id="page"]');if(b)b.onclick=()=>openPage(PLANT,this.cur[0]);
   },
-  setTab(i){this.tab=(i+4)%4;this.pick=null;this.mk=null;this.msg='';rerender(this)},
+  setTab(i){this.tab=(i+4)%4;this.pick=null;this.mk=null;this.msg='';rerender(this);if(this.tab===3)this.el.querySelector('[data-id="st"]').focus()},   // Τακτική: the focus on its first control
+  setFree(v){const t=PLANT;t.tac.free=clamp(v,1,10);t.tDirty=true;rerender(this)},
   onKey(e){
     if(e.code==='KeyQ'||e.code==='KeyE'){this.setTab(this.tab+(e.code==='KeyE'?1:-1));return true}
+    if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&document.activeElement&&document.activeElement.dataset.id==='free'){this.setFree(PLANT.tac.free+(e.code==='ArrowRight'?1:-1));return true}   // the Θέσεις slider
     if(e.code!=='KeyI')return false;
     const a=document.activeElement,id=a&&a.dataset.id||'',side=id[0]==='o'?1:0,no=/^(m|l|o|ol):/.test(id)?+id.split(':')[1]:this.cur[side];
     openPage(side?this.opp:PLANT,no);return true},
@@ -2569,7 +2589,9 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
       return rerender(this)}
     if(this.pick==null){this.pick=no;this.msg='';return rerender(this)}
     if(this.pick===no){this.pick=null;this.msg='';return rerender(this)}
-    const r=swapNo(t,this.pick,no);this.pick=null;this.msg=r.ok?'Έγινε.':r.reason;rerender(this);
+    const a=this.pick,go=()=>{const r=swapNo(t,a,no);this.pick=null;this.msg=r.ok?'Έγινε.':r.reason;show(this);const b=this.el.querySelector('[data-id="m:'+no+'"],[data-id="l:'+no+'"]');if(b)b.focus()};
+    const w=keeperMove(t,a,no);if(w)return askConfirm(w,go,()=>{this.pick=null;this.msg='Δεν έγινε.';show(this)});
+    go();
   },
   target(no){
     if(this.tab!==2||this.mk==null)return;const t=PLANT;
@@ -2587,7 +2609,7 @@ const atCol=v=>v>=80?'#3c3':v>=70?'#ec3':v>=60?'#f93':'#e55';
 const PGRP=[['Τερματοφύλακας',['gref','dive','hand','gpos','out','kick']],['Επίθεση',['mov','fin','pow','hdr']],['Ντρίμπλα',['ctl','dri','bal']],
   ['Πάσα',['lps','hps','crs','cur']],['Στημένα',['fk','pen']],['Άμυνα',['rd','int','tck','agg']],['Σώμα',['spd','acc','str','jmp','sta']]];
 const PSUM=[['ΤΑΧ',['spd','acc']],['ΣΟΥ',['fin','pow','cur']],['ΝΤΡ',['dri','ctl','bal']],['ΔΥΝ',['str','jmp','sta']],['ΠΑΣ',['lps','hps','crs']],['ΑΜΥ',['rd','int','tck','agg']]];
-const PXY={'ΤΦ':[.06,.5],'ΚΑΜ':[.19,.5],'ΑΑΜ':[.19,.15],'ΔΑΜ':[.19,.85],'ΑμΜ':[.33,.5],'ΚΜ':[.47,.5],'ΑΧ':[.47,.15],'ΔΧ':[.47,.85],
+const PXY={'ΤΦ':[.07,.5],'ΚΑΜ':[.2,.5],'ΑΑΜ':[.2,.15],'ΔΑΜ':[.2,.85],'ΑμΜ':[.335,.5],'ΚΜ':[.47,.5],'ΑΧ':[.47,.15],'ΔΧ':[.47,.85],
   'ΕπΜ':[.61,.5],'ΔΕπ':[.75,.5],'ΑΕ':[.75,.15],'ΔΕ':[.75,.85],'ΚΕ':[.89,.5]};   // our goal on the left, his left side at the top
 const PBTN=[['◄',764,44,-1],['►',816,44,1],['Πίσω',868,80,0]];   // header buttons: label, x, width, step
 function drawPage(c,t,ri){
@@ -2725,7 +2747,7 @@ function playComp(c){
   const k=myMatch(c);if(k==null)return false;
   const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0];
   if(!prepOk(c.prep))c.prep=null;
-  COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice();if(c.prep.tac)PREP.tac={defence:c.prep.tac.defence|0};if(c.prep.stance!=null)PREP.stance=c.prep.stance;PREP.marks=c.prep.marks||[]}
+  COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice();PREP.tac=tacFrom(c.prep.tac,c.team);if(c.prep.stance!=null)PREP.stance=c.prep.stance;PREP.marks=c.prep.marks||[]}
   BOT=null;VPAD={};TAPS.length=0;
   startMatch(Object.assign(matchOpts(),{level:c.level,mins:c.mins,team:[c.team,opp],seed:c.seed*1000+slotOf(c,c.stage,k)+1,noDraw:c.kind==='league',fit:c.fit,hist:c.hist,ban:c.ban}));
   G.comp=true;
@@ -2845,7 +2867,7 @@ const cupSVG=h=>'<svg width="'+h+'" height="'+h+'" viewBox="0 0 60 60" aria-hidd
   '<path d="M14 12H6c0 9 5 14 10 14M46 12h8c0 9-5 14-10 14" fill="none" stroke="#ffd23f" stroke-width="4"/><rect x="26" y="38" width="8" height="9" fill="#e0b000"/><rect x="17" y="47" width="26" height="7" rx="2" fill="#8a5a20"/></svg>';
 // your squad between matches: fitness carried over, the plan you set last time
 function compTeam(c){
-  const t=teamState(c.team);if(prepOk(c.prep)){t.form=c.prep.form;t.lineup=c.prep.lineup.slice();if(c.prep.tac)t.tac={defence:c.prep.tac.defence|0};if(c.prep.stance!=null)t.stance=c.prep.stance;t.marks=c.prep.marks||[]}
+  const t=teamState(c.team);if(prepOk(c.prep)){t.form=c.prep.form;t.lineup=c.prep.lineup.slice();t.tac=tacFrom(c.prep.tac,c.team);if(c.prep.stance!=null)t.stance=c.prep.stance;t.marks=c.prep.marks||[]}
   t.roster.forEach(m=>{if(c.fit[m.no]!=null)m.fit=c.fit[m.no]});applyBan(t,c.ban);t.auto=OPT.auto===1;t.comp=c;return t;
 }
 
@@ -2898,15 +2920,15 @@ const game={
   plan(ti){
     const t=G&&mode==='match'?G.teams[ti||0]:PREP||teamState(OPT.team),info=(i,spot)=>{const m=t.roster[i],p=spot!=null&&t.players[spot];
       return {no:m.no,name:m.name,zone:m.zone,pos:m.pos,at:spot!=null?posOf(t.form,spot):null,played:spot!=null?playOv(m,t.form,spot):m.ov,spot,overall:m.ov,fit:p?p.fit:m.fit,energy:p?p.energy:m.energy,abil:Object.assign({},m.ab)}};
-    return {formation:t.form,subsLeft:t.subsLeft===Infinity?null:t.subsLeft,auto:t.auto,
+    return {formation:t.form,subsLeft:t.subsLeft===Infinity?null:t.subsLeft,auto:t.auto,tactic:{defence:TAC_N.defence[t.tac.defence],style:TAC_N.style[t.tac.style],area:TAC_N.area[t.tac.area],free:t.tac.free},
       pitch:t.lineup.map((i,k)=>info(i,k)),bench:t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)).map(i=>info(i,null))};
   },
   swap(a,b,ti){const r=swapNo(G.teams[ti||0],a,b);if(UI.cur===planScr)rerender(planScr);return r},
   formation(n,ti){return setForm(G.teams[ti||0],n)},
   auto(v,ti){G.teams[ti||0].auto=!!v},
   stance(n,ti){const t=G.teams[ti||0];if(n!=null){t.tacFixed=true;setStance(t,n-1)}return t.stance+1},
-  tactics(o,ti){const t=G.teams[ti||0];if(o)t.tacFixed=true;if(o)for(const k in TAC_N)if(o[k]!=null)t.tac[k]=typeof o[k]==='number'?o[k]:Math.max(0,TAC_N[k].indexOf(o[k]));t.man=null;
-    return Object.fromEntries(Object.keys(TAC_N).map(k=>[k,TAC_N[k][t.tac[k]]]))},
+  tactics(o,ti){const t=G.teams[ti||0];if(o)t.tacFixed=true;if(o)for(const k in TAC_N)if(o[k]!=null)t.tac[k]=typeof o[k]==='number'?o[k]:Math.max(0,TAC_N[k].indexOf(o[k]));if(o&&o.free!=null)t.tac.free=clamp(o.free|0,1,10);t.man=null;
+    return Object.assign(Object.fromEntries(Object.keys(TAC_N).map(k=>[k,TAC_N[k][t.tac[k]]])),{free:t.tac.free})},
   tactic(n,ti){const t=G.teams[ti||0];if(n==null)nextTac(t);else{const m=useTac(t,n-1);if(m){G.msg=m;G.msgT=2}}return t.tSlot==null?null:t.tSlot+1},   // saved slots 1–3; no n = next
   saveTactic(n,ti){storeTac(G&&mode==='match'?G.teams[ti||0]:PREP||(PREP=teamState(OPT.team)),n==null?null:n-1)},
   pause(by){pauseGame(by||0);return !!G.paused},
@@ -3142,6 +3164,30 @@ function testPages(seed,out,fails){
    F(pc>=.75,'ο μαρκαδόρος δεν μένει κοντά στον αντίπαλό του (μέσα σε 3 μ '+Math.round(100*pc)+'%)');F(r1.free>r0.free,'η θέση του μαρκαδόρου δεν μένει ανοιχτή');
    // shortcut: becomes a rule (≥ +25 %) when the attacking AI seeks free space, engine batch
   }
+  // «Τρόπος παιχνιδιού»: each club's default, a round trip through the saved tactics and the competition save (old saves load the defaults), the slider by keys, game.plan
+  {const keepT=JSON.stringify(TACS),keepC=COMP,prep0=PREP,eq=(a,b)=>JSON.stringify(tacFrom(a,0))===JSON.stringify(tacFrom(b,0)),bad=[];
+   TEAMS.forEach(([n],ti)=>{const d=teamState(ti).tac,[st,ar,fr]=TAC_DEF[n];if(d.style!==st||d.area!==ar||d.free!==fr)bad.push(n)});
+   let t=PREP=teamState(0);Object.assign(t.tac,{style:4,area:1,free:9});storeTac(t,1);t.tac=tacFrom(null,0);useTac(t,1);const rtTac=t.tac.style===4&&t.tac.area===1&&t.tac.free===9;
+   TACS[0][2]={form:'4-4-2',stance:2,defence:1,lineup:t.lineup.slice()};useTac(t,2);const oldTac=eq(t.tac,{defence:1});
+   game.league({team:0,seed:seed+3});openPlan(compTeam(COMP),leagueScr);Object.assign(PLANT.tac,{style:3,area:0,free:2});planScr.back(true);
+   const ct=compTeam(loadComp('league')).tac,rtComp=ct.style===3&&ct.area===0&&ct.free===2;COMP.prep.tac={defence:1};const oldComp=eq(compTeam(COMP).tac,{defence:1});
+   PREP=teamState(0);openPlan(null);key('KeyQ');const focusOk=document.activeElement&&document.activeElement.dataset.id==='st';goTo('[data-id="free"]');
+   const steps=[];for(let i=0;i<10;i++)key('ArrowLeft');steps.push(PREP.tac.free);for(let i=0;i<10;i++){key('ArrowRight');steps.push(PREP.tac.free)}key('Enter');const wrap=PREP.tac.free===1;
+   show(null);PREP=null;game.start({level:1,mins:3,seed,auto:true});const gp=game.plan().tactic;
+   TACS=JSON.parse(keepT);saveTacs();COMP=keepC;PREP=prep0;
+   r.push('τρόπος παιχνιδιού: προεπιλογές '+(bad.length?'ΛΑΘΟΣ '+bad.join(', '):'σωστές')+' · αποθηκευμένη τακτική '+(rtTac&&oldTac?'ναι (παλιά → προεπιλογή)':'ΟΧΙ')+
+     ' · αποθήκευση πρωταθλήματος '+(rtComp&&oldComp?'ναι':'ΟΧΙ')+' · Θέσεις με βελάκια '+steps.join(',')+(wrap?', Enter → 1':'')+' · εστίαση '+(focusOk?'στην τακτική':'ΑΛΛΟΥ')+' · game.plan '+gp.style+'/'+gp.area+'/'+gp.free);
+   F(!bad.length,'οι προεπιλεγμένοι τρόποι παιχνιδιού είναι λάθος');F(rtTac&&oldTac&&rtComp&&oldComp,'ο τρόπος παιχνιδιού δεν περνά από τις αποθηκεύσεις');
+   F(steps.join()==='1,2,3,4,5,6,7,8,9,10,10'&&wrap,'οι Θέσεις δεν αλλάζουν 1–10 με τα βελάκια');F(focusOk,'η καρτέλα Τακτική δεν βάζει την εστίαση στην τακτική');
+   F(gp.style==='Σέντρες'&&gp.area==='Πλάγια'&&gp.free===5,'το game.plan δεν δείχνει τον τρόπο παιχνιδιού')}
+  // a keeper to an outfield spot needs a «Ναι» (keys only): Esc leaves the line-up alone
+  {game.start({level:1,mins:3,seed,auto:true});game.pause(0);key('KeyE');const t=G.teams[0],gk=t.roster.find((m,i)=>m.zone==='ΤΦ'&&!t.lineup.includes(i)),k=t.lineup.findIndex((i,k)=>roleOf(t.form,k)==='ΔΧ'),out=t.roster[t.lineup[k]].no;
+   const pick=()=>{goTo('[data-id="m:'+gk.no+'"]');key('Enter');goTo('[data-id="m:'+out+'"]');key('Enter')};
+   pick();const asked=UI.cur===confirmScr&&/τερματοφύλακας/.test(confirmScr.text);key('Escape');const kept=UI.cur===planScr&&t.lineup[k]===t.roster.indexOf(t.roster.find(m=>m.no===out));
+   pick();goTo('[data-id="yes"]');key('Enter');const done=t.roster[t.lineup[k]]===gk;
+   const k2=t.lineup.findIndex((i,k)=>roleOf(t.form,k)==='ΚΑΜ'),fine=keeperMove(t,t.roster[t.lineup[k2]].no,t.roster[t.lineup[k2+1]].no)==='';key('Escape');show(null);
+   r.push('τερματοφύλακας σε θέση παίκτη: ερώτηση '+(asked?'ναι':'ΟΧΙ')+', Esc '+(kept?'τίποτα':'ΑΛΛΑΞΕ')+', Ναι '+(done?'αλλαγή':'ΟΧΙ')+' · δύο παίκτες του γηπέδου χωρίς ερώτηση '+(fine?'ναι':'ΟΧΙ'));
+   F(asked&&kept&&done&&fine,'η αλλαγή τερματοφύλακα σε θέση παίκτη δεν ρωτάει σωστά')}
   // form by playing time (league and cup): 5 starts in a row and 5 matches out both give ↘, and a match plays on it
   {const keepC=COMP;game.league({team:0,seed:seed+7});for(let i=0;i<5;i++)game.next({sim:true});
    const c=COMP,t=compTeam(c),st=t.roster[t.lineup[5]],bn=t.roster.find((m,i)=>!t.lineup.includes(i)&&m.zone!=='ΤΦ'),fa=m=>FORM_A[formOf(c.hist[m.no])+2];
