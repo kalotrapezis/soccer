@@ -855,12 +855,13 @@ function walkOut(){const g=G;
   g.scene={kind:'walkout',t:0,dur:4.5,save:g.all.map(p=>({p,x:p.x,y:p.y,fx:p.fx,fy:p.fy})),rs:{x:g.ref.x,y:g.ref.y},as:g.asst.map(a=>({x:a.x,y:a.y}))};g.cfocus={x:CX,y:T}}
 function cardScene(sc){const g=G,red=sc.card==='red',who=red?g.leavers.find(l=>l.m===sc.off.m)||sc.off:sc.off,t=sc.off.team;
   const mates=t.players.filter(q=>!q.off&&!q.gk&&q!==sc.off).sort((a,c)=>dist(a,who)-dist(c,who)).slice(0,rnd()<.5?1:2).filter(q=>dist(q,who)<400);
-  const r=g.ref,d=dist(r,who)||1;if(d>220){r.x=who.x+(r.x-who.x)/d*220;r.y=who.y+(r.y-who.y)/d*220}   // a cut: he starts in the frame and runs in
-  g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:rnd()<.5?'protest':'plead',mates};g.ref.card=null;g.cfocus={x:(who.x+r.x)/2,y:(who.y+r.y)/2}}
+  const r=g.ref,vic=sc.vic&&!sc.vic.off&&sc.vic!==who?sc.vic:null;r.x=who.x+50;r.y=who.y+230;   // a cut: the referee walks in from the camera side, his back half to us
+  if(vic){vic.x=who.x-46;vic.y=who.y+28;vic.vx=vic.vy=0}   // the fouled man sits beside them, holding his leg
+  g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:'protest',mates,vic};g.ref.card=null;g.cfocus={x:who.x,y:who.y+60}}
 function endScene(){const g=G,s=g.scene;if(!s)return;
   if(s.kind==='walkout'){for(const q of s.save){Object.assign(q.p,{x:q.x,y:q.y,vx:0,vy:0,fx:q.fx,fy:q.fy,face:Math.atan2(q.fy,q.fx),pose:null})}
     g.ref.x=s.rs.x;g.ref.y=s.rs.y;g.ref.vx=g.ref.vy=0;g.asst.forEach((a,i)=>{a.x=s.as[i].x;a.y=s.as[i].y;a.vx=a.vy=0})}
-  if(s.kind==='card'){for(const q of [s.who,...s.mates])if(q.k!=null)q.poseT=0;if(s.red&&s.who.hold)s.who.hold=0;g.ref.raise=0;g.ref.card=null}
+  if(s.kind==='card'){for(const q of [s.who,...s.mates,...(s.vic?[s.vic]:[])])if(q.k!=null)q.poseT=0;if(s.red&&s.who.hold)s.who.hold=0;g.ref.raise=0;g.ref.card=null}
   g.scene=null;g.cfocus=null}
 function sceneStep(dt){
   const g=G,s=g.scene,walk=(o,tx,ty,sp)=>{const dx=tx-o.x,dy=ty-o.y,d=hyp(dx,dy),k=Math.min(d,sp*dt);if(d>1){o.x+=dx/d*k;o.y+=dy/d*k;o.vx=dx/d*sp;o.vy=dy/d*sp;if(o.k!=null)setFace(o,Math.atan2(dy,dx))}else o.vx=o.vy=0};
@@ -870,11 +871,13 @@ function sceneStep(dt){
     g.ref.x=CX;g.ref.y=head;g.asst.forEach((a,i)=>{a.x=CX+(i?-40:40);a.y=head-8});for(const o of [g.ref,...g.asst]){o.vx=0;o.vy=moving?92:0}
     g.cfocus={x:CX,y:head-130}}
   if(s.kind==='card'){const w=s.who,r=g.ref;   // the referee runs in and raises the card; the player protests or pleads; team-mates come in with raised palms
-    walk(r,w.x+(r.x<w.x?-30:30),w.y+6,260);if(!r.card&&(dist(r,w)<45||s.t>1.2)){r.card={c:s.card,t:2};r.raise=1}   // shown to the player, face to face
+    walk(r,w.x+8,w.y+62,200);if(!r.card&&(hyp(r.x-w.x-8,r.y-w.y-62)<8||s.t>1.2)){r.card={c:s.card,t:2};r.raise=1}   // a few metres in front of him, the card held high
+    if(s.vic){s.vic.pose='ground';s.vic.poseT=.2;s.vic.vx=s.vic.vy=0}
+    if(w.k!=null&&s.t<1.8)setFace(w,Math.atan2(r.y-w.y,r.x-w.x));   // the offender faces the referee, arms spread
     if(w.k!=null){w.pose=s.pose;w.poseT=.2;w.vx=w.vy=0}else if(s.t<1.8)w.pose=s.pose;
     for(const m of s.mates){walk(m,w.x+(m.x<w.x?-34:34),w.y+(m.y<w.y?-14:14),170);if(dist(m,w)<60){m.pose='palms';m.poseT=.2}}
     if(s.red&&s.t>1.8&&w.k==null){w.pose=null;w.hold=0;w.head=1;walk(w,CX+(w.team.i?260:-260),T-50,90)}   // a red: he walks off, head down
-    g.cfocus={x:(w.x+r.x)/2,y:(w.y+r.y)/2}}
+    g.cfocus={x:(w.x+r.x+(s.vic?s.vic.x:w.x))/3,y:(w.y+r.y+(s.vic?s.vic.y:w.y))/3}}   // all three in the frame
   if(s.t>=s.dur)endScene()}
 // a set-piece set-up: the taker walks to the ball, bends to place it (or picks it up for a throw), steps back; at a free kick the referee paces out 9.15 m
 function setUp(r,dt){
