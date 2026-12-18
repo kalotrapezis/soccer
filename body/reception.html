@@ -184,8 +184,8 @@ function drawKicks(W, H) {
   const my = gh + 8, mh = H - my - 40, sc = Math.min((mw - 40) / 26, mh / 14);
   ctx.fillStyle = '#2f7d3a'; ctx.fillRect(10, my, mw - 20, mh);
   const M = (x, y) => [30 + x * sc, my + mh / 2 + y * sc];
-  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.setLineDash([4, 4]); ctx.beginPath(); const a = KP.k.target * RAD, st = M(0, 0), en = M(25 * Math.cos(a), -25 * Math.sin(a)); ctx.moveTo(st[0], st[1]); ctx.lineTo(en[0], en[1]); ctx.stroke(); ctx.setLineDash([]);
   ctx.save(); ctx.beginPath(); ctx.rect(10, my, mw - 20, mh); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.setLineDash([4, 4]); ctx.beginPath(); const a = KP.k.target * RAD, st = M(0, 0), en = M(25 * Math.cos(a), -25 * Math.sin(a)); ctx.moveTo(st[0], st[1]); ctx.lineTo(en[0], en[1]); ctx.stroke(); ctx.setLineDash([]);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); pts.forEach((p, i) => { if (Math.hypot(p[0], p[1]) > 25) return; const s = M(p[0], p[1]); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.stroke(); ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '11px Verdana'; ctx.textAlign = 'left'; ctx.fillText('από πάνω, 25 m: διακεκομμένη = ο στόχος, λευκή = η μπάλα με το φάλτσο της', 16, my + 14);
   ctx.fillText('←/→ στόχος · ↑/↓ δύναμη · F πόδι · T χρόνος · U φάλτσο/ντρίμπλα · X τέντωμα · S πάσα/σουτ · P πίεση · K υποδοχή', 10, H - 14);
