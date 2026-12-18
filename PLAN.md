@@ -1389,6 +1389,73 @@ The current game plan shows too much at once and is not compact. Do what PES did
 - **Coordinator's list (fail already on 16cb6da, outside the held-out range) — bring safely inside, no widening:** seed 1 32 m breakaway at the low edge of 35–50 %; seed 4 «κρεμαστό σε ξεμαρκάρισμα» outside 35–55 %; seed 158 pass mix forward 40 % (band 30–40, r2 shows 41–43 % → must come down, e.g. FWD[0] or the forward-pass filter); seeds 159 and 145 tips < 1 in 20 (r2: 66–74 of 300, fixed by the shot error); seeds 141/142 CPU 1v1 51 % (r2: 37–42 %).
 - Paused (07:40) on the coordinator's word; next, in order: the 64 clear-chance part, then keeper 1v1 for human breakaways, then the dribble duel, flow/pass mix, runner, marking rule, mov 3×; the fixes listed under r2, one full run of seeds 1–3, then seeds 1–30 and held-out 148–157, then the final «Numbers as built» text.
 
+### Set pieces v2: free kicks and penalties like the late-90s games (the user, 2026-12-18, with reference pictures)
+
+The user's final description, which corrects his earlier ones:
+- The shot is like an "execute" button.
+- You point the arrow at the position you want.
+- You press a button to add curve; how much it curves comes from the stats.
+- The power is only timing: hold too long and it goes out, too little and it isn't strong.
+
+**Direct free kick, three steps:**
+1. **Aim:** a broad, flat arrow (a ribbon), half-transparent, from the ball toward the target.
+   - ←/→ turn it.
+   - ↑/↓ raise or lower its front, which bends upward to show the height you aim at: low and driven, over the wall, or high into the top corner.
+   - The arrow points at a position. It does not show the curl or the dip.
+   - In our 2D view from above, the raised front is drawn with its shadow left on the grass, as we draw the ball in the air.
+2. **Curve:** one key adds curve, to the left or to the right (two keys, or the curve key plus a direction; the key map is decided when it is built). Press it again to take the curve off.
+   - **The taker's stats decide how much it bends:** cur and fk, his foot, and wfa if it curls the weak way.
+   - The usual play is to aim just outside the last man of the wall and add curve:
+     - a specialist (fk and cur in the high 80s) bends it round that man and back inside the post;
+     - an average taker clips the wall's edge or curls too little and goes wide;
+     - a poor one hits the wall.
+3. **Power: a timing press** on the shoot key, with the bar filling while you hold.
+   - Release too late and it flies over the bar or wide.
+   - Release too early and the kick is soft: the wall blocks it or the keeper gathers it.
+   - **In the window between, the kick is firm.** The window sits a little higher on the bar the farther out you are. It is wider for a good taker (about ±8 % of the bar at fk 85+, about ±3 % at fk 60).
+   - No sweet zone is marked: you learn it. On «Εύκολο» only, it may be shown faintly.
+
+**What the stats do:** inside the window, accuracy (how far from the arrow's point it goes), the curl, the dip and the pace all come from fk, cur, pow and the foot. The rest is the keeper (gpos, gref, dive) and the wall jumping.
+
+**Self-test:** pinned takers aiming at the last man with curve at 22 m. A specialist (fk 88, cur 88) scores clearly more often than an average taker (fk 70, cur 68), and the average taker hits the wall clearly more often. Free kicks keep the current goal rate per attempt overall.
+
+**The arrow and two players:**
+- With the option «Γραμμή στόχευσης» (default Ναι against the computer) you see the arrow.
+- It is always off with two players (future list), because the other player would see your aim. Then you read the aim from the taker's body angle: he stands back on the line of his run-up and walks round the ball as you turn, as in PES.
+
+**Superseded:** the earlier notes in this file (the arrow growing with the power, height coming from the power, aiming with no height control) are replaced by the three steps above.
+
+**Penalties: stats all the way** (the user, 2026-12-18):
+- **Your choices are the side and the power:** left or right (or the middle) with the direction key, and the power bar, as at free kicks (the user's reference picture shows the moment after those presses). There is no aim cursor.
+- **The power must be sensible:**
+  - too little gives a soft kick the keeper reaches easily even on the far side;
+  - too much skies it over the bar;
+  - in the window between, the kick is firm.
+
+  The window is wider for a good taker (pen).
+- **The keeper guesses the side about one time in two,** like the real duel.
+  - **Wrong side:** a goal, unless the taker's own error, from his pen and his composure, sends it wide or over. That is rare for a good taker, about 1 in 12, and more common for a poor one, about 1 in 5.
+  - **Right side:** the save chance comes from the keeper's dive and gref against the placement and pace the taker's pen and pow give. A well-placed spot kick still beats a keeper who guessed right fairly often.
+- **With two humans** (future list), the keeper's player picks his side too, so it is a straight guess against the other's choice.
+- **This replaces the current aim and power penalty** (the c = .6 / c = 1 tests become stats tests). Target over many kicks: about 75 % scored overall, clearly higher for pen 85+ than for pen 60.
+- Shoot-outs use the same rule.
+
+**Choosing the taker:**
+- The team's set-piece specialist is put on the ball by default (tools/squads.py SPEC). One team's keeper takes free kicks and penalties.
+- The change-player key (Q / L1) rotates the taker through the 11, nearest first, then the rest. Each candidate shows his fk number.
+
+**Playing it short or crossing it instead:**
+- Point the general direction, then press pass (E / ✕) for a ground pass or cross (C / ○) for a long, lifted ball.
+- **While you wait, team-mates move:** attackers step left and right along the line, one or two dart in and out of the box, and decoys pull markers away. You have to time the release for when the man you aim at is free. Too early and he is still marked; too late and he has drifted offside or into a marker.
+- **The defenders move too** (the user: "as your team-mates are moving so are the enemy team"). Each marker follows his man step for step, and holds or stretches the offside line as the runners go. How well and how quickly a marker reacts is set by his rd (and acc):
+  - a good marker sticks;
+  - a poor one turns late, so a gap opens for a moment.
+
+  The window to pass is that moment, not a fixed spot. The wall and the keeper shift too: the wall stays in front of the ball, and the keeper edges across as the play moves.
+- The CPU uses the same choices for its own free kicks, by its style: a direct shot inside about 28 m with a good taker, otherwise a cross or a short pass.
+
+**Camera:** in 2D the free-kick close-up keeps its zoom. The view from behind the taker, as in the reference picture, belongs to the 3D stage (below).
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
@@ -1473,5 +1540,24 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
 - Two players in the same team against the computer.
 - Headers and volleys from crosses; 11-a-side; an end-to-end (behind the goal) camera.
 - Players improving between matches; home and away league.
-- Card on the htmlGames home page and a place in the offline bundle.
+- ~~Card on the htmlGames home page~~ done 2026-12-18: card Γ6 replaced Soccer Heads and opens the Pages site. Not in the offline bundle (the user's choice); it stays there as an online link like the other web cards.
 - Movement detail and human models: `docs/body-movements.md` catalogues 100 techniques (37 έχει, 39 μερικώς, 24 λείπει) with poses, attributes, Law 12 lines and sim ideas; start from its top-10 list (stance when the ball is far, directional first touch, side-on jockey, scanning, arms behind the back, braking step, falls and get-ups, hold-up with the arm bar, leaning back on high shots, curved onside runs).
+- **Later, after the basics** (the user, 2026-12-19, after playing it): more care in how the team defends, and more detail in how a player controls the ball (first touch, close control). Start from `docs/body-movements.md`.
+- **3D look, later** (the user, 2026-12-18, with late-90s reference pictures)
+  
+  Do this after the game is fun, as the user's own rule says.
+  - **The target level:** late-90s 3D football: a low-poly player of a few hundred polygons, a mown pitch, stands drawn as painted panels by code, and a broadcast camera. Our own look, not a copy of any real game: no real teams, names, logos, stadiums or advertising boards.
+  - **A renderer swap only.** The seeded simulation, the tests and the controls stay. Add an option «Γραφικά: 2D / 3D», so weak computers keep 2D. It needs WebGL; three.js would be vendored inside the repo, an exception to "no libraries" for the 3D part only.
+  - **Camera options:**
+    - presets Τηλεοπτική / Ψηλή / Κοντινή / Ευρεία;
+    - sliders for distance, height/angle and how tightly the camera follows the ball.
+  - **Quality options:** Χαμηλή / Μεσαία / Υψηλή, covering shadows, crowd detail (a moving crowd only on Υψηλή), smooth edges and resolution scale.
+  - **Order of work:**
+    1. Scene and camera.
+    2. Players: built in code, kits in the team colours, numbers on the back.
+    3. Animations, made by hand in code: run, kick, tackle, header, keeper dive, falls, celebrations. This is the biggest piece.
+    4. Close-ups in 3D: the walk-out, cards (the referee near the camera holding up the card, the offender protesting with arms out, the fouled man sitting holding his leg), and the goal celebration (the scorer celebrating, the keeper with hands on hips, a defender on the ground).
+  - **Replay:** keep the last seconds, and after a goal or a big chance offer a replay from another angle and in slow motion.
+  - **Weather (simulation first, not only a look):** on a wet pitch the ball skids and runs faster along the ground, and players slip more in a slide. Rain is drawn on top.
+  
+  **A 2D step that can come sooner:** a goal-celebration close-up in our current style, the same scene as above, with the other close-ups.
