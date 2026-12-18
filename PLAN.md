@@ -1542,6 +1542,71 @@ The user's final description, which corrects their earlier ones:
 
 **Camera:** in 2D the free-kick close-up keeps its zoom. The view from behind the taker, as in the reference picture, belongs to the 3D stage (below).
 
+### Stadiums, weather, day and night (the user, 2026-12-18)
+
+The user: five stadiums; the player chooses the weather (rain, snow) and the time (day, night); cold changes energy; on a wet pitch players slip, and a ball landing on water does not go as far or its path changes a little; by day one shadow, at night as many shadows as there are stadium lights around the player.
+
+- **One environment object** `G.env = {stadium, weather, time, temp}` (plus `st`, `fx`, `sun`, `lights`, `pud`), chosen before the match (`envOf` in index.html).
+  - weather: Καθαρός / Συννεφιά / Βροχή / Δυνατή βροχή / Χιόνι, or Τυχαίος (from the match seed, with its own generator: the match's `rnd` is untouched; 40 / 25 / 18 / 8 / 9 %);
+  - time: Μέρα / Σούρουπο / Νύχτα;
+  - temp °C by weather × time: Καθαρός 18/14/10, Συννεφιά 13/11/8, Βροχή 9/8/6, Δυνατή βροχή 7/6/4, Χιόνι 2/0/−2.
+  - **The default (Καθαρός, Μέρα) is exactly the old game:** every multiplier is 1 (`ENV_FX.dry`), the new random draws happen only off the dry pitch, and `./test.sh 1` gives the same numbers as the base commit 6fa14e1, line by line.
+- **Where it is chosen:** the friendly page has Γήπεδο / Καιρός / Ώρα under the two teams (left/right or Enter changes, a small live preview of the ground beside them); the same three are defaults in Ρυθμίσεις (locked in a match). Γήπεδο «Της έδρας» = your team's ground.
+  League and cup: the fixture's home team's ground; weather and time are frozen with the competition when it starts (`c.weather`, `c.time`), Τυχαίος is drawn from the fixture's seed, so a fixture always has the same weather. Practice: the default.
+  `game.start({env:{stadium, weather, time}})` (index or name); `game.state().env`.
+- **Five invented grounds** (`STADIUMS`; every team has one, `HOME`): «Παλιό Δημοτικό» (the old look: 9 rows, grey, 16 stripes; 2 towers a side), «Στάδιο του Λιμανιού» (11 rows, blue, roofed, 10 wide stripes; 6 lamps along both roofs), «Ορεινό Γήπεδο» (5 rows, short stand, hills and trees, chequered mowing; 3 short poles a side), «Νέα Αρένα» (14 rows, deep red, roofed, diagonal mowing; 8 roof lamps), «Γήπεδο της Πεδιάδας» (6 rows, short grey stand, trees, a running track, stripes across; 4 corner towers).
+  Homes: Πράσινοι / Κίτρινοι Αθήνας: Νέα Αρένα · Κόκκινοι Αθήνας, Μπλε Πάτρας: Λιμάνι · Μαύροι / Κίτρινοι Θεσσαλονίκης: Παλιό Δημοτικό · Βυσσινί Λάρισας: Πεδιάδα · Λευκοί Κρήτης: Ορεινό.
+- **Shadows** (`envShadows`, all players in `envShadowsAll`: one fill per shade, under everybody):
+  - day: one sun shadow (players, ball, referees, goal frame), Μέρα 0.5 × height toward the near right, alpha .32; Σούρουπο 1.7 × height, sideways, alpha .27; clouds, rain or snow: alpha × .4;
+  - night: one per floodlight (towers 380 px high, poles 260, roof lamps at the roof), faint and short: length height × clamp(.35 × d / (H − height), .8, 1.3), alpha .16 × clamp(1.25 − d/2400, .62, 1) = .10–.16 each; drawn as two tapering layers (all of it and the half by the feet, each at half the alpha) so it fades toward the tip, plus a .14 patch under the feet where they all meet; 4, 6 or 8 shadows (cap 8; Ανάλυση «Χαμηλή»: the nearest 4).
+  - night look (the coordinator's review): stands .62 darker, dark sky, the far lamps lit with a glow; the grass 25 % greyer and 12 % darker, the surround 30 % darker (mixed into the colours); at most 4 faint pools of light (alpha .07, not on «Χαμηλή»). Dusk: warm tint, stands .2 darker.
+- **Weather drawn:** rain streaks (one stroke a frame), a darker wet pitch (mixed into the grass colours, no overlay), splashes where the ball lands and spray from slides, puddle patches in Δυνατή βροχή (12, seeded); snow (the user: you don't play football in snow, they clear the pitch): the pitch stays green (a hint colder) with normal white lines; snow lies only off it: low banks by the touchlines and behind the goals, the surround, the roofs, the track, the trees and hills; flakes fall but don't settle; the orange winter ball; Συννεφιά: grey sky, weak shadows. Particles: 150 / 200 / 110 / 45 (Ανάλυση Αυτόματη / Υψηλή / Μέση / Χαμηλή), × 1.5 in Δυνατή βροχή.
+- **Simulated: the table `ENV_FX`** (one row per surface; the hooks read `EF = G.env.fx`):
+
+  | | roll | bounce | run | dev ° | acc | turn | slip | slide | spill | cold |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | dry (Καθαρός, Συννεφιά) | 1 | 1 | 1 | 0 | 1 | 1 | 0 | 1 | 1 | 1 |
+  | wet (Βροχή) | .9 | .7 | .85 | 4 | .95 | .95 | 1 | 1.25 | 1.3 | 1 |
+  | heavy (Δυνατή βροχή) | .9 | .7 | .85 | 4 | .95 | .95 | 1.2 | 1.25 | 1.35 | 1 |
+  | snow (Χιόνι, a cleared, cold, hard pitch) | 1.12 | .85 | .97 | 0 | .97 | .97 | .7 | .9 | 1.1 | 1.15 |
+
+  - roll × the ground friction 1.15; bounce × the restitution .5; run = pace kept along the ground at a bounce (in a puddle × .6 more); dev = random turn at a landing (× 1.5 in a puddle);
+  - puddles: friction 5 /s inside, a ball under 70 px/s stops dead, 3–6° turn on entering;
+  - slip: once per sharp turn (wanted vs actual direction over 35°: the stick is eased, so a 90° turn shows about 45°) or hard brake (wanted < .35 × speed) above 185 px/s: chance slip × .58 × min(1.6, (v − 185)/40) × (1.2 − Ισορροπία)² (× .7 for a brake); a slip is `unbalance(p, .7, 'slip')`, the existing stumble (a fall if already off balance);
+  - spill: a held shot slips out of the gloves with chance (spill − 1) × (1.6 − Πιάσιμο) × clamp(speed/500, .4, 1.2);
+  - cold: × the fitness and the sprint drain; 1.1 below 5 °C (not snow), 1.15 in snow.
+  - Not done (optional): CPU passing choice by weather. The AI's own "where does the ball stop" guesses keep the dry 1.15.
+- **Engine hooks** (all marked `ENV` in the code): `newMatch` (G.env, EF), `move` (acceleration ease × acc, turn × turn, slide speed × slide, `envSlip`, fitness and sprint drain × cold), `ballStep` (bounce × bounce and `envLand`, friction × roll and `envPuddle`), `keeperTouch` (the spill line at the top of `hold`).
+
+### Numbers as built (stadiums and weather)
+
+Test section 30 (`./test.sh SEED testEnv`, about 15 s), seed 1:
+- ground pass 480 px/s: dry 419 px, rain 465 (1.11 ×), snow 374 (.89 ×) (band .85–.95); heavy rain, 20 rolls at 620 px/s: mean 519 px (rain 601), 5 stopped dead in a puddle;
+- lofted ball (420 px/s, vz 330): first bounce 12.5 / 5.9 / 8.8 px, run after it 537 / 373 / 433 px (dry / rain / snow: the order is dry > snow > rain), mean turn at the landing in rain 1.9° (dry 0);
+- 120 sharp 90° turns at a sprint: slips dry 0, rain (Ισορροπία 60) 25–29, rain (85) 12–15, snow (60) 21 (rule: rain ≥ snow > dry);
+- 40 firm shots at the keeper: spills dry 0, rain 4–9;
+- a fixed minute of shuttles in a 5-minute match, fitness left: dry .838, 4 °C .823, snow .815;
+- shadows day / night: Δημοτικό 1/4, Λιμάνι 1/6, Ορεινό 1/6, Αρένα 1/8, Πεδιάδα 1/4.
+
+Frame cost (`draw()`, headless Chrome without GPU, 1280 × 720 window, 22 players, mean of 300 frames, base measured in the same session): Αυτόματη: base 3.7 ms, day 3.5–3.8, night (8 lamps) + heavy rain 7.1–7.5; Χαμηλή: base 2.4, day 2.2, night (8 lamps) + heavy rain 3.0–3.1.
+
+### Penalties: the view from behind the taker, the keeper picks a side (the user, 2026-12-18)
+
+The user: the penalty is shown from the player's side, not from above; and at a penalty ← / → are not for the keeper to walk, they are for him to dive that way.
+
+- **Camera (`PENCAM`, marked in the code):** from the penalty set-up (in a match, phase `set` with a penalty restart; the whole shoot-out) until the result (the kicked penalty ball for 1.3 s, or until someone holds it), the view turns about the vertical so the attacking direction points up the screen: the goal at the top centre, the keeper on his line, the taker and the ball low.
+  - `P()` / `unP()` take a yaw, an anchor 45 px behind the penalty spot, zoom 2, depth scale 600, tilt .75 (`PCAM`); `penCam` blends in and out over half a second (yaw, anchor, zoom, tilt), and the normal camera is unchanged when the blend is 0.
+  - Everything drawn through `P()` turns with it; the drawing order sorts by depth along the view (`depth`). Points behind the camera are clamped to a plane below the screen (a shortcut, exact for lines along or across the view).
+  - The stand behind that goal is drawn for this view (`envEndStand`: the ground's rows, colour, roof, crowd, dark at night, lamps under a roof); the backdrop beyond the far stand is skipped (it is off to the side); the mini-map is hidden; weather and shadows are world-drawn, so they turn too.
+  - The taker stands a step back and to the side (30 px back, 22 px to his left) so the camera behind him sees the ball.
+  - `PENCAM = false` gives back the old top view (and up / down for the sides).
+- **The keeper's side (`penLatch`, `penGK`, marked `PEN`):** a human keeper facing a penalty (in a match or a shoot-out) picks with ← / → as seen in this view (stick and touch joystick too), ↑ = the middle, nothing pressed = the middle; he does not walk. A small yellow mark at his feet shows the choice (subtle; hiding it from a second human taker is the future list).
+  - At the strike he goes at once to his side, high (fingertip pose) or low by where the ball crosses.
+  - Save chance, decided at the strike: the right side → `.35 + .6·(.45·Βουτιά + .3·Αντανακλαστικά + .25·Πιάσιμο) − .35·placement − .4·pace` (clamped .05–.85; placement 0 within 30 % of the half-width, 1 at the post; pace 0 at 420 px/s, 1 at 800); the wrong side → only a weak kick (< 380 px/s: .5) or a central one (.15); off target → nothing.
+  - The CPU keeper guesses as before: the right side with `[.25, .40, .55]` by level.
+  - The taker in the shoot-out aims with ← / → too (the in-match arrow already turns with ← / →).
+- Test section 31 (`./test.sh SEED testPen`, under 1 s), seeds 1 / 2: → dives right, ← left, nothing stays in the middle; 100 kicks to the right not scored with a right dive 46 / 49, with a left dive 16 / 21 (misses only); in a match our keeper's ← (the CPU taking it) gives that side and the dive goes there; the camera is in the view during it and back to normal after.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
@@ -1587,7 +1652,8 @@ The game must be drivable and measurable from code (the browser console, a headl
 All randomness in the simulation goes through one seeded generator, so the same seed and the same inputs give the same match.
 
 ```
-game.start({level, mins, camera, powers, team, opponent, seed, auto})   start a match, skipping the menu.
+game.start({level, mins, camera, powers, team, opponent, seed, auto, env})   start a match, skipping the menu.
+                       env: {stadium, weather, time} by index or name (none = Καθαρός, Μέρα); game.state().env gives them back with temp
                        auto: true = the real-time loop does not advance the simulation; only game.run() does
 game.input({x, y, pass, shoot, cross, sprint, power})   virtual pad for the human; held until changed, merged with the keyboard
 game.tap(name, seconds)    hold one action for that long of game time, then release (e.g. game.tap('shoot', .5))
@@ -1657,6 +1723,6 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
     3. Animations, made by hand in code: run, kick, tackle, header, keeper dive, falls, celebrations. This is the biggest piece.
     4. Close-ups in 3D: the walk-out, cards (the referee near the camera holding up the card, the offender protesting with arms out, the fouled man sitting holding his leg), and the goal celebration (the scorer celebrating, the keeper with hands on hips, a defender on the ground).
   - **Replay:** keep the last seconds, and after a goal or a big chance offer a replay from another angle and in slow motion.
-  - **Weather (simulation first, not only a look):** on a wet pitch the ball skids and runs faster along the ground, and players slip more in a slide. Rain is drawn on top.
+  - **Weather (simulation first, not only a look):** on a wet pitch the ball skids and runs faster along the ground, and players slip more in a slide. Rain is drawn on top. *Done in 2D: see «Stadiums, weather, day and night».*
   
   **A 2D step that can come sooner:** a goal-celebration close-up in our current style, the same scene as above, with the other close-ups.
