@@ -9,7 +9,7 @@ A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for mo
 | `viewer.html` | Inspects every pose by keyboard. It also measures the cost per player. |
 | `reception.js` | Receiving the ball: the technique, the contact surface, the reach, the chances, and the animation with the ball. Also the kick surfaces. |
 | `reception.html` | The lab for receptions and kicks, by keyboard. |
-| `test.js` | `node body/test.js`: 109 checks (`V=1` lists them all). Exit code 0 means all passed. |
+| `test.js` | `node body/test.js`: 112 checks (`V=1` lists them all). Exit code 0 means all passed. |
 
 ## Units and frames
 
@@ -423,6 +423,31 @@ The raw outcome only chooses **how the lock looks**, and each look has a time co
 | cross 25 m | 24 / 57 | 28 / 78 | 40 / 99 |
 
 With an opponent 1.2 m from the receiver, the short 15 m pass from a 75 passer is his in 71 % of tries; the rest are contested.
+
+### Tiredness (energy 0–1, the engine's `p.energy`, capped by `fit`; the lab: Y receiver, U passer)
+
+| Who | Effect | As in the engine |
+|---|---|---|
+| passer | arrival errors (point and pace) ÷ (.8 + .2 e) | pass accuracy × (.8 + .2 energy) |
+| receiver, running | `spdF(e)`: 1 above .6, then linear to .55 at .1. It multiplies the run to a long ball and the step length; step time ÷ (.5 + .5 spdF). No sprint below .35. | the engine's new speed curve (top speed and acceleration) and its no-sprint rule |
+| receiver, touch | ctl × (.9 + .1 e), bal × (.85 + .15 e), acc × (.85 + .15 e); reaction +0.05 s at e = .3 | |
+
+- **Running matters most.** Tired players run about half what they run fresh (the user), and running is what decides whether he reaches a lofted ball or a cross in time.
+- **Age:** not modelled in the lab. The engine drains energy 2 % a year faster over 30; set the energy to match.
+
+**Reference:** clean % raw / his ball in the game %, receiver ctl 65, passer 75, nobody near unless stated, 100 passes each.
+
+| Pass | dry, fresh | dry, both at 30 % | rain, fresh | rain, both at 30 % |
+|---|---|---|---|---|
+| short 15 m | 60 / 100 | 53 / 98 | 55 / 99 | 48 / 97 |
+| long ground 32 m | 56 / 100 | 51 / 99 | 52 / 100 | 46 / 99 |
+| lofted 45 m | 40 / 93 | 30 / 78 | 40 / 93 | 29 / 78 |
+| cross 25 m | 28 / 78 | 21 / 58 | 26 / 78 | 19 / 58 |
+| short 15 m, opponent at 1.2 m | 46 / 71 | 40 / 65 | 40 / 67 | 35 / 62 |
+
+How much of that the speed curve alone causes, at 30 % energy in the dry:
+- lofted 45 m: his ball falls from 87 % to 78 %;
+- cross 25 m: from 68 % to 58 %.
 
 ### Dribbling with a soft lock (a sketch for the engine)
 

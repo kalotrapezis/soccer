@@ -104,10 +104,12 @@ function at(path, t) {   // the ball at time t on a sampled path (null before it
 // ---------- the situation ----------
 function makeSit(o) {
   o = o || {};
-  const a = Object.assign({ ctl: 65, dri: 65, bal: 65, acc: 65, jmp: 65, cur: 65, foot: 'R', wfa: 2, h: 180, w: 75 }, o.a || {});
+  const a0 = Object.assign({ ctl: 65, dri: 65, bal: 65, acc: 65, jmp: 65, cur: 65, foot: 'R', wfa: 2, h: 180, w: 75, energy: 1 }, o.a || {});
+  // tiredness (energy 0–1, as the engine's p.energy): ctl × (.9 + .1 e), bal and acc × (.85 + .15 e); below .35 he cannot sprint
+  const e = clamp(a0.energy, 0, 1), a = Object.assign({}, a0, { ctl: a0.ctl * (.9 + .1 * e), bal: a0.bal * (.85 + .15 * e), acc: a0.acc * (.85 + .15 * e) });
   return { dir: o.dir != null ? o.dir : 0, speed: o.speed != null ? o.speed : 11, height: o.height || 'ground', off: o.off || 0, side: o.side || 1,
-    run: o.run || 0, a, press: o.press || 0, next: o.next || null, line: o.line != null ? o.line : null, T: o.T || 1.2,
-    weather: o.weather || 'dry', pass: o.pass ? Object.assign({ type: 'short', dist: 10, q: 75, surf: 'inside', weak: false, press: false }, o.pass) : null };
+    run: e < .35 ? Math.min(o.run || 0, 3.5) : o.run || 0, a, a0, press: o.press || 0, next: o.next || null, line: o.line != null ? o.line : null, T: o.T || 1.2,
+    weather: o.weather || 'dry', pass: o.pass ? Object.assign({ type: 'short', dist: 10, q: 75, surf: 'inside', weak: false, press: false, energy: 1 }, o.pass) : null };
 }
 // the ball's start: it arrives at A (where he will be at T, moved by the offset) with the chosen speed and height
 function launch(sit, B) {
@@ -147,7 +149,8 @@ function passErr(ps) {
   const q = clamp((ps.q - 50) / 42, 0, 1), D = ps.dist;
   const kS = { inside: 1, instep: 1.25, outside: 1.15 + .6 * (1 - q), toe: 1.8 }[ps.surf] * (ps.weak ? 1.35 : 1) * (ps.press ? 1.35 : 1);
   const kT = { short: 1, long: 1, driven: 1.1, lofted: 1.4, cross: 1.3 }[ps.type];
-  return { q, kS, sPos: D * (.015 + .055 * (1 - q)) * kS * kT, sV: (.04 + .2 * (1 - q)) * kS,
+  const tired = 1 / (.8 + .2 * (ps.energy != null ? ps.energy : 1));   // the engine's pass accuracy × (.8 + .2 energy)
+  return { q, kS, sPos: D * (.015 + .055 * (1 - q)) * kS * kT * tired, sV: (.04 + .2 * (1 - q)) * kS * tired,
     pBob: ['short', 'long'].includes(ps.type) ? (.04 + .18 * (1 - q)) * (ps.type === 'long' ? 1.8 : 1) * (ps.surf === 'toe' ? 2.5 : 1) : 0,
     curl: ps.surf === 'outside' ? 1.2 : ps.surf === 'inside' ? -.4 : 0, lead: .4 + .6 * q };
 }
@@ -189,18 +192,20 @@ function launchPass(sit, B, r) {
   return { s, d, A, from, P0, T, o, info };
 }
 
+// the engine's speed curve for tiredness (the user: tired players run about half): full above .6, down to .55 at .1 (top speed and acceleration)
+const spdF = e => clamp(1 - .45 * (.6 - e) / .5, .55, 1);
 // ---------- reach envelope from the skeleton ----------
 function reach(B, a, run) {
-  const sc = B.h / 1.8, L = (B.thigh + B.shin) * .95, acc = a.acc / 100;
+  const sc = B.h / 1.8, L = (B.thigh + B.shin) * .95, acc = a.acc / 100, e = a.energy != null ? clamp(a.energy, 0, 1) : 1;
   const leg = hz => B.hipHalf + Math.sqrt(Math.max(0, L * L - (hz - .09) ** 2)) + .5 * B.footX;
   return {
     rc: leg(.9 * B.hipH),                    // a foot, standing: no lunge
     rl: leg(.64 * B.hipH) + .18 * sc,        // a lunge: the pelvis drops and shifts toward the ball
-    sl: (.5 + .25 * acc) * sc,               // one adjustment step
-    ts: .3 - .1 * acc,                       // its time
-    tr: .25,                                 // reaction
+    sl: (.5 + .25 * acc) * sc * spdF(e),     // one adjustment step (shorter when tired)
+    ts: (.3 - .1 * acc) / (.5 + .5 * spdF(e)),   // its time (slower when tired)
+    tr: .25 + .05 * clamp((1 - e) / .7, 0, 1),   // reaction: 0.05 s later at energy .3
     turn: (8 - .6 * run) * (.8 + .4 * acc),  // rad/s
-    rep: 3.5 + 2 * acc,                      // m/s: on a long flight he reads it and runs to it (after 1.1 s)
+    rep: (3.5 + 2 * acc) * spdF(e),          // m/s: on a long flight he runs to it (after 1.1 s); tired: the engine's speed curve
     jump: (.25 + .35 * a.jmp / 100) * Math.sqrt(sc),
     chest: [.56 * B.h, .78 * B.h], head: [.84 * B.h, .95 * B.h], thigh: [.32 * B.h, .58 * B.h], instep: [.14, .34 * B.h], foot: [0, .26],
   };
@@ -653,7 +658,7 @@ function kickPath(KP, sc) {
   return pts;
 }
 
-const Reception = { LOOK, lookCost, contest, gameProbs, gameOf, stateAt, repos, ENV_FX, WEATHER, PASSES, PSURF, passErr, launchPass, hundredSit, simBall, slice, GAP, PART, DIRS, SPEEDS, HEIGHTS, RUNS, NEXTS, TECH, SURF, KSURF, BR, FPS, makeSit, plan, play, probs, roll, hundred, afterBall, reach, partPoint, contactPose,
+const Reception = { spdF, LOOK, lookCost, contest, gameProbs, gameOf, stateAt, repos, ENV_FX, WEATHER, PASSES, PSURF, passErr, launchPass, hundredSit, simBall, slice, GAP, PART, DIRS, SPEEDS, HEIGHTS, RUNS, NEXTS, TECH, SURF, KSURF, BR, FPS, makeSit, plan, play, probs, roll, hundred, afterBall, reach, partPoint, contactPose,
   engineToday, kickPlan, kickPose, kickPath, at, rng };
 if (typeof module !== 'undefined' && module.exports) module.exports = Reception;
 root.Reception = Reception;

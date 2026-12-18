@@ -269,6 +269,22 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   for (const [ci, c] of sits.entries()) { const P = Rc.plan(c, ci + 1); if (P.tech === 'none' || P.tech === 'dummy') continue; for (const o of ['heavy', 'deflect']) { Rc.play(P, o, 3, true); maxCm = Math.max(maxCm, P.assistCm); maxDeg = Math.max(maxDeg, P.assistDeg); } }
   ok(maxCm <= 5.01 && maxDeg <= 20.01, 'lock: the invisible assist stays small (at most ' + maxCm.toFixed(1) + ' cm before the touch, ' + maxDeg.toFixed(0) + '° after)');
 
+  // tiredness: never better than fresh; tired in rain is the worst
+  {
+    const cases = [['short', 15], ['long', 32], ['lofted', 45], ['cross', 25]];
+    let worse = null, rainWorst = true;
+    for (const [type, dist] of cases) {
+      const val = (w, e) => { let c = 0, g = 0; for (let i = 0; i < 80; i++) { const P = Rc.plan({ weather: w, a: { energy: e }, pass: { type, dist, q: 75, energy: e } }, i + 1); c += P.p.clean; g += Rc.gameProbs(P).own; } return [c / 80, g / 80]; };
+      const df = val('dry', 1), dt = val('dry', .3), wf = val('wet', 1), wt = val('wet', .3);
+      if (dt[0] > df[0] + .005 || dt[1] > df[1] + .005 || wt[0] > wf[0] + .005) worse = worse || type;
+      if (!(wt[0] <= Math.min(df[0], dt[0], wf[0]) + .005)) rainWorst = false;
+    }
+    ok(!worse, 'tired: never better than fresh (raw clean and his ball in the game): ' + worse);
+    ok(rainWorst, 'tired: tired in rain is the worst of the four');
+    const pr = e => { let g = 0; for (let i = 0; i < 80; i++) g += Rc.gameProbs(Rc.plan({ press: 1.2, a: { energy: e }, pass: { type: 'short', dist: 15, q: 75, energy: e } }, i + 1)).loose; return g / 80; };
+    ok(pr(.3) > pr(1), 'tired: with an opponent near, a tired pair loses more balls (' + (100 * pr(.3)).toFixed(0) + ' % vs ' + (100 * pr(1)).toFixed(0) + ' % contested)');
+  }
+
   // kicks: the surface
   const kin = Rc.kickPlan({ target: 10 }), kout = Rc.kickPlan({ target: -50, time: .2 });
   ok(kin.surface === 'inside' && kout.surface === 'outside' && kin.s === kout.s && Math.sign(kin.curlSide) === -Math.sign(kout.curlSide) && kin.curlSide !== 0,

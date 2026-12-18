@@ -35,7 +35,7 @@ const S = {
   compare: QS.get('compare') ? QS.get('compare').split(',').map(Number) : null,
   compareq: QS.get('compareq') ? QS.get('compareq').split(',').map(Number) : null,
   wi: Math.max(0, Rc.WEATHER.findIndex(w => w[0] === (QS.get('weather') || 'dry'))),
-  game: !!qn('game', 0),
+  game: !!qn('game', 0), en: qn('energy', 1), pen: qn('penergy', 1),
   pm: Math.max(0, ['manual'].concat(Object.keys(Rc.PASSES)).indexOf(QS.get('pass') || 'manual')), pdi: qn('pdi', 1), pq: qn('pq', 75),
   psurf: QS.get('psurf') || 'inside', pweak: !!qn('pweak', 0), ppress: !!qn('ppress', 0),
   k: { target: qn('target', 10), power: qn('power', .5), foot: QS.get('foot') || 'R', time: qn('time', .6), cur: qn('cur', 70), dri: qn('dri', 70), stretched: qn('stretched', 0) ? true : false, kind: QS.get('kind') || 'pass', press: qn('kpress', 0), wfu: 2 },
@@ -45,8 +45,8 @@ const PTYPES = ['manual'].concat(Object.keys(Rc.PASSES)), PSURFS = ['inside', 'i
 function sit(ctl, pq) {
   const pt = PTYPES[S.pm];
   return { dir: Rc.DIRS[S.di][2], speed: Rc.SPEEDS[S.si][2], height: Rc.HEIGHTS[S.hi][0], off: pt === 'manual' ? OFFS[S.oi] : 0, side: S.side, run: Rc.RUNS[S.ri][2],
-    a: { ctl: ctl || S.ctl, dri: ctl || S.ctl }, press: S.press, next: NEXTL[S.ni], line: S.line, weather: Rc.WEATHER[S.wi][0],
-    pass: pt === 'manual' ? null : { type: pt, dist: Rc.PASSES[pt][1][S.pdi % 3], q: pq || S.pq, surf: S.psurf, weak: S.pweak, press: S.ppress } };
+    a: { ctl: ctl || S.ctl, dri: ctl || S.ctl, energy: S.en }, press: S.press, next: NEXTL[S.ni], line: S.line, weather: Rc.WEATHER[S.wi][0],
+    pass: pt === 'manual' ? null : { type: pt, dist: Rc.PASSES[pt][1][S.pdi % 3], q: pq || S.pq, surf: S.psurf, weak: S.pweak, press: S.ppress, energy: S.pen } };
 }
 function rebuild(keepT) {
   P = Rc.plan(sit(), S.seed); A = Rc.play(P, S.outcome || undefined, S.seed, S.game); if (!keepT) S.t = 0;
@@ -150,7 +150,7 @@ function drawRec(W, H) {
   ctx.fillStyle = '#fff'; ctx.fillRect(10 + (mw - 20) * Math.min(1, S.t / end) - 1.5, ty - 5, 3, 20);
   ctx.font = '11px Verdana'; ctx.textAlign = 'left'; ctx.fillText('t = ' + S.t.toFixed(2) + ' s' + (P.tc != null ? ' · επαφή ' + P.tc.toFixed(2) + ' s (κίτρινο)' : '') + (S.slow < 1 ? ' · αργή κίνηση ×' + S.slow : '') + (S.paused ? ' · παύση' : ''), 10, ty + 26);
   ctx.fillStyle = 'rgba(255,255,255,.65)';
-  ctx.fillText('←/→ από πού · ↑/↓ πόσο μακριά · Q ύψος · W ταχύτητα · E τρέξιμο · C κοντρόλ · P πίεση · O πλευρά · N μετά · L γραμμή · V καιρός · M πάσα · D απόσταση · B πασέρ · F επιφάνεια · G αδύνατο · J πίεση πασέρ', 10, ty + 42);
+  ctx.fillText('←/→ από πού · ↑/↓ πόσο μακριά · Q ύψος · W ταχύτητα · E τρέξιμο · C κοντρόλ · P πίεση · O πλευρά · N μετά · L γραμμή · V καιρός · M πάσα · D απόσταση · B πασέρ · F επιφάνεια · G αδύνατο · J πίεση πασέρ · Y / U αντοχή', 10, ty + 42);
   ctx.fillText('Κενό παύση · , . καρέ · Z αργά · X ακατέργαστο / παιχνίδι · R νέα πάσα και ζαριά · H 100 φορές · K λακτίσματα · Esc αρχή', 10, ty + 58);
   drawPanel(mw, panel, H);
 }
@@ -305,6 +305,8 @@ addEventListener('keydown', e => {
   else if (c === 'KeyR') { S.seed++; S.outcome = null; }
   else if (c === 'KeyH') { S.counts = Rc.hundredSit(sit(), S.seed); re = false; }
   else if (c === 'KeyX') S.game = !S.game;
+  else if (c === 'KeyY') S.en = S.en > .9 ? .6 : S.en > .5 ? .3 : 1;
+  else if (c === 'KeyU') S.pen = S.pen > .9 ? .6 : S.pen > .5 ? .3 : 1;
   else if (c === 'KeyV') S.wi = cyc(S.wi, Rc.WEATHER.length, 1);
   else if (c === 'KeyM') S.pm = cyc(S.pm, PTYPES.length, 1);
   else if (c === 'KeyD') S.pdi = cyc(S.pdi, 3, 1);
@@ -315,7 +317,7 @@ addEventListener('keydown', e => {
   else if (c === 'Space') { S.paused = !S.paused; re = false; }
   else if (c === 'Comma' || c === 'Period') { S.paused = true; S.t = Math.max(0, S.t + (c === 'Period' ? 1 : -1) / 60); re = false; }
   else if (c === 'KeyZ') { S.slow = S.slow < 1 ? 1 : .25; re = false; }
-  else if (c === 'Escape') { Object.assign(S, { di: 0, si: 1, hi: 0, oi: 0, side: 1, ri: 0, ctl: 65, press: 0, ni: 0, line: null, outcome: null, t: 0, paused: false, slow: 1, wi: 0, pm: 0, pdi: 1, pq: 75, psurf: 'inside', pweak: false, ppress: false }); }
+  else if (c === 'Escape') { Object.assign(S, { di: 0, si: 1, hi: 0, oi: 0, side: 1, ri: 0, ctl: 65, press: 0, ni: 0, line: null, outcome: null, t: 0, paused: false, slow: 1, wi: 0, pm: 0, pdi: 1, pq: 75, psurf: 'inside', pweak: false, ppress: false, en: 1, pen: 1 }); }
   else return;
   if (re) { S.counts = null; rebuild(); }
   frame();
