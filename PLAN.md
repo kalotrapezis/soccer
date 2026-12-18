@@ -1482,6 +1482,16 @@ The user's own refinement, which is the rule for this batch: in every football g
    A loose ball nobody is near is picked up by the intended receiver's next touch. Easy passes almost always end at his feet, as the user expects from football games.
 3. **Real ball physics:** real gravity, scaled with the pitch's px per metre (convert heights, not times); bounce restitution; rolling and sliding friction; spin, meaning curl from the foot surface and backspin on lofted balls; small hops on long ground passes; and the weather hooks (ENV_FX).
 4. **The body model** (body/skeleton.js) drives the contact: the touch happens at the clip's contact frame, with the foot on the ball.
+**The user's sharper rule** (2026-12-18, same evening): it is lock to lock in reality, even when a cross is off and the player strains to reach it, walks back, stretches a leg or chests it. Those are just many different ways the lock is shown, to look more real. So:
+- **The decision stays a lock.** The engine decides possession as games do: the intended or nearest receiver gets it, unless an opponent contests it (a duel), or the ball is truly out of anyone's reach (a very bad pass, a cross nobody can meet).
+- **The realism is the presentation of the lock.** The body model and the ball choose how the lock looks:
+  - the technique and surface (inside, sole, thigh, chest, header down, stretch, half-turn);
+  - the receiver's adjustment: walking back, a side step, a lunge, a jump;
+  - the ball's visible path into the chosen body part (cushion, small bounce, heavy-looking touch that he then gathers).
+
+  An invisible assist bends the ball's last part of the path and the timing slightly, so the contact always looks right.
+- **The reception lab's probabilities become presentation weights.** They choose which way the lock looks (a clean cushion or an awkward stretch that he still gets), and they set a small time cost: an awkward reception takes longer, so a nearby opponent can arrive. They do not decide a loss by themselves.
+
 5. **Targets:**
    - a carrier dribbling alone for 10 s never loses the ball;
    - an easy 15 m ground pass from a 75 passer to a 75 receiver ends at his feet in at least 95 % of the tries, with no opponent near;
