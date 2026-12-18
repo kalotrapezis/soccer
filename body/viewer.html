@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Ποδόσφαιρο — μοντέλο σώματος</title>
+<style>
+html,body{margin:0;height:100%;background:#1d3b24;overflow:hidden;font:13px Verdana,Tahoma,sans-serif;color:#fff}
+canvas{display:block}
+#out{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Το μοντέλο σώματος του ποδοσφαιριστή"></canvas>
+<pre id="out"></pre>
+<script src="skeleton.js"></script>
+<script src="draw2d.js"></script>
+<script>
+'use strict';
+const QS = new URLSearchParams(location.search), RAD = Math.PI / 180, PPM = Body.PPM;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const GR = { idle: 'στάση στις μύτες', walk: 'περπάτημα', jog: 'τροχάδην', run: 'τρέξιμο', sprint: 'σπριντ', jockey: 'συνοδευτική άμυνα, πλάγια',
+  backpedal: 'πισωπατητό', turn: 'στροφή επί τόπου', dribble: 'τρέξιμο με την μπάλα', pass: 'πάσα με το εσωτερικό', shot: 'σουτ με το κουντεπιέ',
+  lofted: 'ψηλή μπαλιά', header: 'κεφαλιά με άλμα', chest: 'κοντρόλ με το στήθος', tackle: 'τσίμπημα (όρθιο τάκλιν)', slide: 'γλιστερό τάκλιν και σήκωμα',
+  shoulder: 'ώμο με ώμο', fall: 'παραπάτημα, πτώση, σήκωμα', 'gk-ready': 'τερματοφύλακας έτοιμος', 'gk-dive': 'βουτιά τερματοφύλακα',
+  'gk-catch': 'πιάσιμο στο στήθος', 'gk-roll': 'κύλισμα με το χέρι', 'throw-in': 'πλάγιο', celebrate: 'πανηγυρισμός', protest: 'διαμαρτυρία' };
+const SKIN = ['#f1c9a0', '#c68a5a', '#e8b48a', '#8d5a3b', '#f5d2b0', '#b07850', '#efc4a0'];
+const HAIR = ['#3b2414', '#151515', '#7a4a1e', '#d8b04a', '#5a3a20', '#151515', '#a0522d'];
+const KITS = [['Πράσινοι', '#1f9d55', '#ffffff', '#1f9d55', '#ffffff'], ['Κίτρινοι', '#f5c518', '#1c1c1c', '#f5c518', '#1c1c1c'],
+  ['Κόκκινοι', '#d92d2d', '#ffffff', '#d92d2d', '#ffffff'], ['Μαύροι', '#1c1c1c', '#ffffff', '#1c1c1c', '#ffffff'],
+  ['Μπλε', '#2563eb', '#ffffff', '#2563eb', '#ffffff'], ['Βυσσινί', '#7b1e3a', '#ffffff', '#7b1e3a', '#ffffff'],
+  ['Λευκοί', '#f4f4f4', '#1b2a6b', '#f4f4f4', '#1b2a6b'], ['Τερματοφύλακας', '#a3e635', '#1c1c1c', '#a3e635', '#1c1c1c', '#f4f4f4'],
+  ['Τερματοφύλακας 2', '#fb923c', '#1c1c1c', '#fb923c', '#1c1c1c', '#f4f4f4']];
+const HS = [165, 172, 180, 188, 198], WS = [60, 68, 75, 85, 95];
+const JOINTS = [['σώμα (ρίζα)', 0, 6], ['μέση', 6, 3], ['αυχένας', 9, 3], ['αριστερός ώμος', 12, 3], ['αριστερός αγκώνας', 15, 1],
+  ['δεξιός ώμος', 16, 3], ['δεξιός αγκώνας', 19, 1], ['αριστερό ισχίο', 20, 3], ['αριστερό γόνατο', 23, 1], ['αριστερός αστράγαλος', 24, 2],
+  ['δεξί ισχίο', 26, 3], ['δεξί γόνατο', 29, 1], ['δεξής αστράγαλος', 30, 2]];
+const JPT = [Body.PI.pelvis, Body.PI.spine, Body.PI.neck, Body.PI.shL, Body.PI.elL, Body.PI.shR, Body.PI.elR, Body.PI.hipL, Body.PI.knL, Body.PI.anL, Body.PI.hipR, Body.PI.knR, Body.PI.anR];
+const VIEWS = ['', 'της κάμερας του παιχνιδιού', 'από το πλάι', 'από μπροστά'];
+const num = (k, d) => QS.has(k) && QS.get(k) !== '' && isFinite(+QS.get(k)) ? +QS.get(k) : d;
+
+const S = {
+  i: Math.max(0, Body.NAMES.indexOf(QS.get('pose') || 'run')), t: num('t', 0), paused: QS.has('t'), view: num('view', 1) | 0,
+  yaw: num('yaw', 0) * RAD, hi: HS.indexOf(num('h', 180)), wi: WS.indexOf(num('w', 75)), kit: num('kit', 0) | 0, joint: num('joint', 7) | 0,
+  side: num('side', 1) < 0 ? -1 : 1, speed: {}, strip: num('strip', 0) | 0, solo: QS.has('solo'), n: num('n', 1) | 0, zoom: num('zoom', 0),
+  cost: null,
+};
+if (S.hi < 0) S.hi = 2; if (S.wi < 0) S.wi = 2;
+if (QS.has('speed')) S.speed[Body.NAMES[S.i]] = num('speed', 0);
+let B = Body.make(HS[S.hi], WS[S.wi]);
+const bodies = {};
+const bodyOf = (h, w) => bodies[h + '/' + w] || (bodies[h + '/' + w] = Body.make(h, w));
+
+const name = () => Body.NAMES[S.i];
+const opts = () => { const n = name(), o = { side: S.side }; if (S.speed[n] != null) o.speed = S.speed[n]; return o; };
+const speedNow = () => { const n = name(); return S.speed[n] != null ? S.speed[n] : Body.speedOf(n); };
+function clipT(b, n, o, t) {   // actions repeat after a short hold on the last pose
+  if (Body.isCycle(n)) return t;
+  const d = Body.period(b, n, o); return Math.min(t % (d + .7), d);
+}
+function look(kit, k) {
+  const K = KITS[(kit % KITS.length + KITS.length) % KITS.length];
+  return { shirt: K[1], shorts: K[2], socks: K[3], numCol: K[4], gloves: K[5], skin: SKIN[(k * 3 + kit) % 7], hair: HAIR[(k * 5 + kit * 2) % 7], boots: '#1b1b1b', num: K[5] ? 1 : 7 + k * 3 };
+}
+
+// ---------- cameras ----------
+function gameCam(cx, cy, x0, y0, zoom) {   // the game's P(): tilted top-down, the player's ground point at (cx, cy)
+  const D = 1300, TILT = .62;
+  return (x, y, z) => { const u = y0 - y, k = zoom * D / (D + u); return [cx + (x - x0) * k, cy - u * k * TILT - (z || 0) * k, k]; };
+}
+function sideCam(cx, cy, x0, y0, s) { return (x, y, z) => [cx + (x - x0) * s, cy - (z || 0) * s, s * (1 + (y - y0) * 2e-4)]; }
+function frontCam(cx, cy, x0, y0, s) { return (x, y, z) => [cx - (y - y0) * s, cy - (z || 0) * s, s * (1 + (x - x0) * 2e-4)]; }
+function camFor(view, cx, cy, x0, y0, zoom) { return view === 2 ? sideCam(cx, cy, x0, y0, zoom) : view === 3 ? frontCam(cx, cy, x0, y0, zoom) : gameCam(cx, cy, x0, y0, zoom); }
+
+// ---------- one player: pose, world place, points ----------
+const q = new Float64Array(Body.N), sk = new Float64Array(Body.NP * 3), pr = new Float64Array(Body.NP * 3);
+function pose(b, n, o, t, base) {
+  Body.sample(b, n, clipT(b, n, o, t), o, q);
+  const tr = Body.travel(b, n, Body.isCycle(n) ? t : 0, o), w = Body.toWorld(base, tr[0], tr[1], 0);
+  const place = { x: w[0], y: w[1], yaw: base.yaw - tr[2] * RAD };
+  Body.solve(b, q, place, sk);
+  return place;
+}
+function ballAt(b, n, o, t, place) {
+  const tt = clipT(b, n, o, t);
+  const r = Body.ball(b, n, tt, o, () => { const h = [(sk[3 * Body.PI.wrL] + sk[3 * Body.PI.wrR]) / 2, (sk[3 * Body.PI.wrL + 1] + sk[3 * Body.PI.wrR + 1]) / 2, (sk[3 * Body.PI.wrL + 2] + sk[3 * Body.PI.wrR + 2]) / 2];
+    const p = Body.toBody(place, h[0], h[1]); return [p[0] + .12 * b.h / 1.8, p[1], h[2]]; });
+  if (!r) return null;
+  const w = Body.toWorld(place, r[0], r[1], 0); return [w[0], w[1], r[2]];
+}
+function drawBall(P, w) {
+  const g = P(w[0] * PPM, w[1] * PPM, 0), s = P(w[0] * PPM, w[1] * PPM, w[2] * PPM), k = g[2], r = .11 * PPM;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(g[0], g[1], r * k, r * .45 * k, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, .012 * PPM * k);
+  ctx.beginPath(); ctx.arc(s[0], s[1], r * k, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(s[0] + .2 * r * k, s[1] - .1 * r * k, .36 * r * k, 0, 7); ctx.fill();
+}
+// grass with mowing stripes and a 1 m grid (the grid shows that planted feet stay put)
+function ground(P, view, x0, y0, rect) {
+  ctx.save(); ctx.beginPath(); ctx.rect(rect[0], rect[1], rect[2], rect[3]); ctx.clip();
+  ctx.fillStyle = '#2f7d3a'; ctx.fillRect(rect[0], rect[1], rect[2], rect[3]);
+  const X = x0 / PPM, Y = y0 / PPM, R = 40;
+  if (view === 1) {
+    for (let i = Math.floor(X / 5) * 5 - R; i < X + R; i += 5) if (((i / 5) % 2 + 2) % 2 < 1) {
+      const a = P(i * PPM, (Y - R) * PPM, 0), b = P((i + 5) * PPM, (Y - R) * PPM, 0), c = P((i + 5) * PPM, (Y + 20) * PPM, 0), d = P(i * PPM, (Y + 20) * PPM, 0);
+      ctx.fillStyle = '#358a41'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = Math.floor(X) - R; i < X + R; i++) { const a = P(i * PPM, (Y - R) * PPM, 0), b = P(i * PPM, (Y + 20) * PPM, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    for (let j = Math.floor(Y) - R; j < Y + 20; j++) { const a = P((X - R) * PPM, j * PPM, 0), b = P((X + R) * PPM, j * PPM, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    ctx.stroke();
+  } else {
+    const g = P(x0, y0, 0)[1];
+    ctx.fillStyle = '#1d3b24'; ctx.fillRect(rect[0], rect[1], rect[2], g - rect[1]);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(rect[0], g); ctx.lineTo(rect[0] + rect[2], g); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    const C = view === 2 ? X : Y;
+    for (let i = Math.floor(C * 2) / 2 - R; i < C + R; i += .5) { const p = view === 2 ? P(i * PPM, y0, 0) : P(x0, i * PPM, 0); ctx.fillRect(p[0] - .5, g, 1, i % 1 ? 4 : 8); }
+    // a 2 m height ruler
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '10px Verdana'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (let z = .5; z <= 2.01; z += .5) { const p = P(x0, y0, z * PPM); ctx.fillRect(rect[0] + 4, p[1], 10, 1); ctx.fillText(z.toFixed(1) + ' m', rect[0] + 18, p[1]); }
+  }
+  ctx.restore();
+}
+
+// ---------- the scene ----------
+function drawPlayer(b, n, o, t, base, P, lk, hl) {
+  const place = pose(b, n, o, t, base);
+  const bw = ballAt(b, n, o, t, place);
+  Body.project(sk, P, PPM, pr);
+  const bz = bw && P(bw[0] * PPM, bw[1] * PPM, 0)[2], kz = pr[2];
+  if (bw && bz < kz) drawBall(P, bw);   // the ball behind him first
+  Body.draw2d(ctx, pr, b, lk, PPM);
+  if (bw && bz >= kz) drawBall(P, bw);
+  if (hl != null) { const j = JPT[hl]; ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pr[3 * j], pr[3 * j + 1], 6, 0, 7); ctx.stroke(); }
+  return place;
+}
+function frame() {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  const W = cv.width, H = cv.height, n = name(), o = opts();
+  const panel = S.solo ? 0 : Math.max(300, Math.round(W * .3)), mw = W - panel, mh = H - (S.solo ? 0 : 74);
+  ctx.fillStyle = '#16301d'; ctx.fillRect(0, 0, W, H);
+  // main view
+  const big = S.zoom || (S.view === 1 ? mh * .55 / (1.85 * PPM) : mh * .62 / (1.9 * PPM));
+  const lk = look(S.kit, 0);
+  const tr = Body.travel(B, n, Body.isCycle(n) ? S.t : 0, o), base = { x: 0, y: 0, yaw: S.yaw };
+  const w0 = Body.toWorld(base, tr[0], tr[1], 0);
+  let fx = w0[0] * PPM, fy = w0[1] * PPM;   // the camera follows his ground point
+  if (!Body.isCycle(n)) { pose(B, n, o, S.t, base); fx = sk[78] * PPM; fy = sk[79] * PPM; }
+  if (S.strip > 0) {
+    const N = S.strip, sp = mw / N, T = Body.period(B, n, o), s = Math.min(big, sp * .9 / (1.2 * PPM));
+    for (let i = 0; i < N; i++) {
+      const t = T * i / N, P = camFor(2, sp * (i + .5), mh * .86, 0, 0, s);
+      // each phase sits on its own spot: undo the travel so the figures stay in their cells
+      const tri = Body.travel(B, n, t, o), bi = { x: -tri[0], y: tri[1], yaw: 0 };
+      if (i === 0) ground(P, 2, 0, 0, [0, 0, mw, mh]);
+      drawPlayer(B, n, o, t, bi, P, lk, null);
+      ctx.fillStyle = '#fff'; ctx.font = '13px Verdana'; ctx.textAlign = 'center'; ctx.fillText(Math.round(100 * i / N) + ' %', sp * (i + .5), mh * .95);
+    }
+  } else {
+    const P = camFor(S.view, mw / 2, S.view === 1 ? mh * .78 : mh * .86, fx, fy, big);
+    ground(P, S.view, fx, fy, [0, 0, mw, mh]);
+    const nn = Math.max(1, S.n);
+    for (let i = 0; i < nn; i++) {
+      const b = i ? bodyOf(HS[(S.hi + 2 * i) % 5], WS[(S.wi + 2 * i) % 5]) : B, off = (i - (nn - 1) / 2) * 2.2;
+      const bi = { x: base.x + (S.view === 3 ? 0 : off), y: base.y + (S.view === 3 ? -off : 0), yaw: S.yaw };
+      drawPlayer(b, n, o, S.t + i * .13, bi, P, look(S.kit + i, i), i || S.solo ? null : S.joint);
+    }
+  }
+  if (S.solo) return;
+  // timeline
+  const T = Body.period(B, n, o), tt = Body.isCycle(n) ? ((S.t % T) + T) % T : clipT(B, n, o, S.t), ty = mh + 12, tx = 16, tw = mw - 32;
+  ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(tx, ty, tw, 14);
+  const cl = Body.CLIPS[n];
+  if (cl.kind === 'gait') {   // when each foot is on the grass
+    const g = Body.period(B, n, o), dummy = new Float64Array(Body.N);
+    for (let i = 0; i < 120; i++) { Body.sample(B, n, g * i / 120, o, dummy); for (const s of [0, 1]) if (Body.LAST[s * 6 + 5] === 1) { ctx.fillStyle = s ? '#e8b04a' : '#6fc3ff'; ctx.fillRect(tx + tw * i / 120, ty + s * 7, tw / 120 + .5, 7); } }
+  } else if (cl.kind === 'keys') {
+    ctx.fillStyle = '#ffe14d'; for (const k of cl.c.keys) ctx.fillRect(tx + tw * k.t / T - 1, ty - 3, 2, 20);
+  }
+  ctx.fillStyle = '#fff'; ctx.fillRect(tx + tw * tt / T - 1.5, ty - 5, 3, 24);
+  ctx.font = '12px Verdana'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText((cl.kind === 'gait' ? 'γαλάζιο: αριστερό πόδι στο έδαφος · κίτρινο: δεξί · ' : cl.kind === 'keys' ? 'κίτρινες γραμμές: οι βασικές στάσεις · ' : '') + 't = ' + tt.toFixed(2) + ' / ' + T.toFixed(2) + ' s', tx, ty + 32);
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillText('←/→ κίνηση · ↑/↓ ταχύτητα · Κενό παύση · , . καρέ · 1/2/3 κάμερα · Q/E περιστροφή · H/W ύψος/βάρος · K φανέλα · Tab άρθρωση · M αριστεροπόδαρος · B μέτρηση · Esc από την αρχή', tx, ty + 52);
+  // the panel
+  const px = mw + 14; let y = 26;
+  const line = (s, c, f) => { ctx.fillStyle = c || '#fff'; ctx.font = f || '13px Verdana'; ctx.fillText(s, px, y); y += 18; };
+  ctx.fillStyle = '#0f2415'; ctx.fillRect(mw, 0, panel, H);
+  line((S.i + 1) + '/' + Body.NAMES.length + '  ' + n + (S.side < 0 ? ' (καθρέφτης)' : ''), '#ffe14d', 'bold 15px Verdana');
+  line(GR[n] || '');
+  const v = speedNow();
+  line(v == null ? 'ταχύτητα: —' : n === 'turn' ? 'στροφή: ' + v.toFixed(1) + ' rad/s (' + Math.round(v / RAD) + '°/s)' : 'ταχύτητα: ' + v.toFixed(1) + ' m/s = ' + Math.round(v * PPM) + ' px/s στο παιχνίδι');
+  line('σώμα: ' + B.hcm + ' cm, ' + B.wkg + ' kg · φανέλα: ' + KITS[S.kit % KITS.length][0]);
+  line('κάμερα: ' + VIEWS[S.view] + ' · γωνία ' + Math.round(S.yaw / RAD) + '°' + (S.paused ? ' · ΠΑΥΣΗ' : ''));
+  y += 6;
+  const J = JOINTS[S.joint];
+  line('άρθρωση: ' + J[0], '#ffe14d', 'bold 13px Verdana');
+  Body.sample(B, n, clipT(B, n, o, S.t), o, q);
+  for (let k = 0; k < J[2]; k++) {
+    const i = J[1] + k, nm = Body.DOF[i], u = i < 3 ? ' m' : '°', val = q[i];
+    line('  ' + nm.padEnd(10) + (val >= 0 ? ' ' : '') + val.toFixed(i < 3 ? 3 : 1) + u + '   [' + Body.LO[i] + ', ' + Body.HI[i] + ']', '#cfe3d2', '12px monospace');
+  }
+  y += 4;
+  if (S.cost) { line('κόστος ανά παίκτη ανά καρέ:', '#9fd'); line('  λύση ' + S.cost.solve.toFixed(1) + ' µs, σχέδιο ' + S.cost.draw.toFixed(1) + ' µs', '#9fd');
+    line('  24 παίκτες: ' + S.cost.frame.toFixed(2) + ' ms ανά καρέ', '#9fd'); }
+  // the grid: two players side by side, at game size and big
+  const gy = y + 6, gw = panel - 28, gh = H - gy - 14, ch = gh / 2;
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '11px Verdana'; ctx.fillText('μέγεθος παιχνιδιού', px, gy - 2);
+  const other = B.hcm < 185 ? bodyOf(192, 88) : bodyOf(168, 62);
+  for (let r = 0; r < 2; r++) {
+    const cy = gy + ch * r, zoom = r ? Math.min(ch * .6 / (1.9 * PPM), gw * .25 / (.9 * PPM)) : 1.2;
+    ctx.save(); ctx.beginPath(); ctx.rect(px, cy + 4, gw, ch - 8); ctx.clip();
+    ctx.fillStyle = '#2f7d3a'; ctx.fillRect(px, cy + 4, gw, ch - 8);
+    for (let c = 0; c < 2; c++) {
+      const b = c ? other : B, P = gameCam(px + gw * (c ? .72 : .28), cy + ch * (r ? .86 : .62), fx, fy, zoom);
+      drawPlayer(b, n, o, S.t, base, P, look(S.kit + c, c), null);
+    }
+    ctx.restore();
+    if (r) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(B.hcm + ' cm / ' + B.wkg + ' kg', px + 4, cy + ch - 12); ctx.textAlign = 'right'; ctx.fillText(other.hcm + ' cm / ' + other.wkg + ' kg', px + gw - 4, cy + ch - 12); ctx.textAlign = 'left'; }
+  }
+}
+
+// ---------- cost per player per frame: 24 players, sample + solve + project, then draw ----------
+function bench(frames) {
+  frames = frames || 120;
+  const off = document.createElement('canvas'); off.width = 960; off.height = 540;
+  const c2 = off.getContext('2d'), P = gameCam(480, 300, 0, 0, 1.2), save = ctx;
+  const an = [], places = [], P2 = [], qq = [], sks = [];
+  for (let i = 0; i < 24; i++) { an.push(new Body.Anim(bodyOf(HS[i % 5], WS[(i * 3) % 5]))); an[i].play(['run', 'jog', 'walk', 'sprint', 'idle', 'jockey', 'dribble', 'shot'][i % 8], {}); places.push({ x: (i % 6) * 2 - 5, y: Math.floor(i / 6) * 2 - 3, yaw: i }); sks.push(new Float64Array(Body.NP * 3)); P2.push(new Float64Array(Body.NP * 3)); }
+  let ts = 0, td = 0, te = 0;
+  for (let f = 0; f < frames; f++) {   // an empty frame first: the grass and the read-back, not counted as drawing players
+    const e0 = performance.now(); c2.fillStyle = '#2f7d3a'; c2.fillRect(0, 0, 960, 540); c2.getImageData(0, 0, 1, 1); te += performance.now() - e0;
+  }
+  for (let f = 0; f < frames; f++) {
+    const t0 = performance.now();
+    for (let i = 0; i < 24; i++) { const qv = an[i].update(1 / 60, places[i]); Body.solve(an[i].B, qv, places[i], sks[i]); Body.project(sks[i], P, PPM, P2[i]); }
+    const t1 = performance.now();
+    c2.fillStyle = '#2f7d3a'; c2.fillRect(0, 0, 960, 540);
+    for (let i = 0; i < 24; i++) Body.draw2d(c2, P2[i], an[i].B, look(i, i), PPM);
+    c2.getImageData(0, 0, 1, 1);   // make the drawing finish inside the timing
+    ts += t1 - t0; td += performance.now() - t1;
+  }
+  td = Math.max(0, td - te);
+  return { solve: ts / frames / 24 * 1000, draw: td / frames / 24 * 1000, frame: (ts + td) / frames };
+}
+
+// ---------- keys ----------
+addEventListener('keydown', e => {
+  const k = e.key, n = name();
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Tab'].includes(k)) e.preventDefault();
+  if (k === 'ArrowRight' || k === 'ArrowLeft') { S.i = (S.i + (k === 'ArrowRight' ? 1 : -1) + Body.NAMES.length) % Body.NAMES.length; S.t = 0; }
+  else if (k === 'ArrowUp' || k === 'ArrowDown') { const v = speedNow(); if (v != null) S.speed[n] = Math.max(n === 'turn' ? .5 : .4, Math.min(n === 'turn' ? 8 : 9.5, v + (k === 'ArrowUp' ? .2 : -.2))); }
+  else if (k === ' ') S.paused = !S.paused;
+  else if (k === ',' || k === '.') { S.paused = true; S.t = Math.max(0, S.t + (k === '.' ? 1 : -1) / 60); }
+  else if (k === '1' || k === '2' || k === '3') S.view = +k;
+  else if (k === 'q' || k === 'Q') S.yaw -= 15 * RAD;
+  else if (k === 'e' || k === 'E') S.yaw += 15 * RAD;
+  else if (k === 'h' || k === 'H') { S.hi = (S.hi + 1) % 5; B = bodyOf(HS[S.hi], WS[S.wi]); }
+  else if (k === 'w' || k === 'W') { S.wi = (S.wi + 1) % 5; B = bodyOf(HS[S.hi], WS[S.wi]); }
+  else if (k === 'k' || k === 'K') S.kit = (S.kit + 1) % KITS.length;
+  else if (k === 'Tab') S.joint = (S.joint + (e.shiftKey ? JOINTS.length - 1 : 1)) % JOINTS.length;
+  else if (k === 'm' || k === 'M') S.side = -S.side;
+  else if (k === 'b' || k === 'B') S.cost = bench(120);
+  else if (k === 'Escape') { S.t = 0; S.paused = false; S.speed = {}; S.yaw = 0; S.view = 1; S.side = 1; }
+  else return;
+  frame();
+});
+let last = null;
+function loop(ts) {
+  if (last != null && !S.paused) S.t += Math.min(.05, (ts - last) / 1000);
+  last = ts; frame(); requestAnimationFrame(loop);
+}
+B = bodyOf(HS[S.hi], WS[S.wi]);
+// ?keys=ArrowRight,2,Tab replays key presses at load (for scripted checks and screenshots)
+for (const key of (QS.get('keys') || '').split(',').filter(Boolean)) dispatchEvent(new KeyboardEvent('keydown', { key }));
+if (QS.has('bench')) { S.cost = bench(240); document.getElementById('out').textContent = JSON.stringify(S.cost); }
+frame();
+if (!QS.has('still')) requestAnimationFrame(loop);
+if (!QS.has('bench')) setTimeout(() => { S.cost = bench(90); }, 400);
+</script>
+</body>
+</html>
