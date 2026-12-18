@@ -1475,6 +1475,53 @@ The current game plan shows too much at once and is not compact. Do what PES did
 - **Coordinator's list (fail already on 16cb6da, outside the held-out range) — bring safely inside, no widening:** seed 1 32 m breakaway at the low edge of 35–50 %; seed 4 «κρεμαστό σε ξεμαρκάρισμα» outside 35–55 %; seed 158 pass mix forward 40 % (band 30–40, r2 shows 41–43 % → must come down, e.g. FWD[0] or the forward-pass filter); seeds 159 and 145 tips < 1 in 20 (r2: 66–74 of 300, fixed by the shot error); seeds 141/142 CPU 1v1 51 % (r2: 37–42 %).
 - Paused (07:40) on the coordinator's word; next, in order: the 64 clear-chance part, then keeper 1v1 for human breakaways, then the dribble duel, flow/pass mix, runner, marking rule, mov 3×; the fixes listed under r2, one full run of seeds 1–3, then seeds 1–30 and held-out 148–157, then the final «Numbers as built» text.
 
+### Time-wasting and added time (the user, 2026-12-18, late)
+
+**Time-wasting at our restarts** (free kick, indirect free kick, corner, throw-in, goal kick):
+- The minute starts once the restart is set up, and aiming or holding a direction does not pause it.
+- The referee counts the last 10 s on screen («Καθυστέρηση: N»).
+- At 60 s: a short whistle, the event `time-wasting`, and an indirect free kick to the other side where the ball is. Inside our goal area it is moved onto the goal-area line (Law 13).
+- This replaces the 20 s automatic kick.
+- A penalty is still taken for us at 60 s.
+- Unchanged: the kick-off (taken for us at 20 s), the keeper's ball in hands (released by itself at about 2 s), «όλοι μπροστά» at 10 s.
+
+**Added time is made only of stoppages** (football seconds in `G.added`, which starts at 0 each period):
+
+| Stoppage | Seconds |
+|---|---|
+| Every restart | 6 |
+| A foul | 6 more |
+| A fall | 10 |
+| A card | 20 |
+| A sub | 30 |
+| A goal | 45 |
+
+- The board shows round(added/60), clamped to 0–5. A half with no stoppages is +0.
+- Measured on CPU matches:
+  - 3-minute matches: +0–1 at half-time, +0–3 at full time.
+  - 10-minute matches: +1–5 at half-time (mean about 2), +1–5 at full time (mean about 3).
+- The match clock already stops during every restart, so the time lost at a restart is not added again.
+
+**Play-test with a human-like player** (the kid bot, its inputs delayed .25–.6 s, a chosen wait before each of our restarts; 6 five-minute matches per row):
+
+| Wait at restarts | What happened |
+|---|---|
+| Normal, 2–6 s | Never stuck. Set phase at most 7 s. No time-wasting. |
+| Slow, 8–15 s | Set phase at most 16 s. No time-wasting. |
+| Mixed (1 in 5 waits 40–80 s) | 1 time-wasting in 6 matches. |
+| Extreme, 70 s | Every restart given away at 60 s. A 5-minute match lasts 7–17 real minutes. |
+
+**Labs, the human frozen for a minute** (6 seeds each):
+
+| Situation | Result |
+|---|---|
+| With the ball in midfield | Lost in 1.8–3.4 s (4 of 6). In the other 2 the ball went out first, so it became our restart. |
+| Kick-off | Taken for us at 21.2 s. |
+| Keeper holding the ball | Released at 2.1 s. |
+| Penalty | Taken for us at 60 s. |
+| Free kick, aiming without end | Given away at 60 s. |
+| Whole match idle | Lost 0–3 to 0–6. |
+
 ### Set pieces v2: free kicks and penalties like the late-90s games (the user, 2026-12-18, with reference pictures)
 
 The user's final description, which corrects their earlier ones:
