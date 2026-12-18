@@ -40,6 +40,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .scr button.sw[aria-pressed=true]:focus{outline:.25em solid #fff}
 #start{font-size:1.5em;padding:.3em 1.8em;background:#1f8a3a}
 .sum{margin:.1em;color:#cfe3d2;font-size:.9em}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:.35em .7em}   /* two columns: the list fits a phone in landscape */
 .orow{display:flex;justify-content:space-between;gap:1em;width:28em;font-size:1.05em}
 .orow[aria-disabled=true]{opacity:.55}
 .kgrid{display:grid;grid-template-columns:auto auto auto auto;gap:.3em .35em}
@@ -2474,7 +2475,7 @@ function pickTeam(key,i){const o=key==='team'?'opp':'team';if(OPT[o]===i)OPT[o]=
 const optScr={el:$('opts'),from:null,
   render(){
     const lock=mode==='match';
-    this.el.innerHTML='<h2>Ρυθμίσεις</h2>'+OPTS.map(([k,lab,vals,lk])=>btn('o:'+k,'<span>'+lab+'</span><b>'+(lock&&lk?esc(vals[OPT[k]])+' (κλειδωμένο)':'◄ '+esc(vals[OPT[k]])+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+
+    this.el.innerHTML='<h2>Ρυθμίσεις</h2><div class="ogrid">'+OPTS.map(([k,lab,vals,lk])=>btn('o:'+k,'<span>'+lab+'</span><b>'+(lock&&lk?esc(vals[OPT[k]])+' (κλειδωμένο)':'◄ '+esc(vals[OPT[k]])+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+'</div>'+
       '<div class="row">'+btn('keys','Πλήκτρα')+btn('back','Πίσω')+'</div>';
     onClicks(this.el,{o:k=>changeOpt(k,1),keys:()=>{keyScr.from=optScr;show(keyScr)},back:()=>this.back()});
   },
