@@ -1490,6 +1490,12 @@ The user's own refinement, which is the rule for this batch: in every football g
   - the ball's visible path into the chosen body part (cushion, small bounce, heavy-looking touch that he then gathers).
 
   An invisible assist bends the ball's last part of the path and the timing slightly, so the contact always looks right.
+- **How it unlocks: the magnet has a reach** (the user, 2026-12-18). The lock is distance.
+  - When a pass or cross is played, the intended receiver (and any nearby player, of either side) runs to where he can meet the ball.
+  - If he gets within his reach envelope (from the body model: leg, steps by acc, chest and head height, jump) in time, it locks, in whatever way it looks.
+  - If he can't, for example a bad cross that runs ahead of him or behind him, the ball is free: it runs out for a throw-in or a goal kick, or whoever reaches first gets it, an opponent included. It is not given to the right player.
+  - So a pass's quality (the passer, distance, weather) decides where and when the ball arrives, and that alone decides who can lock it.
+  - Calibrate the reach and the share of bad crosses and passes that end loose from the late-90s gameplay video study (docs/video-lock-study.md).
 - **The reception lab's probabilities become presentation weights.** They choose which way the lock looks (a clean cushion or an awkward stretch that he still gets), and they set a small time cost: an awkward reception takes longer, so a nearby opponent can arrive. They do not decide a loss by themselves.
 
 5. **Targets:**
