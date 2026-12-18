@@ -43,6 +43,8 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:.35em .7em}   /* two columns: the list fits a phone in landscape */
 .orow{display:flex;justify-content:space-between;gap:1em;width:28em;font-size:1.05em}
 .orow[aria-disabled=true]{opacity:.55}
+.env{gap:.6em}.ecol{display:flex;flex-direction:column;gap:.3em}.scr .erow{width:17em;font-size:.85em;padding:.15em .5em}
+#pvw{width:9.6em;height:5.4em;border:2px solid #7fae8a;border-radius:.3em;background:#1f3d24}
 .kgrid{display:grid;grid-template-columns:auto auto auto auto;gap:.3em .35em}
 .scr .krow{display:flex;justify-content:space-between;gap:.8em;width:19em;font-size:.8em;text-align:left}
 .scr .kpad{width:8.5em;font-size:.8em}
@@ -378,7 +380,8 @@ function newMatch(o,human){
     phase:'kick',phaseT:1.2,clock:o.mins*30,mins:o.mins,period:1,playT:0,pen:null,level:o.level,noDraw:!!o.noDraw,rules:o.rules|0,restart:null,koT:0,
     offside:o.offside!==false,offLine:o.offLine!==false,cards:o.cards!==false,adv:null,offs:null,cardsGiven:[],goals:[],leavers:[],
     ref:{x:CX-150,y:CY+150,card:null,arms:0},asst:[{x:CX+300,y:T-16,flag:0},{x:CX-300,y:B+16,flag:0}],cheer:0,t:0,msg:'',msgT:0,paused:null,
-    ev:[],possTeam:null,stats:{shots:0,passes:0,crosses:0,tackles:0}};
+    ev:[],possTeam:null,stats:{shots:0,passes:0,crosses:0,tackles:0},env:envOf(o.env,o.team[0],o.seed),splash:[]};
+  EF=G.env.fx;   // ENV
   kickoff(teams[0]);
   return G;
 }
@@ -558,29 +561,30 @@ function setFace(p,a){p.face=a;p.fx=Math.cos(a);p.fy=Math.sin(a)}
 // turn rate (rad/s): slower with the ball and when sprinting
 const turnRate=(p,own)=>(own?(p.sprint?220:420):(p.sprint?300:720))*DEG*(.85+.15*p.a.bal+.15*(own?p.a.dri:p.a.acc))*(1.05-(p.a.h-170)*.0035);   // a heavy stopper turns like a ship, a small winger like a cat
 function move(dt){
-  const all=G.all,e=Math.min(1,10*dt),b=G.ball;
+  const all=G.all,e=Math.min(1,10*EF.acc*dt),b=G.ball;   // ENV: EF.acc
   for(const p of all){
     if(p.stun>0)p.wx=p.wy=0;
     p.heavy-=dt;
-    if(p.lunge>0){p.vx=p.fx*340;p.vy=p.fy*340}
+    if(p.lunge>0){p.vx=p.fx*340*EF.slide;p.vy=p.fy*340*EF.slide}   // ENV: EF.slide
     else if(p.gk||G.phase==='pens'){p.vx+=(p.wx-p.vx)*e;p.vy+=(p.wy-p.vy)*e}   // keepers shuffle sideways
     else if(p.jock>0){p.jock-=dt;p.vx+=(p.wx-p.vx)*e;p.vy+=(p.wy-p.vy)*e;const st=clamp(angD(p.jockA,p.face),-turnRate(p,false)*dt,turnRate(p,false)*dt);setFace(p,p.face+st)}   // jockeying: side-steps and backs off facing the carrier
     else{   // the body turns at a limited rate and runs along where it faces
       const w=hyp(p.wx,p.wy);let tx=0,ty=0;
-      if(w>5){const want=Math.atan2(p.wy,p.wx),own=b.owner===p,r=turnRate(p,own)*dt,st=clamp(angD(want,p.face),-r,r);
+      if(w>5){const want=Math.atan2(p.wy,p.wx),own=b.owner===p,r=turnRate(p,own)*EF.turn*dt,st=clamp(angD(want,p.face),-r,r);
         setFace(p,p.face+st);
         if(p.sprint)p.bal-=Math.abs(st)*.04;
         if(own&&p.sprint){p.turnAcc+=Math.abs(st);if(p.turnAcc>100*DEG){p.turnAcc=0;p.heavy=.25;ev('heavy-touch',p.team)}}
         const f=Math.pow(Math.max(0,Math.cos(angD(want,p.face))),.5)*w;tx=p.fx*f;ty=p.fy*f}
       p.turnAcc*=Math.exp(-2.5*dt);
+      if(EF.slip)envSlip(p,w);   // ENV: slips on a wet or snowy pitch
       p.vx+=(tx-p.vx)*e;p.vy+=(ty-p.vy)*e;
     }
     p.x+=p.vx*dt;p.y+=p.vy*dt;
     const v=hyp(p.vx,p.vy);
     if(v>20&&p.lunge<=0&&(p.gk||G.phase==='pens'))setFace(p,Math.atan2(p.vy,p.vx));
     p.run+=v*dt*.09;
-    if(G.phase==='play')p.fit=Math.max(.15,p.fit-v*dt*(p.sprint?2:1)*FITK/G.mins*(1.3-.6*p.a.sta)*ST.fit[p.team.stance]*(1+.02*Math.max(0,p.a.age-30)));   // −2 % a year over 30
-    if(p.sprint&&v>20){if((p.energy-=dt/(4+4*p.a.sta)*(G.ball.owner===p?.5:1)*(1+.02*Math.max(0,p.a.age-30)))<=0){p.energy=0;p.tired=true;ev('sprint-empty',p.team)}}
+    if(G.phase==='play')p.fit=Math.max(.15,p.fit-v*dt*(p.sprint?2:1)*FITK/G.mins*(1.3-.6*p.a.sta)*ST.fit[p.team.stance]*(1+.02*Math.max(0,p.a.age-30))*EF.cold);   // −2 % a year over 30   // ENV: EF.cold
+    if(p.sprint&&v>20){if((p.energy-=dt/(4+4*p.a.sta)*(G.ball.owner===p?.5:1)*(1+.02*Math.max(0,p.a.age-30))*EF.cold)<=0){p.energy=0;p.tired=true;ev('sprint-empty',p.team)}}
     else{p.energy=Math.min(p.fit,p.energy+dt/12);if(p.tired&&p.energy>=.2)p.tired=false}
     if(p.energy>p.fit)p.energy=p.fit;
   }
@@ -611,8 +615,8 @@ function ballStep(dt){
   b.kickT+=dt;
   if(b.bend){b.vy+=b.bend.ay*dt;if((b.bend.t-=dt)<=0)b.bend=null}
   b.vz-=900*dt;b.z+=b.vz*dt;
-  if(b.z<=0){b.z=0;b.vz=b.vz<-80?-b.vz*.5:0}
-  if(b.z===0&&!b.bend){const f=Math.exp(-1.15*dt);b.vx*=f;b.vy*=f}
+  if(b.z<=0){b.z=0;if(b.vz<-80&&EF.run!==1)envLand(b);b.vz=b.vz<-80?-b.vz*.5*EF.bounce:0}   // ENV: envLand, EF.bounce
+  if(b.z===0&&!b.bend){const f=Math.exp(-1.15*EF.roll*dt);b.vx*=f;b.vy*=f;if(EF.pud)envPuddle(b,dt)}   // ENV: EF.roll, puddles
   b.x+=b.vx*dt;b.y+=b.vy*dt;
   const lines=G.rules===0&&G.phase==='play';   // «Κανονικοί»: lines instead of boards
   if(lines){if(b.y<T-BR||b.y>B+BR)return outOfPlay('touch',b.x,b.y)}
@@ -1740,7 +1744,8 @@ function keeperTouch(p,b){
   const POSE={catch:'catch',hug:'hug',smother:'smother','dive-catch':'gkdive',parry:'gkdive',fingertip:'fingertip',punch:'fists',tip:'tip',block:'spread',leg:'ground',spill:'hug'};
   const save=(kind,down)=>{if(shot){t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind});sfx('near');b.svd=t;b.svE=G.ev[G.ev.length-1]}b.kind=null;b.lastTeam=t;p.pose=POSE[kind];p.poseT=.45;
     if(down){if(p.diving)p.down=down;else p.stun=Math.max(p.stun,down)}};
-  const hold=(kind,down)=>{b.saveKind=kind;if(shot)b.kind='shot';take(p);p.pose=POSE[kind];p.poseT=.5;if(down)p.stun=Math.max(p.stun,down);return true};
+  const hold=(kind,down)=>{if(shot&&EF.spill>1&&rnd()<(EF.spill-1)*(1.6-p.a.hand)*clamp(spd/500,.4,1.2)){b.x=p.x+t.dir*rr(15,35);b.y=p.y+rr(-10,10);b.vx=t.dir*60;b.vy=rr(-40,40);b.vz=0;save('spill');p.noBall=.35;return true}   // ENV: a wet ball slips out of the gloves (Πιάσιμο matters more)
+    b.saveKind=kind;if(shot)b.kind='shot';take(p);p.pose=POSE[kind];p.poseT=.5;if(down)p.stun=Math.max(p.stun,down);return true};
   if(shot&&p.svDec===false&&p.oneOut)return false;   // beaten in a one-on-one: it is past him
   const reach=(p.diving?30:PR+9)*g2,inReach=d<reach;
   if(p.stun>0||p.noBall>0){   // down after a dive: only a leg, if it passes right by him
@@ -1950,14 +1955,102 @@ function updateCam(dt){
   cam.x+=(tx-cam.x)*e;cam.yn+=(ty-cam.yn)*e;
 }
 
+// ---------- stadiums, weather, day and night (the user, 2026-12-18) ----------
+// G.env = {stadium, weather, time, temp, st (the stadium), fx (= ENV_FX row), lights, sun, pud}; chosen before the match. The default (Καθαρός, Μέρα) is today's game: every multiplier 1.
+const WEATHERS=['Καθαρός','Συννεφιά','Βροχή','Δυνατή βροχή','Χιόνι'],TIMES=['Μέρα','Σούρουπο','Νύχτα'];
+// every number the weather changes in the simulation (1 = the dry pitch; the dry row must stay exactly 1 / 0 so the default changes nothing)
+//   roll   rolling friction of the ball on the ground (wet −10 %: it skids on; snow +35 %: it dies)
+//   bounce height of a bounce (× the dry .5)        run  pace kept along the ground at a bounce        dev  random turn at a landing, ± degrees
+//   acc / turn   how fast a player changes speed / direction        slip   chance factor of a slip in a sharp turn or a hard brake at a sprint
+//   slide  slide-tackle speed (= its length)        spill  keeper: a wet ball slips out of the gloves (×, see keeperTouch)        cold  energy drain
+//   pud    puddles (Δυνατή βροχή): [friction 1/s inside one, stop-dead speed px/s, turn on entering ° min, max]; a landing in one keeps half its pace
+const ENV_FX={
+  dry:  {roll:1,   bounce:1,   run:1,   dev:0, acc:1,   turn:1,   slip:0,   slide:1,    spill:1,    cold:1},
+  wet:  {roll:.9,  bounce:.7,  run:.85, dev:4, acc:.95, turn:.95, slip:1,   slide:1.25, spill:1.3,  cold:1},
+  heavy:{roll:.9,  bounce:.7,  run:.85, dev:4, acc:.95, turn:.95, slip:1.2, slide:1.25, spill:1.35, cold:1, pud:[5,70,3,6]},
+  snow: {roll:1.35,bounce:.35, run:.6,  dev:0, acc:.9,  turn:.9,  slip:1.5, slide:.8,   spill:1.15, cold:1.15}};
+const ENV_COLD=1.1;   // below 5 °C (not snow): energy drains 10 % faster
+const ENV_TEMP=[[18,14,10],[13,11,8],[9,8,6],[7,6,4],[2,0,-2]];   // °C by weather × time
+// five invented grounds (no real places). lights: 'corner' 4 towers · 'side4' 2 towers a side · 'side6' 3 short poles a side · 'roof6'/'roof8' along both roofs
+const STADIUMS=[
+  {n:'Παλιό Δημοτικό',rows:9,stand:'#3a4150',x0:-320,x1:320,mow:'v16',grass:['#3a913d','#33843a'],edge:'#2a672d',lights:'side4'},   // the look the game had until now
+  {n:'Στάδιο του Λιμανιού',rows:11,stand:'#28456f',x0:-320,x1:320,roof:'#c9ced6',mow:'v10',grass:['#3b9442','#337f3a'],edge:'#2d6a33',lights:'roof6'},
+  {n:'Ορεινό Γήπεδο',rows:5,stand:'#6b5a48',x0:250,x1:-250,open:'hills',mow:'check',grass:['#3e8a38','#357a31'],edge:'#2f6630',lights:'side6'},
+  {n:'Νέα Αρένα',rows:14,stand:'#6e1f2a',x0:-320,x1:320,roof:'#2a2e36',mow:'diag',grass:['#35963f','#2e8538'],edge:'#296a2f',lights:'roof8'},
+  {n:'Γήπεδο της Πεδιάδας',rows:6,stand:'#7d838b',x0:350,x1:-350,open:'trees',track:1,mow:'h',grass:['#46983d','#3d8736'],edge:'#3b7a35',lights:'corner'}];
+const HOME=[3,3,1,0,0,1,4,2];   // each team's home ground, by TEAMS index (8 teams over 5 grounds)
+const standTop=st=>16+st.rows*15+12,roofZ=st=>standTop(st)+38;
+function envLights(st){
+  const H=380,f=(xs,y,z)=>xs.map(x=>[x,y,z]),both=(xs,dy,z)=>f(xs,T-dy,z).concat(f(xs,B+dy,z));
+  return {corner:[[L-260,T-260,H],[R+260,T-260,H],[L-260,B+260,H],[R+260,B+260,H]],side4:both([CX-620,CX+620],300,H),side6:both([CX-850,CX,CX+850],150,260),
+    roof6:both([CX-760,CX,CX+760],110,roofZ(st)),roof8:both([CX-900,CX-300,CX+300,CX+900],110,roofZ(st))}[st.lights].slice(0,8);   // cap: 8
+}
+function envOf(e,ti,seed){
+  e=e||{};const ix=(v,list,d)=>v==null?d:typeof v==='number'?v:Math.max(0,list.indexOf(v));
+  const stadium=clamp(ix(e.stadium,STADIUMS.map(s=>s.n),HOME[ti]||0),0,STADIUMS.length-1),time=clamp(ix(e.time,TIMES,0),0,2),r=lrng((seed|0)*13+71);
+  let weather=ix(e.weather,WEATHERS.concat('Τυχαίος'),0);
+  if(weather===5){const u=r();weather=u<.4?0:u<.65?1:u<.83?2:u<.91?3:4}   // Τυχαίος: from the match seed (its own generator, the match's rnd is untouched)
+  const temp=ENV_TEMP[weather][time],st=STADIUMS[stadium];
+  const fx=Object.assign({},ENV_FX[['dry','dry','wet','heavy','snow'][weather]]);if(weather<4&&temp<5)fx.cold=ENV_COLD;
+  const soft=weather>0;   // clouds, rain or snow: a soft light, weak shadows
+  const sun=[{dx:.3,dy:.4,a:.32},{dx:1.5,dy:.55,a:.27},null][time];if(sun&&soft)sun.a*=.4;
+  const pud=weather===3?Array.from({length:12},()=>({x:L+120+r()*(PL-240),y:T+80+r()*(B-T-160),rx:35+r()*45,ry:22+r()*28})):[];
+  // the grass: a wet pitch darker, snow white (mixed into the colours, not laid over them: no extra fill each frame)
+  const mix=(c,to,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*(1-f)+to[(i-1)/2]*f).toString(16).padStart(2,'0')).join('');
+  const tone=c=>weather===4?mix(c,[236,241,246],.82):weather>=2?mix(c,[6,20,30],.24):c;
+  return {stadium,weather,time,temp,st,fx,sun,lights:time===2?envLights(st):[],la:.36/Math.sqrt(envLights(st).length),pud,grass:st.grass.map(tone),edge:tone(st.edge)};
+}
+let EF=ENV_FX.dry;   // the running match's multipliers (G.env.fx)
+const inPud=(x,y)=>G.env.pud.find(q=>((x-q.x)/q.rx)**2+((y-q.y)/q.ry)**2<1);
+// ENV hook (ballStep): a bounce on a wet or snowy pitch — less pace along the ground (half in a puddle), a small random turn on wet grass, a splash
+function envLand(b){
+  const q=EF.pud&&inPud(b.x,b.y),run=EF.run*(q?.6:1);b.vx*=run;b.vy*=run;
+  if(EF.dev){const a=rr(-1,1)*EF.dev*(q?1.5:1)*DEG,c=Math.cos(a),s=Math.sin(a),x=b.vx;b.vx=x*c-b.vy*s;b.vy=x*s+b.vy*c}
+  if(G.env.weather>=2){G.splash.push({x:b.x,y:b.y,t:G.t,s:Math.min(1.6,-b.vz/300)});if(G.splash.length>24)G.splash.shift()}
+}
+// ENV hook (ballStep): rolling through a puddle — it slows sharply, can stop dead, and turns 3–6° as it goes in
+function envPuddle(b,dt){
+  const q=inPud(b.x,b.y);if(!q){b.pud=null;return}
+  const f=Math.exp(-EF.pud[0]*dt);b.vx*=f;b.vy*=f;
+  if(b.pud!==q){b.pud=q;const a=rr(EF.pud[2],EF.pud[3])*(rnd()<.5?-1:1)*DEG,c=Math.cos(a),s=Math.sin(a),x=b.vx;b.vx=x*c-b.vy*s;b.vy=x*s+b.vy*c}
+  if(hyp(b.vx,b.vy)<EF.pud[1]){b.vx=b.vy=0}
+}
+// ENV hook (move): a slip on a wet or snowy pitch — once per sharp turn or hard brake at a sprint; likelier the faster he goes, less likely with Ισορροπία (the stumble of unbalance)
+function envSlip(p,w){
+  const v=hyp(p.vx,p.vy),sharp=v>185&&(w<v*.35||Math.abs(angD(Math.atan2(p.wy,p.wx),Math.atan2(p.vy,p.vx)))>35*DEG);   // where he wants to go against where he is going (the stick is eased in: a 90° turn shows about 45° here)
+  if(!sharp){p.envSh=false;return}
+  if(p.envSh||p.stumT>0||p.fallT>0)return;p.envSh=true;
+  if(rnd()<EF.slip*.58*Math.min(1.6,(v-185)/40)*(1.2-p.a.bal)**2*(w<v*.35?.7:1)){unbalance(p,.7,'slip');G.slips=(G.slips||0)+1}
+}
+// the shadows of a thing standing at (x,y), h tall: by day one from the sun (time sets its length), at night one per floodlight, pointing away from it and fainter with distance
+function envShadows(x,y,h){
+  const E=G.env;if(E.sun)return [[E.sun.dx*h,E.sun.dy*h,E.sun.a]];
+  return (OPT.res===3&&E.lights.length>4?E.lights.slice().sort((a,b)=>hyp(x-a[0],y-a[1])-hyp(x-b[0],y-b[1])).slice(0,4):E.lights).map(l=>{const dx=x-l[0],dy=y-l[1],d=hyp(dx,dy)||1,len=Math.min(h*d/Math.max(40,l[2]-h),h*1.7);return [dx/d*len,dy/d*len,E.la*clamp(1.5-d/1600,.3,1)]});
+}
+// all the players' shadows at once, under everybody: capsules (feet to tip) in one fill per shade, so night costs a few fills a frame, not one per player and light
+function envShadowsAll(list){
+  const groups=new Map();
+  for(const p of list){const s0=P(p.x,p.y,0),r=4*s0[2];
+    for(const [dx,dy,a] of envShadows(p.x,p.y,34)){const s1=P(p.x+dx,p.y+dy,0),key=Math.round(a*50);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(s0[0],s0[1],s1[0],s1[1],r)}}
+  for(const [key,g] of groups){ctx.beginPath();
+    for(let i=0;i<g.length;i+=5){const x0=g[i],y0=g[i+1],x1=g[i+2],y1=g[i+3],r=g[i+4],l=hyp(x1-x0,y1-y0)||1,ux=(x1-x0)/l*r,uy=(y1-y0)/l*r;   // a stretched octagon: feet to tip
+      ctx.moveTo(x0-uy,y0+ux);ctx.lineTo(x0-ux*.7-uy*.7,y0-uy*.7+ux*.7);ctx.lineTo(x0-ux*.7+uy*.7,y0-uy*.7-ux*.7);ctx.lineTo(x0+uy,y0-ux);
+      ctx.lineTo(x1+uy,y1-ux);ctx.lineTo(x1+ux*.7+uy*.7,y1+uy*.7-ux*.7);ctx.lineTo(x1+ux*.7-uy*.7,y1+uy*.7+ux*.7);ctx.lineTo(x1-uy,y1+ux);ctx.closePath()}
+    ctx.fillStyle='rgba(0,0,0,'+(key/50)+')';ctx.fill()}
+}
+function envShadow(x,y,h,w){   // a standing body: from the feet to the tip, round ends (the old 11 × 4 blob at noon)
+  const s0=P(x,y,0);ctx.lineCap='round';ctx.lineWidth=w*s0[2];
+  for(const [dx,dy,a] of envShadows(x,y,h)){const s1=P(x+dx,y+dy,0);ctx.strokeStyle='rgba(0,0,0,'+a.toFixed(3)+')';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}
+}
+
 // ---------- drawing ----------
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const SKIN=['#f1c9a0','#c68a5a','#e8b48a','#8d5a3b','#f5d2b0','#b07850','#efc4a0'];
 const HAIR=['#3b2414','#151515','#7a4a1e','#d8b04a','#5a3a20','#151515','#a0522d'];
 const PANELS=['#1d5fbf','#e9e9e9','#c8302a','#f2c21b','#1a9a6a','#7b3cc4'];
 const CROWD=[];
-for(let j=0;j<9;j++)for(let x=L-280;x<R+280;x+=13)
-  CROWD.push({x:x+Math.random()*8,y:T-110-j*15,z:16+j*15,c:['#e33','#fd3','#39f','#fff','#f80','#c6f','#3c6','#f6a'][Math.random()*8|0],ph:Math.random()*7});
+for(let j=0;j<14;j++)for(let x=L-280;x<R+280;x+=13)
+  CROWD.push({j,x:x+Math.random()*8,y:T-110-j*15,z:16+j*15,c:['#e33','#fd3','#39f','#fff','#f80','#c6f','#3c6','#f6a'][Math.random()*8|0],ph:Math.random()*7});
 
 function path(pts,close){
   ctx.beginPath();pts.forEach((q,i)=>{const s=P(q[0],q[1],q[2]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});
@@ -1968,23 +2061,96 @@ function seg(a,b){path([a,b]);ctx.stroke()}
 function ring(cx,cy,r,a0,a1){const p=[];for(let i=0;i<=40;i++){const a=a0+(a1-a0)*i/40;p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r,0])}path(p);ctx.stroke()}
 function vpanel(x0,y0,x1,y1,h,fill){quad([[x0,y0,0],[x1,y1,0],[x1,y1,h],[x0,y0,h]],fill)}
 
+// ---------- stadiums, weather, day and night: drawing ----------
+function envMow(S,E){   // the mowing pattern
+  const [a,c]=E.grass,m=S.mow,pitch=[[L,T,0],[R,T,0],[R,B,0],[L,B,0]];
+  if(m==='v16'||m==='v10'){const n=m==='v16'?16:10;for(let i=0;i<n;i++){const x0=L+i*PL/n,x1=x0+PL/n;quad([[x0,T,0],[x1,T,0],[x1,B,0],[x0,B,0]],i%2?a:c)}return}
+  quad(pitch,c);
+  if(m==='h'){const H=(B-T)/10;for(let i=1;i<10;i+=2)quad([[L,T+i*H,0],[R,T+i*H,0],[R,T+i*H+H,0],[L,T+i*H+H,0]],a);return}
+  if(m==='check'){const W=PL/14,H=(B-T)/8;for(let i=0;i<14;i++)for(let j=0;j<8;j++)if((i+j)%2)quad([[L+i*W,T+j*H,0],[L+i*W+W,T+j*H,0],[L+i*W+W,T+j*H+H,0],[L+i*W,T+j*H+H,0]],a);return}
+  ctx.save();path(pitch,true);ctx.clip();const W=PL/14,sh=(B-T)*.6;   // diagonal
+  for(let x=L-sh;x<R;x+=2*W)quad([[x,T,0],[x+W,T,0],[x+W+sh,B,0],[x+sh,B,0]],a);ctx.restore();
+}
+function envBackdrop(S,tm,snow){   // beyond the far stand: hills, trees, and the far floodlight towers
+  const x0=L+S.x0,x1=R+S.x1;
+  if(S.open==='hills'){ctx.fillStyle=snow?['#d6dde4','#8a8796','#1b2028'][tm]:['#5d7d58','#3d3c4c','#0a0e13'][tm];ctx.beginPath();
+    for(let x=L-2400;x<=R+2400;x+=150){const s=P(x,T-900,240+140*Math.sin(x*.0021)+70*Math.sin(x*.0093));x===L-2400?ctx.moveTo(s[0],s[1]):ctx.lineTo(s[0],s[1])}
+    const e=P(R+2400,T-900,0),f=P(L-2400,T-900,0);ctx.lineTo(e[0],e[1]);ctx.lineTo(f[0],f[1]);ctx.fill()}
+  if(S.open){quad([[L-2400,T-900,0],[R+2400,T-900,0],[R+2400,T-95,0],[L-2400,T-95,0]],snow?['#dfe6ec','#8f8d9a','#151a1f'][tm]:['#4f7a45','#34423a','#0c130e'][tm]);   // open country
+    const col=snow?['#c9d3cf','#5d5f63','#141a17'][tm]:['#2f5a2c','#283a2e','#0b120d'][tm];ctx.fillStyle=col;ctx.strokeStyle=tm===2?'#0d0d0d':'#4a3524';   // trees: behind the stand and past its ends
+    for(let x=L-700;x<R+700;x+=85){const y=x<x0-30||x>x1+30?T-150:T-130-S.rows*15-60;const g=P(x,y,0),k=g[2],h=60+(x*7%30);
+      ctx.lineWidth=4*k;ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(g[0],g[1]-h*.6*k);ctx.stroke();ctx.beginPath();ctx.arc(g[0],g[1]-h*k,26*k,0,7);ctx.fill()}}
+  envLamps(S,tm,false);
+}
+// the floodlights we can see (the far side; the near ones are behind the camera): a tower with a lamp head, or lamps along the roof; lit at dusk and night
+function envLamps(S,tm,roof){
+  if(!!roof!==S.lights.startsWith('roof'))return;
+  const lit=tm===2?'#fffbe6':tm===1?'#ffeeb0':'#9aa1a8';
+  for(const [x,y,z] of envLights(S)){if(y>CY)continue;
+    const g=P(x,y,0),h=P(x,y,z),k=h[2];
+    if(!roof){ctx.strokeStyle='#59606a';ctx.lineWidth=Math.max(1,4*k);ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(h[0],h[1]);ctx.stroke();
+      ctx.fillStyle='#2c3036';ctx.fillRect(h[0]-36*k,h[1]-26*k,72*k,30*k);ctx.fillStyle=lit;for(let i=0;i<4;i++)for(let j=0;j<2;j++)ctx.fillRect(h[0]+(-32+i*16.5)*k,h[1]+(-22+j*13)*k,13*k,9*k)}
+    else{ctx.fillStyle=lit;ctx.fillRect(h[0]-60*k,h[1]-4*k,120*k,7*k)}
+    if(tm){const r=(tm===2?110:60)*k,gr=ctx.createRadialGradient(h[0],h[1],0,h[0],h[1],r);gr.addColorStop(0,tm===2?'rgba(255,250,225,.55)':'rgba(255,235,180,.3)');gr.addColorStop(1,'rgba(255,250,225,0)');
+      ctx.fillStyle=gr;ctx.fillRect(h[0]-r,h[1]-r,2*r,2*r)}}
+}
+function envRoof(S,top){
+  const z=roofZ(S),b=T-110-S.rows*15,x0=L+S.x0,x1=R+S.x1,f=T-110-S.rows*8;
+  ctx.strokeStyle='#22252b';ctx.lineWidth=2;for(let x=x0+40;x<x1;x+=420)seg([x,b,top],[x,b,z]);   // the columns at the back of the stand
+  quad([[x0,b-10,z+10],[x1,b-10,z+10],[x1,f,z],[x0,f,z]],S.roof);   // the roof, seen from below its front edge
+  quad([[x0,f,z-7],[x1,f,z-7],[x1,f,z],[x0,f,z]],'rgba(0,0,0,.35)');
+}
+function envSurface(E){   // puddles in heavy rain (the wet and the snowy grass are in E.grass; in snow the lines are cleared, drawn after)
+  if(E.pud.length){ctx.strokeStyle='rgba(225,238,248,.35)';ctx.lineWidth=1;
+    for(const q of E.pud){const pts=[];for(let i=0;i<16;i++){const a=i*Math.PI/8;pts.push([q.x+Math.cos(a)*q.rx,q.y+Math.sin(a)*q.ry*(1+.15*Math.sin(3*a+q.x)),0])}
+      path(pts,true);ctx.fillStyle='rgba(78,104,124,.6)';ctx.fill();ctx.stroke()}}
+}
+const WX={p:[],last:0};
+function drawWeather(){
+  const E=G.env,w=E.weather,now=performance.now(),dt=Math.min(.05,Math.max(0,(now-WX.last)/1000));WX.last=now;
+  if(w===2||w===3)for(const p of G.all)if(p.lunge>0&&Math.random()<.4){G.splash.push({x:p.x+p.fx*10,y:p.y+p.fy*10,t:G.t,s:.7});if(G.splash.length>24)G.splash.shift()}   // spray from a slide
+  ctx.lineWidth=1;ctx.lineCap='butt';ctx.strokeStyle='rgba(225,236,246,.8)';ctx.fillStyle='rgba(225,236,246,.8)';
+  for(const s of G.splash){const u=(G.t-s.t)/.45;if(u<0||u>1)continue;const [x,y,k]=P(s.x,s.y,0),r=(5+28*u)*k*s.s;
+    ctx.globalAlpha=1-u;ctx.beginPath();ctx.ellipse(x,y,r,r*.38,0,0,7);ctx.stroke();
+    for(let i=0;i<6;i++){const a=i*1.05+s.x;ctx.fillRect(x+Math.cos(a)*r*.9,y-(1-(2*u-1)**2)*16*k*s.s+Math.sin(a)*r*.3,2*k,2*k)}}
+  ctx.globalAlpha=1;
+  if(w<2)return;
+  const snow=w===4,N=Math.round([150,200,110,45][OPT.res|0]*(w===3?1.5:1)),A=WX.p;   // capped, fewer on a low Ανάλυση
+  while(A.length<N)A.push({x:Math.random()*(VW+120),y:Math.random()*540,v:.7+Math.random()*.6});A.length=N;
+  ctx.beginPath();
+  if(snow){for(const d of A){d.y+=55*d.v*dt;d.x+=(Math.sin(now/900+d.v*9)*20-6)*dt;if(d.y>540){d.y-=545;d.x=Math.random()*VW}if(d.x<0)d.x+=VW;const r=1+d.v*1.5;ctx.rect(d.x,d.y,r,r)}
+    ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();return}
+  const wl=w===3?.22:.12;
+  for(const d of A){d.y+=900*d.v*dt;d.x-=900*d.v*dt*wl;if(d.y>540){d.y-=560;d.x=Math.random()*(VW+120)}if(d.x<0)d.x+=VW+120;const l=15*d.v;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+l*wl,d.y-l)}
+  ctx.strokeStyle=w===3?'rgba(205,218,232,.5)':'rgba(205,218,232,.38)';ctx.stroke();
+}
 function drawStadium(){
-  const sky=ctx.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#0d1630');sky.addColorStop(1,'#26324e');
+  const E=G.env,S=E.st,tm=E.time,w=E.weather,top=standTop(S),sx0=L+S.x0,sx1=R+S.x1,back=T-110-S.rows*15;
+  const SKY=w===4?[['#9aa3ad','#dde2e7'],['#4a4a5e','#b08a7a'],['#06080f','#161c2a']]:w?[['#6c7580','#aab1b9'],['#3d3a4a','#9a7466'],['#04060b','#10151f']]:[['#4f8fd0','#c3e2f6'],['#27305e','#f0905a'],['#020409','#0d1630']];
+  const sky=ctx.createLinearGradient(0,0,0,300);sky.addColorStop(0,SKY[tm][0]);sky.addColorStop(1,SKY[tm][1]);
   ctx.fillStyle=sky;ctx.fillRect(0,0,VW,540);
+  envBackdrop(S,tm,w===4);
   // stand and crowd behind the far board
-  quad([[L-320,T-95,0],[R+320,T-95,0],[R+320,T-110-9*15,16+9*15+12],[L-320,T-110-9*15,16+9*15+12]],'#3a4150');
-  for(const d of CROWD){const j=G.cheer>0?Math.abs(Math.sin(G.t*12+d.ph))*10:0,s=P(d.x,d.y,d.z+j);
+  quad([[sx0,T-95,0],[sx1,T-95,0],[sx1,back,top],[sx0,back,top]],S.stand);
+  for(const d of CROWD){if(d.j>=S.rows||d.x<sx0+20||d.x>sx1-20)continue;const j=G.cheer>0?Math.abs(Math.sin(G.t*12+d.ph))*10:0,s=P(d.x,d.y,d.z+j);
     ctx.fillStyle=d.c;ctx.fillRect(s[0]-2.2*s[2],s[1]-4*s[2],4.4*s[2],5*s[2])}
-  quad([[L-320,T-95,0],[R+320,T-95,0],[R+320,B+120,0],[L-320,B+120,0]],'#2a672d');
-  for(let i=0;i<16;i++){const x0=L+i*PL/16,x1=x0+PL/16;quad([[x0,T,0],[x1,T,0],[x1,B,0],[x0,B,0]],i%2?'#3a913d':'#33843a')}
-  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
+  if(S.roof)envRoof(S,top);
+  if(tm)quad([[sx0,T-95,0],[sx1,T-95,0],[sx1,back,top],[sx0,back,top]],'rgba(0,0,12,'+(tm===2?.5:.2)+')');   // dusk and night: the stands fall dark, the pitch is lit
+  if(S.roof)envLamps(S,tm,true);
+  quad([[L-1200,T-95,0],[R+1200,T-95,0],[R+1200,B+120,0],[L-1200,B+120,0]],E.edge);   // wide, so no sky shows beside a far view
+  if(S.track){quad([[L-125,T-92,0],[R+125,T-92,0],[R+125,B+110,0],[L-125,B+110,0]],'#a4533f');quad([[L-70,T-40,0],[R+70,T-40,0],[R+70,B+58,0],[L-70,B+58,0]],E.edge);   // a running track
+    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;for(const d of [52,70,88])path([[L-70-(d-52),T-40-d+52,0],[R+70+(d-52),T-40-d+52,0],[R+70+(d-52),B+58+d-52,0],[L-70-(d-52),B+58+d-52,0]],true),ctx.stroke()}
+  envMow(S,E);
+  envSurface(E);
+  for(const [c,lw] of w===4?[['#3f7c3b',9],['rgba(255,255,255,.95)',2]]:[['rgba(255,255,255,.9)',2]]){   // in snow the lines are cleared: a green strip under each
+  ctx.strokeStyle=c;ctx.lineWidth=lw;
   path([[L,T,0],[R,T,0],[R,B,0],[L,B,0]],true);ctx.stroke();
   seg([CX,T,0],[CX,B,0]);ring(CX,CY,CC,0,Math.PI*2);
   for(const [x,y,a] of [[L,T,0],[R,T,Math.PI/2],[R,B,Math.PI],[L,B,-Math.PI/2]])ring(x,y,20,a,a+Math.PI/2);
   for(const s of [-1,1]){const x=s<0?L:R;
     path([[x,CY-PBH,0],[x-s*PBD,CY-PBH,0],[x-s*PBD,CY+PBH,0],[x,CY+PBH,0]]);ctx.stroke();
     path([[x,CY-GAH,0],[x-s*GAD,CY-GAH,0],[x-s*GAD,CY+GAH,0],[x,CY+GAH,0]]);ctx.stroke();
-    ring(x-s*PEN,CY,CC,s<0?-.93:Math.PI-.93,s<0?.93:Math.PI+.93)}
+    ring(x-s*PEN,CY,CC,s<0?-.93:Math.PI-.93,s<0?.93:Math.PI+.93)}}
   ctx.fillStyle='#fff';for(const x of [L+PEN,CX,R-PEN]){const s=P(x,CY,0);ctx.beginPath();ctx.ellipse(s[0],s[1],3*s[2],1.6*s[2],0,0,7);ctx.fill()}
   // boards: plain colour panels, no text
   const by=G.rules===0?T-80:T-12;   // with lines the boards stand back behind the benches
@@ -1998,7 +2164,9 @@ function drawStadium(){
   for(const s of [-1,1])drawGoal(s);
 }
 function drawGoal(s){
-  const x=s<0?L:R,bx=x+s*NET;
+  const x=s<0?L:R,bx=x+s*NET,sun=G.env.sun;
+  if(sun){ctx.strokeStyle='rgba(0,0,0,'+(sun.a*.8).toFixed(3)+')';ctx.lineWidth=3*P(x,CY,0)[2];ctx.lineCap='round';   // the frame's shadow by day
+    path([[x,CY-GH,0],[x+sun.dx*BAR,CY-GH+sun.dy*BAR,0],[x+sun.dx*BAR,CY+GH+sun.dy*BAR,0],[x,CY+GH,0]]);ctx.stroke()}
   quad([[bx,CY-GH,0],[bx,CY+GH,0],[bx,CY+GH,BAR],[bx,CY-GH,BAR]],'rgba(240,240,240,.18)');
   quad([[x,CY-GH,BAR],[bx,CY-GH,BAR],[bx,CY+GH,BAR],[x,CY+GH,BAR]],'rgba(240,240,240,.14)');
   ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;
@@ -2012,10 +2180,9 @@ function drawPlayer(p){
   const t=p.team,[sx,sy,k]=P(p.x,p.y,0),v=hyp(p.vx,p.vy);
   const shirt=p.gk?GK_SHIRT[t.i]:t.color;
   const shorts=t.shorts,skin=SKIN[(p.k+t.i*3)%7],hair=HAIR[(p.k*3+t.i)%7];
-  const gs=1;
+  const gs=1;   // the shadow: envShadowsAll in draw()
   ctx.save();ctx.translate(sx,sy);ctx.scale(k*gs,k*gs);
   if(p.gk&&t.kctl){ctx.strokeStyle='#ffe14d';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,0,16,6,0,0,7);ctx.stroke()}
-  ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,0,11,4,0,0,7);ctx.fill();
   const lying=p.poseT>0&&(p.pose==='smother'||p.pose==='ground');
   if(lying||p.stun>0&&p.lunge<=0&&!(p.poseT>0&&p.pose)&&!(p.stun<=.3&&p.stun>0&&v>30)){
     ctx.fillStyle=skin;ctx.fillRect(-18,-5,11,3.5);
@@ -2075,8 +2242,8 @@ function star(x,y,r,c){
 }
 function drawBall(){
   const b=G.ball,g=P(b.x,b.y,0),s=P(b.x,b.y,b.z),k=g[2];
-  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(g[0],g[1],5*k,2.2*k,0,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.strokeStyle='#222';ctx.lineWidth=1;
+  for(const [dx,dy,a] of envShadows(b.x,b.y,b.z+5)){const q=P(b.x+dx,b.y+dy,0);ctx.fillStyle='rgba(0,0,0,'+Math.min(.4,a*1.1).toFixed(3)+')';ctx.beginPath();ctx.ellipse(q[0],q[1],5*k,2.2*k,0,0,7);ctx.fill()}
+  ctx.fillStyle=G.env.weather===4?'#ff7417':'#fff';ctx.strokeStyle='#222';ctx.lineWidth=1;   // snow: the orange winter ball
   ctx.beginPath();ctx.arc(s[0],s[1]-5*k,5*k,0,7);ctx.fill();ctx.stroke();
   ctx.fillStyle='#222';ctx.beginPath();ctx.arc(s[0]+1*k,s[1]-5.5*k,1.8*k,0,7);ctx.fill();
 }
@@ -2160,8 +2327,8 @@ function drawArrow(r){
 // people around the pitch: referee and assistants (black), substitutes and coaches by the far touchline
 function drawPerson(x,y,shirt,shorts,o){
   const [sx,sy,k]=P(x,y,0),v=hyp(o.vx||0,o.vy||0),s=Math.sin(G.t*9+x)*Math.min(1,v/60)*5;
+  envShadow(x,y,(o.sit?24:34)*(o.sc||1),7.5*(o.sc||1));
   ctx.save();ctx.translate(sx,sy);ctx.scale(k*(o.sc||1),k*(o.sc||1));
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,0,10,4,0,0,7);ctx.fill();
   ctx.lineCap='round';ctx.lineWidth=3.6;ctx.strokeStyle='#e8b48a';
   if(!o.sit){ctx.beginPath();ctx.moveTo(-3,-12);ctx.lineTo(-3+s,-1);ctx.moveTo(3,-12);ctx.lineTo(3-s,-1);ctx.stroke()}
   ctx.fillStyle=shorts;ctx.fillRect(-6,o.sit?-10:-16,12,5);ctx.fillStyle=shirt;ctx.fillRect(-6.5,o.sit?-21:-27,13,11.5);
@@ -2219,6 +2386,7 @@ function draw(){
   ctx.setTransform(SCALE,0,0,SCALE,0,0);
   drawStadium();
   const ring=aimRing(G.teams.find(t=>t.human!=null));if(ring)drawRing(ring);
+  envShadowsAll(G.all);
   const ents=G.all.map(p=>[p.y,()=>drawPlayer(p)]);
   ents.push([G.ball.y+.5,drawBall]);
   if(G.rules===0&&G.ref){const r=G.ref;ents.push([r.y,()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
@@ -2230,6 +2398,8 @@ function draw(){
     if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?PAD_N[km.pad.sprint]:keyName(km.keys.sprint[0]))+': όλοι μπροστά',r.autoIn>0&&r.autoIn<=5?112:86,17,'#cfe3d2')}}
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
   if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
+  drawWeather();
+  {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?'rgba(0,8,32,.12)':E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
   if(mode!=='match')return;
   drawPanels();
   const g=G;
@@ -2386,8 +2556,11 @@ function hintText(){   // one short line: the keys of the match (the pad's butto
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',['Κανονικοί','Απλοί'],1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3','Χωρίς όριο'],1],
   ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],
-  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0]];
-const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,aspect:0,team:0,opp:1};
+  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
+  ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1]];
+const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
+const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
+const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,aspect:0,stadium:0,weather:0,time:0,team:0,opp:1};
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
@@ -2422,7 +2595,7 @@ function nextTac(t){
 }
 const optSummary=()=>[LEVELS[OPT.level],MINS[OPT.mins]+' λεπτά',OPT.rules?'απλοί κανόνες':'κανονικοί κανόνες',OPT.subs?'αλλαγές χωρίς όριο':'3 αλλαγές'].join(' · ');
 function matchOpts(){return {rules:OPT.rules,offside:OPT.offside===0,offLine:OPT.offLine===0,cards:OPT.cards===0,level:OPT.level,mins:MINS[OPT.mins],
-  subs:OPT.subs?Infinity:3,autoSubs:OPT.auto===1,team:[OPT.team,OPT.opp],kits:[OPT.kit,OPT.kitOpp],cam:OPT.cam,closeups:OPT.closeups===0}}
+  subs:OPT.subs?Infinity:3,autoSubs:OPT.auto===1,team:[OPT.team,OPT.opp],kits:[OPT.kit,OPT.kitOpp],cam:OPT.cam,closeups:OPT.closeups===0,env:envOpts()}}
 
 // ---------- keyboard-driven screens (menu, options, keys, game plan) ----------
 const $=id=>document.getElementById(id);
@@ -2463,12 +2636,20 @@ const menuScr={el:$('menu'),focus:'#start',
     const k1=oppKit(OPT.team,OPT.kit,OPT.opp,OPT.kitOpp),side=(lab,key,kit)=>'<div class="fside"><span>'+lab+'</span>'+btn(key,cardHTML(OPT[key],null),'card big')+
       '<span class="kits">'+[0,1].map(k=>btn(key+'k:'+k,kitSVG(OPT[key],k,kit===k,30)+(k?'2η':'1η')+' εμφάνιση','kitb')).join('')+'</span></div>';
     this.el.innerHTML='<h2>Φιλικός αγώνας</h2><div class="friendly">'+side('Η ομάδα σου','team',OPT.kit)+'<b class="vs">–</b>'+side('Αντίπαλος','opp',k1)+'</div>'+
+      '<div class="row env"><canvas id="pvw" width="240" height="135" aria-hidden="true"></canvas><div class="ecol">'+ENV_O.map(k=>{const o=OPTS.find(x=>x[0]===k);return btn('e:'+k,'<span>'+o[1]+'</span><b>◄ '+esc(o[2][OPT[k]])+' ►</b>','orow erow')}).join('')+'</div></div>'+
       '<div class="row">'+btn('start','Ξεκίνα!','big',' id="start"')+btn('plan','Ομάδα')+btn('opts','Ρυθμίσεις')+btn('back','Πίσω')+'</div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?'<p class="sum">Χειριστήριο συνδεδεμένο</p>':'');
     const grid=key=>openGrid({title:key==='team'?'Η ομάδα σου':'Αντίπαλος',cur:OPT[key],kit:key==='team'?OPT.kit:k1,from:menuScr,pick:i=>{pickTeam(key,i);show(menuScr)}});
-    onClicks(this.el,{team:()=>grid('team'),opp:()=>grid('opp'),teamk:k=>{OPT.kit=+k;saveOpts();rerender(this)},oppk:k=>{OPT.kitOpp=+k;saveOpts();rerender(this)},start:()=>{BOT=null;VPAD={};TAPS.length=0;
+    onClicks(this.el,{e:k=>changeOpt(k,1),team:()=>grid('team'),opp:()=>grid('opp'),teamk:k=>{OPT.kit=+k;saveOpts();rerender(this)},oppk:k=>{OPT.kitOpp=+k;saveOpts();rerender(this)},start:()=>{BOT=null;VPAD={};TAPS.length=0;
       COMP=null;startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}))},plan:()=>openPlan(null,menuScr),opts:()=>openOpts(menuScr),back:()=>this.back()});
-  },back(){show(titleScr)}};
+  },
+  onKey(e){const a=document.activeElement,id=a&&a.dataset.id||'',to=s=>{const b=this.el.querySelector('[data-id="'+s+'"]');if(b)b.focus();return true};   // left / right on Γήπεδο, Καιρός, Ώρα changes it
+    if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id.startsWith('e:')){changeOpt(id.slice(2),e.code==='ArrowLeft'?-1:1);return true}
+    if(e.code==='ArrowUp'&&['start','plan','opts','back'].includes(id))return to('e:time');   // the column sits between the teams and the buttons
+    if(e.code==='ArrowDown'&&/^(teamk|oppk)/.test(id))return to('e:stadium');
+    if(e.code==='ArrowDown'&&id==='e:time')return to('start');
+    return false},
+  back(){show(titleScr)}};
 function pickTeam(key,i){const o=key==='team'?'opp':'team';if(OPT[o]===i)OPT[o]=OPT[key];OPT[key]=i;saveOpts();demo()}
 
 // «Ρυθμίσεις»: one row per setting, left/right or Enter changes it
@@ -2488,8 +2669,9 @@ function changeOpt(k,d){
   OPT[k]=(OPT[k]+d+o[2].length)%o[2].length;saveOpts();
   if(k==='cam'&&G){cam.i=OPT.cam;updateCam(1)}
   if(k==='res'||k==='aspect')layout();
+  if(ENV_O.includes(k)&&mode!=='match'&&G){G.env=envOf(envOpts(),G.teams[0].ti,Date.now()%1e9);EF=G.env.fx;G.splash=[]}   // the menu's match behind shows it at once
   if(mode==='match'){if(k==='auto')G.teams[0].auto=OPT.auto===1;if(k==='offLine')G.offLine=OPT.offLine===0;if(k==='assist')G.assist=OPT.assist===0?G.level===0:OPT.assist===1;if(k==='autoSwitch')G.autoSwitch=OPT.autoSwitch===0}
-  rerender(optScr);
+  rerender(UI.cur===menuScr?menuScr:optScr);
 }
 function openOpts(from){optScr.from=from;show(optScr)}
 
@@ -2776,7 +2958,7 @@ const scoreTxt=m=>m.ga+'-'+m.gb+(m.pa!=null?', πέν. '+m.pa+'-'+m.pb:'');
 function shuffled(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newComp(kind,team,seed){
   const r=lrng(seed*31+(kind==='cup'?5:7)),ids=shuffled(r,[0,1,2,3,4,5,6,7]);
-  const c={kind,team,seed,level:OPT.level,mins:MINS[OPT.mins],fit:{},prep:null,stage:0,done:false};
+  const c={kind,team,seed,level:OPT.level,mins:MINS[OPT.mins],weather:OPT.weather,time:OPT.time,fit:{},prep:null,stage:0,done:false};
   if(kind==='league'){   // round robin, circle method, days shuffled
     let rot=ids.slice(1);const days=[];
     for(let d=0;d<7;d++){const arr=[ids[0]].concat(rot);days.push([0,1,2,3].map(i=>[arr[i],arr[7-i]]));rot.unshift(rot.pop())}
@@ -2822,7 +3004,7 @@ function playComp(c){
   if(!prepOk(c.prep))c.prep=null;
   COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice();PREP.tac=tacFrom(c.prep.tac,c.team);if(c.prep.stance!=null)PREP.stance=c.prep.stance;PREP.marks=c.prep.marks||[]}
   BOT=null;VPAD={};TAPS.length=0;
-  startMatch(Object.assign(matchOpts(),{level:c.level,mins:c.mins,team:[c.team,opp],seed:c.seed*1000+slotOf(c,c.stage,k)+1,noDraw:c.kind==='league',fit:c.fit,hist:c.hist,ban:c.ban}));
+  startMatch(Object.assign(matchOpts(),{level:c.level,mins:c.mins,team:[c.team,opp],env:{stadium:HOME[p[0]],weather:c.weather??OPT.weather,time:c.time??OPT.time},seed:c.seed*1000+slotOf(c,c.stage,k)+1,noDraw:c.kind==='league',fit:c.fit,hist:c.hist,ban:c.ban}));
   G.comp=true;
   return true;
 }
@@ -2954,7 +3136,7 @@ function startMatch(o){
   updateCam(1);
   if(joy){joy.show();tbtn.show()}
 }
-function demo(){newMatch({level:1,mins:3,team:[OPT.team,OPT.opp],seed:Date.now()%1e9},null);G.autoSwitch=true}
+function demo(){newMatch({level:1,mins:3,team:[OPT.team,OPT.opp],seed:Date.now()%1e9,env:envOpts()},null);G.autoSwitch=true}
 function showMenu(){
   mode='menu';COMP=null;demo();show(titleScr);
   for(const k in down)down[k]=false;
@@ -3007,7 +3189,7 @@ const game={
     startMatch({level:pickIx(o.level,LEVELS,1),mins:o.mins||3,team:[team,op],
       subs:o.subs==='unlimited'||o.subs===Infinity?Infinity:3,autoSubs:!!o.autoSubs,assist:o.assist,rules:o.rules==='Απλοί'||o.rules===1?1:0,
       offside:o.offside!==false,cards:o.cards!==false,offLine:o.offLine!==false,
-      seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto});
+      seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto,env:o.env});   // env: {stadium, weather, time} by index or name; none = Καθαρός, Μέρα
     if(o.closeups){G.closeups=true;walkOut()}   // the close-ups' own tests and frames
     return game.state();
   },
@@ -3056,7 +3238,7 @@ const game={
   run(s){for(let i=Math.round(s*60);i>0;i--){simStep(1/60);updateCam(1/60)}if(!TEST){draw();hud()}return game.state()},
   state(){
     const g=G,b=g.ball,h=g.teams[0],p=h.sel;
-    return {phase:g.phase,period:g.period,clock:+g.clock.toFixed(2),score:g.teams.map(t=>t.score),
+    return {phase:g.phase,period:g.period,clock:+g.clock.toFixed(2),score:g.teams.map(t=>t.score),env:{stadium:STADIUMS[g.env.stadium].n,weather:WEATHERS[g.env.weather],time:TIMES[g.env.time],temp:g.env.temp},
       pens:g.pen&&{scored:g.pen.sc.slice(),taken:g.pen.n.slice(),winner:g.pen.win},dirs:g.teams.map(t=>t.dir),
       ball:{x:b.x,y:b.y,z:b.z,speed:hyp(b.vx,b.vy),owner:b.owner?{team:b.owner.team.i,k:b.owner.k}:null},
       ring:(r=>r&&{pointer:+(r.ptr/DEG).toFixed(1),body:+(r.body/DEG).toFixed(1),mate:r.mate&&r.mate.m.no})(aimRing(h)),
@@ -3182,9 +3364,64 @@ function runTest(){
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
+}
+// ---------- stadiums, weather, day and night (the user, 2026-12-18): the hooks in fixed set-ups ----------
+function testEnv(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)},f0=x=>x.toFixed(0),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2),r=[];
+  out.push('30. Γήπεδα, καιρός, μέρα και νύχτα');
+  const W={dry:'Καθαρός',wet:'Βροχή',heavy:'Δυνατή βροχή',snow:'Χιόνι'};
+  const ballOnly=w=>{game.start({level:1,mins:5,seed,auto:true,env:{weather:W[w]}});G.phase='play';G.kickPending=null;G.ball.owner=null;G.rules=1;return G.ball};   // only the ball moves (boards, no lines)
+  // the default env is today's game: every multiplier exactly 1
+  game.start({seed,auto:true});const d0=G.env.fx;
+  F(G.env.weather===0&&G.env.time===0&&['roll','bounce','run','acc','turn','slide','spill','cold'].every(k=>d0[k]===1)&&!d0.slip&&!d0.dev&&!d0.pud,'ο προεπιλεγμένος καιρός δεν είναι ο σημερινός (κάποιος πολλαπλασιαστής ≠ 1)');
+  // a ground pass, the same strike: 480 px/s along the ground
+  const roll=w=>{const b=ballOnly(w);Object.assign(b,{x:L+200,y:CY+520,z:0,vx:480,vy:0,vz:0});let d=0;for(let n=0;n<1200&&hyp(b.vx,b.vy)>=3;n++){d+=hyp(b.vx,b.vy)/60;ballStep(1/60)}return d};
+  const RL={dry:roll('dry'),wet:roll('wet'),snow:roll('snow')};
+  r.push('πάσα στο έδαφος 480 px/s: στεγνό '+f0(RL.dry)+' px · βροχή '+f0(RL.wet)+' ('+f2(RL.wet/RL.dry)+'×) · χιόνι '+f0(RL.snow)+' ('+f2(RL.snow/RL.dry)+'×)');
+  F(RL.wet/RL.dry>1.05&&RL.wet/RL.dry<1.2,'στη βροχή η πάσα στο έδαφος δεν πάει λίγο πιο μακριά (5–20 %)');F(RL.snow/RL.dry>.65&&RL.snow/RL.dry<.85,'στο χιόνι η πάσα στο έδαφος δεν σταματάει νωρίτερα (15–35 %)');
+  // puddles: 20 rolls across the pitch in heavy rain
+  {let stop=0,dh=0,dw=0;for(let i=0;i<20;i++)for(const w of ['heavy','wet']){const b=ballOnly(w),y=T+100+i*(B-T-200)/19;Object.assign(b,{x:L+150,y,z:0,vx:620,vy:0,vz:0});let d=0,n=0;
+      for(;n<1500&&hyp(b.vx,b.vy)>=3;n++){d+=hyp(b.vx,b.vy)/60;ballStep(1/60)}if(w==='heavy'){dh+=d/20;if(b.pud)stop++}else dw+=d/20}
+   r.push('δυνατή βροχή, 20 κυλίσματα 620 px/s: μέσο '+f0(dh)+' px (βροχή '+f0(dw)+'), σταμάτησαν σε λακκούβα '+stop);F(dh<dw&&stop>0,'οι λακκούβες δεν κόβουν την μπάλα')}
+  // a lofted ball landing: height of the first bounce, run from the first landing to rest, the turn at the landing
+  const loft=w=>{let h=0,run=0,turn=0;for(let i=0;i<20;i++){const b=ballOnly(w);for(let j=0;j<i;j++)rnd();Object.assign(b,{x:L+250,y:CY+300,z:0,vx:420,vy:0,vz:330});
+      let n=0,a0=0;for(;n<600;n++){a0=Math.atan2(b.vy,b.vx);const pv=b.vz;ballStep(1/60);if(b.z===0&&pv<0)break}const x0=b.x;turn+=Math.abs(angD(Math.atan2(b.vy,b.vx),a0))/DEG/20;
+      let top=0;while(b.z>0||b.vz>0){top=Math.max(top,b.z);if(++n>900)break;ballStep(1/60)}
+      for(;n<3000&&hyp(b.vx,b.vy)>=3;n++)ballStep(1/60);h+=top/20;run+=(b.x-x0)/20}return {h,run,turn}};
+  const D=loft('dry'),Wt=loft('wet'),S=loft('snow');
+  r.push('ψηλή μπάλα (420 px/s, vz 330): πρώτη αναπήδηση '+f1(D.h)+' / '+f1(Wt.h)+' / '+f1(S.h)+' px · τρέχει μετά '+f0(D.run)+' / '+f0(Wt.run)+' / '+f0(S.run)+' px (στεγνό / βροχή / χιόνι) · στροφή στην προσγείωση στη βροχή '+f1(Wt.turn)+'° (στεγνό '+f1(D.turn)+'°)');
+  F(D.h>Wt.h&&Wt.h>S.h,'η αναπήδηση δεν είναι στεγνό > βροχή > χιόνι');F(D.run>Wt.run&&Wt.run>S.run,'το τρέξιμο μετά την αναπήδηση δεν είναι στεγνό > βροχή > χιόνι');
+  F(D.turn<.01&&Wt.turn>.5&&Wt.turn<4,'στη βροχή η μπάλα δεν αλλάζει λίγο πορεία στην προσγείωση (0,5–4° κατά μέσο όρο)');
+  // a sharp turn at a sprint (90°), 80 tries each: slips
+  const slips=(w,bal)=>{let n=0;for(let i=0;i<120;i++){const p=labV2(OS(seed,90,i),{env:{weather:W[w]}});p.a=Object.assign({},p.a,{bal,spd:.8});Object.assign(p,{x:CX-500,y:CY+300,energy:1,fit:1});Object.assign(G.ball,{owner:null,x:CX,y:B-30,vx:0,vy:0});
+      const e0=G.ev.length;game.input({x:1,sprint:true});runFor(1.2);game.input({y:i%2?1:-1,sprint:true});runFor(.6);game.input();n+=G.ev.slice(e0).filter(e=>e.type==='stumble'&&e.why==='slip').length}return n};
+  const sl={dry:slips('dry',.6),w60:slips('wet',.6),w85:slips('wet',.85),s60:slips('snow',.6)};
+  r.push('απότομη στροφή 90° στο σπριντ, 120 φορές: γλιστράει στεγνό '+sl.dry+' · βροχή '+sl.w60+' (Ισορροπία 60), '+sl.w85+' (Ισορροπία 85) · χιόνι '+sl.s60);
+  F(sl.dry===0&&sl.w60>0&&sl.s60>sl.w60,'γλιστρήματα όχι στεγνό 0 < βροχή < χιόνι');F(sl.w85<=sl.w60*.75,'η καλή Ισορροπία (85) δεν γλιστράει καθαρά λιγότερο από την 60');
+  // the keeper: 40 firm shots at his body, dry and in the rain
+  const spills=w=>{let n=0,sv=0;for(let i=0;i<40;i++){const p=labV2(OS(seed,93,i),{env:{weather:W[w]}}),k=G.teams[1].players[0];Object.assign(k,{x:R-16,y:CY,vx:0,vy:0});
+      G.ball.owner=null;Object.assign(G.ball,{x:R-240,y:CY+rr(-25,25),z:0});Object.assign(p,{x:R-252,y:G.ball.y});const e0=G.ev.length;
+      kick(p,240,k.y-G.ball.y+rr(-12,12),rr(480,640),rr(20,60),'shot');ev('shot',p.team,{onTarget:true});runFor(1.5);
+      const E=G.ev.slice(e0).filter(e=>e.type==='save');sv+=E.length;n+=E.filter(e=>e.kind==='spill').length}return {n,sv}};
+  const kp={dry:spills('dry'),wet:spills('wet')};
+  r.push('40 δυνατά σουτ πάνω στον τερματοφύλακα: του ξεφεύγει στεγνό '+kp.dry.n+' (αποκρούσεις '+kp.dry.sv+') · βροχή '+kp.wet.n+' (αποκρούσεις '+kp.wet.sv+')');
+  F(kp.wet.n>kp.dry.n,'στη βροχή ο τερματοφύλακας δεν αφήνει περισσότερες μπάλες να του ξεφύγουν');
+  // energy: a 5-minute match, CPU against CPU, dry and in snow (and a cold night)
+  const fit=e=>{const p=labV2(seed,{env:e});Object.assign(G.ball,{owner:null,x:CX,y:B-30,vx:0,vy:0});Object.assign(p,{x:CX-400,y:CY});
+      for(let k=0;k<12;k++){game.input({x:k%2?-1:1,sprint:k%4<2});runFor(5)}game.input();return p.fit};   // a fixed minute of shuttles in a 5-minute match
+  const match=e=>{game.start({level:1,mins:5,seed,auto:true,env:e});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);return avg(G.all.filter(p=>!p.gk),p=>p.fit)};
+  const en={dry:fit({}),cold:fit({weather:'Δυνατή βροχή',time:'Νύχτα'}),snow:fit({weather:'Χιόνι'}),mDry:match({}),mSnow:match({weather:'Χιόνι'})};
+  const f3=x=>x.toFixed(3);r.push('φυσική κατάσταση μετά από ένα λεπτό σαΐτες σε αγώνα 5 λεπτών: στεγνό '+f3(en.dry)+' · 4 °C '+f3(en.cold)+' · χιόνι '+f3(en.snow)+' · ολόκληρος αγώνας (μέσος όρος, άλλη ροή): στεγνό '+f2(en.mDry)+', χιόνι '+f2(en.mSnow));
+  F(en.snow<en.dry&&en.cold<en.dry,'στο κρύο και στο χιόνι η ενέργεια δεν πέφτει περισσότερο');
+  // shadows: one by day, one per floodlight at night (8 at most)
+  const sh=[];let ok=true;
+  STADIUMS.forEach((s,i)=>{game.start({seed,auto:true,env:{stadium:i}});const d=envShadows(CX,CY,34).length;game.start({seed,auto:true,env:{stadium:i,time:'Νύχτα'}});
+    const n=envShadows(CX+300,CY-200,34).length,nl=envLights(s).length;sh.push(s.n+' '+d+'/'+n);if(d!==1||n!==nl||n<4||n>8)ok=false});
+  r.push('σκιές (μέρα/νύχτα): '+sh.join(', '));F(ok,'οι σκιές δεν είναι μία τη μέρα και μία ανά προβολέα τη νύχτα (4–8)');
+  r.forEach(l=>out.push('    '+l));
 }
 // ---------- player model v2: the scale, the position ratings, the player page ----------
 function testPages(seed,out,fails){
@@ -4666,6 +4903,7 @@ else{
     if(!(mode==='match'&&(G.auto||G.paused)))for(let r=el;r>1e-6;r-=1/30)simStep(Math.min(r,1/30));
     if(mode==='menu'&&G.phase==='end')demo();
     updateCam(el);draw();hud();updateTouch(el);
+    if(UI.cur===menuScr){const c=$('pvw');if(c)c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}   // the friendly page: a small live preview of the ground, weather and time
     requestAnimationFrame(frame);
   };
   updateCam(1);requestAnimationFrame(frame);
