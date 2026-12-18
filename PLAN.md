@@ -251,7 +251,7 @@ Target, reported by the test over 4 seeds of 3 minutes: the 'runner' bot wins «
 
 ### API and test additions
 ```
-game.plan(team)            {formation, subsLeft, auto, star, pitch:[{no,name,zone,spot,overall,stars,fit,energy,move,abil}], bench:[...]}
+game.plan(team)            {formation, subsLeft, auto, star, pitch:[{no,name,zone,spot,overall,fit,energy,move,abil}], bench:[...]}
 game.swap(noA, noB)        the same action as two Enters on the game-plan screen; returns {ok, reason}
 game.formation(name)   game.auto(bool)   game.pause(by)   game.resume()   game.star()  (use the star move)   game.set({star, fit:{no: value}})
 ```
@@ -1071,6 +1071,284 @@ Close-ups 3–6 replace waiting time that is already there (the restart is ready
 - The CPU does the same sometimes: when it is behind after 70′, or on an attacking stance.
 - Test: after 2 s the keeper waves and the team's average x moves up at least 250 px by 4.5 s. A long kick (C) at 4.5 s has more of our men within 200 px of where it lands than at 0.5 s. Losing it there gives counters that are measurably more dangerous (shots against within 10 s).
 
+### The ability scale (the user, 2026-12-17)
+100 means perfect under ideal conditions, and no player has it. The best players in the world reach 91–96 in the abilities that are their trade. Very good all-round midfielders sit at 85–91. A player out of his place (a defender put up front) is 50–59 at what he is doing there. Our league is a good city league, not the world's best, so it sits lower. Room above stays free for stronger leagues later.
+- **97–100:** nobody, ever.
+- **90–96:** world class in his trade. Not in our league now (reserved for later leagues and teams).
+- **Our league:**
+  - Each team's 2–3 best players: overall 76–84 (the best in the league about 84), with key abilities 82–90.
+  - Regular starters: 70–80 in key abilities, overall 68–78.
+  - The bench: 60–70.
+- **The floor is 50.** The full range runs from 50 to 96: 50–57 is "really bad at it". About a quarter of the players have one such weakness: a famous striker who can't head, a slow stopper, a winger who never defends. A start-your-own-club mode would also begin there, about third-division level. Nothing in professional football is 10–20, because that would be the opposite of the best player in the world: missing every pass and shot.
+- **Abilities outside his trade** (a defender's Σουτ, a striker's Άμυνα, a keeper's Σουτ): 58–70. They are professionals, so every footballing ability is at least about 58 (user's correction). The 40s and low 50s appear only where a man does something that isn't football for him: an outfield player in goal (Αντανακλαστικά as now, about 30), or a keeper playing outfield.
+- **Keepers:** Αντανακλαστικά 72–84 for the first keeper, 64–74 for the second; their outfield abilities 50–65 (Πάσα higher for a keeper who plays with his feet).
+- **Set-piece abilities (new, the user):** Σέντρα (crosses and corners), Φάουλ (direct free kicks) and Πέναλτι. Like every other ability, they are 58–70 for most players and 50–57 for the bad ones.
+  - Each team has a dead-ball specialist (Φάουλ 78–87) and a penalty taker (78–86).
+  - The Λευκοί Κρήτης' first keeper strikes free kicks (84) and penalties (85). There have always been keepers who did.
+  - They don't count in the overall, which stays as now. The player page shows them in their own small group.
+  - **Who takes the kick:**
+    - The CPU picks the man with the best Σέντρα for corners and crosses, the best Φάουλ for a direct free kick in range, and the best Πέναλτι for penalties.
+    - The human's pause menu lets him set the three takers. The best men are pre-filled.
+    - If the keeper takes a free kick, he runs up from his goal and runs back afterwards, so his goal is empty for a while. That is the real risk.
+  - **How they work:**
+    - Φάουλ decides the accuracy and the curve of a free kick.
+    - Σέντρα decides corners and crosses in play.
+    - Πέναλτι decides penalties, the in-match ones and the shoot-out.
+    - Σουτ and Πάσα keep their open-play roles. the existing position penalty must land a player two zones out of place (ΑΜ↔ΕΠ) in the 50s at what he now does; check it with the new numbers.
+- **Teams modelled on the real league (user, 2026-12-17):** each of our invented teams follows one real Greek club: its colours, its rough strength and the kind of players it has (a fast winger, a tall target striker, a playmaker). Names, numbers and emblems stay invented, and no real name appears anywhere in the repo, not even in a comment. Each squad is hand-written data: 20 men with their abilities, made by me from the real squad's profile. They are no longer generated from a seed with an equal total.
+  - Strength order, average overall of the starting XI. Calibrated on the PES 2021 database (pesmaster.com, which the user suggested): the Greek big clubs' team ratings are 71–76, with starters 65–80; a Scottish mid-table side is 69, with starters 64–72. A typical 72–73 player there has his best 3–4 attributes at 76–85, most others at 64–75, and his worst at 54–60.
+    - Κόκκινοι Αθήνας ≈ 77
+    - Μαύροι Θεσσαλονίκης ≈ 75
+    - Κίτρινοι Αθήνας ≈ 74
+    - Πράσινοι Αθήνας ≈ 74
+    - Κίτρινοι Θεσσαλονίκης ≈ 70
+    - Λευκοί Κρήτης ≈ 68
+    - Μπλε Πάτρας ≈ 67
+    - Βυσσινί Λάρισας ≈ 66
+  - Big clubs beat small ones more often, but not always. The team card shows it.
+  - «Εύκολο / Κανονικό / Δύσκολο» stays a separate CPU skill setting on top of the squads.
+  - The tests that need fair sides use two equal test squads, made in the test.
+  - The data: `tools/squads.py` (my model: per team 20 × [archetype, side, overall]) writes `tools/squads.js` (`SQUADS[ti]` = 20 × [pos, "spd sht pas def sta ref str tec crs fk pen", star], keepers first, then ΑΜ ×7, ΜΕ ×7, ΕΠ ×4). `squad(ti)` takes abilities, positions and stars from it; names and numbers stay as they are generated now. Paste the array into index.html (the game stays one file).
+- **Hard cap 96** in the generator; no number above it anywhere.
+- **Play is tuned on these numbers**, so this is a recalibration, not a relabel. After the change, the measured football (passing 75–85 %, breakaways, the chip, saves, goals and fouls per match, «Εύκολο» margin) must sit in the same bands as before. Move the constants in the formulas, never the bands.
+- The team cards and the player pages show the new numbers. The two circles on the team card (attack and defence ratings) use the same scale.
+
+### Numbers as built (version 5, cards by the Laws, close-ups, «όλοι μπροστά», fifth play-test)
+- **Cards** (`cardFor`, the same for the CPU and the human; «Απλοί»: none). DOGSO: within 700 px (35 m) of goal, going at goal (> 40 px/s), ball at his feet (≤ 45 px), no outfield defender goal-side of him = red; inside the box with a try for the ball (trip, late lunge, slide) = penalty + yellow, with a push, pull or barge = penalty + red. Excessive force: a slide from behind at over 330 px/s, 30 % of those = red. SPA (yellow): a pull on a man who has beaten him, or a trip/lunge on a runner with the ball going forward with ≤ 2 covering defenders past 40 % of the pitch; inside the box with a try for the ball: penalty, no card. Reckless (yellow): any slide from behind, a late lunge at over 360 px/s, the level-5 barge. Persistent: his third foul = yellow (once). An idle human's goal kick is taken at 8 s (section 19's rule moved from ≤ 6 s to 4.5–8.5 s with the spec). Second yellow = red. With advantage the card waits for the next stoppage (`G.showCard`, shown in `startRestart` / `kickoff`).
+- **League and cup ban:** the human team's men sent off (`c.ban`, replaced after every match) are out of the next line-up (best rested man of the same zone in), marked «(τιμωρία)» on the team page, and cannot be brought on.
+- **The CPU with the card in mind** (`cardRisk`, a dry run of the same rules with a margin: DOGSO to 800 px with ≤ 1 cover): it never makes a challenge, slide, pull or leg stretch that would be red; a booked man makes none that would be a card and does not slide; a yellow-risk challenge goes in only 11 % of the time; the last man keeps his foot out (no knock-on or foot-in trip that would be red). The CPU's challenge on «Κανονικό» goes in at 17 % per look (was 14 %), a push from the side 40 % of those (was 30 %), so the fouls it gives away are the ones without a card. Against the runner bot on «Κανονικό» (the rule now uses 80 × 5 min; before: 8–13 fouls and 1–2 reds a match): fouls 3.3–4.0, yellows 1.2–1.6 per match, reds 0–1 in 30. Against the passer bot: 2.3–2.4 fouls, 0–0.3 cards. CPU-vs-CPU (40 × 3 min): reds about 1 in 40.
+- **Close-ups** (option «Κοντινά πλάνα», default Ναι; off in `?test` and in `game.start` unless `closeups:true`): camera zoom 1.9× (`cam.zm`) on `G.cfocus`. Walk-out 4.5 s (tunnel at the halfway line, two lines behind the referee and assistants, then everyone back to the kick-off spots). Card scene 2.6 s at the stoppage: the referee runs in and raises the card (.6 s), protest (arms wide) or pleading (hands together) at random, 1–2 mates within 400 px come in with raised palms; a red walks off head down. Both stop the match (`step` returns, clock still); any key or pad button skips. Set-piece set-ups (free kick, indirect, corner, throw-in, goal kick) run inside the existing set-up time: walk to the ball (.3–1.2 s by distance), bend .45 s, step back .3 s; at a free kick the referee paces 183 px toward goal with his arm out. A key pressed during it finishes it and the press counts. The throw-in taker holds the ball over his head with both arms until the throw.
+- **Goal kick «όλοι μπροστά»:** the human does nothing for 2 s → the keeper waves both arms, back line to 40 % (full-backs 48 % and wide), midfield 54 % and gathered (y × .45) where the long kick lands, forwards on the last defender; the automatic take moves 5 → 8 s. After the kick the shape holds (`t.pushUp`) until the ball is won back after a loss, or 8 s. The CPU does it on an attacking stance or when behind after 70′ (60 % of those), kicking at 4.5 s. A goal kick now has real loft (vz = .45·D). The CPU looks for the ball over a high line only against a push-up or a back line over half the pitch from its goal: 15/30/40 % per look by level (at 600 px, and still at 40 %, it fired in normal play and the median possession fell to 3.5–4.5 s; now 5.0–5.5 on 20 matches, as the committed build). Test: +500 px by 4.5 s, 3 of ours near the landing (1 at .5 s), shots against within 10 s after a lost header 12–23 of 80 pushed up against 8–12 of 80 not.
+- **Tight angle:** the keeper covers the near post (14 px out, 26 px inside the post) for a shot as well as a carrier; accuracy × clamp(visible angle / 28°, .2, 1) (the floor was .35). From the goal line 15 m wide: 1–2 goals in 60 (was 4–6).
+- **Fifth play-test:** penalties in a match are marked (`G.penTaker`, «(πέν.)»); on target = goals + keeper saves (counted at the save or goal, a block is not); «Εύκολο»: the CPU keeper reacts and dives as on «Κανονικό», no one-on-one discount, CPU speed .9, tackle .25 — kid5 on seeds 41–50 and 1000–1009: wins 12/20, 2 lost, conversion about 33 %, CPU 2.5 shots a match; the bot 'kid' (kid5 in the game) over 30 matches: wins 24–26, conversion 40–45 %, CPU shots 2.1–3.2. Offside: a pass never picks a man standing offside when one onside is there (band passes and first-time passes; one offside only if nobody is onside and the child aims at him within 20°); kid5 0–1 a match. One-on-one save (`SV1V1` = base .54, near .55, mid .2, Easy −.17, far .15): mid = a keeper 6.5–8 m from the ball who has nearly set his feet (< 115 px/s) +.2; far = struck 9 m+ from him −.15; «Εύκολο» CPU keeper −.17 in a one-on-one only. Breakaway alone from 32 m, F at 15 m (the play-tester's procedure, 100 tries): 48 % (was 62 %); the section-22 mix of 14/16/18 m: 39–45 % Normal, 55–60 % Easy, close 22–30 %; chip at a keeper rushing out: 46–62 % on 100 tries (seeds 1–18), so section 23 now uses 300 tries for both (natural F 36–52 % on 100) (a rushing keeper adds .5 to the save, a run-up .45, the larger counts). Light throw: to the feet of a free mate within 420 px; in the drill the two short options are already showing: 20/20 ours.
+- **Corners:** the committed build already ran at 2.45–2.69 per 5 minutes on 40-match pools (the 1–3 band passed on 20 matches by luck). A fingertip save at full stretch now goes round the post with .1 + .15·Αντανακλαστικά (was .2 + .3·), else it is only bent: 2.0–2.3 per 5 minutes. Section 22's corner rule now counts its 20 matches plus the 40 of the shared pool.
+- **CPU pass mix (section 22, 30–40 / 40–50 / 10–20 %):** the human's offside avoidance (a man offside −5 in `pickMate`) pulled the CPU's square passes to 48–51 %; the CPU keeps the old −1.2, and `BACK` stays 1: 37/45/17 % on seeds 2, 5, 7.
+- **«Σουτ που δεν πάει προς την εστία» (section 15):** 200 tries on seeds of their own (was 20 on seed+i); the keeper is held still so he cannot take it off the shooter, and a try counts only if a shot event fired (the event is read from before the request, which can kick at once); rule n ≥ 180 and every one inside the shooter's error. Seeds 121–128: 199–200 / 199–200.
+- **Challenge shares (section 15, «τσίμπημα / σπρώξιμο / τράβηγμα»):** `chLab` now pins the defender (Άμυνα and Δύναμη .72) and the carrier (Τεχνική and Δύναμη .72), 400 tries per level on seeds of their own (was 100 on one seed with whoever sat in players[4]/[9]): level 1 fouls 6–7 %, won 38–42 %; level 2 fouls 32–34 %; level 3 100 % (seeds 1, 2, 131).
+- **CPU challenge rate:** back at 14 % per look on «Κανονικό» (17 % pulled the median possession to 4.4 s); a yellow-risk challenge goes in 17 % of the time; against the runner bot fouls 3.7–4.2, yellows 1.2–1.8 per 5-minute match (seeds 12, 15, 19).
+- **Sections 21–22 robustness (seen on fresh seeds):** the flow rule (median possession ≥ 4.5 s) on 20 matches of its own (was 8 on seed+i); «the CPU makes a foul in 9 minutes against the simple player» on 20 matches as a rate (≥ 1 per 9 minutes; was 3 matches, at least one); «a successful feint gets him past» (section 22) pins the carrier (Τεχνική .85, Ταχύτητα .75, Δύναμη .7) and the defender (Άμυνα .6, Ταχύτητα .7, Δύναμη .7), 60 successful feints on seeds of their own (n ≥ 30, kept ≥ 60 %; was 8, n ≥ 4): seeds 1, 2, 133 → 55–60 / 60. Section 23's «Εύκολο» rule reads as the spec: he wins more than half the matches by 1–3 goals (my first version, «at most 1 in 5 wins by more than 3», was stricter than the spec and failed on seed 19).
+- **Rest defence:** the rear men stay 300 px behind the ball in possession (was 260): with more forward passes the «3+ behind the ball 2 s after a midfield turnover» share on «Κανονικό» had slid to 89–96 % (rule ≥ 90 %); now 94 % on seed 16 (was 89).
+- **Cost of `./test.sh`:** about 500 s per seed with three running at once (was about 200 s). By section: 23 (cards, close-ups, push-up, play-test 5) 215 s, 8/2 runner pools 83 s, 22 68 s, 21 43 s, the shared pool of 40 CPU matches about 55 s (charged to section 1), the rest about 50 s. The costliest single rules: the dribbler fouls (80 five-minute matches, ~185 s), the Easy kid rule (40 matches, ~55 s), the runner pools (80 matches).
+- **Large samples (sections 1–20, bands kept):** shared pools of 40 CPU matches (`pool(seed,'cpu')`, seeds `OS(seed,1,k)`), 40 runner matches on «Εύκολο» and on «Δύσκολο», 24 runner matches of 5 min, 30 kid matches. Section 1 shots in every match and goals, section 8 runner (now 40 per level; «runner scores on Easy» = at least one goal a match on average), section 11 goals and fouls per 5 min (from the 3-minute pool, × 5/3), section 14 fouls/throw-ins/corners per match (mean), section 16 rebound goals and headers (≥ 3 in 40 = the old 1 in 16), section 20 reds (≤ 1 in 5), falls, stumbles. Lab rules on their own seeds: pass 300 px 200 tries (≤ 10 % lost), shots 100 each colour (green ≥ 90 %, red ≤ 20 %, ≥ 5 tips in 100), lob 100 (≥ 80 %), shot spread 60, weak pass 100 (≥ 15 each side), overheads 30 (≥ 5), double team 60 (fouls ≤ 9), drag-back 100 (≥ 70), knock-on 64 (≥ 40), feint/step-over 100.
+
+### Player attributes v2: detailed, like PES (the user, 2026-12-17)
+The 8 broad abilities become the detailed set a PES or FIFA player page has, plus height and weight. Every mechanic reads the attribute it really depends on.
+
+**Scale (user's words):**
+- **50–57:** the "zero" of a footballer, a bad beginner.
+- **40–49:** someone who can't play the game at all. Not used in our game, except for things that aren't his job: an outfield player's keeper attributes (30–45), or a keeper's dribbling.
+- **Nobody is flat.** Even the weakest player has a couple of real strengths (a 67, a 72 somewhere), otherwise he wouldn't be a footballer. Every player has 2–4 attributes at least 6 above his own level (his strengths). Most of the rest sit around his level, and one or two weaknesses may fall to 50–57.
+- **Our league:** stars' strengths 82–90; the cap is 96; 90–96 is reserved for later leagues.
+
+**The attributes** (key, Greek name: what it drives in the game):
+- **Body:**
+  - h Ύψος (cm, 165–198): header and keeper reach, aerial duels. Tall men turn a little slower.
+  - w Βάρος (kg, 60–95): weight in a shoulder charge. Heavy men accelerate a little slower.
+  - spd Ταχύτητα: top speed.
+  - acc Επιτάχυνση: reaching top speed, bursts after a turn or a feint.
+  - sta Αντοχή: energy and fitness, as now.
+  - str Δύναμη: shoulder charges, holding a man off, shielding.
+  - bal Ισορροπία: staying up after contact, stumbles and falls, turning with the ball.
+  - jmp Άλμα: header height, together with height.
+- **Ball:**
+  - ctl Κοντρόλ: first touch, heavy touches, high balls brought down.
+  - dri Ντρίμπλα: close control at speed, feints, tricks, the knock-on.
+  - lps Χαμηλή πάσα: ground passes (E and the R through ball).
+  - hps Ψηλή πάσα: lofted and long balls (C, the Q+E lift, the lifted through ball, the keeper's throw distance).
+  - crs Σέντρα: crosses and corners.
+  - hdr Κεφαλιά: heading accuracy and power.
+  - fin Τελείωμα: shot accuracy.
+  - pow Δύναμη σουτ: shot speed and range.
+  - cur Φάλτσο: curl on shots, crosses and free kicks.
+  - fk Φάουλ: direct free kicks.
+  - pen Πέναλτι: penalties.
+  - foot Δεξί/Αριστερό, wfu Χρήση αδύνατου 1–4 and wfa Ακρίβεια αδύνατου 1–4: see below.
+  - mov Επιθετική αντίληψη (PES Offensive Awareness): see «Awareness» below.
+- **Defence:**
+  - rd Αμυντική αντίληψη (PES Defensive Awareness): see «Awareness» below.
+  - int Κοψίματα: cutting out passes.
+  - tck Τάκλιν: success of a challenge, a poke or a slide.
+  - agg Επιθετικότητα: how often he goes in (CPU), how hard; more fouls and cards.
+- **Keeper:**
+  - gref Αντανακλαστικά: reaction time.
+  - dive Βουτιά: how far he reaches in a dive.
+  - hand Πιάσιμο: catch vs parry vs spill.
+  - gpos Αντίληψη τερματοφύλακα (PES GK Awareness): see «Awareness» below.
+  - out Έξοδοι: coming off the line, smothers, crosses claimed.
+  - kick Λάκτισμα: goal kicks and kicks out of hand.
+
+**Changes after the user's PES 2019 table** (legendary strikers, overall 85–95):
+- **Defending can go under 50.** In that table even world-class strikers have Defensive Prowess 47–66 and Intercepts 44–63. So a forward's, winger's or playmaker's rd, int, tck and agg sit at 44–60. Everyone else keeps the 50 floor, and 58+ for "not his trade".
+- **New int, Κοψίματα (intercepts):** reading and cutting out passes. It is separate from rd (positioning and marking).
+- **wf (0–100) becomes two numbers, 1–4, as in PES:** Χρήση αδύνατου (how often he uses the weak foot instead of shifting the ball onto his strong one) and Ακρίβεια αδύνατου (accuracy and power with the weak foot: 1 = big penalty, 4 = almost none).
+- **Στυλ παιχνιδιού** (playing style), shown on the player page and used by the AI:
+  - Φορ της περιοχής (poacher): lives on the last defender's shoulder, runs in behind, stays in the box.
+  - Φορ-κολόνα (target man): comes to meet the ball, holds up and lays off, attacks crosses at the near post.
+  - Επιθετικό εξτρέμ (winger-forward): cuts inside.
+  - Εξτρέμ (winger): stays wide and crosses.
+  - Δημιουργός (playmaker): drops into space between the lines.
+  - Κόφτης (anchor): stays in front of the back line.
+  - Παντού (box-to-box): late runs into the box.
+  - Επιθετικό μπακ / Αμυντικό μπακ (attacking / defensive full-back): overlaps or stays back.
+  - Σκληρός στόπερ / Στόπερ με πάσα (stopper / ball-playing centre-back).
+  - Τερματοφύλακας γραμμής / Τερματοφύλακας-λίμπερο (line keeper / sweeper keeper): stays on his line, or comes out and sweeps behind the back line.
+- **Ηλικία** (age): shown on the player page. Older players lose energy a little faster (−2 % per year over 30). There is no growth or decline over seasons yet.
+- **Φόρμα** (form): see «Game plan v3», where the user's correction is written: it depends on playing time across league and cup matches, not on chance.
+- **The table's "Set Piece Taking"** stays split into our Φάουλ, Πέναλτι and Σέντρα.
+
+**Awareness: the attributes that play when you are not controlling him** (the user, 2026-12-17)
+In PES, the awareness numbers decide how well the computer places a player *before* you take him over. A 98 defender was "always there" to save the goal; a great striker was always in the right spot for the pass or the through ball. This is where good and bad players differ most in a simulation, so the off-ball AI of every player reads these numbers.
+- **rd, Αμυντική αντίληψη:**
+  - how fast he reacts to his man's movement: about .35 s at 60, .08 s at 90;
+  - how exactly he keeps goal-side of his man and in the passing lane;
+  - whether he spots the dangerous runner, and leaves a harmless one for him;
+  - whether he covers for a beaten team-mate or the space behind;
+  - whether he gets back in line to keep the offside trap;
+  - whether he is the one on the line who blocks the shot.
+
+  At 90 he is always there. At 60 he ball-watches, turns late and loses runners in behind. It also decides where the human's defender already stands when he switches to him: a good defender is already in place.
+- **mov, Επιθετική αντίληψη:**
+  - when he starts a run: when the passer can play it, not before;
+  - whether he stays onside on the last man's shoulder;
+  - whether he finds space away from his marker;
+  - whether he shows for the ball at a good angle;
+  - whether he attacks the near post on a cross, and follows shots in for rebounds.
+
+  At 90 he is always available for the pass or the through ball. At 60 he drifts offside, hides behind defenders and arrives late.
+- **gpos, Αντίληψη τερματοφύλακα:** where the keeper stands: on the line of the shot, near post covered, how far off his line he steps. A low one leaves the near post open and stands wrong for crosses. This is also the fix for tight-angle goals.
+- **Keeping the shape in midfield:** sta keeps him in his position late in the match. As his energy falls, his position error grows and his recovery runs slow down. str keeps him in position against a shove.
+- **Tests:** the same scripted situation with rd 60 vs rd 90:
+  - goal-side %: at least 25 points better at 90;
+  - through balls completed behind him: at least 2× fewer at 90.
+
+  And with mov 60 vs mov 90: offsides per match at least 3× fewer, and passes received in space clearly more, at 90.
+
+**Where the old abilities go** (map every use of `p.a.*`, about 75 places, to the real one):
+- spd → spd, and acc for bursts.
+- sht → fin, pow, cur, and hdr for headed shots.
+- pas → lps, hps, crs.
+- def → rd, int, tck, agg.
+- sta → sta.
+- ref → gref, dive, hand, gpos, out, kick.
+- str → str and bal.
+- tec → ctl, dri, and the weak-foot numbers.
+
+**Overall** is per position, a weighted mean of the attributes that position lives on. Write the weights per ΤΦ, ΚΑΜ, side ΑΜ, ΚΜΕ, side ΜΕ, ΚΕΠ and side ΕΠ in the code next to W. A centre-back's overall leans on rd, tck, str, hdr, jmp; a full-back's on spd, sta, crs, tck; a winger's on spd, acc, dri, crs.
+
+**Screens:**
+- The player page shows all the attributes in four groups (Σώμα, Μπάλα, Άμυνα, Τερματοφύλακας), with height, weight and foot. Keepers show Τερματοφύλακας first; outfield players have it folded away.
+- The pause or game-plan list shows the overall and the 4 attributes that matter most for his position.
+- The team card's two circles (attack and defence) come from the new attributes.
+
+**Recalibration:** as in "The ability scale": the measured football stays in its bands. Move the constants, never the bands.
+
+**Data:** `tools/squads.py` writes every player's full attributes, height, weight and foot.
+
+### Good player vs bad player, and the feeling of control (the user, 2026-12-17)
+The point of the scale: the automatic system decides how well a thing comes off from the player's attributes, so the game is quick and pleasant (no fiddly aiming). At the same time you must *feel* that you control the players. Both must be true at once.
+- **You decide what, where and when; the attributes decide how well.**
+  - You decide the pass and its direction, when to shoot, which way to run, when to sprint, when to go in.
+  - The player's attributes decide the error, the pace, the first touch, how fast he turns and how often he wins the duel.
+- **The decision matters more than the attributes, and the attributes matter clearly.** A good choice by an average player beats a bad choice by a star, but the star does the same thing visibly better. Measured targets for the self-test, using the same scripted action with an 84 player and a 64 player in the same role:
+  - Ground pass of 20 m under light pressure: completion 90–95 % vs 75–85 %.
+  - First touch from a firm pass: clean 85–95 % vs 60–75 %.
+  - Clear chance (14 m, unpressured, facing goal): on target 75–85 % vs 50–60 %; goals about 1.5× more for the 84 player.
+  - Dribble past a jockeying defender of 70: 45–55 % vs 20–30 %.
+  - Decision beats attributes: the 64 player shooting from a good position (14 m, central, free) scores more than the 84 player shooting from a bad one (25 m, under pressure, turned).
+- **Response:** the player starts doing what you press at once; no long locked animations. How fast he turns and reaches top speed comes from acc, bal and dri (a heavy stopper turns like a ship, a small winger like a cat), but the first step is always immediate.
+- **You see why it went wrong:** a pass that goes astray because of pressure, a bad body angle or a weak foot should look like it (a stumble, a wrong-foot touch, a defender's leg). It should never be a random wobble with no visible cause.
+
+### Position ratings and the player page, like PES (the user, 2026-12-17)
+The user's example is a 90-rated centre-forward in PES 2021. He is 90 as CF, 80 as second striker, 77–79 as wide forward, attacking mid or defensive mid, 73–75 in central or wide midfield, 71 at full-back, 62 at centre-back and 40 in goal. His goalkeeping attributes are all 40.
+- **A rating for every position, worked out from his attributes.** This replaces the flat multiplier (posMult). Each position has its own weights, like OVW in tools/squads.py. So a strong, good-passing forward is a decent defensive mid, and a small quick winger is a poor centre-back. The positions and their Greek short names:
+  - ΤΦ: keeper
+  - ΚΑΜ: centre-back
+  - ΑΑΜ / ΔΑΜ: left / right back
+  - ΑμΜ: defensive mid
+  - ΚΜ: central mid
+  - ΑΧ / ΔΧ: left / right mid
+  - ΕπΜ: attacking mid
+  - ΑΕ / ΔΕ: left / right wing forward
+  - ΔΕπ: second striker
+  - ΚΕ: centre-forward
+  - Each formation spot gets one of these from its zone, side and depth: a deep central ΜΕ spot is ΑμΜ, a high one is ΕπΜ, and so on.
+- **In goal, an outfield man is 40** (all goalkeeping attributes 40, as in PES). The automatic keeper then plays at 40: slow to react, short dives, spills. He concedes easily, which is what it should mean.
+- **The player page** looks like the PES one, drawn on the canvas in our own style, with no photos and no logos:
+  - top left, a card with his best position and its rating, and six summary numbers: ΤΑΧ, ΣΟΥ, ΝΤΡ, ΔΥΝ, ΠΑΣ, ΑΜΥ;
+  - next to it, the position grid on a small pitch, his rating in every position, his own position highlighted;
+  - the attributes in groups (Επίθεση, Ντρίμπλα, Άμυνα, Πάσα, Σώμα, Τερματοφύλακας), each group with its average and a coloured bar;
+  - then the facts: height, weight, foot, weak foot 1–4, age, form, and playing style.
+  - Colours: 80+ green, 70–79 yellow, 60–69 orange, under 60 red.
+  - Works by keys: arrows move between players, Esc goes back.
+- **In the game plan**, a player in a slot shows his rating for that slot. A man out of place shows the lower number at once, which is the graded penalty the user asked for earlier, now from his real attributes.
+
+### Game plan v3: compact, like PES (the user, 2026-12-17, with PES 2019 screenshots)
+The current game plan shows too much at once and is not compact. Do what PES did: show only what the user needs right now, and the rest one tab away.
+- **The layout splits the screen in half, one team per half.**
+  - Against the computer: the left half is your team (editable), the right half is the opponent's team (read-only). You can browse it: his formation, his players and their ratings.
+  - With two humans (future list): each half belongs to its own player and both can edit at the same time.
+- **Each half:**
+  - **The pitch** with the formation. Every player is a small **shirt in the team's colours with his number** (we have no faces). Above it, the position tag in a small coloured box and his rating for that spot. Under it, the name. The position colours are:
+    - keeper: yellow
+    - defenders: blue
+    - midfielders: green
+    - forwards: red
+  - **The list** beside or under the pitch: position tag · name · rating. Starters first, then the bench, on compact rows.
+  - **The overview at the bottom**, only for the player under the cursor: shirt with number, position tag, rating, the six-axis radar (ΠΑΣ, ΣΟΥ, ΣΩΜ, ΑΜΥ, ΤΑΧ, ΝΤΡ) and his energy bar.
+  - The full player page opens with I / △. Nothing else about the player is shown on the plan.
+- **Tabs along the bottom**, as icons with a short name, switched by Q/E or L1/R1 and by clicking:
+  1. **Ενδεκάδα** (first team): formation, positions, swapping players. A player's form shows here (see "Form" below).
+  2. **Αλλαγές** (substitutions): bench ↔ pitch, subs left, auto substitutions on/off, energy bars.
+  3. **Μαρκαρίσματα** (markings): pick up to 2 of your players and give each an opponent to man-mark, chosen on the opponent's half of the screen. The rest of the team plays the normal zone / man setting. The engine's man-marking reads these fixed pairs first (`t.marks`).
+     - The point (the user's example): a good defender stays tight on their best attacker at all times. When we defend, he follows that man wherever he goes, even out of his own zone or to the other wing.
+     - The price is real: his own zone is left open. Team-mates cover the hole only partly, by their defensive awareness, so another attacker sometimes finds space there. Don't fill it perfectly.
+     - When we have the ball, the marker plays his normal role again.
+     - Test: in a lab match the marker stays within about 3 m of his man about 80 % of the defending time. Passes received in the marker's home zone go up clearly compared with no marking.
+  4. **Τακτική** (tactics): how the team behaves. Now: the stance (5 stages), Ζώνη / Παίκτη-παίκτη, and the three saved tactics.
+- **Compact rows and small type.** It must fit 960×540 with room to spare, on the same canvas style as the player page. Keyboard everywhere: arrows move the cursor, Enter picks or swaps, Q/E change the tab, I opens the page, Esc is «Έτοιμο». It also works with the pad and with touch.
+- **Form** (the user's correction of the earlier idea): it is the player's condition over a run of matches, not random. It only matters in league and cup.
+  - A player who plays every match for many matches in a row tires and his form goes down.
+  - One who doesn't play for many matches goes rusty and his form also goes down.
+  - Rotation keeps form up.
+  - Shown as an arrow (↑ ↗ → ↘ ↓) on the Ενδεκάδα tab, in league and cup only. Its effect: ±3 to his attributes.
+  - In a friendly there is no form and no arrow.
+- **Later, in the engine batch: «Τρόπος παιχνιδιού» on the Τακτική tab** (the user, 2026-12-17). This is how the team plays the ball, next to the stance (how high and how aggressive it defends), which we already have. Players and team really behave by it: pass choice, tempo, who runs where. It is not a label. One choice from five:
+  - **Κατοχή / αργή ανάπτυξη:**
+    - short safe passes, patient, the back line builds from the keeper;
+    - full-backs come inside, midfielders drop to receive;
+    - a long spell on the ball, few risky balls.
+  - **Αντεπιθέσεις:**
+    - defend deeper, then on winning the ball go forward fast;
+    - the first pass forward or in behind, wingers and the striker sprint at once;
+    - short spells, few passes before a shot.
+  - **Σέντρες:**
+    - play wide, full-backs overlap, wingers go to the byline;
+    - many crosses, the target man and a second runner attack the near and far post.
+  - **Κάθετες:**
+    - through balls in behind the line;
+    - the poacher and wing forwards run on the last man's shoulder, midfielders look forward first.
+  - **Μακριές μπαλιές:**
+    - early long balls to the target man;
+    - midfielders push up for the second ball, little build-up.
+- **Two more settings beside the style** (the user):
+  - **Περιοχή επίθεσης: Πλάγια / Κέντρο / Και τα δύο.** Where the team progresses the ball. Πλάγια: passes and runs go out to the wings, full-backs and wingers carry it. Κέντρο: through the middle, the playmaker and the second striker, wingers come inside. It combines with the style; for example Σέντρες + Πλάγια is the classic wing game.
+  - **Θέσεις: a slider 1–10, as in PES** (how strictly players keep the formation, with the in-between steps the user remembers). 1 = αυστηρά στη θέση, 10 = ελεύθερα.
+    - Low: everyone stays close to his formation spot. Compact and hard to break, but there are few extra men in attack.
+    - High: players roam, swap places and join attacks. Overloads and surprise, but gaps behind.
+    - In between, each step gives a little more room to leave the spot and a little more time before he goes back.
+    - In the engine it is two numbers per step: how far a player may drift from his home spot (about 3 m at 1, about 18 m at 10) and how soon he heads back (at once at 1, after about 4 s at 10). Each player's role and awareness still shape it: a holding mid drifts less than a playmaker at the same setting.
+    - Shown as a short bar with its number on the Τακτική tab; ←/→ change it.
+  - Tests: wide vs centre gives clearly more touches and passes in the outer thirds of the width vs the middle third. Θέσεις 2 vs 9: the average distance from the home spot grows step by step with the setting (1 → 10 is monotonic over many matches), and more players are in the box when attacking at 9.
+- Every CPU team has a default style that fits its squad, like its real club: e.g. Κόκκινοι Αθήνας Κατοχή, Κίτρινοι Θεσσαλονίκης Αντεπιθέσεις, Βυσσινί Λάρισας Μακριές μπαλιές. It is saved with the saved tactics.
+- **Test.** CPU-vs-CPU over many matches per style, with the same squads. Each style must show its signature in the numbers:
+  - Κατοχή: the longest possession spells and the most passes per spell;
+  - Αντεπιθέσεις: the most shots within 10 s of winning the ball;
+  - Σέντρες: the most crosses;
+  - Κάθετες: the most through balls (and some more offsides);
+  - Μακριές μπαλιές: the most long balls and aerial duels.
+
+  The overall flow targets (completion, goals, fouls) still hold for each style.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
@@ -1156,3 +1434,4 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
 - Headers and volleys from crosses; 11-a-side; an end-to-end (behind the goal) camera.
 - Players improving between matches; home and away league.
 - Card on the htmlGames home page and a place in the offline bundle.
+- Movement detail and human models: `docs/body-movements.md` catalogues 100 techniques (37 έχει, 39 μερικώς, 24 λείπει) with poses, attributes, Law 12 lines and sim ideas; start from its top-10 list (stance when the ball is far, directional first touch, side-on jockey, scanning, arms behind the back, braking step, falls and get-ups, hold-up with the arm bar, leaning back on high shots, curved onside runs).
