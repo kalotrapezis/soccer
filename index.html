@@ -2980,6 +2980,8 @@ function touchLabels(){
   if(r&&r.team===t)return Object.assign(kick({freekick:'Φάουλ',ifreekick:'Φάουλ',corner:'Κόρνερ',throwin:'Πλάγιο',goalkick:'Άουτ',penalty:'Πέναλτι'}[r.kind]||'Εκτέλεση'),goalKickPush(r)?{sprint:'Όλοι μπροστά'}:{});   // any kick key takes it
   if(G.kickPending===t)return kick('Πάσα');   // the kick-off: any kick key passes to the mate beside him
   if(b.owner&&b.owner.gk&&b.owner.team===t)return Object.assign({},none,{e:'Ρίξιμο',c:'Βολέ',r:'Κοντινή'});
+  if(!b.owner&&b.z>30&&game.state().aerial){const box=Math.abs(b.x-goalX(t))<PBD&&Math.abs(b.y-CY)<PBH;   // a high ball our man goes for (once the engine exposes it): headers
+    return Object.assign({},L,box?{e:'Κεφαλιά',f:'Στο τέρμα',c:'Κεφαλιά'}:{e:'Κεφαλιά',f:'Διώξιμο',c:'Διώξιμο'})}
   if(ourBall(t))return L;   // ours (a team-mate's ball: the first-time kick when it arrives); Q held: the high versions
   if(t.kctl)return {e:'—',f:'Βουτιά',c:'Έξοδος',r:'Τερματοφ.',q:'—',sprint:'Τρέξιμο'};   // R held: the keeper is yours
   return {e:'Πίεση',f:'Διπλό',c:'Τάκλιν',r:'Τερματοφ.',q:'Αλλαγή',sprint:'Τρέξιμο'};
