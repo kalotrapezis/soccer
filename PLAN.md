@@ -1456,6 +1456,39 @@ The user's final description, which corrects his earlier ones:
 
 **Camera:** in 2D the free-kick close-up keeps its zoom. The view from behind the taker, as in the reference picture, belongs to the 3D stage (below).
 
+### The ball as a real body, with a soft lock (the user, 2026-12-18)
+The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
+- `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;
+- the dribble never leaves the foot;
+- game gravity is about 4.6× real, so lofted balls fall short and dry, and ground balls never hop.
+
+The user's own refinement, which is the rule for this batch: in every football game the ball is partly a magnet, because you don't have full control. It is very hard to control a player with arrows in a 3D-like space. So the ball locks onto the player until another player comes alongside and a duel unlocks it. It doesn't come loose by itself, except:
+- when the run key knocks it on;
+- after a very inaccurate pass;
+- at a cross.
+
+**So: look and behave like a real ball, possess like a game.**
+1. **A soft lock in possession.** The ball is always simulated as a free body and drawn where it really is. The carrier's touches are impulses with the foot surface from the reception lab, at the right moments:
+   - a touch every 2–3 strides when running;
+   - closer and more often for a good dribbler (dri, ctl);
+   - bigger at a sprint.
+
+   An invisible assist steers each touch so it lands where the carrier will be: he never loses it on his own. Only an opponent's challenge (a duel), the knock-on (which stays catchable, as already ruled), or leaving it on purpose ends possession.
+2. **Reception: physical and assisted.** The ball arrives with real speed, height, spin and bounce, and the receiver meets it with the technique and surface the reception lab chooses: inside, sole, thigh, chest, a stretch and so on. The lab's outcomes show in how the ball moves:
+   - a clean cushion;
+   - a heavy touch that runs 1.5–4 m but stays his ball unless an opponent is closer;
+   - a deflection or miss only when the pass was very bad, the ball very hard, he is pressed, or it was out of his reach.
+
+   A loose ball nobody is near is picked up by the intended receiver's next touch. Easy passes almost always end at his feet, as the user expects from football games.
+3. **Real ball physics:** real gravity, scaled with the pitch's px per metre (convert heights, not times); bounce restitution; rolling and sliding friction; spin, meaning curl from the foot surface and backspin on lofted balls; small hops on long ground passes; and the weather hooks (ENV_FX).
+4. **The body model** (body/skeleton.js) drives the contact: the touch happens at the clip's contact frame, with the foot on the ball.
+5. **Targets:**
+   - a carrier dribbling alone for 10 s never loses the ball;
+   - an easy 15 m ground pass from a 75 passer to a 75 receiver ends at his feet in at least 95 % of the tries, with no opponent near;
+   - a hard, badly aimed or contested pass creates loose balls at a measurable rate;
+   - all existing flow bands (possession, completion, goals) still hold.
+6. **Order:** the batch comes right after engine batch A is merged (the user, 2026-12-18), before the play styles and set pieces v2.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
