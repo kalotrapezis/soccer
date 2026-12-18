@@ -1504,6 +1504,23 @@ Test section 30 (`./test.sh SEED testEnv`, about 15 s), seed 1:
 
 Frame cost (`draw()`, headless Chrome without GPU, 1280 × 720 window, 22 players, mean of 300 frames, base measured in the same session): Αυτόματη: base 3.7 ms, day 3.5–3.8, night (8 lamps) + heavy rain 7.1–7.5; Χαμηλή: base 2.4, day 2.2, night (8 lamps) + heavy rain 3.0–3.1.
 
+### Penalties: the view from behind the taker, the keeper picks a side (the user, 2026-12-18)
+
+The user: the penalty is shown from the player's side, not from above; and at a penalty ← / → are not for the keeper to walk, they are for him to dive that way.
+
+- **Camera (`PENCAM`, marked in the code):** from the penalty set-up (in a match, phase `set` with a penalty restart; the whole shoot-out) until the result (the kicked penalty ball for 1.3 s, or until someone holds it), the view turns about the vertical so the attacking direction points up the screen: the goal at the top centre, the keeper on his line, the taker and the ball low.
+  - `P()` / `unP()` take a yaw, an anchor 45 px behind the penalty spot, zoom 2, depth scale 600, tilt .75 (`PCAM`); `penCam` blends in and out over half a second (yaw, anchor, zoom, tilt), and the normal camera is unchanged when the blend is 0.
+  - Everything drawn through `P()` turns with it; the drawing order sorts by depth along the view (`depth`). Points behind the camera are clamped to a plane below the screen (a shortcut, exact for lines along or across the view).
+  - The stand behind that goal is drawn for this view (`envEndStand`: the ground's rows, colour, roof, crowd, dark at night, lamps under a roof); the backdrop beyond the far stand is skipped (it is off to the side); the mini-map is hidden; weather and shadows are world-drawn, so they turn too.
+  - The taker stands a step back and to the side (30 px back, 22 px to his left) so the camera behind him sees the ball.
+  - `PENCAM = false` gives back the old top view (and up / down for the sides).
+- **The keeper's side (`penLatch`, `penGK`, marked `PEN`):** a human keeper facing a penalty (in a match or a shoot-out) picks with ← / → as seen in this view (stick and touch joystick too), ↑ = the middle, nothing pressed = the middle; he does not walk. A small yellow mark at his feet shows the choice (subtle; hiding it from a second human taker is the future list).
+  - At the strike he goes at once to his side, high (fingertip pose) or low by where the ball crosses.
+  - Save chance, decided at the strike: the right side → `.35 + .6·(.45·Βουτιά + .3·Αντανακλαστικά + .25·Πιάσιμο) − .35·placement − .4·pace` (clamped .05–.85; placement 0 within 30 % of the half-width, 1 at the post; pace 0 at 420 px/s, 1 at 800); the wrong side → only a weak kick (< 380 px/s: .5) or a central one (.15); off target → nothing.
+  - The CPU keeper guesses as before: the right side with `[.25, .40, .55]` by level.
+  - The taker in the shoot-out aims with ← / → too (the in-match arrow already turns with ← / →).
+- Test section 31 (`./test.sh SEED testPen`, under 1 s), seeds 1 / 2: → dives right, ← left, nothing stays in the middle; 100 kicks to the right not scored with a right dive 46 / 49, with a left dive 16 / 21 (misses only); in a match our keeper's ← (the CPU taking it) gives that side and the dive goes there; the camera is in the view during it and back to normal after.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.

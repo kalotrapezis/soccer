@@ -1030,7 +1030,8 @@ function setKick(c,swerve,band){
   for(const w of r.wall)w.p.wallT=1;   // the wall stays up for a moment (and jumps on «Δύσκολο»)
   if(r.kind!=='throwin'&&r.kind!=='corner'&&r.kind!=='goalkick')offsideCheck(p);
   if(shotLike(r)){b.owner=p;p.dead=r.kind==='penalty'?'pen':'fk';doKick(p,{kind:'shoot',c,dx:Math.cos(r.angle),dy:Math.sin(r.angle),hy:0,t:0,first:false});p.dead=null;
-    if(r.kind==='penalty')b.late=.12;ev(r.kind+'-taken',t,{c:+c.toFixed(2)});return true}
+    if(r.kind==='penalty'){b.late=.12;const k=opp(t).players.find(q=>q.gk&&!q.off);if(k)penGK(k,r.gkSide)}   // PEN: the keeper's side (r.gkSide from a human, else the CPU's guess)
+    ev(r.kind+'-taken',t,{c:+c.toFixed(2)});return true}
   kick(p,Math.cos(a),Math.sin(a),v,vz,r.kind==='throwin'?'throwin':r.kind==='corner'?'cross':'pass');t.st.passes++;
   if(r.kind==='ifreekick')b.indirect=true;
   if(swerve)b.bend={ay:-swerve*(60+90*(r.kind==='freekick'?(p.a.cur+p.a.fk)/2:p.a.cur))*Math.cos(a)*t.dir,t:.9};   // curl with left/right held at the end
@@ -1069,7 +1070,7 @@ function setStep(dt){
   const need=r.kind==='throwin'?60:r.kind==='goalkick'?0:CC;
   for(const p of o.players){if(p.off||r.kind==='penalty'&&p.gk)continue;const dx=p.x-b.x,dy=p.y-b.y,d=hyp(dx,dy)||1;if(need&&d<need){p.x=clamp(b.x+dx/d*need,L+4,R-4);p.y=clamp(b.y+dy/d*need,T+4,B-4)}
     if(r.kind==='goalkick'&&Math.abs(p.x-ownX(t))<PBD+10&&Math.abs(p.y-CY)<PBH){p.x=ownX(t)+t.dir*(PBD+12)}}
-  const p=r.taker;if(r.su&&!r.su.done)setUp(r,dt);else{Object.assign(p,{x:b.x-Math.cos(r.angle)*13,y:b.y-Math.sin(r.angle)*13,vx:0,vy:0});setFace(p,r.angle)}
+  const p=r.taker,pk=PENCAM&&r.kind==='penalty';if(r.su&&!r.su.done)setUp(r,dt);else{Object.assign(p,{x:b.x-Math.cos(r.angle)*(pk?30:13)+(pk?Math.sin(r.angle)*22:0),y:b.y-Math.sin(r.angle)*(pk?30:13)-(pk?Math.cos(r.angle)*22:0),vx:0,vy:0});setFace(p,r.angle)}   // PENCAM: the penalty taker a step back and to the side
   if(r.kind==='throwin'&&r.su&&r.su.done&&!r.charging){p.pose='throwUp';p.poseT=.1;b.z=44}   // the ball held over his head (the kick puts it back on the ground)   // the ball over his head with both hands until the throw
   if(r.up&&!r.charging){p.pose='wave';p.poseT=.1}
   if(hum){const inp=INPUT[t.human],pr=t.prev;
@@ -1081,6 +1082,7 @@ function setStep(dt){
     t.prev=Object.assign({},inp);
     if(g.restart&&r.t>(r.kind==='penalty'?12:r.kind==='goalkick'?8:5)&&!r.charging)cpuSet(r);   // nobody took it: an automatic mate does (a goal kick after 8 s)
   }else if(r.t>1.5&&!lying&&(!r.su||r.su.done)&&(!r.up||r.t>4.5))cpuSet(r);
+  if(r.kind==='penalty'&&o.human!=null&&g.restart)r.gkSide=penLatch(r.gkSide??0,INPUT[o.human]||{},t.dir);   // PEN: our keeper facing a penalty picks his side
 }
 // «everybody up»: the back line to 40 % of the pitch, the full-backs high and wide, the midfield further, the forwards on their last defender
 function upSpot(p,t){const o=opp(t),gx=ownX(t),og=goalX(t),wide=Math.abs(p.hy)>=.5;
@@ -1150,6 +1152,21 @@ function contact(){
 }
 
 // ---------- penalty shoot-out: all at the right goal ----------
+// ---------- penalties: the keeper picks a side (PEN, the user 2026-12-18) ----------
+// sides are −1 / 0 / +1 across the goal in world y; the human picks with ← / → as seen in the penalty view (screen right = world y × the taker's direction kd), ↑ = the middle
+const penAxis=(inp,kd)=>PENCAM?(inp.x||0)*kd:(inp.y||0);   // the old top view: up / down
+function penLatch(cur,inp,kd){const a=penAxis(inp,kd);return Math.abs(a)>.5?Math.sign(a):(PENCAM?(inp.y||0)<-.5:false)?0:cur}
+// at the strike: the keeper goes at once to his side (side null: the CPU guesses as before); the save is decided by his stats against the kick
+function penGK(gk,side){
+  const b=G.ball,lx=b.vx>0?R:L,tt=(lx-b.x)/(b.vx||1e-6),cy=b.y+b.vy*tt,z=b.vz*tt-450*tt*tt,off=cy-CY;
+  const sb=Math.abs(off)<GH*.3?0:Math.sign(off),on=tt>0&&Math.abs(off)<GH-BR&&z<BAR;
+  if(side==null)side=rnd()<[.25,.4,.55][G.level]?sb:sb?(rnd()<.5?0:-sb):(rnd()<.5?-1:1);
+  const spd=hyp(b.vx,b.vy),place=clamp((Math.abs(off)-GH*.3)/(GH*.6),0,1),pace=clamp((spd-420)/380,0,1),a=gk.a;
+  const p=!on?0:side===sb?clamp(.35+.6*(.45*a.dive+.3*a.gref+.25*a.hand)-.35*place-.4*pace,.05,.85):spd<380?.5:sb===0?.15:0;   // the right way: Βουτιά, Αντανακλαστικά, Πιάσιμο against placement and pace; the wrong way: only a weak or a central kick
+  const save=on&&rnd()<p;gk.penDec={side,save,t:G.t};gk.gkT=0;
+  if(side||save){const ty=save?clamp(cy,CY-GH,CY+GH):CY+side*(GH-14);startDive(gk,lx+(lx===R?-8:8),ty,Math.max(.05,tt));gk.pose=z>18?'fingertip':'gkdive';gk.poseT=.7}   // high or low by where the ball goes
+  ev('pen-dive',gk.team,{side,save});return side;
+}
 function startPens(){
   const g=G;g.period=5;g.phase='pens';g.clock=0;
   g.pen={n:[0,0],sc:[0,0],marks:[[],[]],turn:0,stage:'aim',t:0,kicker:null,keeper:null,dive:0,force:null,win:null};
@@ -1158,22 +1175,19 @@ function startPens(){
 function penSetup(){
   const g=G,pn=g.pen,kt=g.teams[pn.turn],gt=g.teams[1-pn.turn],b=g.ball;
   for(const t of g.teams)t.players.forEach((p,i)=>Object.assign(p,{x:CX+(t.i?30:-30),y:T+120+i*40+t.i*14,vx:0,vy:0,wx:0,wy:0,fx:1,fy:0,face:0,req:null,
-    stun:0,lunge:0,noBall:0,charging:null,charge:0,sprint:false}));
+    stun:0,lunge:0,noBall:0,charging:null,charge:0,sprint:false,dive:0,diving:false,penDec:null,poseT:0}));   // PEN: dive state cleared
   const k=kt.players[NP-1-pn.n[pn.turn]%(NP-1)],gk=gt.players[0];
-  Object.assign(k,{x:R-PEN-20,y:CY});Object.assign(gk,{x:R-8,y:CY});setFace(gk,Math.PI);
+  Object.assign(k,PENCAM?{x:R-PEN-30,y:CY-22}:{x:R-PEN-20,y:CY});Object.assign(gk,{x:R-8,y:CY});setFace(gk,Math.PI);   // PENCAM: a step back and to the side, so the camera behind him sees the ball
   Object.assign(b,{x:R-PEN,y:CY,z:0,vx:0,vy:0,vz:0,owner:null,net:0,kind:null,overBar:false});
-  kt.sel=k;gt.sel=gk;pn.kicker=k;pn.keeper=gk;pn.stage='aim';pn.t=0;pn.dive=0;
+  kt.sel=k;gt.sel=gk;pn.kicker=k;pn.keeper=gk;pn.stage='aim';pn.t=0;pn.dive=0;pn.gkSide=gt.human!=null?0:null;   // PEN: a human keeper starts in the middle
   for(const t of g.teams)t.prev=Object.assign({},INPUT[t.human]||{});
 }
 function penKick(c,side){
   const pn=G.pen,k=pn.kicker,t=k.team,b=G.ball,hum=t.human!=null;
   const a=Math.atan2(CY+side*(GH-18)-b.y,R-b.x)+rr(-1,1)*(hum?.04:LV.err[G.level])*(1.7-1.2*k.a.pen);
   kick(k,Math.cos(a),Math.sin(a),(480+300*c)*(.85+.25*k.a.pen),40+190*c+(c>.9?120:0),'pen');
-  // keeper: human dives the way held, CPU guesses right with [.25,.40,.55]
-  const gt=pn.keeper.team;
-  if(pn.force!=null)pn.dive=pn.force;
-  else if(gt.human!=null)pn.dive=Math.sign(INPUT[gt.human].y||0);
-  else pn.dive=rnd()<[.25,.4,.55][G.level]?side:side?(rnd()<.5?0:-side):(rnd()<.5?-1:1);
+  // keeper (PEN): the side chosen before the kick (a human with ← / →), the CPU guesses right with [.25,.40,.55]
+  pn.dive=penGK(pn.keeper,pn.force!=null?pn.force:pn.gkSide);
   pn.stage='flight';pn.t=0;
 }
 function penResult(scored){
@@ -1193,14 +1207,15 @@ function penStep(dt){
   if(pn.stage==='aim'){
     if(kt.human!=null){
       const inp=INPUT[kt.human];
-      if(k.charging){if(inp.shoot&&k.charge<1)k.charge=Math.min(1,k.charge+dt/.36);else{k.charging=null;penKick(Math.max(.15,k.charge),Math.sign(inp.y||0))}}
+      if(k.charging){if(inp.shoot&&k.charge<1)k.charge=Math.min(1,k.charge+dt/.36);else{k.charging=null;penKick(Math.max(.15,k.charge),Math.sign(penAxis(inp,1)))}}   // PEN: left / right in the penalty view
       else if(inp.shoot&&!kt.prev.shoot){k.charging='shoot';k.charge=0}
       kt.prev=Object.assign({},inp);
     }else if(pn.t>1)penKick(rr(.4,.85),[-1,-1,0,1,1][rnd()*5|0]);
+    if(gk.team.human!=null)pn.gkSide=penLatch(pn.gkSide,INPUT[gk.team.human]||{},1);   // PEN: our keeper's side; he does not walk
     if(pn.stage==='aim'&&pn.t>6)penResult(false);
   }else if(pn.stage==='flight'){
-    if(pn.dive)go(gk,R-8,CY+pn.dive*(GH-14),false,300);
-    if(!b.net&&!b.owner&&b.z<28&&dist(gk,b)<PR+15){b.kind='shot';take(gk);penResult(false)}
+    if(gk.dive>0){if((gk.dive-=dt)<=0)gk.diving=false;else go(gk,gk.dx,gk.dy,false,gk.diveSpd)}   // PEN: the dive started at the strike
+    if(gk.penDec&&gk.penDec.save&&!b.net&&!b.owner&&dist(gk,b)<48){b.kind='shot';take(gk);penResult(false)}
     else if(!b.net&&(pn.t>2.5||b.vx<0||hyp(b.vx,b.vy)<30))penResult(false);
   }else if(pn.t>1.5){
     if(pn.win!=null){g.phase='end';sfx('whistleFull');ev('whistle');ev('full-time');return}
@@ -1643,6 +1658,7 @@ function keeper(p,t,dt){
   p.outT=(p.outT||0)-dt;
   if(ow===p)return keeperHands(p,t,dt);
   if(p.dive>0){if((p.dive-=dt)<=0){p.diving=false;p.stun=Math.max(p.stun,p.down||.5);p.down=0}else go(p,p.dx,p.dy,false,p.diveSpd);return}
+  if(p.penDec&&b.pen&&!ow&&G.t-p.penDec.t<1.5){p.wx=p.wy=0;return}   // PEN: at a penalty he went (or stayed) at the strike
   // R held without the ball: the keeper is yours (move, F dives, C slides at the feet); let go and he walks back
   t.kctl=hum&&inp.keeper&&!ourBall(t);
   if(t.kctl){steer(p,inp.x,inp.y,inp.sprint,165*(.82+.3*p.a.spd)*(inp.sprint?1.3:1));
@@ -1747,6 +1763,7 @@ function keeperTouch(p,b){
   const hold=(kind,down)=>{if(shot&&EF.spill>1&&rnd()<(EF.spill-1)*(1.6-p.a.hand)*clamp(spd/500,.4,1.2)){b.x=p.x+t.dir*rr(15,35);b.y=p.y+rr(-10,10);b.vx=t.dir*60;b.vy=rr(-40,40);b.vz=0;save('spill');p.noBall=.35;return true}   // ENV: a wet ball slips out of the gloves (Πιάσιμο matters more)
     b.saveKind=kind;if(shot)b.kind='shot';take(p);p.pose=POSE[kind];p.poseT=.5;if(down)p.stun=Math.max(p.stun,down);return true};
   if(shot&&p.svDec===false&&p.oneOut)return false;   // beaten in a one-on-one: it is past him
+  if(b.pen&&p.penDec&&G.t-p.penDec.t<1.5){if(!p.penDec.save||d>48)return false;p.penDec=null;if(spd<360)return hold('dive-catch',.5);parryOut(p,b,spd,Math.sign(b.y-CY)||1);save('parry',.7);p.noBall=.4;return true}   // PEN: decided at the strike
   const reach=(p.diving?30:PR+9)*g2,inReach=d<reach;
   if(p.stun>0||p.noBall>0){   // down after a dive: only a leg, if it passes right by him
     if(shot&&p.stun>0&&d<16*g2&&b.z<16){b.vx=-b.vx*.25+rr(-80,80);b.vy=b.vy*.3+rr(-100,100);save('leg');return true}
@@ -1928,10 +1945,28 @@ function shotEv(t,spd,force,zone){
 const cam={i:1,x:CX,yn:B+60};
 let VW=960,SCALE=1;   // the logical width follows the window (540 × aspect, 4:3 to 21:9); the logical height stays 540; SCALE = backing pixels per logical px
 function P(x,y,z){
+  if(cam.pb>0){const q=cam.q,dx=x-q.ax,dy=y-q.ay,u=Math.max(-.5*q.D,dx*q.fx+dy*q.fy),k=q.Z*q.D/(q.D+u);return [VW/2+(dx*q.rx+dy*q.ry)*k,500-u*k*q.tl-(z||0)*k,k]}   // PENCAM (shortcut: a point behind the camera is clamped to a plane below the screen, not clipped; exact for lines along or across the view, slightly off for slanted ones, which only the diagonal mowing has)
   const c=CAMS[cam.i],u=cam.yn-y,k=c.zoom*(cam.zm||1)*c.D/(c.D+u);
   return [VW/2+(x-cam.x)*k,500-u*k*TILT-(z||0)*k,k];
 }
+// ---------- the penalty camera (PENCAM, the user 2026-12-18): behind and a little above the taker, the goal at the top of the screen ----------
+const PENCAM=true;   // false: the old top view at penalties (and up / down picks the sides)
+const PCAM={zoom:2,D:600,tilt:.75,back:45};   // the view's zoom, depth scale, tilt; the bottom of the screen 45 px behind the penalty spot
+function penView(){   // the taker's attacking direction while a penalty is on (set-up, run-up, until the result), else 0
+  if(!PENCAM||!G)return 0;const r=G.restart,b=G.ball;
+  if(G.phase==='pens')return 1;
+  if(G.phase==='set'&&r&&r.kind==='penalty')return r.team.dir;
+  if(G.phase==='play'&&b.pen&&!b.owner&&b.kickT<1.3&&b.lastTeam)return b.lastTeam.dir;
+  return 0;
+}
+function penCam(dt){   // blends cam.q from the normal view (yaw −90°) to the penalty view and back; cam.pb = 0 … 1
+  const pd=penView();if(pd)cam.pd=pd;cam.pb=clamp((cam.pb||0)+(pd?1:-1)*Math.min(dt,1)*2,0,1);if(!cam.pb)return;
+  const e=cam.pb*cam.pb*(3-2*cam.pb),c=CAMS[cam.i],th=-Math.PI/2+((cam.pd>0?0:-Math.PI)+Math.PI/2)*e,lp=(a,b)=>a+(b-a)*e,fx=Math.cos(th),fy=Math.sin(th);
+  cam.q={fx,fy,rx:-fy,ry:fx,ax:lp(cam.x,(cam.pd>0?R:L)-cam.pd*(PEN+PCAM.back)),ay:lp(cam.yn,CY),Z:lp(c.zoom*(cam.zm||1),PCAM.zoom),D:lp(c.D,PCAM.D),tl:lp(TILT,PCAM.tilt)};
+}
+const depth=(x,y)=>cam.pb>0?-((x-cam.q.ax)*cam.q.fx+(y-cam.q.ay)*cam.q.fy):y;   // the drawing order: far first
 function unP(sx,sy){   // screen point back to the ground (z = 0), for the mini-map outline
+  if(cam.pb>0){const q=cam.q,a=500-sy,den=q.Z*q.D*q.tl-a,u=den>0?Math.min(4000,a*q.D/den):4000,k=q.Z*q.D/(q.D+u),X=(sx-VW/2)/k;return [q.ax+X*q.rx+u*q.fx,q.ay+X*q.ry+u*q.fy]}   // PENCAM
   const c=CAMS[cam.i],Z=c.zoom*(cam.zm||1),a=500-sy,den=Z*c.D*TILT-a,u=den>0?Math.min(4000,a*c.D/den):4000,k=Z*c.D/(c.D+u);
   return [cam.x+(sx-VW/2)/k,cam.yn-u];
 }
@@ -1949,6 +1984,7 @@ function camTarget(){
   return [lo>hi?CX:clamp(b.x+b.vx*.35,lo,hi),clamp(b.y+VD/2,T+200,B+60)];
 }
 function updateCam(dt){
+  if(G){penCam(dt);if(cam.pb>=1)return}   // PENCAM: the penalty view is fixed
   const f=G&&G.cfocus;cam.zm=(cam.zm||1)+((f?1.9:1)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
   if(f){const c=CAMS[cam.i],Z=c.zoom*cam.zm,u=200*c.D/Math.max(50,Z*c.D*TILT-200),e=Math.min(1,dt*4);cam.x+=(f.x-cam.x)*e;cam.yn+=(f.y+u-cam.yn)*e;return}
   const [tx,ty]=camTarget(),e=Math.min(1,dt*5);
@@ -2093,13 +2129,24 @@ function envBackdrop(S,tm,snow){   // beyond the far stand: hills, trees, and th
 function envLamps(S,tm,roof){
   if(!!roof!==S.lights.startsWith('roof'))return;
   const lit=tm===2?'#fffbe6':tm===1?'#ffeeb0':'#9aa1a8';
-  for(const [x,y,z] of envLights(S)){if(y>CY)continue;
+  for(const [x,y,z] of envLights(S)){if(y>CY&&!(cam.pb>.5))continue;   // the near ones are behind the camera (PENCAM: seen from the end)
     const g=P(x,y,0),h=P(x,y,z),k=h[2];
     if(!roof){ctx.strokeStyle='#59606a';ctx.lineWidth=Math.max(1,4*k);ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(h[0],h[1]);ctx.stroke();
       ctx.fillStyle='#2c3036';ctx.fillRect(h[0]-36*k,h[1]-26*k,72*k,30*k);ctx.fillStyle=lit;for(let i=0;i<4;i++)for(let j=0;j<2;j++)ctx.fillRect(h[0]+(-32+i*16.5)*k,h[1]+(-22+j*13)*k,13*k,9*k)}
     else{ctx.fillStyle=lit;ctx.fillRect(h[0]-60*k,h[1]-4*k,120*k,7*k)}
     if(tm){const r=(tm===2?110:60)*k,gr=ctx.createRadialGradient(h[0],h[1],0,h[0],h[1],r);gr.addColorStop(0,tm===2?'rgba(255,250,225,.55)':'rgba(255,235,180,.3)');gr.addColorStop(1,'rgba(255,250,225,0)');
       ctx.fillStyle=gr;ctx.fillRect(h[0]-r,h[1]-r,2*r,2*r)}}
+}
+// the penalty view: a stand behind that goal in the ground's own style (rows, colour, roof, dark at night, white roof in snow)
+function envEndStand(S,E,s){
+  const g=s>0?R:L,top=standTop(S),x0=g+s*150,x1=g+s*(150+S.rows*15),y0=T-260,y1=B+260;
+  quad([[x0,y0,0],[x0,y1,0],[x1,y1,top],[x1,y0,top]],S.stand);
+  quad([[x1,y0,top],[x1,y1,top],[x1,y1,top+260],[x1,y0,top+260]],E.time===2?'#0b0e14':'#2b3038');   // the back wall up to the sky
+  let n=0;for(let j=0;j<S.rows;j++)for(let y=y0+12;y<y1-12;y+=13){const d=CROWD[n++%CROWD.length],q=P(g+s*(158+j*15),y+(d.x%8),16+j*15+(G.cheer>0?Math.abs(Math.sin(G.t*12+d.ph))*10:0));
+    if(q[1]<-20||q[1]>560)continue;ctx.fillStyle=d.c;ctx.fillRect(q[0]-2.2*q[2],q[1]-4*q[2],4.4*q[2],5*q[2])}
+  if(S.roof)quad([[x0+s*20,y0,top+46],[x0+s*20,y1,top+46],[x1,y1,top+60],[x1,y0,top+60]],E.weather===4?'#eef2f5':S.roof);
+  if(E.time)quad([[x0,y0,0],[x0,y1,0],[x1,y1,top],[x1,y0,top]],'rgba(0,0,12,'+(E.time===2?.62:.2)+')');
+  if(S.roof&&E.time)for(let y=y0+150;y<y1;y+=300){const h=P(x0+s*20,y,top+44),k=h[2];ctx.fillStyle=E.time===2?'#fffbe6':'#ffeeb0';ctx.fillRect(h[0]-40*k,h[1]-3*k,80*k,6*k)}   // lamps under the roof
 }
 function envRoof(S,top){
   const z=roofZ(S),b=T-110-S.rows*15,x0=L+S.x0,x1=R+S.x1,f=T-110-S.rows*8;
@@ -2148,7 +2195,7 @@ function drawStadium(){
   const SKY=w===4?[['#9aa3ad','#dde2e7'],['#4a4a5e','#b08a7a'],['#06080f','#161c2a']]:w?[['#6c7580','#aab1b9'],['#3d3a4a','#9a7466'],['#04060b','#10151f']]:[['#4f8fd0','#c3e2f6'],['#27305e','#f0905a'],['#020409','#0d1630']];
   const sky=ctx.createLinearGradient(0,0,0,300);sky.addColorStop(0,SKY[tm][0]);sky.addColorStop(1,SKY[tm][1]);
   ctx.fillStyle=sky;ctx.fillRect(0,0,VW,540);
-  envBackdrop(S,tm,w===4);
+  if(cam.pb>.5)envLamps(S,tm,false);else envBackdrop(S,tm,w===4);   // PENCAM: the far side is off to the left
   // stand and crowd behind the far board
   quad([[sx0,T-95,0],[sx1,T-95,0],[sx1,back,top],[sx0,back,top]],S.stand);
   for(const d of CROWD){if(d.j>=S.rows||d.x<sx0+20||d.x>sx1-20)continue;const j=G.cheer>0?Math.abs(Math.sin(G.t*12+d.ph))*10:0,s=P(d.x,d.y,d.z+j);
@@ -2173,6 +2220,7 @@ function drawStadium(){
     path([[x,CY-GAH,0],[x-s*GAD,CY-GAH,0],[x-s*GAD,CY+GAH,0],[x,CY+GAH,0]]);ctx.stroke();
     ring(x-s*PEN,CY,CC,s<0?-.93:Math.PI-.93,s<0?.93:Math.PI+.93)}}
   ctx.fillStyle='#fff';for(const x of [L+PEN,CX,R-PEN]){const s=P(x,CY,0);ctx.beginPath();ctx.ellipse(s[0],s[1],3*s[2],1.6*s[2],0,0,7);ctx.fill()}
+  if(cam.pb>0)envEndStand(S,E,cam.pd);   // PENCAM: the stand behind the goal we look at
   // boards: plain colour panels, no text
   const by=G.rules===0?T-80:T-12;   // with lines the boards stand back behind the benches
   for(let x=L-60,i=0;x<R+60;x+=160,i++)vpanel(x,by,Math.min(x+160,R+60),by,24,PANELS[i%6]);
@@ -2291,7 +2339,7 @@ function drawPanels(){
         for(const [n,c,a,e] of zs){ctx.globalAlpha=n===fl.zone?1:.3;ctx.fillStyle=c;ctx.fillRect(X(a),KY,BW*(e-a)-1,5)}}
       ctx.globalAlpha=1}}
   // mini-map of the whole pitch (hidden at set pieces: it would cover the box)
-  if(!G.restart&&!G.scene&&G.phase!=='end'&&G.phase!=='half'){const mx=VW/2-75,my=440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-T);
+  if(!G.restart&&!G.scene&&G.phase!=='end'&&G.phase!=='half'&&!(cam.pb>0)){const mx=VW/2-75,my=440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-T);
   const M=(x,y)=>[mx+6+(x-L+NET)*sx,my+5+(y-T)*sy];
   rrect(mx,my,mw,mh,6,'rgba(20,70,30,.42)');
   ctx.save();ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
@@ -2381,7 +2429,8 @@ function drawPens(){
   if(G.phase!=='pens')return;
   bigText('Πέναλτι '+pn.sc[0]+' – '+pn.sc[1],60,28,'#fff');
   const kt=pn.kicker.team,gt=pn.keeper.team;
-  if(pn.stage==='aim')bigText(kt.human!=null?'Πάνω / κάτω: γωνία · κράτα G: δύναμη':gt.human!=null?'Κράτα πάνω ή κάτω για βουτιά':kt.name,128,20,'#ffe14d');
+  const sk=keyName(KEYMAP[0].keys.f[0]);
+  if(pn.stage==='aim')bigText(kt.human!=null?(PENCAM?'Αριστερά / δεξιά: γωνία':'Πάνω / κάτω: γωνία')+' · κράτα '+sk+': δύναμη':gt.human!=null?(PENCAM?'Αριστερά / δεξιά: βουτιά · πάνω: στη μέση':'Πάνω ή κάτω: βουτιά'):kt.name,128,20,'#ffe14d');
   if(pn.stage==='pause')bigText(pn.marks[pn.turn][pn.marks[pn.turn].length-1]?'ΓΚΟΛ!':'Χάθηκε!',170,60,'#ffe14d');
 }
 function bigText(txt,y,size,col){
@@ -2408,11 +2457,11 @@ function draw(){
   drawStadium();
   const ring=aimRing(G.teams.find(t=>t.human!=null));if(ring)drawRing(ring);
   envShadowsAll(G.all);
-  const ents=G.all.map(p=>[p.y,()=>drawPlayer(p)]);
-  ents.push([G.ball.y+.5,drawBall]);
-  if(G.rules===0&&G.ref){const r=G.ref;ents.push([r.y,()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
-    G.asst.forEach(a=>ents.push([a.y,()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
-  for(const l of G.leavers)ents.push([l.y,()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
+  const ents=G.all.map(p=>[depth(p.x,p.y),()=>drawPlayer(p)]);
+  ents.push([depth(G.ball.x,G.ball.y)+.5,drawBall]);
+  if(G.rules===0&&G.ref){const r=G.ref;ents.push([depth(r.x,r.y),()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
+    G.asst.forEach(a=>ents.push([depth(a.x,a.y),()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
+  for(const l of G.leavers)ents.push([depth(l.x,l.y),()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus){const r=G.restart;drawArrow(r);   // the arrow: set pieces only
     if(r.autoIn>0&&r.autoIn<=5)bigText('Εκτέλεση σε '+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
@@ -2420,6 +2469,9 @@ function draw(){
   if(G.env.weather===4)envBanks(1);
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
   if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
+  {const pn=G.pen,r=G.restart,k=pn&&G.phase==='pens'&&pn.stage==='aim'&&pn.gkSide!=null?pn.keeper:r&&r.kind==='penalty'&&opp(r.team).human!=null?opp(r.team).players.find(q=>q.gk&&!q.off):null,sd=pn&&G.phase==='pens'?pn.gkSide:r&&r.gkSide||0;
+   if(k){const a=P(k.x,k.y+sd*16,0),c=P(k.x,k.y+sd*26,0),w=P(k.x+5,k.y+sd*16,0),v=P(k.x-5,k.y+sd*16,0);ctx.fillStyle='rgba(255,225,77,.75)';ctx.beginPath();   // PEN: the keeper's chosen side, a small mark at his feet
+     if(sd){ctx.moveTo(c[0],c[1]);ctx.lineTo(w[0],w[1]);ctx.lineTo(v[0],v[1])}else ctx.ellipse(a[0],a[1],3*a[2],1.5*a[2],0,0,7);ctx.fill()}}
   drawWeather();
   {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?null:E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
   if(mode!=='match')return;
@@ -2529,7 +2581,7 @@ function botStep(dt){
   const tap=(n,s)=>{if(!TAPS.some(a=>a.n===n))TAPS.push({n,left:s})};
   if(BOT!=='idle'&&G.phase==='pens'&&G.pen.stage==='aim'&&G.pen.kicker.team===t){
     const pn=G.pen;if(pn.botSide==null)pn.botSide=rnd()<.5?-1:1;
-    VPAD.y=pn.botSide;if(pn.t>.5&&!pn.kicker.charging)tap('shoot',.15);return}
+    VPAD[PENCAM?'x':'y']=pn.botSide;if(pn.t>.5&&!pn.kicker.charging)tap('shoot',.15);return}
   if(G.pen)G.pen.botSide=null;
   const tapOn=n=>TAPS.some(a=>a.n===n);
   if(BOT==='kid'&&G.phase!=='play'){VPAD.pass=tapOn('pass');VPAD.chase=false;if((G.restart&&G.restart.team===t&&G.restart.t>1.2||G.phase==='kick')&&(botT-=dt)<=0){botT=1;tap('pass',.1)}return}
@@ -3374,7 +3426,7 @@ function runTest(){
   if(!types.includes('extra-time')||!pn||pn.win==null||G.phase!=='end')fails.push('η ισοπαλία δεν πέρασε από παράταση και πέναλτι σε νικητή');
   // human penalty to the bottom corner, keeper sent the wrong way
   for(const [c,hold] of [[.6,.22],[1,.5]]){
-    game.start({level:1,mins,seed,auto:true});game.set({period:5});G.pen.force=-1;game.input({y:1});e0=G.ev.length;
+    game.start({level:1,mins,seed,auto:true});game.set({period:5});G.pen.force=-1;game.input(PENCAM?{x:1}:{y:1});e0=G.ev.length;
     game.tap('shoot',hold);for(let i=0;i<60*4&&!G.ev.slice(e0).some(e=>e.type==='penalty');i++)simStep(1/60);
     const pe=G.ev.slice(e0).find(e=>e.type==='penalty');
     out.push('    Πέναλτι c='+c+', τερματοφύλακας στη λάθος μεριά: '+(pe?(pe.scored?'γκολ':pe.over?'πάνω από το δοκάρι':'άουτ/απόκρουση'):'καμία εκτέλεση'));
@@ -3386,7 +3438,7 @@ function runTest(){
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
@@ -3443,6 +3495,32 @@ function testEnv(seed,out,fails){
   STADIUMS.forEach((s,i)=>{game.start({seed,auto:true,env:{stadium:i}});const d=envShadows(CX,CY,34).length;game.start({seed,auto:true,env:{stadium:i,time:'Νύχτα'}});
     const n=envShadows(CX+300,CY-200,34).length,nl=envLights(s).length;sh.push(s.n+' '+d+'/'+n);if(d!==1||n!==nl||n<4||n>8)ok=false});
   r.push('σκιές (μέρα/νύχτα): '+sh.join(', '));F(ok,'οι σκιές δεν είναι μία τη μέρα και μία ανά προβολέα τη νύχτα (4–8)');
+  r.forEach(l=>out.push('    '+l));
+}
+// ---------- penalties: the view from behind the taker, the keeper's side (PEN, the user 2026-12-18) ----------
+function testPen(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)},r=[];
+  out.push('31. Πέναλτι: κάμερα πίσω από τον εκτελεστή, ο τερματοφύλακας διαλέγει πλευρά');
+  // shoot-out, our keeper (the CPU kicks): → right, ← left, nothing = the middle; the dive starts at the strike
+  const lab=(x,side,c)=>{game.start({level:1,mins:3,seed,auto:true});game.set({period:5});const pn=G.pen;pn.turn=1;penSetup();game.input(x==null?{}:{x});for(let i=0;i<18;i++){simStep(1/60);updateCam(1/60)}
+    const gk=pn.keeper,y0=gk.y;penKick(c||.6,side);runFor(.1);const res={side:pn.dive,dy:gk.diving?gk.dy-y0:0,diving:!!gk.diving,pb:cam.pb};game.input();return res};
+  const R1=lab(1,1),L1=lab(-1,1),N=lab(null,1);
+  r.push('ο δικός μας τερματοφύλακας: → βουτιά '+(R1.diving?(R1.dy>0?'δεξιά':'αριστερά'):'καμία')+' · ← '+(L1.diving?(L1.dy>0?'δεξιά':'αριστερά'):'καμία')+' · τίποτα: '+(N.diving?'βουτιά':'μένει στη μέση'));
+  F(R1.diving&&R1.dy>20&&L1.diving&&L1.dy<-20&&N.side===0,'στο πέναλτι ο τερματοφύλακας δεν πέφτει προς το βελάκι (ή δεν μένει στη μέση χωρίς βελάκι)');
+  F(R1.pb>0,'στο πέναλτι η κάμερα δεν πάει πίσω από τον εκτελεστή');
+  // 100 kicks to the right: a right dive saves clearly more than a left one
+  const saves=f=>{let n=0;game.start({level:1,mins:3,seed,auto:true});game.set({period:5});const pn=G.pen;
+    for(let i=0;i<100;i++){pn.turn=1;pn.win=null;penSetup();pn.force=f;penKick(rr(.4,.85),1);for(let j=0;j<240&&pn.stage==='flight';j++)simStep(1/60);if(pn.marks[1][pn.marks[1].length-1]===false)n++}return n};
+  const sR=saves(1),sL=saves(-1);
+  r.push('100 πέναλτι δεξιά, δεν μπήκαν (απόκρουση ή άουτ): με βουτιά δεξιά '+sR+', με βουτιά αριστερά '+sL);
+  F(sR>=sL+10,'η σωστή πλευρά δεν πιάνει καθαρά περισσότερα πέναλτι από τη λάθος');
+  // in a match: our keeper picks his side while the CPU's taker waits; the camera comes back after the result
+  game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t1=G.teams[1];startRestart('penalty',t1,goalX(t1)-t1.dir*PEN,CY);if(G.restart)G.restart.kind='penalty';
+  game.input({x:-1});runFor(.3);game.input();const gk=G.teams[0].players[0],side=G.restart&&G.restart.gkSide;let dv=null;
+  for(let i=0;i<60*14&&dv==null;i++){simStep(1/60);updateCam(1/60);if(gk.penDec)dv=gk.penDec.side}
+  const pb1=cam.pb;runFor(3);for(let i=0;i<90;i++)updateCam(1/60);
+  r.push('πέναλτι μέσα στον αγώνα (εκτελεί ο υπολογιστής): ← → πλευρά '+side+', βουτιά '+dv+' · κάμερα '+pb1.toFixed(1)+' → '+cam.pb.toFixed(1));
+  F(side===-t1.dir&&dv===side,'στο πέναλτι του αγώνα ο τερματοφύλακας δεν πέφτει στην πλευρά που διάλεξε');F(cam.pb===0,'η κάμερα δεν γυρίζει στην κανονική μετά το πέναλτι');
   r.forEach(l=>out.push('    '+l));
 }
 // ---------- player model v2: the scale, the position ratings, the player page ----------
