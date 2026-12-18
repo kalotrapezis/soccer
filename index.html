@@ -2276,7 +2276,7 @@ function bar(x,y,w,v,col,label){
 function drawPanels(){
   const hum=G.teams.find(t=>t.human!=null),p=hum&&hum.sel;
   // the player panel: a low strip, number name position on one line, then two flat 5 px bars (energy, kick); no labels
-  if(p&&p.m){const Y=500,W=220;rrect(10,Y,W,34,6,'rgba(0,0,0,.45)');
+  if(p&&p.m){const Y=500,W=220;rrect(10,Y-6,W,40,6,'rgba(0,0,0,.45)');   // 6 px taller at the top: the stance strip sits inside, above the name
     ctx.fillStyle='#fff';ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='left';ctx.fillText(p.m.no+' '+p.m.name,18,Y+15);
     ctx.fillStyle='#9fd';ctx.textAlign='right';ctx.fillText(p.pos,W+2,Y+15);ctx.textAlign='left';
     const BX=18,BW=W-16,X=c=>BX+BW*c,EY=Y+20,KY=Y+27;
@@ -2309,7 +2309,7 @@ function drawPanels(){
   if(G.msgT>0)bigText(G.msg,118,20,'#fff');
   const km=hum&&(KEYMAP[hum.human]||KEYMAP[0]),pad=padList().length>0,
     kn=a=>{const l={pass:'e',cross:'c',through:'r'}[a];return !km?'':pad?PAD_N[km.pad[l]]||'':keyName(km.keys[l][0])};
-  if(hum&&!G.practice){const st=hum.stance,x0=10,sw=44,sy=492;   // the stance strip, just above the player panel (x 10–230), as thick as its bars (the user): five segments, the current one bright
+  if(hum&&!G.practice){const st=hum.stance,x0=18,sw=40.8,sy=497;   // the stance strip, inside the player panel at its top, right above the name, as wide and thick as its bars (the user): five segments, the current one bright
     for(let i=0;i<5;i++){ctx.globalAlpha=i===st?1:.35;ctx.fillStyle=STANCE[i][1];ctx.fillRect(x0+i*sw+1,sy,sw-2,5)}ctx.globalAlpha=1;   // flat 5 px strip
     if(hum.stanceT>0){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';
       ctx.strokeText(STANCE[st][0],x0+st*sw+sw/2,sy-6);ctx.fillStyle='#fff';ctx.fillText(STANCE[st][0],x0+st*sw+sw/2,sy-6);ctx.textAlign='left'}}
@@ -3551,7 +3551,7 @@ function testPages(seed,out,fails){
    for(const [w,h] of [[1024,768],[1600,900],[2520,1080]]){layout(w,h,true);const sr=stage.getBoundingClientRect(),hr=hd.getBoundingClientRect(),tag=w+'×'+h;
      if(Math.abs(sr.width-w)>1||Math.abs(sr.height-h)>1||Math.abs(cv.width/cv.height-w/h)>.01||Math.abs(VW/540-w/h)>.01)bad.push(tag+' γέμισμα');
      if(['n0','n1','clock'].some(id=>$(id).getBoundingClientRect().height>hr.height+1)||hd.scrollHeight>hd.clientHeight+1)bad.push(tag+' σκορ σε 2 γραμμές');
-     for(const [n,x0,y0,x1,y1] of [['παίκτης',10,500,230,534],['χάρτης',VW/2-75,440,VW/2+75,535],['τακτική',10,492,230,497],['τερματοφύλακας',5,84,VW-5,520]])
+     for(const [n,x0,y0,x1,y1] of [['παίκτης',10,494,230,534],['χάρτης',VW/2-75,440,VW/2+75,535],['τακτική',18,497,222,502],['τερματοφύλακας',5,84,VW-5,520]])
        if(x0<0||y0<0||x1>VW||y1>540)bad.push(tag+' '+n);
      if(hr.left<sr.left-1||hr.right>sr.right+1||hr.top<sr.top-1)bad.push(tag+' σκορ έξω')}
    layout();
