@@ -1,8 +1,8 @@
 #!/bin/sh
 # Παίζει αυτόματα ολόκληρους αγώνες σε headless Chrome και μετράει την «αίσθηση» (index.html?test).
-# Χρήση: ./test.sh [σπόρος]   → PASS/FAIL και οι αριθμοί.  Κωδικός εξόδου: 0 = όλα καλά, 1 = απέτυχε, 2 = δεν βγήκε αποτέλεσμα.
+# Χρήση: ./test.sh [σπόρος] [ενότητες, π.χ. testV5h,testV3b]   → PASS/FAIL και οι αριθμοί.  Κωδικός εξόδου: 0 = όλα καλά, 1 = απέτυχε, 2 = δεν βγήκε αποτέλεσμα.
 cd "$(dirname "$0")" || exit 2
-q=test; [ -n "$1" ] && q="test&seed=$1"
+q=test; [ -n "$1" ] && q="test&seed=$1"; [ -n "$2" ] && q="$q&only=$2"
 t0=$(date +%s%N)
 out=$(google-chrome --headless=new --disable-gpu --virtual-time-budget=120000 --dump-dom "file://$PWD/index.html?$q" 2>/dev/null)
 t1=$(date +%s%N)
