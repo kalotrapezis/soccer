@@ -1542,7 +1542,7 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
 - Players improving between matches; home and away league.
 - ~~Card on the htmlGames home page~~ done 2026-12-18: card Γ6 replaced Soccer Heads and opens the Pages site. Not in the offline bundle (the user's choice); it stays there as an online link like the other web cards.
 - Movement detail and human models: `docs/body-movements.md` catalogues 100 techniques (37 έχει, 39 μερικώς, 24 λείπει) with poses, attributes, Law 12 lines and sim ideas; start from its top-10 list (stance when the ball is far, directional first touch, side-on jockey, scanning, arms behind the back, braking step, falls and get-ups, hold-up with the arm bar, leaning back on high shots, curved onside runs).
-- **Later, after the basics** (the user, 2026-12-19, after playing it): more care in how the team defends, and more detail in how a player controls the ball (first touch, close control). Start from `docs/body-movements.md`.
+- **Later, after the basics** (the user, 2026-12-18 evening, after playing it): more care in how the team defends, and more detail in how a player controls the ball (first touch, close control). Start from `docs/body-movements.md`.
 - **3D look, later** (the user, 2026-12-18, with late-90s reference pictures)
   
   Do this after the game is fun, as the user's own rule says.
