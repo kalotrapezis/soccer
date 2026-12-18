@@ -3164,6 +3164,7 @@ function testPages(seed,out,fails){
    F(pc>=.75,'ο μαρκαδόρος δεν μένει κοντά στον αντίπαλό του (μέσα σε 3 μ '+Math.round(100*pc)+'%)');F(r1.free>r0.free,'η θέση του μαρκαδόρου δεν μένει ανοιχτή');
    // shortcut: becomes a rule (≥ +25 %) when the attacking AI seeks free space, engine batch
   }
+  // plan-style status: Part 1 (style, area, Θέσεις: UI, data, saves, game.plan, defaults) and (a)-(f) done and tested; no behaviour yet (engine batch)
   // «Τρόπος παιχνιδιού»: each club's default, a round trip through the saved tactics and the competition save (old saves load the defaults), the slider by keys, game.plan
   {const keepT=JSON.stringify(TACS),keepC=COMP,prep0=PREP,eq=(a,b)=>JSON.stringify(tacFrom(a,0))===JSON.stringify(tacFrom(b,0)),bad=[];
    TEAMS.forEach(([n],ti)=>{const d=teamState(ti).tac,[st,ar,fr]=TAC_DEF[n];if(d.style!==st||d.area!==ar||d.free!==fr)bad.push(n)});
