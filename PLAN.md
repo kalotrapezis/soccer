@@ -2535,6 +2535,13 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 
 ## Future list
 
+- **How far the browser can go (the user's question, 2026-12-19).** We keep this code; it was built from zero in 3 days and is worth keeping, also for others to play.
+  - **Physics:** plenty of room. 22 men and one ball are cheap; real gravity, drag, spin, bounces and body collisions all fit. A WASM physics library (e.g. Rapier, open source) is there if ever needed.
+  - **Graphics:** a 3D renderer (Three.js, open source, WebGL / WebGPU) can draw our skeleton as real 3D bodies, with lights, shadows and a free TV camera, on normal PCs. The current 2D drawing stays as the fallback for old school PCs.
+  - **Sound:** the Web Audio API.
+  - **Controllers:** up to 4.
+  - **Later, online play over WebRTC.**
+  - **An installable app without a rewrite:** a PWA (installs from the browser, works offline), or a thin desktop wrapper (Tauri / Electron), with the same code.
 - **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
 - Two players on the same keyboard: P1 W A S D + F G H (+ sprint, power), P2 arrows + I O P (+ sprint, power); menu choice «1 παίκτης / 2 παίκτες»; two joysticks on tablets.
