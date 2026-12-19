@@ -172,7 +172,7 @@ A head is parameters, not a picture. `draw2d` draws it for `look.head` (the para
 
 - **Units:** the head is a ball of radius 1; x forward (the face), y his left, z up. The shoulders are at `Head.SHOULDER` (−1.47).
 - **Strands:** roots spread evenly over the scalp inside the hairline. Each strand follows the scalp's flow (down, away from the crown, away from the parting; the front falls as a fringe or is swept back), is pulled down by its weight, stays outside the skull, the neck and the face, and is waved by the texture. A haircut line stops it: the jaw for `medium`, just above the shoulders for `shoulder`, below them for `long`. Tied hair runs sleek to a knot at the back; a ponytail hangs from it, a bun is rings round it.
-- **Two levels of detail.** Below `Head.LOD` (6.5 px of radius; the game's cameras give 4–5) the *silhouette*: the scalp's cap and about 20 fat locks made by the same rule, the far side in the dark tone, the near side in the hair colour, one highlight stroke. Above it every strand is stroked over that mass (about 200 strands; `H.all()` makes them when first needed), with ears, and eyes and brows as a hint.
+- **Two levels of detail.** Below `Head.LOD` (6.5 px of radius; the game's cameras give 4.5–6) the *silhouette*: the scalp's cap and about 20 fat locks made by the same rule, the far side in the dark tone, the near side in the hair colour, one highlight stroke. Above it every strand is stroked over that mass (about 200 strands; `H.all()` makes them when first needed), with ears, and eyes and brows as a hint.
 - **Facing:** `yaw` 0 = he faces the camera; the camera looks down at `Head.tilt` (.62, the game's `TILT`). `roll` leans the head on screen; `draw2d` takes it from the neck, and the yaw from `headF`.
 - **Cost.** Filling these paths costs far more than the whole old head (about 90 µs a head at game size, 700 µs close up), so each facing is painted once into a small picture and copied from there: at game size a sheet of 16 facings per head (10 px of radius, 20 on a dense screen: `Head.dpr`, the game's `SCALE`), close up one picture per facing of 32, for the last close-up size used. Above `Head.BIG` (56 backing px: the viewer's big head) the paths are drawn as they are. A copy costs what the old head's three fills did: 25 heads about 0.18 ms with the rasterising, the old head the same; the neck is one fill more. Painting a facing the first time costs about 0.4 ms (game size), making a head about 0.3 ms.
 - **The viewer** `head.html`: ↑ ↓ choose a parameter, ← → change it (or its letter; Shift = back), Q E turn, Space spins, R a random head, G the grid of 24 random heads (N the next 24, Z the grid at game size), B the cost, Esc starts again. URL: `?seed=N&grid=1&game=1&yaw=deg&keys=…&bench=1` and any parameter (`?length=long&texture=wavy`).
@@ -184,7 +184,7 @@ Measured on the development laptop (Ryzen 7 7730U) in headless Chrome, as median
 | Per player per frame | µs |
 |---|---|
 | `Anim.update` + `solve` + `project` | 6–9 |
-| `draw2d` at game size (below `draw2d.LOD` = 34 px/m: the «Κανονική» camera is 24, «Κοντινή» 31) | 31 |
+| `draw2d` at game size (below `draw2d.LOD` = 40 px/m: the «Κανονική» camera is 28, «Κοντινή» 35) | 31 |
 | `draw2d` close up (all the detail: tapered limbs, sleeves, hands, number) | 73 |
 | today's `drawPlayer` in `index.html` | 17–24 |
 

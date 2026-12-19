@@ -142,8 +142,8 @@ function draw2d(ctx, p, B, L, ppm) {
     else if (o === 4) torso(ctx, p, B, L, m); else head(ctx, p, B, L, m);
   }
 }
-draw2d.LOD = 34; draw2d.shadow = true; draw2d.bulk = 1.2;   // the game draws its own shadows (sun, floodlights)
-   // the game's «Κανονική» camera is 24 px per metre, «Κοντινή» 31
+draw2d.LOD = 40; draw2d.shadow = true; draw2d.bulk = 1.2;   // the game draws its own shadows (sun, floodlights)
+   // the game's «Κανονική» camera is 28 px per metre, «Κοντινή» 35 (40 keeps its nearest players on the cheap drawing)
 Body.draw2d = draw2d;
 if (typeof module !== 'undefined' && module.exports) module.exports = draw2d;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

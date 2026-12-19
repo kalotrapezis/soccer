@@ -147,7 +147,7 @@ const GK_SHIRT=['#a3e635','#fb923c'];
 const LV={acc:[.85,1,1.15],spd:[.9,.97,1.03],err:[.15,.09,.05],react:[1,1,.75],dive:[1,1,1.1],tackle:[.25,.45,.6],press:[0,50,80],pass:[.5,.7,.85]};
 const LEVELS=['Εύκολο','Κανονικό','Δύσκολο'],MINS=[3,5,10],PERIODS=['1ο','2ο','Παρ. 1','Παρ. 2','Πέν.'];
 const TILT=.62,VD=560;
-const CAMS=[{n:'Κοντινή',zoom:1.55,D:1100},{n:'Κανονική',zoom:1.2,D:1300},{n:'Μακρινή',zoom:.85,D:1700},
+const CAMS=[{n:'Κοντινή',zoom:1.75,D:1100},{n:'Κανονική',zoom:1.4,D:1300},{n:'Μακρινή',zoom:.85,D:1700},
   {n:'Όλο το γήπεδο',zoom:.42,D:20000,fixed:B+300}];
 const QS=new URLSearchParams(location.search),TEST=QS.has('test');
 
@@ -2051,15 +2051,17 @@ function camTarget(){
   if(r){   // set piece: the middle of taker and landing ring in the middle of the screen (SY 270), near side included
     const z=setZones(r),d=setLand(r.kind,(z.g0+z.g1)/2,r.height).d,K=230/TILT,u=K*c.D/(c.zoom*c.D-K);
     let mx=b.x+Math.cos(r.angle)*d/2,my=b.y+Math.sin(r.angle)*d/2;
-    if(r.kind==='corner'&&b.y<CY){const gx=b.x>CX?R:L;mx=(b.x+gx-Math.sign(gx-CX)*PEN)/2;my=CY-180}   // a far-side corner: the goal mouth and the penalty spot on screen, the taker at the top edge (the near side already shows both)
+    if(r.kind==='corner'&&b.y<CY){const gx=b.x>CX?R:L;mx=(b.x+gx-Math.sign(gx-CX)*PEN)/2;my=CY-185}   // a far-side corner: the goal mouth and the penalty spot on screen, the taker at the top edge (the near side already shows both)
     const ex=r.kind==='corner'?190:0;   // a corner: the camera may look past the goal line so the taker and his bar stay on screen
     return [lo>hi?CX:clamp(mx,lo-ex,hi+ex),clamp(my+u,T+200,B+(c.zoom<1?110:80))]}
   if(G.phase==='pens')return [hi,CY+VD/2];
   return [lo>hi?CX:clamp(b.x+b.vx*.35,lo,hi),clamp(b.y+VD/2,T+200,B+60)];
 }
+const FARZ=1.65;
 function updateCam(dt){
   if(G){penCam(dt);if(cam.pb>=1)return}   // PENCAM: the penalty view is fixed
-  const f=G&&G.cfocus;cam.zm=(cam.zm||1)+((f?1.9:1)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
+  const f=G&&G.cfocus,r=G&&G.restart,far=r&&r.kind==='corner'&&G.ball.y<CY?Math.min(1,FARZ/CAMS[cam.i].zoom):1;   // a far-side corner: the closest camera pulls back a little, so that the taker and the goal mouth both fit
+  cam.zm=(cam.zm||1)+((f?1.9:far)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
   if(f){const c=CAMS[cam.i],Z=c.zoom*cam.zm,u=200*c.D/Math.max(50,Z*c.D*TILT-200),e=Math.min(1,dt*4);cam.x+=(f.x-cam.x)*e;cam.yn+=(f.y+u-cam.yn)*e;return}
   const [tx,ty]=camTarget(),e=Math.min(1,dt*5);
   cam.x+=(tx-cam.x)*e;cam.yn+=(ty-cam.yn)*e;

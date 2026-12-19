@@ -1815,6 +1815,13 @@ The user: the way our ball rolls and bounces does not look good, and it may be t
 - The shading is now a gradient over the design (a highlight on the light's side, darker toward the far rim); the penalty camera's own direction and tilt are used, so the design is right there too.
 - **Test 32:** the design turns while rolling and stands still when stopped (as before); the colourway follows the match kind; the snow ball is orange, the league's yellow, the friendly's white (pixels of a 24 px ball); `drawBall` about 50 µs, limit 80.
 
+**A closer default camera (the user, 2026-12-19; done on `graphics`).** The user: with the players and the ball at true size the camera is far; bring it closer by default. Passing options are read from the mini-map, so nothing else holds the zoom back.
+- `CAMS`: Κανονική 1.2 → **1.4** (28 px a metre), Κοντινή 1.55 → **1.75** (35 px a metre), Μακρινή .85 as it was.
+- **A far-side corner on Κοντινή** could not hold the taker and the goal mouth together at 1.75 (the set-piece framing test: the taker at y 8, the limit 20). There the camera pulls back to 1.65 for that restart (`FARZ` in `updateCam`), and the far-corner view sits 5 px higher (`CY-185`). No band was changed.
+- **4:3, 16:9 and 21:9** (logical width 720, 960, 1260): 9 set pieces (throw-ins, corners on all four sides, a goal kick, two free kicks) × 3 cameras, 126 points (taker, his head, the target, the top of the arc, and at far corners the posts and the penalty spot): all on screen, as before.
+- `draw2d.LOD` 34 → 40 px a metre, so that Κοντινή's nearest players stay on the game-size drawing (its cost).
+- Test 32's numbers at the new Κανονική: the 192 cm man's head 4.5 px higher than the 170 cm man's (was 3.9; the test asks for more than 2); the ball 5.8 px across (.139 of a man, as before).
+
 ### The ball as a real body, with a soft lock (the user, 2026-12-18)
 The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
 - `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;
