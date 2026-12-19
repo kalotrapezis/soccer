@@ -1800,6 +1800,37 @@ a match set to 1-1 near full time with both sides 'idle' does not go through ext
 a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong way is not a goal, or one with `c = 1` does not go over the bar.
 `?test&seed=N` picks the seed (default 1). `test.sh` (same pattern as `../ixnos/test.sh`) runs it in headless Chrome and exits 0 on PASS.
 
+### The ball: size, look and roll (video study, the user, 2026-12-19)
+
+The user: the way our ball rolls and bounces does not look good, and it may be too big next to the new player models. They gave a 2:36 tutorial video of a 2021 console football game (skill moves, broadcast camera plus close-ups of a sole roll). Only motion and proportions are taken from it; no look is copied.
+
+**Measured in the video:**
+- **Size:** at the broadcast camera a player is about 150 px tall and the ball about 18 px across. Ball / height is .12, which is the real ratio (22 cm / 1.8 m).
+  - Ours: `BR` = 5 px radius, so 10 px across = 0.5 m at 20 px/m. Ball / height is .28, so **our ball is 2.3× too big**.
+- **Look:** the ball is a shaded sphere, light on the sun side and dark underneath. Its panels always show. While it rolls, the pattern turns with the roll: the dark patches travel over the top in the direction of travel and vanish at the rim. A small contact shadow sits under it on the ground; in the air, a separate sun shadow.
+  - Ours: a flat white disc with one black dot fixed off-centre, so it never looks like it rolls.
+- **Close control:** shielding, the ball stays 0.3–0.5 m from the foot. In the sole roll the sole is on top of the ball and rolls it about 0.4 m sideways per touch, while the other foot steps round it; the ball spins under the sole.
+
+**Our physics today (index.html `ballStep`):**
+- Gravity is 900 px/s² = 45 m/s², 4.6× real. Lofted balls drop short and dry.
+- A bounce keeps vz × .5, loses no horizontal speed and has no spin. Any hop under 80 px/s (4 m/s) is killed, so a ground ball never hops.
+- Rolling is v × exp(−1.15 t). Fast balls lose speed too quickly, and slow balls creep on and on.
+
+**A. Look: now, in the graphics branch, after the head.**
+- **Size:** a drawing radius of 3 px, about 1.35× real (7 px across at the Κανονική camera, still easy to see). The physics radius `BR` stays 5 so that nothing in play changes; only the picture changes. The shadows are scaled to match.
+- **A turning pattern:** keep a roll orientation on the ball (`b.rot`). On the ground it turns at speed / radius about the axis across the travel. In the air it carries the spin of the kick: a shot has topspin, a chip backspin, a curler side spin. Draw 4–6 dark patches on the sphere, front-facing ones only, foreshortened toward the rim. Under 6 px across, 1–2 patches that still move.
+- **Shading:** the light comes from the sun side (`G.env.sun`); at night from the floodlights. The snow ball stays orange.
+- **Test:** the patches move while it rolls and stand still when it stops; the drawn diameter is 0.10–0.14 of a 180 cm man's drawn height; the draw() cost line.
+
+**B. Physics: in the soft-lock ball batch («The ball as a real body»), with a full re-tune.**
+- **Gravity:** real 9.81 m/s² (196 px/s²). Kick vz is rescaled so flight times are real: a 30 m lofted pass hangs about 1.6–2 s.
+- **Bounce on dry grass:**
+  - vertical restitution .55–.65 (× `EF.bounce`), and the horizontal speed loses 15–25 % at each bounce;
+  - backspin checks the ball, topspin skids it on;
+  - hops are allowed down to about 0.5 m/s.
+- **Rolling:** a constant rolling resistance of about 0.6 m/s² (× `EF.roll`) plus air drag k·v² (k ≈ 0.013 /m). Under 0.2 m/s the ball stops.
+- **Re-tune:** every pass, cross and shot speed was tuned on the old model, so this batch re-tunes the kick speeds and runs every test band again. No band is widened.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
