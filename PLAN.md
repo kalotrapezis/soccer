@@ -2238,6 +2238,32 @@ The video study comes first in the next session.
 
 **5. One more scene somewhere.** The user felt one more moment was abrupt but does not remember where. Ask after the scene batch, or find it in the play log.
 
+### Shots: the study (the user's videos, 2026-12-19, night)
+
+Seven short clips the user gave were studied frame by frame: slow-motion strikes, a free kick, three techniques, power shots, curlers and impossible goals. The full note, with key poses for each kind of shot and timings, is `docs/shots.md`. Four long goal compilations (about 52 min) wait for later; they would mostly give statistics.
+
+**Why shots look bad today:**
+- **The bar is too fast.** It fills in .36 s: blue ends at .09 s, green at .18 s, yellow at .28 s. A normal tap is .08–.15 s, so it lands on the blue/green line, and «a little more» is already yellow or red. That is exactly the user's complaint.
+- **A light shot dies on the grass.** It rolls at once with the same friction as a pass: from 20 m it reaches the line after about 1.9 s, at about 60 px/s.
+- **The «teleport»:** in open play there is no curl, no spin and no air drag, only a straight line plus a parabola. Gravity is 4.6× real, so long shots must launch high and arc. The animation is also out of step: the ball leaves at clip time .3, but the boot arrives at .38, and no backswing is seen.
+
+**Proposal (see the note for the numbers):**
+- **Kinds:** power (laces), placed curler (inside), outside foot, knuckleball, chip, volley, free kick over the wall. Speeds at our pace (real × 1.2): placed 470–560 px/s up to power 780–900.
+- **The bar:** it fills in .6 s; blue under .12 s, green to .36 s, yellow to .6 s. Red comes only if the key is still held after the bar is full, and even red goes .3–2 m over the bar, never into the sky.
+- **The spin step in `ballStep`:**
+  - a sideways force that grows during the flight, so a curler bends 2–4 m over 20–25 m, mostly in the second half;
+  - backspin lift early, or a topspin dip late;
+  - the knuckle wobble: 2–3 swings of .3–.6 m, then a late drop;
+  - light air drag;
+  - lower rolling friction for fast shots only, so passes do not change.
+- **Misses:** the error is set at the goal line, not on the angle. Far misses are pulled back to .2–2.5 m past the post or just over the bar, so every miss still flies at the goal and whistles past, sometimes off the woodwork.
+- **On screen:**
+  - the ball stays at the foot for a .08–.14 s wind-up and leaves at the clip's contact; the backswing is .08 s;
+  - the shadow parts from the ball, with a light motion blur and visible spin (our turning ball);
+  - the keeper at full stretch.
+- **Open (the user decides):** whether penalties and free kicks also take the slower .6 s bar. Today they share the .36 s fill.
+- **Order:** the shots come with the realism batch, because the gravity, the drag, the goal size and the keeper all change together. Or as their own batch first, if the user wants them sooner.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
