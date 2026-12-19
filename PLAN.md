@@ -2510,7 +2510,7 @@ The user recorded 12 minutes of Προπόνηση: many one-on-ones «to show h
 The user downloaded a current console football game, spent 20 minutes on questions, cards and menus, and never got to play a match: «they are casinos now, not football». This game is the opposite, like the old ones:
 - **Press play and you are on the pitch in seconds.** There is no account, no login, no cards, no packs, no currencies and no ads. Every screen before the kick-off is skippable, and «Φιλικός αγώνας» starts with the last settings in one key.
 - **2–4 friends on one screen with controllers** (the co-op and versus design above): plug in, press a button, pick a side, play. Made to laugh, to get angry and to have a good time together.
-- **Every feature is judged by this:** does it make a match with friends more fun, or does it keep them in menus? Depth (tactics, league, plan) stays optional and never in the way of «play now».
+- **Every feature is judged by this:** does it make a match with friends more fun, or does it keep them in menus? The menus football itself needs stay: the line-up, substitutions, the strategy (Τακτική, Κινήσεις, Μαρκαρίσματα) and the settings. Nothing beyond that.
 
 ### FIRST when work resumes: replays, a whole-match replay, and video export (the user, 2026-12-19)
 
