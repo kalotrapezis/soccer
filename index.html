@@ -3087,7 +3087,8 @@ const scoreTxt=m=>m.ga+'-'+m.gb+(m.pa!=null?', πέν. '+m.pa+'-'+m.pb:'');
 function shuffled(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newComp(kind,team,seed){
   const r=lrng(seed*31+(kind==='cup'?5:7)),ids=shuffled(r,[0,1,2,3,4,5,6,7]);
-  const c={kind,team,seed,level:OPT.level,mins:MINS[OPT.mins],weather:OPT.weather,time:OPT.time,fit:{},prep:null,stage:0,done:false};
+  const teams=[].concat(team);team=teams[0];   // a league for many players (hot seat): one human team each; the cup stays one player
+  const c={kind,team,teams,per:{},seed,level:OPT.level,mins:MINS[OPT.mins],weather:OPT.weather,time:OPT.time,fit:{},prep:null,stage:0,done:false};
   if(kind==='league'){   // round robin, circle method, days shuffled
     let rot=ids.slice(1);const days=[];
     for(let d=0;d<7;d++){const arr=[ids[0]].concat(rot);days.push([0,1,2,3].map(i=>[arr[i],arr[7-i]]));rot.unshift(rot.pop())}
@@ -3097,13 +3098,18 @@ function newComp(kind,team,seed){
   return c;
 }
 const slotOf=(c,st,k)=>st*4+k;
-function myMatch(c){if(c.done)return null;const k=c.rounds[c.stage].findIndex(p=>p.includes(c.team));return k<0?null:k}
+// the next match of this stage with a human team in it, in fixture order (c.team is the team whose turn it is; c.fit, prep, hist, ban are its own, the others wait in c.per)
+function myMatch(c){if(c.done)return null;const st=c.stage,k=c.rounds[st].findIndex((p,j)=>!c.res[st][j]&&p.some(t=>c.teams.includes(t)));return k<0?null:k}
+const turnTeam=(c,k)=>{const p=c.rounds[c.stage][k];return c.teams.includes(p[0])?p[0]:p[1]};   // two human teams meet: the home player plays, the away team is the computer
+function setCur(c,ti){if(ti===c.team)return;c.per[c.team]={fit:c.fit,prep:c.prep,hist:c.hist,ban:c.ban};const q=c.per[ti]||{};delete c.per[ti];Object.assign(c,{team:ti,fit:q.fit||{},prep:q.prep||null,hist:q.hist,ban:q.ban})}
+function nextTurn(c){const k=myMatch(c);if(k!=null)setCur(c,turnTeam(c,k));return k}
+const playerNo=(c,ti)=>c.teams.length>1&&c.teams.includes(ti)?c.teams.indexOf(ti)+1:0;
 // the human's result is in: generate the rest of this stage and move on
 function recordMine(c,m){
   const st=c.stage,k=myMatch(c);
   c.res[st][k]=m;
-  c.rounds[st].forEach((p,j)=>{if(!c.res[st][j])c.res[st][j]=genMatch(c,p[0],p[1],slotOf(c,st,j),c.kind==='cup')});
-  advance(c);saveComp(c);
+  if(myMatch(c)==null){c.rounds[st].forEach((p,j)=>{if(!c.res[st][j])c.res[st][j]=genMatch(c,p[0],p[1],slotOf(c,st,j),c.kind==='cup')});advance(c)}   // the matchday ends when every human match is in
+  saveComp(c);
 }
 function advance(c){
   if(c.kind==='league'){c.stage++;if(c.stage>=7)c.done=true;return}
@@ -3125,10 +3131,11 @@ function table(c){
 }
 const prepOk=pr=>pr&&FORMS[pr.form]&&pr.lineup&&pr.lineup.length===NP;   // a plan saved by an older version (7 a side) is ignored
 function saveComp(c){store.set(COMP_KEY[c.kind],c)}
-function loadComp(kind){const c=store.get(COMP_KEY[kind]);return c&&c.kind===kind&&Array.isArray(c.rounds)&&Array.isArray(c.res)?c:null}
+function loadComp(kind){const c=store.get(COMP_KEY[kind]);if(!(c&&c.kind===kind&&Array.isArray(c.rounds)&&Array.isArray(c.res)))return null;
+  if(!Array.isArray(c.teams))c.teams=[c.team];c.per=c.per||{};return c}   // a league saved before the many-player one: one player
 // play the pending match for real (you are always the left team)
 function playComp(c){
-  const k=myMatch(c);if(k==null)return false;
+  const k=nextTurn(c);if(k==null)return false;
   const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0];
   if(!prepOk(c.prep))c.prep=null;
   COMP=c;PREP=c.prep&&teamState(c.team);if(PREP){PREP.form=c.prep.form;PREP.lineup=c.prep.lineup.slice();PREP.tac=tacFrom(c.prep.tac,c.team);if(c.prep.stance!=null)PREP.stance=c.prep.stance;PREP.marks=c.prep.marks||[]}
@@ -3200,17 +3207,23 @@ const gridScr={el:$('grid'),title:'',pick:null,back(){show(this.from)},
     onClicks(this.el,{g:i=>this.pick(+i),back:()=>this.back()});
   }};
 function openGrid(o){Object.assign(gridScr,{note:''},o);show(gridScr)}
-const pickScr={el:$('pick'),kind:'league',
+const pickScr={el:$('pick'),kind:'league',np:1,picked:[],
   render(){
-    this.el.innerHTML='<h2>'+(this.kind==='league'?'Πρωτάθλημα':'Κύπελλο')+': διάλεξε ομάδα</h2><div class="cgrid">'+
-      TEAMS.map((x,i)=>btn('t:'+i,cardHTML(i,0),'card')).join('')+
-      '</div><p class="sum">'+esc(LEVELS[OPT.level]+' · '+MINS[OPT.mins]+' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)')+'</p><div class="row">'+btn('back','Πίσω')+'</div>';
-    this.focus='[data-id="t:'+OPT.team+'"]';
-    onClicks(this.el,{t:i=>{const go=()=>{const c=newComp(this.kind,+i,Date.now()%1e6);saveComp(c);showComp(c)};
-      if(loadComp(this.kind))askConfirm('Υπάρχει αποθηκευμένο '+(this.kind==='league'?'πρωτάθλημα':'κύπελλο')+'. Να σβηστεί και να αρχίσει νέο;',go,()=>show(this));else go()},
+    const lg=this.kind==='league',np=lg?this.np:1,pk=this.picked,who=np>1?'Παίκτης '+(pk.length+1)+', ':'';
+    this.el.innerHTML='<h2>'+(lg?'Πρωτάθλημα':'Κύπελλο')+': '+who+'διάλεξε ομάδα</h2>'+(lg&&!pk.length?'<div class="row">'+btn('np','<span>Παίκτες</span><b>◄ '+np+' ►</b>','orow')+'</div>':'')+'<div class="cgrid">'+
+      TEAMS.map((x,i)=>btn('t:'+i,cardHTML(i,0)+(pk.includes(i)?'<span class="co">Παίκτης '+(pk.indexOf(i)+1)+'</span>':''),'card',pk.includes(i)?' disabled':'')).join('')+
+      '</div><p class="sum">'+esc(LEVELS[OPT.level]+' · '+MINS[OPT.mins]+' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)'+(np>1?' · ένας-ένας με τη σειρά στο ίδιο πληκτρολόγιο':''))+'</p><div class="row">'+btn('back','Πίσω')+'</div>';
+    const f=pk.includes(OPT.team)?TEAMS.findIndex((x,i)=>!pk.includes(i)):OPT.team;this.focus='[data-id="t:'+f+'"]';
+    onClicks(this.el,{np:()=>this.players(1),t:i=>{pk.push(+i);if(pk.length<np)return show(this);
+      const go=()=>{const c=newComp(this.kind,pk.slice(),Date.now()%1e6);this.picked=[];saveComp(c);showComp(c)};
+      if(loadComp(this.kind))askConfirm('Υπάρχει αποθηκευμένο '+(lg?'πρωτάθλημα':'κύπελλο')+'. Να σβηστεί και να αρχίσει νέο;',go,()=>{this.picked=[];show(this)});else go()},
       back:()=>this.back()});
-  },back(){show(titleScr)}};
-function openPick(kind){pickScr.kind=kind;show(pickScr)}
+  },
+  players(d){this.np=(this.np-1+d+8)%8+1;rerender(this)},
+  onKey(e){const id=document.activeElement&&document.activeElement.dataset.id;if(id==='np'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){this.players(e.code==='ArrowLeft'?-1:1);return true}
+    if(id==='np'&&e.code==='ArrowDown'){const b=this.el.querySelector(this.focus);if(b)b.focus();return true}return false},   // down from «Παίκτες»: back to the cards
+  back(){if(this.picked.length){this.picked.pop();show(this)}else show(titleScr)}};   // Esc takes back the last pick first
+function openPick(kind){Object.assign(pickScr,{kind,picked:[]});show(pickScr)}
 const confirmScr={el:$('confirm'),focus:'[data-id="no"]',
   render(){this.el.innerHTML='<h2>'+esc(this.text)+'</h2><div class="row">'+btn('yes','Ναι')+btn('no','Όχι')+'</div>';
     onClicks(this.el,{yes:()=>this.yes(),no:()=>this.no()})},back(){this.no()}};
@@ -3218,19 +3231,19 @@ function askConfirm(text,yes,no){Object.assign(confirmScr,{text,yes,no});show(co
 const emb=(ti,h)=>'<span class="emb">'+emblem(ti,h||22)+'</span>';
 const leagueScr={el:$('league'),focus:'[data-id="play"]',
   render(){
-    const c=COMP,rows=table(c),last=c.stage-1,k=myMatch(c);
+    const c=COMP,rows=table(c),last=c.stage-1,k=nextTurn(c),hu=ti=>c.teams.includes(ti),pn=ti=>playerNo(c,ti)?' (Παίκτης '+playerNo(c,ti)+')':'';
     let next='';
-    if(k!=null){const p=c.rounds[c.stage][k],o=p[0]===c.team?p[1]:p[0];next='<p class="next">Αγωνιστική '+(c.stage+1)+': '+emb(c.team)+esc(TEAMS[c.team][0])+' – '+emb(o)+esc(TEAMS[o][0])+'</p>'}
-    else{const ch=rows[0].ti;next='<p class="next champ">'+emblem(ch,64)+'Πρωταθλητής: '+esc(TEAMS[ch][0])+(ch===c.team?'! Μπράβο!':'')+'</p>'}
-    const res=last<0?'<p>Δεν έχει παιχτεί ακόμα αγώνας.</p>':c.res[last].map(m=>'<p class="'+(m.a===c.team||m.b===c.team?'me':'')+'">'+
+    if(k!=null){const p=c.rounds[c.stage][k],o=p[0]===c.team?p[1]:p[0];next='<p class="next">'+(c.teams.length>1?'Σειρά του Παίκτη '+playerNo(c,c.team)+': '+emb(p[0])+esc(TEAMS[p[0]][0])+' – '+emb(p[1])+esc(TEAMS[p[1]][0]):'Αγωνιστική '+(c.stage+1)+': '+emb(c.team)+esc(TEAMS[c.team][0])+' – '+emb(o)+esc(TEAMS[o][0]))+'</p>'}
+    else{const ch=rows[0].ti;next='<p class="next champ">'+emblem(ch,64)+'Πρωταθλητής: '+esc(TEAMS[ch][0])+pn(ch)+(hu(ch)?'! Μπράβο!':'')+'</p>'}
+    const res=last<0?'<p>Δεν έχει παιχτεί ακόμα αγώνας.</p>':c.res[last].map(m=>'<p class="'+(hu(m.a)||hu(m.b)?'me':'')+'">'+
       emb(m.a,18)+esc(TEAMS[m.a][0])+' <b>'+m.ga+' - '+m.gb+'</b> '+esc(TEAMS[m.b][0])+emb(m.b,18)+'</p>').join('');
     this.el.innerHTML='<h2>Πρωτάθλημα · '+(c.done?'τέλος':'αγωνιστική '+(c.stage+1)+' από 7')+'</h2>'+next+
       '<div class="lg"><div class="lres"><h3>'+(last<0?'':'Αποτελέσματα αγωνιστικής '+(last+1))+'</h3>'+res+'</div>'+
       '<table><tr><th></th><th></th><th>Ομάδα</th><th>Αγ</th><th>Ν-Ι-Η</th><th>Γκολ</th><th>Β</th></tr>'+rows.map((r,i)=>
-        '<tr class="'+(r.ti===c.team?'me':'')+'"><td>'+(i+1)+'</td><td>'+emb(r.ti,18)+'</td><td>'+esc(r.name)+'</td><td>'+r.p+'</td><td>'+r.w+'-'+r.d+'-'+r.l+
+        '<tr class="'+(hu(r.ti)?'me':'')+'"><td>'+(i+1)+'</td><td>'+emb(r.ti,18)+'</td><td>'+esc(r.name+pn(r.ti))+'</td><td>'+r.p+'</td><td>'+r.w+'-'+r.d+'-'+r.l+
         '</td><td>'+r.gf+':'+r.ga+'</td><td><b>'+r.pts+'</b></td></tr>').join('')+'</table></div>'+
       '<div class="row">'+(k!=null?btn('play','Παίξε')+btn('team','Ομάδα'):'')+btn('back','Πίσω')+'</div>';
-    if(c.done&&rows[0].ti===c.team&&G)G.cheer=8;
+    if(c.done&&hu(rows[0].ti)&&G)G.cheer=8;
     onClicks(this.el,{play:()=>playComp(c),team:()=>openPlan(compTeam(c),this),back:()=>this.back()});
   },back(){show(titleScr)}};
 const cupScr={el:$('cup'),focus:'[data-id="play"]',
@@ -3369,9 +3382,9 @@ const game={
   aim(o){const r=G.restart;if(!r)return null;if(o.angle!=null)r.angle=o.angle*DEG;if(o.height!=null)r.height=clamp(o.height,0,1);return {angle:+(r.angle/DEG).toFixed(1),height:r.height}},
   kickAt(fill,kind){if(G.restart)return setKick(clamp(fill,0,1),0);const p=G.teams[0].sel;if(!p||G.ball.owner!==p)return false;request(p,kind||'shoot',clamp(fill,0,1),VPAD.x||0,VPAD.y||0,VPAD.y||0,false);return true},
   keys(o){if(o){for(const a in o)if(KEYMAP[0].keys[a])bindKey(a,o[a]);setHints()}return JSON.parse(JSON.stringify(KEYMAP[0]))},
-  league(o){o=o||{};const c=newComp('league',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.table()},
+  league(o){o=o||{};const c=newComp('league',o.teams||pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.table()},
   cup(o){o=o||{};const c=newComp('cup',pickIx(o.team,TEAMS.map(t=>t[0]),0),o.seed!=null?o.seed:1);saveComp(c);showComp(c);return game.bracket()},
-  next(o){const c=COMP,k=c&&myMatch(c);if(k==null)return null;
+  next(o){const c=COMP,k=c&&nextTurn(c);if(k==null)return null;
     if(o&&o.sim){const p=c.rounds[c.stage][k],opp=p[0]===c.team?p[1]:p[0],t=compTeam(c);addHist(c,t.lineup.map(i=>t.roster[i].no));recordMine(c,genMatch(c,c.team,opp,slotOf(c,c.stage,k),c.kind==='cup'));showComp(c);return c.res}
     playComp(c);return game.state()},
   table(){return COMP&&COMP.kind==='league'?table(COMP):null},
@@ -5206,6 +5219,26 @@ function testC(seed,out,fails){
    r.push('πλευρές μόνο με πλήκτρα (πληκτρολόγιο και χειριστήριο 2): '+ok+' / '+n+' συνδυασμοί άλλαξαν αμέσως'+(bad.length?' (ΟΧΙ: '+bad.join(' · ')+')':'')+
      ' · όλοι στη μέση: ο υπολογιστής έπαιξε και τις δύο ως το τέλος '+(end&&!hum?'ναι ('+sc+')':'ΟΧΙ')+' · από τη σελίδα του φιλικού: '+(onS&&s0===null&&fr?'ο αγώνας χωρίς άνθρωπο':'ΟΧΙ'));
    F(ok===n,'η οθόνη «Πλευρές» δεν αλλάζει τον έλεγχο αμέσως σε κάθε συνδυασμό');F(end&&!hum,'ο αγώνας με όλους στη μέση δεν έφτασε στο τέλος χωρίς άνθρωπο');F(onS&&s0===null&&fr,'οι πλευρές από τη σελίδα του φιλικού δεν ισχύουν στον αγώνα')}
+  // 6: a league for two players (hot seat): every match of a human team is played, in turn; human against human = the home human and the computer away; each team keeps its own fit and plan
+  {mode='menu';show(titleScr);goTo('[data-id="league"]');key('Enter');const np0=pickScr.np;goTo('[data-id="np"]');key('ArrowRight');const np2=pickScr.np;key('ArrowDown');goTo('[data-id="t:2"]');key('Enter');const h2=pickScr.el.querySelector('h2').textContent;
+   goTo('[data-id="t:5"]');key('Enter');if(UI.cur===confirmScr){goTo('[data-id="yes"]');key('Enter')}const kOk=UI.cur===leagueScr&&COMP&&JSON.stringify(COMP.teams)==='[2,5]'&&/Παίκτης 2/.test(h2);pickScr.np=np0;show(null);
+   r.push('πρωτάθλημα με πλήκτρα: Παίκτες '+np0+' → '+np2+', «'+h2+'», ομάδες '+(COMP?JSON.stringify(COMP.teams):'—'));F(kOk,'το πρωτάθλημα πολλών παικτών δεν στήνεται μόνο με πλήκτρα')}
+  {const H=[2,5];game.league({teams:H,seed:seed+7});const c=COMP;let real=0,turnOk=0,hh=null,teamOk=0,marks=0,n=0;
+   while(!c.done&&n++<20){mode='menu';show(leagueScr);const k=myMatch(c),p=c.rounds[c.stage][k],txt=leagueScr.el.textContent;
+     if(txt.includes('Σειρά του Παίκτη '+playerNo(c,c.team)))turnOk++;marks=Math.max(marks,leagueScr.el.querySelectorAll('tr.me').length);
+     game.next();real++;if(G.teams[0].ti===c.team&&G.teams[0].human===0&&p.includes(c.team))teamOk++;
+     if(H.every(t=>p.includes(t)))hh={home:p[0],pl:G.teams[0].ti,away:G.teams[1].human};
+     game.input({x:1,sprint:true});runFor(.3);game.input();game.set({period:2,clock:.1,score:[real%3,1]});for(let i=0;i<600&&G.phase!=='end';i++)simStep(1/60);compMatchOver()}
+   const res=c.res.flat().filter(Boolean),mineR=res.filter(m=>H.includes(m.a)||H.includes(m.b)),other=c.per[H.find(t=>t!==c.team)]||{};
+   const fitOk=Object.keys(c.fit).length===20&&Object.keys(other.fit||{}).length===20&&prepOk(c.prep)&&prepOk(other.prep)&&c.fit!==other.fit;
+   // an old one-player league (saved before c.teams) loads as one player
+   const o1=newComp('league',3,seed);delete o1.teams;delete o1.per;saveComp(o1);const L=loadComp('league');COMP=L;const st0=L.stage;game.next({sim:true});
+   const oldOk=JSON.stringify(L.teams)==='[3]'&&L.stage===st0+1&&L.res[0].every(Boolean);show(null);
+   r.push('πρωτάθλημα 2 παικτών: '+real+' αγώνες παίχτηκαν (ανθρώπινες ομάδες σε '+mineR.length+' αποτελέσματα, όλοι '+res.length+'), η ομάδα της σειράς αριστερά '+teamOk+', «Σειρά του Παίκτη» '+turnOk+
+     ' · άνθρωπος–άνθρωπος: γηπεδούχος '+(hh?TEAMS[hh.home][0]+' παίζει '+(hh.pl===hh.home?'ναι':'ΟΧΙ')+', φιλοξενούμενος υπολογιστής '+(hh.away==null?'ναι':'ΟΧΙ'):'ΔΕΝ βρέθηκε')+
+     ' · σημαδεμένες στη βαθμολογία '+marks+' · φυσική κατάσταση και πλάνο ανά ομάδα '+(fitOk?'ναι':'ΟΧΙ')+' · παλιό πρωτάθλημα ενός παίκτη '+(oldOk?'φορτώνει':'ΟΧΙ'));
+   F(c.done&&real===13&&res.length===28&&mineR.length===13&&mineR.every(m=>!m.gen),'στο πρωτάθλημα 2 παικτών δεν παίχτηκε κάθε αγώνας ανθρώπινης ομάδας (13)');F(teamOk===real&&turnOk===real,'η σειρά των παικτών δεν φαίνεται ή δεν παίζει η σωστή ομάδα');
+   F(hh&&hh.pl===hh.home&&hh.away==null,'άνθρωπος–άνθρωπος: δεν παίζει ο γηπεδούχος με τον υπολογιστή φιλοξενούμενο');F(marks===2,'η βαθμολογία δεν σημαδεύει και τις δύο ανθρώπινες ομάδες');F(fitOk,'η φυσική κατάσταση ή το πλάνο δεν κρατιούνται ανά ομάδα');F(oldOk,'παλιό πρωτάθλημα ενός παίκτη δεν φορτώνει')}
   out.push('    '+r.join('\n    '));
 }
 
