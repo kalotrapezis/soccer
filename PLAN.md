@@ -1654,6 +1654,59 @@ The user: the penalty is shown from the player's side, not from above; and at a 
   - The taker in the shoot-out aims with ← / → too (the in-match arrow already turns with ← / →).
 - Test section 31 (`./test.sh SEED testPen`, under 1 s), seeds 1 / 2: → dives right, ← left, nothing stays in the middle; 100 kicks to the right not scored with a right dive 46 / 49, with a left dive 16 / 21 (misses only); in a match our keeper's ← (the CPU taking it) gives that side and the dive goes there; the camera is in the view during it and back to normal after.
 
+### The keeper comes out by himself, and an overhit shot goes high (the user, 2026-12-19)
+
+**The keeper comes out on the through key (R today, E after the new keys; Triangle on a controller).** The user: pressing it in defence must send the keeper out to face the attacker one-on-one, on his own — not hand the player control of the keeper.
+- Defending and the key held: the keeper leaves his line and goes at the ball carrier by himself, with the one-on-one behaviour he already has (narrow the angle, spread, smother, block at the feet). His attributes decide how well (Έξοδοι, speed, reflexes). The controlled outfield man stays the controlled man.
+- Released: the keeper goes back to his normal positioning, unless the ball is loose close to him and his own logic says to claim it.
+- The price is real: an attacker can chip him or go round him. The CPU never calls its keeper out this way (its keeper keeps today's logic).
+- Remove manual keeper control: `inp.keeper`, `t.kctl`, its yellow ring, its hint line («Βουτιά / Έξοδος / Τερματοφ.»), its test lines. Key label for that action: «Πάσα στον χώρο / έξοδος τερματοφύλακα».
+- Test: an attacker dribbling at goal from 25–35 m, key held → the keeper is off his line within .3 s and closes him down; released → he goes back; the player never controls the keeper.
+
+**An overhit shot goes over the bar, not out to the touchline.** Measured on 2026-12-19 in a lab (30 shots each, 15–25 m, standing, running at goal, running to the touchline, facing away): a normal press always turns to goal (direction error 0–22°, no shot out for a throw-in). Held past .78 of the bar (red, about .28 s of holding) the sideways error is ×2.5 and shots go 45–66° off, out near the corner flag or the touchline. That is what the user saw.
+- Red keeps its height (over the bar) but its sideways error is the yellow one (×1.6), not ×2.5.
+- Test: red against yellow from the same spots: red is not wider than yellow (×1.1 at most, same seeds), more of red goes over the bar, none of 30 red shots from 15–25 m in front goes out over the touchline.
+
+### New default keys, a league for many players, the sides screen (the user, 2026-12-19)
+
+The user changed their mind: **two players never share one keyboard.** One player has the whole keyboard; more players take turns.
+
+**Default keys (DEF_KEYS).** The action names stay (e, f, c, r, q, sprint, stance); only the keys change:
+
+| Action | Key | Was |
+|---|---|---|
+| move | ↑ ↓ ← → only (W A S D no longer move) | W A S D or arrows |
+| run (sprint) | W (Space and Shift stay as extra keys) | Space / Shift |
+| pass (e) | S | E |
+| cross (c) | D | C |
+| shoot (f) | A | F |
+| through ball, «προωθημένη» (r) | E | R |
+| switch player (q) | Q | Q |
+| stance strip, «στρατηγική» (stance) | R (1 stays as an extra key) | 1 |
+| tactic, trick, pause | 2, G, Esc / P (unchanged) | |
+
+- Saved maps are under a new storage key, `soccer-keys-v2`, so every computer gets the new defaults once; the old `soccer-keys-v1` is ignored.
+- Every place that names a key reads it from KEYMAP (keyName) — no letter typed into text. Check help lines, touch labels, the keys screen, the pause/plan screens, the «όλοι μπροστά» line, tutorials and comments that name E/F/C/R/Space as keys.
+- The controller map (DEF_PAD) does not change.
+
+**A league for many players (hot seat).**
+- On the league page before it starts: «Παίκτες: 1–8». Each player in turn picks a different team (Παίκτης 1, Παίκτης 2, … each with their name shown as «Παίκτης N» and their team). One player = exactly today's league.
+- The league keeps everything per human team: prep (plan), fit, hist, ban. `c.team` becomes `c.teams` (array); an old saved league with `c.team` loads as `c.teams=[c.team]`.
+- Each matchday: every match with at least one human team is played for real, one after another, in fixture order; the page says whose turn it is («Σειρά του Παίκτη 2: Κίτρινοι Αθήνας – …»). The other matches are generated as today. The matchday ends when all human matches are in.
+- Two human teams meet: the **home** player plays, the away team is the computer (the user's rule). The sides screen can still move a second controller onto the away side for that match.
+- The table marks every human team. The league is over after day 7 as today.
+- The human always plays the side his team is on; the camera and the "left team" rule: today the human is always team 0 (left). Keep that for the team the player controls: when the home team is the human, it is team 0 as now; nothing else changes.
+- The cup stays one player for now.
+
+**The sides screen («Πλευρές»).** Our own simple screen (no copied look): a row per user — «Πληκτρολόγιο» (keyboard, touch and the first controller, as today) and one row per extra connected controller («Χειριστήριο 2», …). Each row has a marker in one of three places: **left team** / **Υπολογιστής** (middle) / **right team**, with the two team names at the top.
+- ← → move the marker of the chosen row, ↑ ↓ choose the row, Enter or Esc closes; a controller moves its own row with its stick/d-pad. Keyboard everywhere: works with keys only.
+- At most one user per team. All users in the middle = the computer plays both teams (a CPU-against-CPU match to watch); the match goes on, the pause/Esc still works.
+- Opened from the pause menu during any match (friendly, league, cup), and from the friendly page before the kick-off. Changing sides mid-match is immediate: the team keeps its plan; the new human takes the selected man; a team that loses its human gets CPU control at once (and its auto-subs on).
+- Extra controllers: KEYMAP[i] for i≥1 = {keys:{} (none), pad: DEF_PAD}; readInputs already reads pads[i] for KEYMAP[i].
+- In a league match, a team that is not one of the players' cannot take a human by default, but the sides screen may put any user on any side (the user asked for the freedom to switch). The result counts the same.
+
+**Tests.** Keys: the new defaults, the v2 storage key, an old v1 map is ignored, hint text uses the new letters. League: 2 players, each match of a human team is played (game.input driven), human vs human = home human + CPU away, table and per-team fit/prep kept, saving/loading an old one-player league. Sides: every combination left/middle/right switches control at once, the middle-middle match runs to the end with no human, keyboard-only use of the screen. Never widen any band.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.

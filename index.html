@@ -228,7 +228,7 @@ const CARD_EF=330,CARD_RK=360;   // offender speed (px/s): a slide from behind f
 const SHOT_E=[.39,.5,1.15,1350,0];   // shot error (v6): base, slope on (1 − accuracy), extra slope past .15 (a poor finisher), a poor finisher's height error (px/s per point past .12) and everyone's (px/s) on a placed shot
 const shotErr=acc=>{const u=Math.max(0,1-acc);return SHOT_E[0]+SHOT_E[1]*u+SHOT_E[2]*Math.max(0,u-.15)};
 const BUDGET=20*72,SHOOT_R=430,SV1V1=[.05,.95,.4,.36,.15],CHIP1=[.1,.45,.5],FWD=[.1,3,.08],BACK=.75;   // CPU: forward pass chance per look, opponents near for a crowded side, switch chance   // one-on-one save: base, and how much a keeper close to the shooter adds
-const FITK=1/15000;   // fitness lost per px run, per minute of match length (a hard worker ends near .5)   // every squad: the same total overall, within 2 %
+const FITK=1/21000;   // fitness lost per px run, per minute of match length: the user (2026-12-19) remembers the best ending near ¾, the rest near .4 (measured median .55)   // every squad: the same total overall, within 2 %
 function lrng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const SQ=[];
 function squad(ti){
@@ -628,7 +628,7 @@ function move(dt){
 function ballStep(dt){
   const b=G.ball,o=b.owner;
   if(o){const hands=o.gk&&!G.restart,d=hands?7:o.heavy>0?23:13;   // heavy touch: the ball runs away a little; in the keeper's hands: at his chest
-    b.x=clamp(o.x+o.fx*d,L+BR,R-BR);b.y=clamp(o.y+o.fy*d,T+BR,B-BR);b.z=hands?18:0;b.vz=0;b.vx=o.vx;b.vy=o.vy;return}
+    b.x=clamp(o.x+o.fx*d,L+BR,R-BR);b.y=clamp(o.y+o.fy*d,T+BR,B-BR);b.z=hands?(o.bnc>0?18*Math.abs(Math.cos(o.bnc*Math.PI/.7)):18):0;b.vz=0;b.vx=o.vx;b.vy=o.vy;return}
   b.kickT+=dt;
   if(b.bend){b.vy+=b.bend.ay*dt;if((b.bend.t-=dt)<=0)b.bend=null}
   b.vz-=900*dt;b.z+=b.vz*dt;
@@ -1765,16 +1765,17 @@ function keeper(p,t,dt){
   go(p,lx+bx/bd*r,clamp(CY+by/bd*r*(1-ge/80),CY-GH,CY+GH));   // a poor one stands a little off the line of the ball, toward the far post
 }
 // the ball in his hands (6 s): a human throws (E), kicks long (C, hold), rolls to a defender (R); the CPU waits .7 s
+// a human who presses nothing: from 2 s (1.2 at the first level) he bounces it, at 6 s he kicks it long upfield (the user, 2026-12-19)
 function keeperHands(p,t,dt){
   const d=t.dir,hum=t.human!=null,inp=hum&&INPUT[t.human],pr=t.prev;
-  p.wx=p.wy=0;setFace(p,d>0?0:Math.PI);p.handT=(p.handT||0)+dt;
+  p.wx=p.wy=0;setFace(p,d>0?0:Math.PI);p.handT=(p.handT||0)+dt;p.bnc=0;
   if(p.req)return windup(p,dt);
   // from the hands only: under 250 px an underarm roll-out, up to 600 px an overarm throw (both with an arc), long = a drop-kick volley
-  const throwTo=(m,spd)=>{const b=G.ball,dd=dist(m,b),a=Math.atan2(m.y-b.y,m.x-b.x)+rr(-1,1)*.015,how=dd<250?'roll':'throw';
+  const throwTo=(m,spd)=>{const b=G.ball;b.z=18;p.bnc=0;const dd=dist(m,b),a=Math.atan2(m.y-b.y,m.x-b.x)+rr(-1,1)*.015,how=dd<250?'roll':'throw';
     if(dd>600)return volley(.6);
     kick(p,Math.cos(a),Math.sin(a),how==='roll'?clamp(170+1.1*dd,260,420):clamp(260+.55*dd,380,560),how==='roll'?40:clamp(dd*.35,90,200),'throw');t.passTo=m;t.passT=1.5;
     p.pose=how;p.poseT=.45;t.st.passes++;G.stats.passes++;ev('pass',t,{keeper:true});ev('gk-release',t,{how});p.handT=0};
-  const volley=(c,ang)=>{const a=ang!=null?ang:d>0?rr(-.35,.35):Math.PI+rr(-.35,.35);
+  const volley=(c,ang)=>{G.ball.z=18;p.bnc=0;const a=ang!=null?ang:d>0?rr(-.35,.35):Math.PI+rr(-.35,.35);
     kick(p,Math.cos(a),Math.sin(a),(420+320*c)*(.8+.3*p.a.kick),260+120*c,'clear');p.pose='volley';p.poseT=.45;ev('gk-release',t,{how:'volley'});p.handT=0};
   p.pose='hold';p.poseT=.1;
   if(hum){
@@ -1784,7 +1785,9 @@ function keeperHands(p,t,dt){
     if(inp.pass&&!pr.pass){const m=pickMate(p,hyp(inp.x,inp.y)>.1?inp.x:d,inp.y||0,false);if(m)return throwTo(m,clamp(170+1.1*dist(m,p),260,520))}
     if(inp.cross&&!pr.cross){p.charging='cross';p.charge=0;return}
     if(inp.through&&!pr.through){const m=t.players.filter(q=>!q.gk&&q.stun<=0).sort((a,c)=>dist(a,p)-dist(c,p))[0];if(m)return throwTo(m,300)}
-    if(p.handT<(G.level===0?1.2:2))return;
+    const b0=G.level===0?1.2:2;if(p.handT<b0)return;
+    if(p.handT<6){p.bnc=p.handT-b0;if(p.bnc<.02)ev('gk-bounce',t);return}
+    return volley(.6);
   }else if(p.handT<.7)return;
   const m=pickMate(p,d,0,false);if(m)throwTo(m,0);else volley(.5);   // nobody pressed a key: he releases by himself
 }
@@ -4055,15 +4058,16 @@ function testV4a(seed,out,fails){
   {let held=0,worst=0,low=0,rel=0;const hows={};
    for(const lv of [0,1,2]){game.start({level:lv,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;
      for(let i=0;i<60*90;i++){const o=G.ball.owner;simStep(1/60);const n=G.ball.owner;
-       if(n&&n.gk&&n===o&&!G.restart&&G.phase==='play'){held+=1/60;worst=Math.max(worst,held)}else held=0;
+       if(n&&n.gk&&n===o&&n.team.human==null&&!G.restart&&G.phase==='play'){held+=1/60;worst=Math.max(worst,held)}else held=0;
        if(o&&o.gk&&!n&&!G.restart&&G.phase==='play'&&G.ball.kickT<.05){rel++;if(G.ball.z<14)low++}}
      G.ev.filter(e=>e.type==='gk-release').forEach(e=>hows[e.how]=(hows[e.how]||0)+1)}
    // a human keeper who presses nothing
    game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const k=G.teams[0].players[0];
-   Object.assign(G.ball,{owner:null,x:k.x+40,y:k.y,z:0,vx:-300,vy:0,vz:0,lastTeam:G.teams[1],kind:'shot'});let idle=0;
-   for(let i=0;i<300;i++){simStep(1/60);if(G.ball.owner===k)idle+=1/60;else if(idle>0)break}
-   out.push('    Τερματοφύλακας: το πολύ '+worst.toFixed(2)+' s με την μπάλα στα χέρια (υπολογιστής), ο άνθρωπος χωρίς πλήκτρο την αφήνει σε '+idle.toFixed(2)+' s · ξεκινήματα '+rel+', χαμηλά (z<14) '+low+' · '+Object.entries(hows).map(([h,n])=>({roll:'κύλισμα',throw:'ρίξιμο',volley:'βολέ'}[h])+' '+n).join(', '));
-   F(worst<=2.5&&idle>0&&idle<=2.5,'ο τερματοφύλακας κρατάει την μπάλα πάνω από 2.5 s');F(low===0,'ο τερματοφύλακας αφήνει την μπάλα από το έδαφος (z<14)')}
+   Object.assign(G.ball,{owner:null,x:k.x+40,y:k.y,z:0,vx:-300,vy:0,vz:0,lastTeam:G.teams[1],kind:'shot'});let idle=0,lowHeld=0;const e0=G.ev.length;
+   for(let i=0;i<480;i++){simStep(1/60);if(G.ball.owner===k){idle+=1/60;if(G.ball.z<6)lowHeld++}else if(idle>0)break}
+   const bounced=G.ev.slice(e0).some(e=>e.type==='gk-bounce'),long=G.ev.slice(e0).some(e=>e.type==='gk-release'&&e.how==='volley');
+   out.push('    Τερματοφύλακας: το πολύ '+worst.toFixed(2)+' s με την μπάλα στα χέρια (υπολογιστής), ο άνθρωπος χωρίς πλήκτρο τη χτυπάει κάτω '+(bounced&&lowHeld>0?'ναι':'ΟΧΙ')+' και τη διώχνει '+(long?'μακριά':'ΑΛΛΙΩΣ')+' σε '+idle.toFixed(2)+' s · ξεκινήματα '+rel+', χαμηλά (z<14) '+low+' · '+Object.entries(hows).map(([h,n])=>({roll:'κύλισμα',throw:'ρίξιμο',volley:'βολέ'}[h])+' '+n).join(', '));
+   F(worst<=2.5,'ο τερματοφύλακας του υπολογιστή κρατάει την μπάλα πάνω από 2.5 s');F(idle>5.8&&idle<6.2&&bounced&&lowHeld>0&&long,'ο τερματοφύλακας χωρίς πλήκτρο δεν τη χτυπάει κάτω και δεν τη διώχνει μακριά στα 6 s');F(low===0,'ο τερματοφύλακας αφήνει την μπάλα από το έδαφος (z<14)')}
   out.push('    Ομάδες: '+G.teams.map(t=>t.players.length).join(' εναντίον ')+' παίκτες, ρόστερ '+G.teams[0].roster.length+' ('+NP+' στο γήπεδο), γήπεδο '+PL+' × '+(B-T)+' px');
   F(G.teams[0].players.length===11&&G.teams[0].roster.length===20,'δεν είναι 11 εναντίον 11 με ρόστερ 20');
 }
