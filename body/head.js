@@ -253,7 +253,7 @@ const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width
 function draw(ctx, H, x, y, r, yaw, roll) {
   const px = r * Head.dpr, lod = r < Head.LOD ? 0 : 1, bin = ((Math.round((yaw || 0) * BINS / (2 * Math.PI)) % BINS) + BINS) % BINS & (lod ? 31 : 30);
   if (px > Head.BIG || typeof document === 'undefined') { const k = bin + lod * BINS; return paint(ctx, H, H.views[k] || (H.views[k] = view(H, bin, lod)), x, y, r, roll, lod); }
-  const R = lod ? (px <= 14 ? 16 : px <= 28 ? 28 : Head.BIG) : px <= 10 ? 10 : 20, w = Math.ceil(CW * R), h = Math.ceil(CH * R), k = lod ? 'close' : 'game';
+  const R = lod ? (px <= 14 ? 16 : px <= 28 ? 28 : Head.BIG) : Head.dpr > 1.25 ? 20 : 10, w = Math.ceil(CW * R), h = Math.ceil(CH * R), k = lod ? 'close' : 'game';
   let A = H[k], sx = 0, sy = 0, cv;
   if (!A || A.R !== R) A = H[k] = { R, pics: [], sheet: lod ? null : canvas(w * 8, h * 2) };
   if (lod) cv = A.pics[bin] || canvas(w, h); else { cv = A.sheet; sx = (bin >> 1 & 7) * w; sy = (bin >> 4) * h; }
