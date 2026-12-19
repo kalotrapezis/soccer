@@ -1925,27 +1925,32 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 
 ### Simple team strategies that the engine really plays (the user, 2026-12-19)
 
-The user played and found no way to say «attack down the right», «attack through the middle» or «how the team builds up». They want simpler settings, like the game plan pictures they showed. Today the Τακτική tab has Τρόπος (5 styles), Περιοχή (Πλάγια / Κέντρο / Και τα δύο) and Θέσεις 1–10. The engine does not use them yet: that was «batch B».
+The user played and found no way to say «build up through the middle or down the flanks» or «how the team goes up». They want simpler settings, like the game plan pictures they showed. Today the Τακτική tab has Τρόπος (5 styles), Περιοχή (Πλάγια / Κέντρο / Και τα δύο) and Θέσεις 1–10. The engine does not use them yet: that was «batch B».
 
-**The new, simpler Τακτική tab.** One line each, ← → to change:
-- **Επίθεση από:** Αριστερά / Κέντρο / Δεξιά / Παντού.
-- **Ανάπτυξη:** Κοντές πάσες / Μακριές μπαλιές. How the ball leaves the back line.
-- **Τρόπος:** Κατοχή / Αντεπιθέσεις. Keep the ball and wait, or go forward fast after winning it.
-- **Θέσεις:** Σταθερές / Ελεύθερες. Players keep their spots, or roam and swap.
-- **Άμυνα:** Ζώνη / Παίκτη-παίκτη. This exists, with the marking pairs.
-- **Pressing and the line height:** these are the stance strip we have, so no new setting is needed.
+**The new, simpler Τακτική tab. The user's correction (2026-12-19): no left or right; two questions — where the team goes up, and how.** One line each, ← → to change:
+- **Ανάπτυξη από:** Κέντρο / Πλάγια. Where the ball goes up the pitch.
+- **Πώς ανεβαίνει:**
+  - **Πάσα-πάσα** (the default): short passes, and everyone moves up together, step by step;
+  - **Μακρινές μπαλιές:** long balls and crosses;
+  - **Προωθημένες:** through balls into the space behind the defence.
+- **Στάση:** the stance strip (from defence to all-out attack), the same one as in the match, now also set from this tab.
+- **Ο επιθετικός μένει μπροστά:** Όχι / Ναι. With Ναι, the striker stays up alone even when the team defends, ready for a long ball or a through ball. A defensive team with a lone striker is the user's example.
+- **Άμυνα:** Ζώνη / Παίκτη-παίκτη, as now, with the marking pairs.
 
-Old saved tactics convert. Σέντρες becomes Αριστερά or Δεξιά by the stronger wing. Κάθετες becomes Αντεπιθέσεις. Μακριές μπαλιές becomes Ανάπτυξη: Μακριές.
+Old saved tactics convert:
+- Περιοχή: Πλάγια → Πλάγια; Κέντρο or Και τα δύο → Κέντρο.
+- Style: Κατοχή → Πάσα-πάσα; Σέντρες and Μακριές μπαλιές → Μακρινές μπαλιές; Κάθετες and Αντεπιθέσεις → Προωθημένες.
+- Θέσεις is dropped from the tab; the engine uses a fixed middle value.
 
 **The engine must play them (batch B):**
-- **Επίθεση από a wing:** passes, runs and dribbles go to that third of the width; that wing's full-back overlaps; more crosses from that side. **Κέντρο:** through the playmaker, one-twos, through balls, shots from the edge of the box.
-- **Κοντές πάσες:** the keeper rolls the ball out and the centre-backs split. **Μακριές μπαλιές:** goal kicks and the back line go long to the target man, and midfielders push up for the second ball.
-- **Αντεπιθέσεις:** after winning the ball, the first pass goes forward when it can, and 2–3 men sprint. **Κατοχή:** it is kept until an opening.
-- **Ελεύθερες θέσεις:** men leave their spots to overload. **Σταθερές:** compact.
+- **Κέντρο:** through the playmaker and the central midfielders, with one-twos and shots from the edge of the box. **Πλάγια:** the ball goes out to the full-backs and wingers, the full-backs overlap, and there are more crosses.
+- **Πάσα-πάσα:** short safe passes, and the lines move up together; the keeper rolls the ball out. **Μακρινές μπαλιές:** goal kicks and the back line go long to the striker, with crosses from deep; midfielders push up for the second ball. **Προωθημένες:** the first forward pass looks for a runner behind the defence, and the runners time their runs on the offside line.
+- **Ο επιθετικός μένει μπροστά:** in defence he stays near the halfway line, on the last defender, and does not track back. Clearances and long balls look for him.
 - **Tests, CPU against CPU, same squads, many matches:**
-  - Αριστερά gives clearly more touches in the left third, Δεξιά in the right third, and Κέντρο in the middle third.
-  - Μακριές gives more long passes from the back.
-  - Αντεπιθέσεις gives a quicker time from winning the ball to a shot.
+  - Πλάγια gives clearly more touches in the outer thirds of the width; Κέντρο in the middle third.
+  - Μακρινές μπαλιές gives more long passes from the back.
+  - Προωθημένες gives more through balls and more offsides.
+  - With the striker up, he stays in the opponent's half while his team defends, and the long-ball share rises.
   - The overall flow targets still hold.
 - **Every CPU team** gets a default that fits its squad, saved with its tactics.
 
