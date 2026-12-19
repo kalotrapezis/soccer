@@ -2069,6 +2069,10 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 - **Acceleration moves only part of the way:** the time constant goes from .1 s to .3 s first, not to the real ÷ g (.9 s). It is tried in play before going further.
 - **Every change goes into «Tuning history» below:** the constant, from, to, the date, the reason, and what the user said after playing. Values move in steps, not in one jump, and a step can be taken back.
 
+**Known failures that are already in the published build** (found on fresh seeds, 2026-12-19; for the realism batch, not caused by batch C or graphics):
+- seed 169: a chip over a keeper 6 m off his line scores 343/400, above the band (60–85 %);
+- seed 173: the median possession is 4.3 s (band ≥ 4.5), and a set piece is taken while a player is still on the ground.
+
 #### Tuning history
 
 | Date | Constant | From | To | Why | After playing |
