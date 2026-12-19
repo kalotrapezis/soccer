@@ -743,7 +743,8 @@ function strike(p,o){
   const pen=o.set==='pen',ey=D*Math.tan(shotErr(o.acc)*.32*(pen?.25:SH_EZ[zone])*(o.volley?1.3:1)),ez=SHOT_E[3]*Math.max(0,1-o.acc-.12)*T*SH_EH*(zone==='green'?1:zone==='blue'?.5:.6)*(pen?.3:1);
   let y=yA+ey*rr(-1,1),z=zone==='red'?BAR+rr(8,40):Math.min(rr(k.z[0],k.z[1]),pen?BAR-10:99)+ez*rr(-1,1);
   if(Math.abs(y-CY)>GH+50)y=CY+Math.sign(y-CY)*(GH+rr(4,50));   // .2–2.5 m past the post
-  if(z>BAR+50)z=BAR+rr(8,40);z=Math.max(2,z);   // just over, never into the sky
+  if(z>BAR+50)z=BAR+rr(8,40);z=Math.max(2,z);
+  {const kp=opp(t).players.find(q=>q.gk&&!q.off);if(kp&&zone!=='red'&&zone!=='yellow'&&dist(kp,b)<160&&Math.abs(kp.x-gx)>40)z=Math.min(z,rr(2,8))}   // one against one, the keeper out at him: kept low past him   // just over, never into the sky
   // the launch: fly it and correct the angle and the lift until it crosses the line there (with the bend and the spin)
   const low=kind==='placed'&&z<22;   // a placed shot skims low (it bounces and runs): only its line is solved
   let ang=Math.atan2(y-b.y,dx),vz=low?rr(15,45):(z+(450-k.lc/2)*T*T)/T,res=null;
@@ -1534,7 +1535,8 @@ function windup(p,dt){
     if(r.hold==null&&!(r.kind==='shoot'&&((b.x-ownX(t))*t.dir<PL/2||hyp(goalX(t)-b.x,CY-b.y)>.55*PL))){   // the wind-up (docs/shots.md §6.5): the ball stays at the foot .08–.14 s and leaves at the clip's contact
       if(t.human==null&&!r.cpu){r.c=cpuCharge(p,r.kind,aimGoal(p,r.hy));r.cpu=1}
       const zone=zoneOf(SBAR.z,r.c);p.wk=r.wf>0;r.plan=r.plan||(r.kind==='chip'?{kind:'chip',curl:0}:shotPlan(p,{ang:aimGoal(p,r.hy),zone}));p.wk=false;
-      r.h0=r.t;r.hold=r.t+(r.turn?.03:r.first?.06:zone==='blue'?.08:zone==='green'?.11:.14)}   // a snap shot on the turn: .03 s (the user: the shot key turns him and shoots)
+      const kp=opp(t).players.find(q=>q.gk&&!q.off),close=kp&&dist(kp,p)<150;   // the keeper within 7.5 m: a snap shot, no time for a full backswing
+      r.h0=r.t;r.hold=r.t+(close?0:r.turn?.03:r.first?.06:zone==='blue'?.08:zone==='green'?.11:.14)}   // a snap shot on the turn: .03 s (the user: the shot key turns him and shoots)
     if(r.hold!=null&&r.t<r.hold-1e-9)return;
     if(r.hold!=null)ballStep(0)}   // the ball exactly at the boot in the frame it leaves
   p.req=null;p.wk=r.wf>0;doKick(p,r);p.wk=false;
