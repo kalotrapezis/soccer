@@ -6,10 +6,12 @@ A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for mo
 |---|---|
 | `skeleton.js` | The model. Pure (no DOM). It exposes the global `Body`, and `module.exports` under node. |
 | `draw2d.js` | Draws a projected skeleton in the game's flat 2D style: `Body.draw2d(ctx, pts, B, look, ppm)`. |
+| `head.js` | The head as parameters, the hair as strands: `Head.make(params)`, `Head.draw(ctx, head, x, y, r, yaw, roll)`. Pure except for the drawing. |
+| `head.html` | The head viewer, by keyboard: one head with every parameter, or 24 random heads; big, close up and at game size. |
 | `viewer.html` | Inspects every pose by keyboard. It also measures the cost per player. |
 | `reception.js` | Receiving the ball: the technique, the contact surface, the reach, the chances, and the animation with the ball. Also the kick surfaces. |
 | `reception.html` | The lab for receptions and kicks, by keyboard. |
-| `test.js` | `node body/test.js`: 112 checks (`V=1` lists them all). Exit code 0 means all passed. |
+| `test.js` | `node body/test.js`: 125 checks (`V=1` lists them all). Exit code 0 means all passed. |
 
 ## Units and frames
 
@@ -149,6 +151,31 @@ myMove: { dur: 1.0, ball: (t, hands) => [x, y, z], keys: [
 - **Timeline:** shows when each foot is on the grass, or the key poses of an action.
 - **Grid:** two players side by side, at game size and big.
 - **URL parameters:** `pose t view speed yaw h w kit side joint zoom strip=N` (N phases side by side) `n=N` (N players) `solo still keys=ArrowRight,2,Tab` (replays keys) `bench=1` (writes the cost to `#out`). Example: `google-chrome --headless=new --screenshot=run.png --window-size=1280,720 "viewer.html?pose=run&t=0.2&view=2&still"`.
+
+## The head (`head.js`, `head.html`)
+
+A head is parameters, not a picture. `draw2d` draws it for `look.head` (the parameters); a look without it uses one of the seven named styles of the first version (`look.style`: short, buzz, curly, long, tied, bald, receding), mapped to parameters by `Head.legacy`.
+
+| Parameter | Values |
+|---|---|
+| `seed` | an integer: the same seed always gives the same strands |
+| `skin`, `hair` | `#rrggbb`. The hair is drawn in three tones made from `hair`: the colour, a darker shade, a lighter highlight |
+| `length` | `none` `buzz` `short` `medium` (to the jaw) `shoulder` `long` |
+| `texture` | `straight` `wavy` `curly` `coily` (coily + medium + volume = an afro) |
+| `volume` | 0–1: how far the hair stands off the scalp |
+| `parting` | `none` `left` `right` `centre` |
+| `fringe` | 0–1: 0 = swept off the forehead, more = a longer fringe |
+| `tied` | `none` `ponytail` `bun` (medium hair and longer) |
+| `hairline` | `normal` `receding` `bald` (bald on top, hair at the sides and back) |
+| `shaved` | the sides shaved |
+| `beard`, `tache` | 0 none, 1 stubble, 2 full; a moustache |
+
+- **Units:** the head is a ball of radius 1; x forward (the face), y his left, z up. The shoulders are at `Head.SHOULDER` (−1.47).
+- **Strands:** roots spread evenly over the scalp inside the hairline. Each strand follows the scalp's flow (down, away from the crown, away from the parting; the front falls as a fringe or is swept back), is pulled down by its weight, stays outside the skull, the neck and the face, and is waved by the texture. A haircut line stops it: the jaw for `medium`, just above the shoulders for `shoulder`, below them for `long`. Tied hair runs sleek to a knot at the back; a ponytail hangs from it, a bun is rings round it.
+- **Two levels of detail.** Below `Head.LOD` (6.5 px of radius; the game's cameras give 4–5) the *silhouette*: the scalp's cap and about 20 fat locks made by the same rule, the far side in the dark tone, the near side in the hair colour, one highlight stroke. Above it every strand is stroked over that mass (about 200 strands; `H.all()` makes them when first needed), with ears, and eyes and brows as a hint.
+- **Facing:** `yaw` 0 = he faces the camera; the camera looks down at `Head.tilt` (.62, the game's `TILT`). `roll` leans the head on screen; `draw2d` takes it from the neck, and the yaw from `headF`.
+- **Cost.** Filling these paths costs far more than the whole old head (about 90 µs a head at game size, 700 µs close up), so each facing is painted once into a small picture and copied from there: at game size a sheet of 16 facings per head (10 px of radius, 20 on a dense screen: `Head.dpr`, the game's `SCALE`), close up one picture per facing of 32, for the last close-up size used. Above `Head.BIG` (56 backing px: the viewer's big head) the paths are drawn as they are. A copy costs what the old head's three fills did: 25 heads about 0.18 ms with the rasterising, the old head the same; the neck is one fill more. Painting a facing the first time costs about 0.4 ms (game size), making a head about 0.3 ms.
+- **The viewer** `head.html`: ↑ ↓ choose a parameter, ← → change it (or its letter; Shift = back), Q E turn, Space spins, R a random head, G the grid of 24 random heads (N the next 24, Z the grid at game size), B the cost, Esc starts again. URL: `?seed=N&grid=1&game=1&yaw=deg&keys=…&bench=1` and any parameter (`?length=long&texture=wavy`).
 
 ## Cost
 

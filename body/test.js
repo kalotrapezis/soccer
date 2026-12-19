@@ -300,5 +300,28 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   ok(!kbad, 'kicks: every surface\'s contact pose is inside the joint limits: ' + kbad);
 }
 
+// the head (head.js): the same seed gives the same hair; every parameter valid; strands stay above the shoulders unless the hair is long
+{
+  const Head = require('./head.js'), flat = H => JSON.stringify(H.all().map(s => Array.from(s.pts))) + JSON.stringify(H.locks.map(s => Array.from(s.pts)));
+  let invalid = null, moved = 0, same = 0, low = null, nan = 0, short = 0, nLong = 0;
+  for (let i = 0; i < 300; i++) {
+    const p = Head.random(i), e = Head.valid(p); if (e) invalid = invalid || i + ': ' + e;
+    const H = Head.make(p), z = H.low();
+    for (const s of H.all().concat(H.locks, H.beard)) if (!s.pts.every(Number.isFinite)) nan++;
+    if (i < 40) { if (flat(H) !== flat(Head.make(p))) moved++; if (H.all().length && flat(H) === flat(Head.make(Object.assign({}, p, { seed: p.seed + 1 })))) same++; }
+    if (p.length !== 'long' && z < Head.SHOULDER) low = low || Head.label(p) + ' ' + z.toFixed(2);
+    if (p.length === 'long' && p.tied !== 'bun' && p.hairline !== 'bald' && p.texture !== 'coily') { nLong++; if (z > Head.SHOULDER) short++; }
+    if (p.length === 'none' && H.all().length) low = low || 'a bald head with strands';
+  }
+  ok(!invalid, 'head: 300 random heads have valid parameters: ' + invalid);
+  ok(!nan, 'head: every strand point is finite');
+  ok(!moved && !same, 'head: the same seed gives the same strands, another seed other strands (' + moved + ' moved, ' + same + ' the same)');
+  ok(!low, 'head: no strand below the shoulders unless the hair is long: ' + low);
+  ok(nLong > 5 && !short, 'head: long hair hangs below the shoulders (' + (nLong - short) + ' of ' + nLong + ')');
+  ok(Head.valid({ seed: 1, skin: '#e0ac7e', hair: '#2e1d12', length: 'huge', texture: 'straight', volume: 2, fringe: 0, parting: 'none', tied: 'none', hairline: 'normal', beard: 0 }) !== null
+    && Head.valid({ seed: 1, skin: '#e0ac7e', hair: '#2e1d12', length: 'short', texture: 'straight', volume: .5, fringe: 0, parting: 'none', tied: 'bun', hairline: 'normal', beard: 0 }) !== null, 'head: wrong parameters are refused');
+  for (const st of ['short', 'buzz', 'curly', 'long', 'tied', 'bald', 'receding']) ok(!Head.valid(Head.legacy({ style: st, skin: '#e0ac7e', hair: '#2e1d12', beard: 1 }).p), 'head: the named style ' + st + ' is a valid head');
+}
+
 console.log((fails ? 'FAIL' : 'PASS') + ': ' + (checks - fails) + '/' + checks + ' checks');
 process.exit(fails ? 1 : 0);
