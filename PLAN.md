@@ -1720,6 +1720,37 @@ The user changed their mind: **two players never share one keyboard.** One playe
 - In a league match, a team that is not one of the players' cannot take a human by default, but the sides screen may put any user on any side (the user asked for the freedom to switch). The result counts the same.
 
 **Tests.** Keys: the new defaults, the v2 storage key, an old v1 map is ignored, hint text uses the new letters. League: 2 players, each match of a human team is played (game.input driven), human vs human = home human + CPU away, table and per-team fit/prep kept, saving/loading an old one-player league. Sides: every combination left/middle/right switches control at once, the middle-middle match runs to the end with no human, keyboard-only use of the screen. Never widen any band.
+
+### Graphics v2: the body model on the pitch, every player his own look (the user, 2026-12-19)
+
+The user: take the new player model (`body/`, the skeleton and `Body.draw2d`) and make every player from it — other colours, other hair, other height, other weight and so on. The user moved this ahead of the soft-lock ball batch; it does not change the engine.
+
+**Into the game.** Follow `body/README.md` «Plugging it into the game later»:
+- index.html loads `body/skeleton.js` and `body/draw2d.js` with `<script src>` (like `touch-controls.js`); the files stay in `body/` for the viewer and the labs.
+- Each man gets `p.anim` once when the squad is built (`Body.make(p.m.h, p.m.w)`); per frame: place, velocity, acc/lat, the clip from the mapping table in the README, then `Body.solve`, `Body.project` with the game's own `P()`, `Body.draw2d` in place of `drawPlayer`. Referees and linesmen too (their own kit). Sorting by depth as now; shadows, the selection marker, the name label, cards, the stance strip, the penalty camera, close-ups and the weather all keep working.
+- The poses the model does not have yet (`dive`, `overhead`, `fists`, `spread`, `bend`, overarm `throw`, `trick-*`) keep today's drawing for that man for those frames, or the nearest clip if it reads well; list what you chose.
+- An option in Ρυθμίσεις: «Γραφικά: Νέα / Απλά» (Απλά = today's `drawPlayer`, for weak computers). Default Νέα. If the frame average stays over 14 ms for 3 s with Νέα, switch to Απλά once by itself and say so in a short message («Απλά γραφικά για πιο γρήγορο παιχνίδι»).
+
+**Every man his own look** (`look`, made once per roster man, stable: from the team index and the shirt number, never from his slot, so a substitute or a moved man keeps his face):
+- **Body:** height and weight already exist (`m.h` cm, `m.w` kg) and shape the skeleton; a keeper and a centre-back tall, a winger often small — as the squads already have them. Check the spread is visible on the pitch (170 vs 192 cm must look different).
+- **Skin:** 7–8 tones, light to dark, a mix in every team.
+- **Hair colour:** black, dark brown, brown, light brown, blond, red (rare), grey (only 33+ years).
+- **Hair style:** short, very short (buzz), curly / afro, longer to the neck, tied back, shaved / bald, receding (older men). Seen from the TV camera: the shape of the head's top and back must tell them apart at game size.
+- **Beard:** none, stubble, full — about a third with some.
+- **Boots:** black most, also white and a few bright colours.
+- **Kit details:** long or short sleeves (cold matches more long sleeves; a keeper often long), socks the team's colour, the number on the back; keepers' gloves.
+- No real people: random combinations only, no named look-alikes.
+- **Where it shows:** in the match, the close-ups, and the player page of the game plan (the man standing, `idle`, beside his attributes).
+
+**Tests** (a new section; all old sections must still pass, never widen a band):
+- every roster man of every team has a look; the same man has the same look in two matches and after a substitution;
+- in each squad of 20 no two men share skin + hair colour + hair style + beard; every team has at least 3 skin tones and 3 hair styles;
+- the drawn head of a 192 cm man is higher on screen than a 170 cm man's standing side by side;
+- the clip chosen for each game state matches the README table (standing, running, sprinting, dribbling, jockey, slide, fall, keeper dive and catch, throw-in, celebrate);
+- frame cost of `draw()` with 22 players and 3 officials, Νέα vs Απλά, measured and written in PLAN; Απλά draws exactly as before;
+- `node body/test.js` passes.
+- Screenshots for the coordinator (day, night, rain, a close-up, the player page) under the scratchpad.
+
 ### The ball as a real body, with a soft lock (the user, 2026-12-18)
 The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
 - `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;
