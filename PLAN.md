@@ -1923,6 +1923,34 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 | 2026-12-19 | the run-key knock-on (touch) | 6.2 m gap at Ντρίμπλα 60 | 3.7 m (2.5–5.1 by skill) | the user: «it opens the ball far too much» | — |
 | 2026-12-19 | red shot sideways error | ×2.5 | ×1.6 | overhit shots went to the touchline | — |
 
+### Simple team strategies that the engine really plays (the user, 2026-12-19)
+
+The user played and found no way to say «attack down the right», «attack through the middle» or «how the team builds up». They want simpler settings, like the game plan pictures they showed. Today the Τακτική tab has Τρόπος (5 styles), Περιοχή (Πλάγια / Κέντρο / Και τα δύο) and Θέσεις 1–10. The engine does not use them yet: that was «batch B».
+
+**The new, simpler Τακτική tab.** One line each, ← → to change:
+- **Επίθεση από:** Αριστερά / Κέντρο / Δεξιά / Παντού.
+- **Ανάπτυξη:** Κοντές πάσες / Μακριές μπαλιές. How the ball leaves the back line.
+- **Τρόπος:** Κατοχή / Αντεπιθέσεις. Keep the ball and wait, or go forward fast after winning it.
+- **Θέσεις:** Σταθερές / Ελεύθερες. Players keep their spots, or roam and swap.
+- **Άμυνα:** Ζώνη / Παίκτη-παίκτη. This exists, with the marking pairs.
+- **Pressing and the line height:** these are the stance strip we have, so no new setting is needed.
+
+Old saved tactics convert. Σέντρες becomes Αριστερά or Δεξιά by the stronger wing. Κάθετες becomes Αντεπιθέσεις. Μακριές μπαλιές becomes Ανάπτυξη: Μακριές.
+
+**The engine must play them (batch B):**
+- **Επίθεση από a wing:** passes, runs and dribbles go to that third of the width; that wing's full-back overlaps; more crosses from that side. **Κέντρο:** through the playmaker, one-twos, through balls, shots from the edge of the box.
+- **Κοντές πάσες:** the keeper rolls the ball out and the centre-backs split. **Μακριές μπαλιές:** goal kicks and the back line go long to the target man, and midfielders push up for the second ball.
+- **Αντεπιθέσεις:** after winning the ball, the first pass goes forward when it can, and 2–3 men sprint. **Κατοχή:** it is kept until an opening.
+- **Ελεύθερες θέσεις:** men leave their spots to overload. **Σταθερές:** compact.
+- **Tests, CPU against CPU, same squads, many matches:**
+  - Αριστερά gives clearly more touches in the left third, Δεξιά in the right third, and Κέντρο in the middle third.
+  - Μακριές gives more long passes from the back.
+  - Αντεπιθέσεις gives a quicker time from winning the ball to a shot.
+  - The overall flow targets still hold.
+- **Every CPU team** gets a default that fits its squad, saved with its tactics.
+
+**Order (the coordinator's proposal, the user may change it):** right after the merge, because it is what the user misses while playing. Then the end of the match, the officials' signals, and the realism batch (keeper v2, the ball's physics, the limits at our pace).
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
