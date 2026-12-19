@@ -2341,6 +2341,15 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
   - the colours and tags are drawn;
   - an off-screen man gets an edge arrow.
 
+### After a full match with the new shots (the user, 2026-12-19, evening; 3-3 and extra time)
+
+1. **The keeper cannot move with the ball in his hands.** He can only throw, kick or roll it; when an opponent comes close he is stuck. In real football he may carry it anywhere inside his own penalty area (6 s in all). So while he holds it, the arrows move him at a walk or jog inside the area, and opponents may not challenge him. He still bounces it after 2 s and kicks it long at 6 s when idle.
+2. **Shots still need work.** Most look too floaty (lofted) and lack power. Check the launch angle and the backspin lift (the stand-in for real gravity) and the speeds per zone. Green and yellow should be driven, flat or rising shots; only blue and the chip rise softly. Measure it in a lab against the video numbers in `docs/shots.md`.
+3. **The slide tackle must go whenever the key is pressed** (the user's choice), not only near the ball. Anywhere on the pitch, a press slides in the stick's direction. If it reaches the ball it wins it; if it reaches the man first it is a foul, a card by the Laws, or a penalty in the box. Taking the legs is a choice the player makes.
+4. **The user saw more** but does not remember. Ask next time; the play log helps.
+
+**The play log:** on the GitHub page it is off by default. Turn on Ρυθμίσεις → «Καταγραφή παιχνιδιού: Ναι». The file «podosfairo-log-…txt» then downloads to the Downloads folder at full time (or any time with Ctrl+Alt+L), where the coordinator can read it.
+
 ## Future list
 
 - **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
