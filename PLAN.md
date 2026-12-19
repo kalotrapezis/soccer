@@ -2406,6 +2406,26 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
 5. **The log:** record the stick vector, the man he meant (the nearest to the stick line at the release), the man chosen, and why other candidates were refused (offside, keeper, blocked). Stop logging stretch presses during restarts.
 6. **Speeds:** cap passes and crosses at real values × 1.2, with the length set by the power, as in the realism batch. Find the 50 m/s set-piece value.
 
+### A cup, semi-final and final (the user, 2026-12-19 evening; logs `~/Λήψεις/Semi.txt`, `~/Λήψεις/Fi.txt`)
+
+**From the logs** (2 matches, 140 passes, 63 shots, 86 leg stretches, 12 slides):
+- **Still no through ball:** «κάθετη» appears 0 times again.
+- **The leg stretch almost never works:** 4 won of 86, 4 fouls, the rest «όχι». The user presses it again and again: 7 presses in 2 s in one spell. See the stretch rule in `docs/moves.md`.
+- **The keeper's goal kicks go out at the far end:** 50 m/s, landing 99–101 m away («έξω, Άουτ αντιπάλων 99.4 m» twice). Real: it lands a little past halfway, bounces, and rolls to about 70–80 m at most.
+- **Passes and crosses are too fast:** pass median 23–26 m/s, maximum 60; cross median 40–54, maximum 76 m/s.
+- **The passes:** a median of 18–31° off the stick. 30 of 140 went to an opponent.
+
+**The user's notes:**
+1. **Switching player needs to be smarter.** In the final the user's own man touched the ball and was not given to him: control stayed with a man running away.
+   - Automatic switch: the man who receives or touches the ball is always the controlled one.
+   - Manual Q: picks the best man to the ball (time to reach it, the side of the ball), not by distance alone.
+   - Rotate on repeated Q presses.
+   - Log every switch: who, why, and the distance to the ball.
+2. **The keeper:**
+   - One-on-ones need work: the save moves, and how he touches the ball.
+   - It is safer today to pass from the keeper to a defender and let him clear, because whatever the keeper kicks up the pitch always finds an opponent: there is always one in front. He cannot move with the ball (the bug above).
+   - His kick is far too strong: it does not only reach the other end, it goes out. On a full-size pitch it should land a little past halfway. The user will show how it looks in the console games.
+
 ## Future list
 
 - **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
