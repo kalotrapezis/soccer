@@ -2375,6 +2375,29 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
 
 **The play log:** on the GitHub page it is off by default. Turn on Ρυθμίσεις → «Καταγραφή παιχνιδιού: Ναι». The file «podosfairo-log-…txt» then downloads to the Downloads folder at full time (or any time with Ctrl+Alt+L), where the coordinator can read it.
 
+### What the first two play logs show (2026-12-19 evening, two 10-minute matches, the user's notes)
+
+Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 192 passes, 68 shots, 26 crosses, 38 leg stretches, 7 slides.
+
+**Measured:**
+- **No through ball at all.** «κάθετη» appears 0 times in two matches, although the user pressed E in attack. The through key never produced a through ball. The likely cause: targets in an offside position are refused, so it falls back to a pass or to nothing.
+- **Passes go far from the stick.** The median difference between the stick direction and the pass direction is 22–24°. A quarter are 45° or more off, and 11 of 192 are 90° or more (e.g. stick 0° → pass −136°). The keyboard gives only 8 directions (45° steps), and `pickMate` then takes whoever scores best in a wide cone. That is the user's «it took it literally: I was on the wing and it went straight to the middle; what should I have pressed to go a little inside?».
+- **Passes and crosses are far too fast.** Passes have a median of 26 m/s, a fifth are above 35 m/s, and the maximum is 61 m/s. Crosses have a median of 40 m/s, maximum 63. Corners, goal kicks and indirect free kicks are all logged at exactly 50.0 m/s (a cap?). Real: a ground pass 8–20 m/s, a long ball 22–30, a cross 20–28. 26 % of passes go to an opponent next.
+- **The leg stretch works rarely.** 7 of 38 won the ball; most are «όχι». A few presses were logged during a restart (an indirect free kick for us), which should not count as a stretch.
+- **Shots:** a median of 28.6 m/s, which is fine.
+
+**The user's notes:**
+1. **The keeper in a one-on-one must have the upper hand, as in the console games.** Today he goes in front of the attacker and waits; he never rushes. He should come out and smother at the feet: the attacker charges, the keeper takes the ball, and the attacker falls with no foul. Keeper v2 (`docs/keeper-technique.md`).
+2. **The player must be allowed to pass to an offside man.** The engine refuses offside targets, so the through ball never goes forward. Let the player choose; the assistant flags it if it is offside. CPU attackers also stand offside and stay there: they must see it, come back onside, and run again (the check run).
+3. **Allow a pass back to the keeper.** Today `pickMate` skips the keeper.
+4. **Pass aiming:**
+   - the stick direction is a hint, not a ray;
+   - score the candidates by the angle from the stick, by forward progress and by how open they are, so the diagonal from the wing picks the man a little inside, not the far centre;
+   - the power picks near or far (see item 6 of the section above);
+   - the controller's analog stick gives a finer direction.
+5. **The log:** record the stick vector, the man he meant (the nearest to the stick line at the release), the man chosen, and why other candidates were refused (offside, keeper, blocked). Stop logging stretch presses during restarts.
+6. **Speeds:** cap passes and crosses at real values × 1.2, with the length set by the power, as in the realism batch. Find the 50 m/s set-piece value.
+
 ## Future list
 
 - **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
