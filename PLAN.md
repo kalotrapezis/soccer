@@ -2262,6 +2262,17 @@ Seven short clips the user gave were studied frame by frame: slow-motion strikes
   - the shadow parts from the ball, with a light motion blur and visible spin (our turning ball);
   - the keeper at full stretch.
 - **Decided (the user, 2026-12-19):** penalties and free kicks take the same .6 s bar, with the same zones and the same «red only when held past full».
+- **The legs, kick by kind (the user, 2026-12-19: «now that the players look this good, let's make the movements right; that is why I wanted detail in the legs»).** A clip for each kind of shot, built from the key poses in `docs/shots.md`:
+  - the approach steps and their angle;
+  - the plant foot beside the ball, its toe pointing at the target;
+  - the hips and shoulders turning;
+  - the arm opposite the kicking leg swinging out for balance;
+  - the backswing of the kicking leg (knee bent, heel up);
+  - the contact surface: the laces for power, the inside for a curler, the outside for a trivela, a stiff ankle for the knuckleball, a scoop under the ball for the chip;
+  - the follow-through across or through the line;
+  - landing on the kicking foot after a power shot.
+
+  The same work covers the pass (inside foot), the cross (a wrapped inside or instep), the lofted pass, the volley (side-on, the hip turned over) and first touches (cushioning with the inside, the sole, the thigh or the chest). The contact frame of the clip is the frame where the ball leaves. Test: for each kind, the foot touches the ball in the frame where the ball leaves, with the right part of the foot toward the ball.
 - **Order:** the shots come with the realism batch, because the gravity, the drag, the goal size and the keeper all change together. Or as their own batch first, if the user wants them sooner.
 
 ## Future list
