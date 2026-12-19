@@ -2426,22 +2426,25 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - It is safer today to pass from the keeper to a defender and let him clear, because whatever the keeper kicks up the pitch always finds an opponent: there is always one in front. He cannot move with the ball (the bug above).
    - His kick is far too strong: it does not only reach the other end, it goes out. On a full-size pitch it should land a little past halfway. The user will show how it looks in the console games.
 3. **No pass in a 2-on-0.** The user and a team-mate are past every defender, and the user cannot pass to him to score. This is the same offside filter that kills the through ball: an «offside» mate is refused as a target. Too much is automatic. The player chooses the pass; if the mate is really offside, the flag goes up.
-4. **Shots turn into a chip by themselves («whenever it likes»).** The user's correction: this is not about curl. Some shots go up like the lifted shot (Q held), floating high, without Q pressed and without being asked. The user wants:
-   - a light press: a low placed shot along the ground;
-   - more press: a fine, hard, driven shot;
-   - high only with Q.
+4. **The four shots, in the user's words (2026-12-19).**
+   - **Lob / chip (Q):** high, hanging, a smooth arc («a normal distribution» curve).
+   - **Placed:** a touch, a tap; low along the ground.
+   - **Normal:** just pressing shoot; it goes somewhere in the middle height.
+   - **Power, «to the top corner»:** hard and flying when the conditions are ideal (the ball bouncing up, the runner's momentum, a good striker). It may go high and even over the bar, but as a rocket, straight and fast, never floating like the lob.
 
-   Find what turns a shot into a chip or a high, floating ball without Q:
+   **The bug:** some shots float up like the Q lob without Q being pressed. Find what does it:
    - an automatic chip when the keeper is off his line;
    - `chipShot` or `shotPlan` choosing it;
    - the backspin lift on a short hold;
    - a stale `inp.lift`.
 
-   Make it never happen without Q. The log must name the kind (shot or chip) and record whether Q was held at the press and at the release.
+   Without Q, a shot never floats. The log names the kind and records whether Q was held at the press and at the release.
 
 5. **The tackle key needs one clear rule.** Today a D tap is the standing leg stretch, and holding it .18 s is the slide. That is fine (the console games do the same) but the user is unsure: «is the double press the slide?».
    - Decide one rule and show it on the keys page and in the help line.
    - The long full-leg stretch, when he is close; the slide when he is further.
+7. **The sounds (some time).** The post sounds bad and the deflections sound bad. Redo the post hit (a metallic ring), the deflections off bodies (a dull thud, quieter), the kicks by strength, the bounce.
+8. **Deflections off bodies fly to the other end of the pitch, «as if it were five-a-side».** A rebound off a player keeps far too much speed. Real: a block takes most of the pace off (keeps about 20–40 %, more on a hard straight hit), and the ball drops near; a chest or leg in the way stops it dead. Fix the restitution and the direction spread of body deflections, and log them (speed in, speed out).
 6. **The game is often too fast, and sometimes you cannot see the ball.** The players are faster than people (`docs/player-limits.md`), and the user sees it in play.
    - The realism batch brings the speeds to real × 1.2, with acceleration .3 s.
    - Also: when the ball is fast or lofted, mark it better (a slightly bigger drawn ball in flight, a clear shadow, a small ring under it on the ground at speed), and check the camera keeps it on screen.
