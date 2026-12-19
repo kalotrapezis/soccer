@@ -688,17 +688,17 @@ function ballStep(dt){
 }
 // one step of the free ball's flight (ballStep, and flySim with sim = true: no weather side effects)
 function flyStep(b,dt,sim){
-  if(b.sp)spinStep(b,dt);
+  if(b.spin)spinStep(b,dt);
   b.vz-=900*dt;b.z+=b.vz*dt;
   if(b.z<=0){b.z=0;if(!sim&&b.vz<-80&&EF.run!==1)envLand(b);b.vz=b.vz<-80?-b.vz*.5*EF.bounce:0}   // ENV: envLand, EF.bounce
   if(b.z===0&&!b.bend){const f=Math.exp(-(b.kind==='shot'&&b.vx*b.vx+b.vy*b.vy>9e4?.35:1.15)*EF.roll*dt);b.vx*=f;b.vy*=f;if(!sim&&EF.pud)envPuddle(b,dt)}   // ENV: EF.roll, puddles; a fast-struck shot skims (.35), passes keep 1.15
   b.x+=b.vx*dt;b.y+=b.vy*dt;
 }
-// the spin of a struck shot (docs/shots.md §6.2), b.sp = {s, l, w, T, ux, uy}: s side px/s² (+ to the shooter's left) growing over the flight = the late bend;
+// the spin of a struck shot (docs/shots.md §6.2), b.spin = {s, l, lc, w, T, ux, uy} (b.sp is the drawn ball's rotation): s side px/s² (+ to the shooter's left) growing over the flight = the late bend;
 // l lift px/s² (+ backspin holds it up early, − topspin pulls it down late); w the knuckle's wobble; light air drag; it ends on the grass, after 2.5 s or off a deflection
 function spinStep(b,dt){
-  const s=b.sp,v=hyp(b.vx,b.vy)||1;
-  if(b.z<=0&&b.kickT>.1||b.kickT>2.5||(b.vx*s.ux+b.vy*s.uy)/v<.5){b.sp=null;return}
+  const s=b.spin,v=hyp(b.vx,b.vy)||1;
+  if(b.z<=0&&b.kickT>.1||b.kickT>2.5||(b.vx*s.ux+b.vy*s.uy)/v<.5){b.spin=null;return}
   if(b.z<=0)return;
   const u=Math.min(1.3,b.kickT/s.T),a=s.s*u+s.w*Math.cos(b.kickT*KN_W),vx=b.vx;
   b.vx+=b.vy/v*a*dt;b.vy-=vx/v*a*dt;   // across the velocity: (vy, −vx)/v is the shooter's left (y points down)
@@ -707,7 +707,7 @@ function spinStep(b,dt){
 }
 // fly a copy of a launch to the goal line x = gx: where it crosses {y, z, t}, or null if it stops short
 function flySim(o,gx){
-  const b={x:o.x,y:o.y,z:o.z||0,vx:o.vx,vy:o.vy,vz:o.vz,sp:o.sp?Object.assign({},o.sp):null,kickT:0,kind:'shot'},dt=1/60,sg=Math.sign(gx-o.x)||1;
+  const b={x:o.x,y:o.y,z:o.z||0,vx:o.vx,vy:o.vy,vz:o.vz,spin:o.spin?Object.assign({},o.spin):null,kickT:0,kind:'shot'},dt=1/60,sg=Math.sign(gx-o.x)||1;
   for(let i=0;i<300;i++){const px=b.x,py=b.y,pz=b.z;b.kickT+=dt;flyStep(b,dt,true);
     if((b.x-gx)*sg>=0){const f=(gx-px)/((b.x-px)||1e-9);return {y:py+(b.y-py)*f,z:Math.max(0,pz+(b.z-pz)*f),t:(i+f)*dt}}
     if(b.vx*sg<=5)return null}
@@ -747,11 +747,11 @@ function strike(p,o){
   // the launch: fly it and correct the angle and the lift until it crosses the line there (with the bend and the spin)
   const low=kind==='placed'&&z<22;   // a placed shot skims low (it bounces and runs): only its line is solved
   let ang=Math.atan2(y-b.y,dx),vz=low?rr(15,45):(z+(450-k.lc/2)*T*T)/T,res=null;
-  if(Math.abs(dx)>40)for(let i=0;i<6;i++){res=flySim({x:b.x,y:b.y,z:b.z,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,vz,sp},gx);if(!res){vz+=40;continue}
+  if(Math.abs(dx)>40)for(let i=0;i<6;i++){res=flySim({x:b.x,y:b.y,z:b.z,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,vz,spin:sp},gx);if(!res){vz+=40;continue}
     const ey=y-res.y,ez=low?0:z-res.z;if(Math.abs(ey)<.8&&Math.abs(ez)<.8)break;
     ang+=ey*Math.cos(ang)**2/dx;vz=Math.max(0,vz+ez/Math.max(.15,res.t))}
   sp.ux=Math.cos(ang);sp.uy=Math.sin(ang);
-  kick(p,Math.cos(ang),Math.sin(ang),v,vz,'shot');b.sp=sp;b.skind=kind;
+  kick(p,Math.cos(ang),Math.sin(ang),v,vz,'shot');b.spin=sp;b.skind=kind;
   const ay=res?res.y:y,az=res?res.z:z;b.aim={y:ay,z:az,t:res?res.t:T};
   return {spd:v,on:Math.abs(ay-CY)<GH&&az<BAR,kind,y:ay,z:az};
 }
@@ -2081,7 +2081,7 @@ function formation(p,t,j){
 // ---------- kicks ----------
 function kick(p,dx,dy,spd,vz,kind){
   const b=G.ball,m=hyp(dx,dy)||1;
-  Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,sp:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,chDec:null,svd:null,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
+  Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,spin:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,chDec:null,svd:null,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
   if(G.kickPending===p.team)G.kickPending=null;
   p.noBall=.3;p.charging=null;sfx('kick');
   if(G.log&&p.team.human!=null&&(logOn(p)||LOGR&&LOGR.set)){const rk=G.restart?G.restart.kind:LOGR&&LOGR.set;logAct(p,rk?'εκτέλεση '+SET_N[rk]:{shot:'σουτ',pass:'πάσα',cross:'σέντρα',through:'κάθετη',clear:'διώξιμο',throw:'ρίξιμο'}[kind]||kind||'χτύπημα')}
