@@ -2197,6 +2197,36 @@ The user, about the seed-173 failure «a set piece is taken while a player is st
 
 **Order:** items 1 and 3 go with the scene batch (the foul scene, the officials' signals, the end of the match), because they share the cut, the close camera and the poses. Item 2's drawing part also goes with the scenes; its engine timing goes with the realism batch.
 
+### After the first match with the detailed graphics (the user, 2026-12-19, late)
+
+The user: «it comes out really nice, very fun». What is left, in their words:
+
+**1. Shots: the weakest part.** The user will send shot videos, for the player's pose and the ball's path. Today, even for a poor shooter, shots look bad: the ball seems to teleport and has no path. This comes first in the next session, with the video study.
+
+**2. Penalties.**
+- **The ball:** it gets the same path as the shots, so it is fixed with them.
+- **A penalty scene:** the taker puts the ball down on the spot and walks back to his run-up spot. Then close-ups of his feet as he strikes it. The user will send reference footage of the feet.
+
+**3. Crosses.**
+- **Too exact:** «100 % to the point». They need an error by the crosser's Σέντρα, his pressure, his balance and the weak foot.
+- **Too long:** the power maps badly. Holding the key a little too long sends the ball to the far side of the pitch, and nothing lands in the middle.
+- **Five steps by power, like the console games:**
+  1. short, to the near post;
+  2. the six-yard box;
+  3. the penalty spot and the middle;
+  4. the far post;
+  5. overhit, out of play or to the far touchline, only at the very top of the bar.
+
+  The test: each step lands in its zone most of the time, for a good crosser.
+
+**4. The keeper's long kick.**
+- **Today:** at full power the keeper's free kick or goal kick reaches the other end of the pitch.
+- **Real:** it lands a little past halfway, bounces, and rolls about half the pitch, slowed by the grass.
+
+  This goes with the ball physics (realism batch): real gravity, bounce and rolling friction. Test: a full-power keeper kick lands 55–65 m out and stops within about 80–95 m in total.
+
+**5. One more scene somewhere.** The user felt one more moment was abrupt but does not remember where. Ask after the scene batch, or find it in the play log.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
