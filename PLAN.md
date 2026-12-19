@@ -2275,6 +2275,37 @@ Seven short clips the user gave were studied frame by frame: slow-motion strikes
   The same work covers the pass (inside foot), the cross (a wrapped inside or instep), the lofted pass, the volley (side-on, the hip turned over) and first touches (cushioning with the inside, the sole, the thigh or the chest). The contact frame of the clip is the frame where the ball leaves. Test: for each kind, the foot touches the ball in the frame where the ball leaves, with the right part of the foot toward the ball.
 - **Order:** the shots come with the realism batch, because the gravity, the drag, the goal size and the keeper all change together. Or as their own batch first, if the user wants them sooner.
 
+### Crosses, tricks and the 1v1 leg stretch (video study, the user, 2026-12-19)
+
+The user gave three videos: a crossing tutorial, 23 dribbling skills, and 1v1 defending. The full note is `docs/moves.md`, with the poses, timings and formulas.
+
+**Crosses.** The user wants 5 power steps, and they are not «100 % to the point».
+- **Why a long press flies across the pitch:** near the box, `pickBand` band 2 takes the farthest mate in a ±63° cone, so a slightly long press picks the opposite winger. The bar also charges as fast as a pass's, so each band is only about .09 s of hold.
+- **Proposal:**
+  - in the last 31 m a cross aims at a point, not a man: near post, six-yard box, penalty spot, far post, or overhit out of play;
+  - the bar takes .9 s, .18 s per step;
+  - the error comes from the crosser: a scatter in metres from his Σέντρα, his pressure and his weak foot, plus a small chance of slipping to the next step;
+  - four kinds of strike: ground curl, whipped, floated (inside of the foot, struck lower and leaning further back in that order) and the cut-back (laces, struck dead centre while leaning over the ball);
+  - the computer picks the kind by the defending line: running back, set, deep, or shifted to one post.
+
+**Tricks.**
+- **Today:** the four kinds in `trick()` are the right base, but every trick lasts .35 s (real: .6–1.2 s), the ball does not move during it, success is rolled at the press, and the poses have no clips.
+- **Eight readable from our camera:** the step-over and go, the body feint, the drag-back, the roulette, the croqueta, the knock and run round, the chop and the flick over. Each is G + a direction, or a run tap, and its success depends on the attributes listed in the note.
+
+**The 1v1 leg stretch on S / ✕ (the user: «it is a matter of timing, yours or the computer's, plus the body's attributes»).**
+- **What the video shows:** it is not a poke with the near leg. When a touch puts the ball .7–1 m ahead of the attacker, the defender drops his hips and steps his near leg across the attacker's path, so his body is between the man and the ball. Then his far leg, foot turned out, takes the ball. The feet are 1.2–1.4 m apart, and the cut takes .2–.3 s. An attacker who runs into the defender's hip and goes down is not fouled.
+- **Today:** `challenge` and `legPoke` are a flat dice roll of tackling against dribbling, with no timing, no reach and no side. The computer's pokes are random.
+- **Proposal: one rule, `stretch()`,** for S / ✕, the D tap and the computer.
+  - The reach comes from height and acceleration: 24–29 px.
+  - The window comes from the ball's distance from the carrier's foot at the press: none under .3 m, full from .9 m.
+  - It is harder from behind, and impossible across to the far side unless he is level.
+  - The win chance mixes the window with tackling and reading, against dribbling, control and balance: about .80 for a good tackler in the window, about .28 for the same man at the feet.
+  - Strength and weight decide the collision afterwards.
+  - A miss costs him time, and the foul chance goes from about 6 % (in the window) to 36 % (at the feet).
+  - The computer reacts after .35 / .22 / .12 s by level.
+
+**Order:** the crosses and the stretch go with the shots batch, or right after it. The tricks go with the scenes, because they need clips.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
