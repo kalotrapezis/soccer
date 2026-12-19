@@ -2505,6 +2505,13 @@ The user recorded 12 minutes of Προπόνηση: many one-on-ones «to show h
 6. He smothers a loose touch: he attacks the ball when it leaves the attacker's foot.
 7. A dribbler can carry the ball into the net.
 
+### What this game is for (the user, 2026-12-19)
+
+The user downloaded a current console football game, spent 20 minutes on questions, cards and menus, and never got to play a match: «they are casinos now, not football». This game is the opposite, like the old ones:
+- **Press play and you are on the pitch in seconds.** There is no account, no login, no cards, no packs, no currencies and no ads. Every screen before the kick-off is skippable, and «Φιλικός αγώνας» starts with the last settings in one key.
+- **2–4 friends on one screen with controllers** (the co-op and versus design above): plug in, press a button, pick a side, play. Made to laugh, to get angry and to have a good time together.
+- **Every feature is judged by this:** does it make a match with friends more fun, or does it keep them in menus? Depth (tactics, league, plan) stays optional and never in the way of «play now».
+
 ### FIRST when work resumes: replays, a whole-match replay, and video export (the user, 2026-12-19)
 
 The user: «when I asked you to test, I meant to *see* it, not only run the code. In the code it may look right; on screen it is obvious that something does not happen as it should.» So the next session starts with tools to watch what happened, before any tuning.
