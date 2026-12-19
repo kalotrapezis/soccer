@@ -2352,7 +2352,17 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
    - the run key is a real sprint;
    - check that the speeds the engine gives each state are distinct, and that `clipFor` picks walk and jog below their thresholds.
 5. **Free kicks seen up close, with the arrow (the user, again).** Promised in «Set pieces v2» and still not built: the free kick shown from behind the taker in a closer view, like the penalty camera, with the aim arrow and height. Today it is still the top view (the user's screenshot, extra time 112′).
-6. **The user saw more** but does not remember. Ask next time; the play log helps.
+6. **The through ball ignores the power.** Held long or short, it goes to the next man it finds, and it goes a little off where the user aimed. With two team-mates ahead, the user wanted the one further on, and the press length did not choose him. Fix it like the crosses: the power picks the target along the aim. A short press plays the nearest runner; a longer one plays the next one beyond, then further; the ball is weighted into the space ahead of the chosen man. The aim cone is narrow and follows the stick. Error comes from the passer (Κάθετη / vision, pressure, weak foot), not from a target switch. Same for the ground pass: power chooses near or far.
+7. **Practice drills that log everything (the user: «mini games that I test, and the logs come out»).** In Προπόνηση, a few short drills with fixed set-ups that the user plays himself. Each writes the play log and downloads it at the end:
+   - pass to the second man (two team-mates in a line ahead);
+   - through ball to the second runner;
+   - shooting from 16, 22 and 28 m, central and wide, with a keeper;
+   - one-on-one against the keeper;
+   - a cross to the 5 points.
+
+   Each drill shows a small score: hits out of attempts. The log lines record the hold time, the zone, the chosen target, the target he meant (the one nearest his aim at the release), and the result. These logs feed the tuning of the bar and the targets.
+8. **Shots are still too floaty (the user, again):** see item 2.
+9. **The user saw more** but does not remember. Ask next time; the play log helps.
 
 **The play log:** on the GitHub page it is off by default. Turn on Ρυθμίσεις → «Καταγραφή παιχνιδιού: Ναι». The file «podosfairo-log-…txt» then downloads to the Downloads folder at full time (or any time with Ctrl+Alt+L), where the coordinator can read it.
 
