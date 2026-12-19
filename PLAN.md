@@ -1927,15 +1927,17 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 
 The user played and found no way to say «build up through the middle or down the flanks» or «how the team goes up». They want simpler settings, like the game plan pictures they showed. Today the Τακτική tab has Τρόπος (5 styles), Περιοχή (Πλάγια / Κέντρο / Και τα δύο) and Θέσεις 1–10. The engine does not use them yet: that was «batch B».
 
-**The new, simpler Τακτική tab. The user's correction (2026-12-19): no left or right; two questions — where the team goes up, and how.** One line each, ← → to change:
-- **Ανάπτυξη από:** Κέντρο / Πλάγια. Where the ball goes up the pitch.
-- **Πώς ανεβαίνει:**
-  - **Πάσα-πάσα** (the default): short passes, and everyone moves up together, step by step;
-  - **Μακρινές μπαλιές:** long balls and crosses;
-  - **Προωθημένες:** through balls into the space behind the defence.
-- **Στάση:** the stance strip (from defence to all-out attack), the same one as in the match, now also set from this tab.
-- **Ο επιθετικός μένει μπροστά:** Όχι / Ναι. With Ναι, the striker stays up alone even when the team defends, ready for a long ball or a through ball. A defensive team with a lone striker is the user's example.
-- **Άμυνα:** Ζώνη / Παίκτη-παίκτη, as now, with the marking pairs.
+**The new, simpler Τακτική tab: three rows (the user, 2026-12-19, two corrections).** No left or right. ← → change a row:
+1. **Τοποθέτηση:** Κέντρο / Πλάγια. Where the team goes up the pitch.
+2. **Ανάπτυξη:** how it goes up.
+   - **Πάσα-πάσα** (the default): short passes, everyone moves up together, step by step;
+   - **Μακρινές μπαλιές:** long balls and crosses;
+   - **Προωθημένες:** through balls into the space behind the defence.
+3. **Συμπεριφορά:** how the team behaves, from defence to all-out attack. It is the same stance strip as in the match (its keyboard shortcut, R), and the two always show the same value.
+
+**The lone striker is not a fourth row.** It comes out of rows 2 and 3 together: a defensive Συμπεριφορά with Προωθημένες or Μακρινές μπαλιές leaves the striker up front alone, waiting for the ball over the top. That was the user's example.
+
+The marking (Ζώνη / Παίκτη-παίκτη and the pairs) stays on its own tab, Μαρκαρίσματα.
 
 Old saved tactics convert:
 - Περιοχή: Πλάγια → Πλάγια; Κέντρο or Και τα δύο → Κέντρο.
@@ -1945,7 +1947,7 @@ Old saved tactics convert:
 **The engine must play them (batch B):**
 - **Κέντρο:** through the playmaker and the central midfielders, with one-twos and shots from the edge of the box. **Πλάγια:** the ball goes out to the full-backs and wingers, the full-backs overlap, and there are more crosses.
 - **Πάσα-πάσα:** short safe passes, and the lines move up together; the keeper rolls the ball out. **Μακρινές μπαλιές:** goal kicks and the back line go long to the striker, with crosses from deep; midfielders push up for the second ball. **Προωθημένες:** the first forward pass looks for a runner behind the defence, and the runners time their runs on the offside line.
-- **Ο επιθετικός μένει μπροστά:** in defence he stays near the halfway line, on the last defender, and does not track back. Clearances and long balls look for him.
+- **The lone striker** (a defensive Συμπεριφορά with Προωθημένες or Μακρινές): in defence he stays near the halfway line, on the last defender, and does not track back. Clearances and long balls look for him.
 - **Tests, CPU against CPU, same squads, many matches:**
   - Πλάγια gives clearly more touches in the outer thirds of the width; Κέντρο in the middle third.
   - Μακρινές μπαλιές gives more long passes from the back.
