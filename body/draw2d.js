@@ -1,7 +1,8 @@
 /* Ποδόσφαιρο — body/draw2d.js: draws a projected skeleton in the game's flat 2D style.
    Body.draw2d(ctx, pts, B, look, ppm)
      pts  = Body.project(...) output: [sx, sy, k] per point; k is the camera's scale at that point (bigger = nearer)
-     look = { shirt, shorts, socks, skin, hair, boots, num, numCol, gloves }   (colours as CSS strings; num = shirt number)
+     look = { shirt, shorts, socks, skin, hair, boots, num, numCol, gloves, style, beard, beardCol, long }   (colours as CSS strings; num = shirt number;
+            style = hair style, beard 0 none / 1 stubble / 2 full, long = long sleeves)
      ppm  = world px per metre (Body.PPM = 20)
    Limbs are tapered capsules, the torso a filled outline with a rounded edge (so it keeps some depth side-on),
    drawn far to near. The number shows when his back faces the camera. */
@@ -50,7 +51,9 @@ function arm(ctx, p, B, L, s, m) {
   ctx.beginPath(); cap(ctx, p, sh, W(d.uarm[0], m), el, W(d.uarm[1], m)); cap(ctx, p, el, W(d.farm[0], m), wr, W(d.farm[1], m));
   if (!L.gloves) { ctx.moveTo(hx + hr, hy); ctx.arc(hx, hy, hr, 0, 7); }
   fill(ctx, L.skin);
-  ctx.beginPath(); capPart(ctx, p, sh, el, 0, .5, W(d.uarm[0] * 1.25, m), W(d.uarm[0] * 1.15, m)); fill(ctx, L.shirt);
+  ctx.beginPath(); if (L.long) { cap(ctx, p, sh, W(d.uarm[0] * 1.2, m), el, W(d.uarm[1] * 1.15, m)); capPart(ctx, p, el, wr, 0, .92, W(d.farm[0] * 1.15, m), W(d.farm[1] * 1.15, m)); }
+  else capPart(ctx, p, sh, el, 0, .5, W(d.uarm[0] * 1.25, m), W(d.uarm[0] * 1.15, m));
+  fill(ctx, L.shirt);
   if (L.gloves) { ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 7); fill(ctx, L.gloves); }
 }
 function torso(ctx, p, B, L, m) {
@@ -71,15 +74,34 @@ function torso(ctx, p, B, L, m) {
     }
   }
 }
-function head(ctx, p, B, L, m) {
-  const d = B.dr, r = Math.max(1.6, B.headR * 1.2 * m), hx = p[3 * I.head], hy = p[3 * I.head + 1];
-  ctx.beginPath(); cap(ctx, p, I.neck, W(d.neck, m), I.head, W(d.neck, m)); ctx.moveTo(hx + r, hy); ctx.arc(hx, hy, r, 0, 7); fill(ctx, L.skin);
-  // hair: a cap on the top and the back of the head; all hair when he looks away from the camera
+// hair styles (look.style): short, buzz, curly, long, tied, bald, receding; seen from the TV camera the top and back of the head tell them apart.
+// The hair is the part of the head circle beyond a chord: toward the top and the back of the head, the face side left bare.
+function seg(ctx, x, y, R, nx, ny, d) {   // the part of the circle (x, y, R) beyond the chord at distance d along (nx, ny)
+  const th = Math.atan2(ny, nx), al = Math.acos(Math.max(-1, Math.min(1, d / R)));
+  ctx.beginPath(); ctx.arc(x, y, R, th - al, th + al); ctx.closePath(); ctx.fill();
+}
+function head(ctx, p, B, L, m, hs) {
+  const d = B.dr, r = Math.max(1.6, B.headR * 1.2 * m * (hs || 1)), hx = p[3 * I.head], hy = p[3 * I.head + 1], st = L.style || 'short';
   let fx = p[3 * I.headF] - hx, fy = p[3 * I.headF + 1] - hy; const fl = Math.hypot(fx, fy) || 1; fx /= fl; fy /= fl;
+  const away = p[3 * I.headF + 2] < p[3 * I.head + 2] - 1e-9, back = st === 'long' || st === 'tied';
+  if (back && !away) hang(ctx, hx, hy, fx, r, L, st);   // long hair and a knot hang behind the head: under it when he faces us
+  ctx.beginPath(); cap(ctx, p, I.neck, W(d.neck, m), I.head, W(d.neck, m)); ctx.moveTo(hx + r, hy); ctx.arc(hx, hy, r, 0, 7); fill(ctx, L.skin);
+  const fd = Math.max(0, fy);   // how much he faces the camera
+  if (L.beard && !away) { ctx.fillStyle = L.beardCol || L.hair; const n = Math.hypot(fx * .7, 1); seg(ctx, hx, hy, r, fx * .7 / n, 1 / n, (L.beard > 1 ? .15 : .3) * r); }
+  if (st === 'bald') return;
   ctx.fillStyle = L.hair;
-  ctx.beginPath();
-  if (p[3 * I.headF + 2] < p[3 * I.head + 2] - 1e-9) ctx.arc(hx - fx * r * .1, hy - r * .08, r * .97, 0, 7);
-  else ctx.arc(hx - fx * r * .38, hy - r * .3, r * .86, 0, 7);
+  if (away) { if (st === 'curly') { ctx.beginPath(); ctx.arc(hx, hy - r * .15, r * 1.2, 0, 7); ctx.fill(); } else { ctx.beginPath(); ctx.arc(hx - fx * r * .06, hy - r * .04, r * (st === 'buzz' ? .97 : 1.02), 0, 7); ctx.fill(); } }
+  else {
+    const bk = st === 'receding' ? 1.6 : .9, n = Math.hypot(fx * bk, 1), nx = -fx * bk / n, ny = -1 / n;
+    if (st === 'curly') seg(ctx, hx, hy - r * .12, r * 1.22, nx, ny, (-.3 + .3 * fd) * r);
+    else seg(ctx, hx, hy, r * (st === 'buzz' ? 1 : 1.04), nx, ny, (st === 'receding' ? .3 : st === 'buzz' ? .02 : -.12) * r + .3 * fd * r);
+  }
+  if (back && away) hang(ctx, hx, hy, fx, r, L, st);
+}
+function hang(ctx, hx, hy, fx, r, L, st) {
+  ctx.fillStyle = L.hair; ctx.beginPath();
+  if (st === 'tied') ctx.arc(hx - fx * r * 1.02, hy - r * .2, r * .4, 0, 7);
+  else { T[0] = hx - fx * r * .35; T[1] = hy; T[3] = hx - fx * r * .6; T[4] = hy + r * 1.05; cap(ctx, T, 0, r * .8, 1, r * .62); }
   ctx.fill();
 }
 function shadow(ctx, p, B, m) {
@@ -97,27 +119,35 @@ function line(ctx, p, list, w, c) {
 }
 const THIGHS = [I.hipL, I.knL, I.hipR, I.knR], SHINS = [I.knL, I.anL, I.knR, I.anR], BOOTS = [I.heL, I.toL, I.heR, I.toR];
 function small(ctx, p, B, L, m) {
-  const d = B.dr;
-  line(ctx, p, THIGHS, W(d.thigh[0] * 1.6, m), L.skin);
-  line(ctx, p, SHINS, W(d.shin[0] * 1.7, m), L.socks);
-  line(ctx, p, BOOTS, W(d.boot * 1.8, m), L.boots || '#1b1b1b');
-  const kt = (p[3 * I.pelvis + 2] + p[3 * I.neck + 2]) / 2, wa = W(d.uarm[0] * 2, m);
+  const d = B.dr, S = draw2d.bulk;   // at this size true widths read as a stick figure: a little more mass (and head) than life
+  line(ctx, p, THIGHS, W(d.thigh[0] * 1.6 * S, m), L.skin);
+  // the shorts over the top of the thighs
+  ctx.beginPath();
+  for (let i = 0; i < 4; i += 2) { const a = THIGHS[i], b = THIGHS[i + 1]; ctx.moveTo(p[3 * a], p[3 * a + 1]); ctx.lineTo(p[3 * a] + (p[3 * b] - p[3 * a]) * .4, p[3 * a + 1] + (p[3 * b + 1] - p[3 * a + 1]) * .4); }
+  ctx.lineWidth = W(d.thigh[0] * 1.9 * S, m); ctx.strokeStyle = L.shorts; ctx.stroke();
+  line(ctx, p, SHINS, W(d.shin[0] * 1.7 * S, m), L.socks);
+  line(ctx, p, BOOTS, W(d.boot * 1.8 * S, m), L.boots || '#1b1b1b');
+  const kt = (p[3 * I.pelvis + 2] + p[3 * I.neck + 2]) / 2, wa = W(d.uarm[0] * 2 * S, m);
   const farL = (p[3 * I.shL + 2] + p[3 * I.wrL + 2]) / 2 < kt;
-  line(ctx, p, farL ? ARM_L : ARM_R, wa, L.shirt);
+  arms(ctx, p, L, farL ? ARM_L : ARM_R, wa);
   // shorts and shirt: thick strokes along the body, as wide as the hips and shoulders look from here
   const hw = Math.hypot(p[3 * I.seatL] - p[3 * I.seatR], p[3 * I.seatL + 1] - p[3 * I.seatR + 1]), sw = Math.hypot(p[3 * I.shL] - p[3 * I.shR], p[3 * I.shL + 1] - p[3 * I.shR + 1]);
-  line(ctx, p, SH_SEG, Math.max(hw, d.chestD * m), L.shorts);
-  line(ctx, p, TR_SEG, Math.max(sw, d.chestD * m), L.shirt);
-  line(ctx, p, farL ? ARM_R : ARM_L, wa, L.shirt);
-  head(ctx, p, B, L, m);
+  line(ctx, p, SH_SEG, Math.max(hw, d.chestD * m * 1.3) * S, L.shorts);
+  line(ctx, p, TR_SEG, Math.max(sw, d.chestD * m * 1.3) * S, L.shirt);
+  arms(ctx, p, L, farL ? ARM_R : ARM_L, wa);
+  head(ctx, p, B, L, m, 1 + (S - 1) * .8);
 }
-const ARM_L = [I.shL, I.elL, I.elL, I.wrL], ARM_R = [I.shR, I.elR, I.elR, I.wrR];
+function arms(ctx, p, L, a, w) {   // game size: short sleeves show the forearm; a keeper's gloves are a dot
+  if (L.long) line(ctx, p, a, w, L.shirt); else { line(ctx, p, a, w * .85, L.skin); line(ctx, p, UP(a), w, L.shirt); }
+  if (L.gloves) { const j = a[3]; ctx.fillStyle = L.gloves; ctx.beginPath(); ctx.arc(p[3 * j], p[3 * j + 1], w * .75, 0, 7); ctx.fill(); }
+}
+const ARM_L = [I.shL, I.elL, I.elL, I.wrL], ARM_R = [I.shR, I.elR, I.elR, I.wrR], UPL = [I.shL, I.elL], UPR = [I.shR, I.elR], UP = a => a === ARM_L ? UPL : UPR;
 const SH_SEG = [I.pelvis, I.spine], TR_SEG = [I.spine, I.neck];
 const avgK = (p, a, b, c) => (p[3 * a + 2] + p[3 * b + 2] + (c != null ? p[3 * c + 2] : p[3 * b + 2])) / 3;
 function draw2d(ctx, p, B, L, ppm) {
   const m = (ppm || Body.PPM) * p[2];   // screen px per metre at the pelvis
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  shadow(ctx, p, B, m);
+  if (draw2d.shadow) shadow(ctx, p, B, m);
   if (m < draw2d.LOD) return small(ctx, p, B, L, m);
   // far to near: 0 left leg, 1 right leg, 2 left arm, 3 right arm, 4 torso, 5 head
   depth[0] = avgK(p, I.hipL, I.knL, I.anL); depth[1] = avgK(p, I.hipR, I.knR, I.anR);
@@ -131,7 +161,8 @@ function draw2d(ctx, p, B, L, ppm) {
     else if (o === 4) torso(ctx, p, B, L, m); else head(ctx, p, B, L, m);
   }
 }
-draw2d.LOD = 34;   // the game's «Κανονική» camera is 24 px per metre, «Κοντινή» 31
+draw2d.LOD = 34; draw2d.shadow = true; draw2d.bulk = 1.2;   // the game draws its own shadows (sun, floodlights)
+   // the game's «Κανονική» camera is 24 px per metre, «Κοντινή» 31
 Body.draw2d = draw2d;
 if (typeof module !== 'undefined' && module.exports) module.exports = draw2d;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

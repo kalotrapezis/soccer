@@ -121,6 +121,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
   </div>
 </div>
 <script src="touch-controls.js"></script>
+<script src="body/skeleton.js"></script><script src="body/draw2d.js"></script>
 <script>
 'use strict';
 // ---------- constants (world units: px, seconds) ----------
@@ -239,7 +240,24 @@ function squad(ti){
     const at={};s.split(' ').forEach((v,j)=>at[ATTR[j]]=+v);
     const m={no:i===0?1:i===1?12:nos.pop(),name:names[i],pos,zone:pos==='ΤΦ'?pos:pos.slice(1),role:ROLE[pos]||pos,at,ab:oldAb(at),h,w,foot,star:!!star,style,age,wfu,wfa};
     m.ov=Math.round(rateAt(m,m.role));return m;
-  });
+  }).map((m,i,a)=>(m.look=lookOf(ti,m,a),m));
+}
+// every man his own look (PLAN «Graphics v2»): from the team and the shirt number (never the slot), random combinations, no look-alikes;
+// in a squad no two share skin + hair colour + style + beard
+const SKIN8=['#f6d5b8','#eec39a','#e0ac7e','#c98d5f','#b07448','#8d5a3b','#6e4429','#4e3020'];
+const HAIRC=['#141414','#2e1d12','#4f3220','#7d5634','#c8a35e','#9c4524','#8c8a86'];   // black, dark brown, brown, light brown, blond, red, grey (33+)
+const HSTY=['short','buzz','curly','long','tied','bald','receding'],BOOTC=['#f2c81b','#ff5a1f','#2bb3ff','#e0218a','#9be22d'];
+const hexMix=(a,b,u)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-u)+parseInt(b.substr(i,2),16)*u).toString(16).padStart(2,'0')).join('');
+function lookOf(ti,m,mates){
+  const r=lrng(52711+ti*1009+m.no*7919),pick=w=>{let x=r()*w.reduce((s,v)=>s+v,0);for(let i=0;i<w.length;i++)if((x-=w[i])<0)return i;return w.length-1};
+  for(let n=0;;n++){
+    const sk=pick([1,1.2,1.2,1.1,1,1,.9,.8]),dark=sk>=5,light=sk<=1,old=m.age>=33;
+    let hc=pick(dark?[6,3,1,0,0,0]:light?[2,2.5,2,1.6,1.6,.5]:[3,3,1.8,1,.8,.3]);if(old&&r()<.4)hc=6;
+    const st=pick([3,2,dark?2.6:1.1,.9,.6,.5+(m.age>=30?.6:0),m.age>=29?1.2:0]),beard=pick([6.4,2.2,1.4]);
+    const L={skin:SKIN8[sk],hc,style:HSTY[st],beard,hair:st===1?hexMix(HAIRC[hc],SKIN8[sk],.42):HAIRC[hc],beardCol:beard===1?hexMix(HAIRC[hc],SKIN8[sk],.55):HAIRC[hc],
+      boots:r()<.7?'#161616':r()<.45?'#ececec':BOOTC[r()*5|0],ls:r()};
+    L.key=sk+'.'+hc+'.'+st+'.'+beard;
+    if(n>60||!mates.some(q=>q.look&&q.look.key===L.key))return L}
 }
 // a team's roster, line-up and plan (used in the menu and in a match)
 function teamState(ti){
@@ -2357,6 +2375,121 @@ function drawPlayer(p){
     ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke();
   }
 }
+// ---------- graphics v2 (PLAN «Graphics v2»): the body model (body/) for every man, officials too; Ρυθμίσεις «Γραφικά: Απλά» = drawPlayer / drawPerson ----------
+const BODY=!!(window.Body&&Body.draw2d);if(BODY)Body.draw2d.shadow=false;   // the shadows: envShadowsAll / envShadow
+const BSK=BODY&&new Float64Array(Body.NP*3),BPR=BODY&&new Float64Array(Body.NP*3),BI=BODY?Body.IX:{},BP=BODY?Body.PI:{};
+const newGfx=()=>BODY&&!OPT.gfx;
+const OLDP={dive:1,overhead:1};   // no clip yet (diving header, overhead kick) and the tricks: today's drawing for those frames
+const ACT_END={pass:.7,shot:.85,lofted:.9,header:1,chest:.85,tackle:.8,'throw-in':1.25,'gk-roll':1.2,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
+const KICKC={shoot:'shot',shot:'shot',chip:'lofted',cross:'lofted',clear:'lofted',lob:'lofted',long:'lofted',throw:'gk-roll'};
+// the clip for the man's state (body/README «Mapping from the game's state to clips»): [name, side, start t, hold t at most, arms]; null = today's drawing
+function clipFor(p,a){
+  const g=G,b=g.ball,pose=p.poseT>0?p.pose:null,v=hyp(p.vx,p.vy)/20,cur=a&&a.name,foot=p.m&&p.m.foot==='Α'?-1:1;
+  if(pose&&(OLDP[pose]||pose.startsWith('trick')))return null;
+  const lying=p.stun>0&&p.lunge<=0&&!pose&&!(p.stun<=.3&&v>1.5);
+  if(p.lunge>0||cur==='slide'&&p.stun>0)return ['slide',1,0,9];
+  if(p.diving||pose==='gkdive'||pose==='fingertip'||pose==='tip'||pose==='smother'||cur==='gk-dive'&&(p.stun>0||p.dive>0)){
+    const dx=(p.dx!=null?p.dx-p.x:0),dy=(p.dy!=null?p.dy-p.y:0);return ['gk-dive',dx*p.fy-dy*p.fx>=0?1:-1,pose==='smother'?.8:0,p.diving?9:1.25]}
+  if(p.stumT>0||p.fallT>0||pose==='ground'||lying)return ['fall',1,p.stumT>0?0:p.fallT>0?.25:.75,1.2];
+  if(pose==='catch'||pose==='hug'||pose==='hold')return ['gk-catch',1,pose==='hold'?1.3:.25,9];
+  if(pose==='roll'||pose==='throw')return ['gk-roll',foot,.5,9];
+  if(pose==='bend')return ['gk-catch',1,.85,.95];   // placing the ball: the catch's crouch
+  if(pose==='header'||pose==='clear-header')return ['header',1,.45,9];
+  if(pose==='volley'||pose==='turn')return ['shot',foot,.3,9];
+  if(pose==='chest')return ['chest',1,.35,9];
+  if(pose==='toe'||pose==='leg')return ['tackle',foot,.12,9];
+  const r=g.restart;if(pose==='throwUp'||r&&r.kind==='throwin'&&r.taker===p&&r.charging)return ['throw-in',1,0,.5];   // the ball held over his head until the throw
+  if(pose==='fists')return ['gk-ready',1,0,9,'fists'];
+  if(pose==='spread')return ['gk-ready',1,0,9,'spread'];
+  if(pose==='wave')return ['idle',1,0,9,'wave'];
+  if(pose==='protest'||pose==='plead'||pose==='palms')return ['protest',1,0,9];
+  if(g.phase==='goal'&&g.scorer===p.team&&p.m){const q=g.goals[g.goals.length-1];if(q&&!q.og&&q.name===p.m.name)return ['celebrate',1,0,9]}
+  if(p.req)return [KICKC[p.req.kind]||'pass',foot,0,9];
+  if(b.by===p&&b.kickT<.08&&!(cur&&ACT_END[cur]))return [KICKC[b.kind]||'pass',foot,.3,9];   // a kick with no wind-up: from the strike
+  if(cur&&ACT_END[cur]&&a.t<ACT_END[cur])return [cur,a.o.side||1,0,9];   // the follow-through
+  if(p.pullT>0||p.leanT>0)return ['shoulder',1,0,9];
+  return gait(p,a,v,b.owner===p)}
+function gait(p,a,v,own){
+  const c=Math.cos(Math.atan2(p.vy,p.vx)-Math.atan2(p.fy,p.fx)),s=Math.sin(Math.atan2(p.vy,p.vx)-Math.atan2(p.fy,p.fx));
+  if(p.jock>0)return ['jockey',s>0?-1:1,0,9];
+  if(v<.35){if(a&&Math.abs(a.wy||0)>2.2)return ['turn',a.wy>0?-1:1,0,9];
+    return [p.gk&&hyp(G.ball.x-p.x,G.ball.y-p.y)<640?'gk-ready':'idle',1,0,9]}
+  if(c<-.35)return ['backpedal',1,0,9];
+  if(Math.abs(c)<.5&&v<4)return ['jockey',s>0?-1:1,0,9];
+  if(own)return ['dribble',p.m&&p.m.foot==='Α'?-1:1,0,9];
+  return [v<2.2?'walk':v<4?'jog':v<6.5?'run':'sprint',1,0,9]}
+const ARMS={fists:[175,15,0,10,175,15,0,10],spread:[25,80,0,10,25,80,0,10],wave:[null,null,null,null,165,25,0,20],raise:[null,null,null,null,170,10,0,5],
+  point:[null,null,null,null,85,60,0,5],arms:[80,25,0,5,80,25,0,5],flag:[null,null,null,null,150,20,0,10]};
+// one man (or official): pick the clip, step it by the match time, solve and project with the game's camera; returns the projected points
+function bodyPose(o,B,clip,place,yaw){
+  const a=o.anim,dt=clamp(G.t-(a.lt??G.t),0,.1),[name,side,t0,hold,arms]=clip,v=hyp(o.vx||0,o.vy||0)/20;a.lt=G.t;
+  a.wy=dt>0?angD(yaw,a.yaw??yaw)/dt:a.wy||0;a.yaw=yaw;
+  const acc=dt>0?(v-(a.pv??v))/dt:0;a.pv=v;a.acc=(a.acc||0)+(clamp(acc,-8,8)-(a.acc||0))*Math.min(1,dt*6);
+  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):Math.max(.4,Math.min(9.5,v))):undefined,side,acc:a.acc};
+  if(name!==a.name){a.play(name,o2,a.fresh?0:.15);if(t0)a.t=t0}else a.o=o2;a.fresh=false;
+  const cyc=Body.isCycle(name);if(!cyc&&a.t>hold)a.t=hold;
+  const q=a.update(dt,cyc?place:null);if(!cyc){q[0]=0;q[1]=0}   // the engine moves him: the clip's own travel is taken out
+  const A=ARMS[arms];if(A){for(let i=0;i<8;i++)if(A[i]!=null)q[BI.shFlexL+i]=A[i];if(arms==='wave')q[BI.shAbdR]=25+25*Math.sin(G.t*12)}
+  Body.solve(B,q,place,BSK);return Body.project(BSK,P,20,BPR)}
+const lumi=c=>{const n=parseInt(c.substr(1),16);return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255)};
+function drawBody(p){
+  const m=p.m,t=p.team;if(!m)return drawPlayer(p);
+  if(!p.anim||p.anim.m!==m){p.anim=new Body.Anim(Body.make(m.h||182,m.w||75));p.anim.m=m;p.anim.fresh=true;p.lk={}}
+  const a=p.anim,clip=clipFor(p,a);
+  if(!clip){a.fresh=true;a.name=null;a.lt=G.t;return drawPlayer(p)}
+  const yaw=Math.atan2(p.fy,p.fx),pts=bodyPose(p,a.B,clip,{x:p.x/20,y:p.y/20,yaw},yaw),[sx,sy,k]=P(p.x,p.y,0);
+  if(p.gk&&t.kctl){ctx.strokeStyle='#ffe14d';ctx.lineWidth=2.5*k;ctx.beginPath();ctx.ellipse(sx,sy,16*k,6*k,0,0,7);ctx.stroke()}
+  const L=p.lk,lk=m.look||{},shirt=p.gk?GK_SHIRT[t.i]:t.color,temp=G.env&&G.env.temp!=null?G.env.temp:18;
+  Object.assign(L,lk);L.shirt=shirt;L.shorts=t.shorts;L.socks=shirt;L.num=m.no;L.numCol=lumi(shirt)>150?'#111':'#fff';L.gloves=p.gk?'#f4f4f4':null;
+  L.long=(lk.ls||0)<(p.gk?.6:.12)+(temp<8?.45:temp<14?.15:0);
+  Body.draw2d(ctx,pts,a.B,L,20);
+  if(t.human!=null&&t.sel===p){const y=Math.min(sy-46*k,pts[3*BP.head+1]-13*k);ctx.fillStyle='#ffe14d';ctx.strokeStyle='#000';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke()}
+}
+// officials: their own black kit, a fixed look each; the card, the flag and the arm signals as arm poses
+const OFF_LOOK=[{skin:'#e0ac7e',hair:'#2e1d12',style:'receding',beard:0},{skin:'#c98d5f',hair:'#141414',style:'buzz',beard:1,beardCol:'#5a3a26'},{skin:'#eec39a',hair:'#8c8a86',style:'short',beard:0}];
+function drawOfficial(o,i,flag){
+  if(!o.anim){o.anim=new Body.Anim(Body.make([181,177,184][i],[76,72,79][i]));o.anim.fresh=true;o.yaw0=Math.PI/2}
+  const v=hyp(o.vx||0,o.vy||0),b=G.ball,dt=clamp(G.t-(o.anim.lt??G.t),0,.1),want=v>8?Math.atan2(o.vy,o.vx):Math.atan2(b.y-o.y,b.x-o.x);
+  o.yaw0+=angD(want,o.yaw0)*Math.min(1,dt*(v>8?10:4));
+  const fx=Math.cos(o.yaw0),fy=Math.sin(o.yaw0),c=v<7?null:Math.cos(Math.atan2(o.vy,o.vx)-o.yaw0),vm=v/20;
+  const card=o.card&&(o.card.c||o.card),arms=o.raise?'raise':o.point?'point':o.arms>0?'arms':flag?'flag':null;
+  const clip=vm<.35?['idle',1,0,9,arms]:c!=null&&c<-.35?['backpedal',1,0,9,arms]:c!=null&&Math.abs(c)<.5?['jockey',1,0,9,arms]:[vm<2.2?'walk':vm<4?'jog':vm<6.5?'run':'sprint',1,0,9,arms];
+  const pts=bodyPose(o,o.anim.B,clip,{x:o.x/20,y:o.y/20,yaw:o.yaw0},o.yaw0),k=P(o.x,o.y,0)[2];
+  envShadow(o.x,o.y,34,7.5);
+  const L=o.lk||(o.lk=Object.assign({shirt:'#151515',shorts:'#151515',socks:'#151515',boots:'#161616'},OFF_LOOK[i]));
+  Body.draw2d(ctx,pts,o.anim.B,L,20);
+  const hx=pts[3*BP.wrR],hy=pts[3*BP.wrR+1];
+  if(flag){const ux=hx-pts[3*BP.elR],uy=hy-pts[3*BP.elR+1],l=hyp(ux,uy)||1;   // the flag: a stick on from the forearm
+    const ex=hx+ux/l*16*k,ey=hy+uy/l*16*k;ctx.strokeStyle='#ddd';ctx.lineWidth=1.5*k;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle=flag;ctx.fillRect(ex,ey,9*k,7*k)}
+  if(card){ctx.fillStyle=card==='red'?'#e11':'#ffd400';ctx.fillRect(hx-4*k,hy-11*k,8*k,11*k);ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.strokeRect(hx-4*k,hy-11*k,8*k,11*k)}
+}
+// the player page: the man standing (idle) as the camera would see him from in front, at 84 px a metre, so a tall man stands taller
+function pageMan(c,m,t,cx,cy){
+  const B=Body.make(m.h||182,m.w||75),q=Body.sample(B,'idle',0,{}),k=84/20,gk=m.zone==='ΤΦ',lk=m.look||{};
+  const sk=Body.solve(B,q,{x:0,y:0,yaw:Math.atan2(1,.45)}),pts=Body.project(sk,(x,y,z)=>[cx+x*k,cy+y*k*.35-z*k,k*(1+y*.002)],20);
+  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(cx,cy,30,8,0,0,7);c.fill();
+  const shirt=gk?GK_SHIRT[0]:TEAMS[t.ti][1];
+  Body.draw2d(c,pts,B,Object.assign({},lk,{shirt,shorts:TEAMS[t.ti][2],socks:shirt,num:m.no,numCol:lumi(shirt)>150?'#111':'#fff',gloves:gk?'#f4f4f4':null,long:(lk.ls||0)<(gk?.6:.12)}),20);
+}
+// a weak computer: the frame's work over 14 ms on average for 3 s with the new graphics → «Απλά», once, with a short message
+const GW={t:0,s:0,n:0,done:false};
+function gfxWatch(ms,el){
+  if(GW.done||!newGfx()||mode!=='match'||!G||G.paused||document.hidden)return;
+  GW.s+=ms;GW.n++;GW.t+=el;if(GW.t<3)return;
+  if(GW.s/GW.n>14){OPT.gfx=1;saveOpts();GW.done=true;G.msg='Απλά γραφικά για πιο γρήγορο παιχνίδι';G.msgT=3}
+  GW.t=GW.s=GW.n=0}
+// a man sent off walks to the tunnel: his own look
+function drawLeaver(l){
+  const m=l.m,t=l.team;
+  if(!l.anim){l.anim=new Body.Anim(Body.make(m.h||182,m.w||75));l.anim.fresh=true;l.px=l.x;l.py=l.y;l.yaw0=Math.PI/2;l.lk=Object.assign({},m.look||{})}
+  const dx=l.x-l.px,dy=l.y-l.py,dt=clamp(G.t-(l.anim.lt??G.t),0,.1);if(hyp(dx,dy)>.5)l.yaw0=Math.atan2(dy,dx);l.vx=dt>0?dx/dt:0;l.vy=dt>0?dy/dt:0;l.px=l.x;l.py=l.y;
+  const v=hyp(l.vx,l.vy)/20,clip=l.pose==='protest'||l.pose==='plead'?['protest',1,0,9]:v<.35?['idle',1,0,9]:['walk',1,0,9];
+  const pts=bodyPose(l,l.anim.B,clip,{x:l.x/20,y:l.y/20,yaw:l.yaw0},l.yaw0);
+  envShadow(l.x,l.y,34,7.5);
+  Object.assign(l.lk,{shirt:t.color,shorts:t.shorts,socks:t.color,num:m.no,numCol:lumi(t.color)>150?'#111':'#fff'});
+  Body.draw2d(ctx,pts,l.anim.B,l.lk,20);
+}
 function star(x,y,r,c){
   ctx.fillStyle=c||'#ffe14d';ctx.beginPath();
   for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}
@@ -2510,18 +2643,19 @@ function draw(){
   drawStadium();
   const ring=aimRing(G.teams.find(t=>t.human!=null));if(ring)drawRing(ring);
   envShadowsAll(G.all);
-  const ents=G.all.map(p=>[depth(p.x,p.y),()=>drawPlayer(p)]);
+  const nw=newGfx(),dp=nw?drawBody:drawPlayer;
+  const ents=G.all.map(p=>[depth(p.x,p.y),()=>dp(p)]);
   ents.push([depth(G.ball.x,G.ball.y)+.5,drawBall]);
-  if(G.rules===0&&G.ref){const r=G.ref;ents.push([depth(r.x,r.y),()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
-    G.asst.forEach(a=>ents.push([depth(a.x,a.y),()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
-  for(const l of G.leavers)ents.push([depth(l.x,l.y),()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
+  if(G.rules===0&&G.ref){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
+    G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
+  for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus){const r=G.restart;drawArrow(r);   // the arrow: set pieces only
     if(r.autoIn>0&&r.autoIn<=10)bigText((r.kind==='penalty'?'Εκτέλεση σε ':'Καθυστέρηση: ')+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
     if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?PAD_N[km.pad.sprint]:keyName(km.keys.sprint[0]))+': όλοι μπροστά',r.autoIn>0&&r.autoIn<=10?112:86,17,'#cfe3d2')}}
   if(G.env.weather===4)envBanks(1);
   for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
-  if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)drawPlayer(G.restart.taker);   // a near-side thrower is drawn over the near board
+  if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)dp(G.restart.taker);   // a near-side thrower is drawn over the near board
   {const pn=G.pen,r=G.restart,k=pn&&G.phase==='pens'&&pn.stage==='aim'&&pn.gkSide!=null?pn.keeper:r&&r.kind==='penalty'&&opp(r.team).human!=null?opp(r.team).players.find(q=>q.gk&&!q.off):null,sd=pn&&G.phase==='pens'?pn.gkSide:r&&r.gkSide||0;
    if(k){const a=P(k.x,k.y+sd*16,0),c=P(k.x,k.y+sd*26,0),w=P(k.x+5,k.y+sd*16,0),v=P(k.x-5,k.y+sd*16,0);ctx.fillStyle='rgba(255,225,77,.75)';ctx.beginPath();   // PEN: the keeper's chosen side, a small mark at his feet
      if(sd){ctx.moveTo(c[0],c[1]);ctx.lineTo(w[0],w[1]);ctx.lineTo(v[0],v[1])}else ctx.ellipse(a[0],a[1],3*a[2],1.5*a[2],0,0,7);ctx.fill()}}
@@ -2686,11 +2820,11 @@ function hintText(){   // one short line: the keys of the match (the pad's butto
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',['Κανονικοί','Απλοί'],1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3','Χωρίς όριο'],1],
   ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],
-  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
+  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['gfx','Γραφικά',['Νέα','Απλά'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,aspect:0,stadium:0,weather:0,time:0,team:0,opp:1};
+const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,gfx:0,aspect:0,stadium:0,weather:0,time:0,team:0,opp:1};
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
@@ -3016,10 +3150,12 @@ function drawPage(c,t,ri){
     box(x-23,y-19,46,38,r===m.role?'#fff':'rgba(0,0,0,.6)');tx(r,x,y-8,12,r===m.role?'#111':'#cfe3d2','center');tx(v,x,y+8,17,r===m.role?'#111':atCol(v),'center');
     if(r===m.role){box(x-21,y+15,42,3,atCol(v))}}
   // the facts
-  box(676,56,268,206,'rgba(0,0,0,.45)');
+  box(676,56,268,206,'rgba(0,0,0,.45)');const fig=newGfx(),VX=fig?872:930;   // graphics v2: the man himself stands at the right of his facts
   [['Ύψος',m.h+' εκ.'],['Βάρος',m.w+' κιλά'],['Πόδι',m.foot==='Α'?'Αριστερό':'Δεξί'],['Αδύνατο: χρήση',m.wfu+' / 4'],['Αδύνατο: ακρίβεια',m.wfa+' / 4'],['Ηλικία',m.age+' ετών']]
-    .forEach(([k,v],i)=>{tx(k,690,76+i*26,14,'#cfe3d2','left',false);tx(v,930,76+i*26,15,'#fff','right')});
-  tx('Στυλ',690,232,14,'#cfe3d2','left',false);tx(m.style,930,248,15,'#ffe14d','right');
+    .forEach(([k,v],i)=>{tx(k,690,76+i*26,14,'#cfe3d2','left',false);tx(v,VX,76+i*26,15,'#fff','right')});
+  c.font='bold 15px Verdana,Tahoma,sans-serif';const sw=c.measureText(m.style).width;
+  tx('Στυλ',690,232,14,'#cfe3d2','left',false);tx(m.style,VX,248,fig&&sw>VX-690?Math.floor(15*(VX-690)/sw):15,'#ffe14d','right');
+  if(fig)pageMan(c,m,t,912,250);
   // the attribute groups, each with its average; a keeper's own group first, an outfield man's folded to its average
   const gk=m.zone==='ΤΦ',order=gk?[0,6,3,4,2,1,5]:[1,2,3,4,5,6,0];let col=0,y=272;
   for(const gi of order){const [n,ks]=PGRP[gi],fold=gi===0&&!gk,h=24+(fold?0:ks.length*18)+6;
@@ -3494,7 +3630,7 @@ function runTest(){
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testGfx].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
@@ -3554,6 +3690,66 @@ function testEnv(seed,out,fails){
   r.forEach(l=>out.push('    '+l));
 }
 // ---------- penalties: the view from behind the taker, the keeper's side (PEN, the user 2026-12-18) ----------
+// ---------- graphics v2 (PLAN «Graphics v2»): every man his own look, the body model on the pitch, the cost of a frame ----------
+function testGfx(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)},r=[],f2=x=>x.toFixed(2);
+  out.push('32. Γραφικά v2: η εμφάνιση του καθενός, το σώμα στο γήπεδο, το κόστος');
+  F(BODY,'δεν φορτώθηκε το μοντέλο σώματος (body/skeleton.js, body/draw2d.js)');if(!BODY){out.push(...r);return}
+  // every roster man has a look; in a squad no two alike (skin + hair colour + style + beard); at least 3 skin tones and 3 styles
+  const miss=[],dup=[],thin=[],moved=[];let nSk=0,nSt=0;
+  for(let ti=0;ti<TEAMS.length;ti++){const sq=squad(ti),keys=new Set(),sk=new Set(),st=new Set();
+    for(const m of sq){const L=m.look;if(!L||!L.skin||!L.hair||!L.style||L.beard==null||!L.boots){miss.push(TEAMS[ti][0]+' '+m.no);continue}
+      const k=L.skin+L.hc+L.style+L.beard;if(keys.has(k))dup.push(TEAMS[ti][0]+' '+m.no);keys.add(k);sk.add(L.skin);st.add(L.style);
+      if(L.hc===6&&m.age<33)miss.push(TEAMS[ti][0]+' '+m.no+' γκρίζα μαλλιά στα '+m.age)}
+    nSk+=sk.size/TEAMS.length;nSt+=st.size/TEAMS.length;if(sk.size<3||st.size<3)thin.push(TEAMS[ti][0]+' '+sk.size+'/'+st.size);
+    // made again from nothing (team and shirt number only): the same look
+    const old=SQ[ti];SQ[ti]=null;const again=squad(ti);SQ[ti]=old;for(const m of again){const o=old.find(q=>q.no===m.no);if(JSON.stringify(o.look)!==JSON.stringify(m.look))moved.push(TEAMS[ti][0]+' '+m.no)}}
+  r.push('εμφάνιση: '+TEAMS.length*20+' παίκτες, μέσα σε κάθε ομάδα '+nSk.toFixed(1)+' αποχρώσεις δέρματος και '+nSt.toFixed(1)+' κουρέματα κατά μέσο όρο');
+  F(!miss.length,'παίκτες χωρίς εμφάνιση ή λάθος: '+miss.slice(0,5).join(', '));F(!dup.length,'ίδια εμφάνιση στην ίδια ομάδα: '+dup.slice(0,5).join(', '));
+  F(!thin.length,'ομάδα με λιγότερες από 3 αποχρώσεις ή 3 κουρέματα: '+thin.join(', '));F(!moved.length,'η εμφάνιση δεν βγαίνει μόνο από ομάδα και νούμερο: '+moved.slice(0,5).join(', '));
+  // the same man looks the same in two matches and after a substitution (never from his slot)
+  const opt0=OPT.gfx;OPT.gfx=0;
+  const lookAt=()=>Object.fromEntries(G.teams[0].players.map(p=>[p.m.no,JSON.stringify(p.m.look)]));
+  game.start({level:1,mins:3,seed,auto:true,team:0,opponent:1});const l1=lookAt();game.start({level:1,mins:3,seed:seed+7,auto:true,team:0,opponent:3});const l2=lookAt();
+  F(Object.keys(l1).every(no=>l1[no]===l2[no]),'ο ίδιος παίκτης άλλη εμφάνιση σε δεύτερο αγώνα');
+  {const t=G.teams[0],p=t.players[6],out0=p.m,bi=t.roster.findIndex((m,i)=>!t.lineup.includes(i)),inn=t.roster[bi];G.phase='kick';draw();
+   const ok=swapNo(t,out0.no,inn.no).ok;G.t+=1/60;draw();const lk=inn.look;
+   F(ok&&p.m===inn&&p.lk&&p.lk.skin===lk.skin&&p.lk.style===lk.style&&p.anim.m===inn&&out0.look===squad(0).find(m=>m.no===out0.no).look,'μετά την αλλαγή ο παίκτης που μπήκε δεν έχει τη δική του εμφάνιση')}
+  // the body: a 192 cm man's head is higher on screen than a 170 cm man's, side by side
+  game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;G.ball.owner=null;
+  const tall=G.teams[0].players[3],small=G.teams[0].players[4];tall.m=Object.assign({},tall.m,{h:192,w:86});small.m=Object.assign({},small.m,{h:170,w:66});
+  for(const [p,x] of [[tall,CX-30],[small,CX+30]]){Object.assign(p,{x,y:CY,vx:0,vy:0,stun:0,pose:null,poseT:0});setFace(p,Math.PI/2)}
+  for(let i=0;i<10;i++){G.t+=1/60;draw()}
+  const headY=p=>{const a=p.anim;return bodyPose(p,a.B,clipFor(p,a),{x:p.x/20,y:p.y/20,yaw:Math.atan2(p.fy,p.fx)},Math.atan2(p.fy,p.fx))[3*BP.head+1]},ht=headY(tall),hs=headY(small);
+  r.push('ύψος στην οθόνη: το κεφάλι του 192 εκ. '+f2(hs-ht)+' px πιο ψηλά από του 170 εκ. (κάμερα «'+CAMS[cam.i].n+'»)');F(hs-ht>2,'ο ψηλός (192 εκ.) δεν φαίνεται ψηλότερος από τον κοντό (170 εκ.)');
+  // the clip for each state (body/README «Mapping from the game's state to clips»)
+  const p=G.teams[0].players[5],gk=G.teams[0].players[0],b=G.ball,zero={vx:0,vy:0,lunge:0,diving:false,dive:0,fallT:0,stumT:0,stun:0,pose:null,poseT:0,jock:0,req:null,pullT:0,leanT:0};
+  const C=(q,s,pre)=>{Object.assign(q,zero,s);setFace(q,0);b.owner=null;b.by=null;if(pre)pre(q);const c=clipFor(q,null);return c&&c[0]};
+  const ph0=G.phase,want=[['στέκεται','idle',p,{}],['τρέχει','run',p,{vx:100}],['σπριντ','sprint',p,{vx:150}],['ντρίμπλα','dribble',p,{vx:80},q=>{b.owner=q}],
+    ['jockey','jockey',p,{jock:.5,vx:20}],['τάκλιν με γλίστρημα','slide',p,{lunge:.2,vx:200}],['πέφτει','fall',p,{fallT:.5,stun:.5}],['βουτιά τερματοφύλακα','gk-dive',gk,{diving:true,dive:.3,dx:gk.x,dy:gk.y-60}],
+    ['πιάσιμο','gk-catch',gk,{pose:'catch',poseT:.3}],['πλάγιο','throw-in',p,{pose:'throwUp',poseT:.1}],
+    ['πανηγυρισμός','celebrate',p,{vx:60},q=>{G.phase='goal';G.scorer=q.team;G.goals.push({name:q.m.name,team:q.team.i,og:false})}],
+    ['ψαλιδάκι (σημερινό σχέδιο)',null,p,{pose:'overhead',poseT:.3}],['κόλπο (σημερινό σχέδιο)',null,p,{pose:'trick-feint',poseT:.3}]];
+  const wrong=[];for(const [n,w,q,s,pre] of want){const c=C(q,s,pre);G.phase=ph0;G.goals.length=0;if(c!==w)wrong.push(n+': '+c+' αντί για '+w)}
+  r.push('κλιπ ανά κατάσταση: '+(wrong.length?'ΛΑΘΟΣ '+wrong.join(', '):'όλα σωστά ('+want.length+')'));F(!wrong.length,'λάθος κλιπ: '+wrong.join(', '));
+  // a real match drawn every frame: every pose finite
+  game.start({level:1,mins:3,seed,auto:true});G.teams[0].human=null;let bad=0;
+  for(let i=0;i<900;i++){simStep(1/60);updateCam(1/60);if(i%3===0){draw();for(const q of G.all)if(q.anim&&!q.anim.q.every(Number.isFinite))bad++}}
+  r.push('15 s αγώνα, σχέδιο κάθε τρίτο καρέ: '+(bad?bad+' μη πεπερασμένες στάσεις':'όλες οι στάσεις πεπερασμένες'));F(!bad,'μη πεπερασμένη στάση σώματος στον αγώνα');
+  // the cost of draw(): 22 players and 3 officials, Νέα against Απλά; Απλά never touches the body model
+  game.start({level:1,mins:3,seed,auto:true});G.teams[0].human=null;G.rules=0;game.run(3);
+  const d2=Body.draw2d;let calls=0;Body.draw2d=function(){calls++;return d2.apply(this,arguments)};Object.assign(Body.draw2d,d2);
+  const cost=g=>{OPT.gfx=g;const ts=[];calls=0;for(let i=0;i<90;i++){G.t+=1/60;const t0=performance.now();draw();ts.push(performance.now()-t0)}ts.sort((a,c)=>a-c);return {ms:ts[45],calls:calls/90}};
+  cost(0);const cn=cost(0),co=cost(1);Body.draw2d=d2;
+  r.push('draw(): Νέα '+f2(cn.ms)+' ms, Απλά '+f2(co.ms)+' ms ανά καρέ (διάμεσος, 90 καρέ, 22 παίκτες + 3 διαιτητές), σώματα ανά καρέ '+cn.calls+' / '+co.calls);
+  F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα «Νέα» γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
+  // a weak computer: 3 s over 14 ms a frame → «Απλά» once, with the message
+  OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode;mode='match';for(let i=0;i<200;i++)gfxWatch(20,1/60);const sw=OPT.gfx===1&&G.msg==='Απλά γραφικά για πιο γρήγορο παιχνίδι';
+  OPT.gfx=0;for(let i=0;i<200;i++)gfxWatch(20,1/60);const once=OPT.gfx===0;GW.done=false;mode=md;
+  r.push('αργός υπολογιστής (20 ms το καρέ): '+(sw?'γυρίζει σε «Απλά» με μήνυμα':'δεν γυρίζει')+(once?', μία φορά':''));F(sw&&once,'δεν γυρίζει μόνο του σε «Απλά» (μία φορά) όταν το καρέ ξεπερνά τα 14 ms για 3 s');
+  OPT.gfx=opt0;
+  out.push(...r.map(x=>'    '+x));
+}
 function testPen(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},r=[];
   out.push('31. Πέναλτι: κάμερα πίσω από τον εκτελεστή, ο τερματοφύλακας διαλέγει πλευρά');
@@ -5113,11 +5309,11 @@ else{
   addEventListener('resize',()=>{layout();if(UI.cur)rerender(UI.cur)});   // resizing or rotating: the match goes on, everything re-lays out
   addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr)rerender(menuScr)});
   const frame=now=>{
-    const el=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+    const el=Math.min(.1,Math.max(0,(now-last)/1000)),w0=performance.now();last=now;
     pollPad(el);
     if(!(mode==='match'&&(G.auto||G.paused)))for(let r=el;r>1e-6;r-=1/30)simStep(Math.min(r,1/30));
     if(mode==='menu'&&G.phase==='end')demo();
-    updateCam(el);draw();hud();updateTouch(el);
+    updateCam(el);draw();hud();updateTouch(el);gfxWatch(performance.now()-w0,el);
     if(UI.cur===menuScr){const c=$('pvw');if(c)c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}   // the friendly page: a small live preview of the ground, weather and time
     requestAnimationFrame(frame);
   };
