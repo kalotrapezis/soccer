@@ -2321,6 +2321,24 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
 - **Bands changed to the new design (the test encoded the old bar):** the held shot fires at .66 s + the wind-up (was .36 s); the shoot-out's «c = 1» penalty is held .8 s (was .5); testV6's red is charge 1 (was .92, now yellow); the pad's □ check waits .2 s after the release (the wind-up). No band was widened.
 - **Not done here (marked):** the volley now flies as a strike (`SK.volley`: 620–860 px/s, topspin, its error × 1.3 at the goal line) but keeps the old `shot` pose; the half-volley, the pass, cross, lofted pass and first touches keep their old clips and paths; set-piece shots have no wind-up (the ball leaves at once, the clip from contact); the motion blur and the visible spin on the ball are not drawn; the keeper's reading of a curler is still the straight line, updated every frame.
 
+### 2–4 players with controllers, in the browser (the user, 2026-12-19; next week)
+
+- **No native app is needed.** The browser reads up to 4 controllers separately; only several keyboards cannot be told apart.
+- **The keyboard becomes its own user,** separate from the first controller (today the first controller is merged with the keyboard). Users: Πληκτρολόγιο, Χειριστήριο 1, 2, 3.
+  - One person alone still plays with whichever device they touch: the first device pressed takes the human side.
+  - Each user has its own row in «Πλευρές».
+- **Two or more people in the same team (co-op).** Control works as today, one man each.
+  - On a pass, the receiver goes to the team-mate's person, so the players hand the play to each other; the passer's person takes the nearest man to his own.
+  - Q (switch) only moves among the men no other person holds.
+  - The CPU never controls a man a person holds.
+- **Markers:** a coloured circle under each controlled man and a «P1»…«P4» tag above him: P1 blue, P2 red, P3 yellow, P4 purple. A person's man who is off screen is shown as an arrow of his colour at the screen edge, pointing to him.
+- **Tests:**
+  - 2 fake pads on one team: after a pass the receiver belongs to the other person;
+  - no man is held by two people;
+  - Q skips a held man;
+  - the colours and tags are drawn;
+  - an off-screen man gets an edge arrow.
+
 ## Future list
 
 - **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
