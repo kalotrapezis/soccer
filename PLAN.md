@@ -2452,6 +2452,39 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - Also: when the ball is fast or lofted, mark it better (a slightly bigger drawn ball in flight, a clear shadow, a small ring under it on the ground at speed), and check the camera keeps it on screen.
 
 
+### The user's practice video, watched frame by frame (2026-12-19, `docs/practice-video-2026-12-19.md`)
+
+The user recorded 12 minutes of Προπόνηση: many one-on-ones «to show how stupidly the keeper behaves», shots with and without Q, and set pieces (not analysed). Every claim below has video times in the note.
+
+**Shots: the user's finding holds.**
+- Inside the box, every shot without Q was low and nearly all scored.
+- Outside the box, 16 of 17 shots without Q floated: 4 hit the crossbar, 2 the post, 9 went over and 1 was saved; none scored. The only goal from a high ball was the Q lob.
+- The four bar hits come down onto the bar, arriving at 1.35–2.05 m after a peak of 3.5–4.5 m. That is a lob's shape, not a rising shot clipping the bar.
+
+**The causes, in `strike()`** (index.html around lines 1170–1177):
+- The height error goes up to ±120 px, grows with the flight time, and is as likely to go up as down. With a shooter's accuracy of .55–.7 in play, the aim at the goal line often lands at 30–80 px, around the 34 px bar.
+- Every big upward miss is folded to 42–74 px, just over the bar.
+- When that error lifts a blue tap above 22 px, it is no longer treated as low. It is then launched under the full gravity of 900 px/s², and the solver lofts it to about 4 m, so it falls onto the bar.
+- The low-shot rule (about line 1174) only applies when the keeper is within 8 m. He stops 6–7 m off his line, so the rule only works inside the box.
+- A long drive with no error still peaks at 1.5–2× the bar from 30–35 m, because the gravity is high and the bar is low (1.70 m).
+- **Ruled out:** an automatic chip for the human (only the CPU chips), and a stuck Q flag.
+
+**The keeper in one-on-ones:**
+- He stays 2.5–4 m off his line until the attacker is 22 m out (the rush threshold, about line 2284), then sprints to 6–7 m (about line 2292). He is still moving when the shot comes from 16–19 m, which leaves a gap of 9–13 m.
+- He dives flat and sideways .2–.3 s after the strike, even under balls 3–4 m high. His one-on-one dive never checks the ball's height; only a chip makes him backpedal (about line 2253).
+- When he does come right out, he stands upright 1–2 m from the attacker and does not smother, or he jogs beside the dribbler to the post.
+
+**Walking the ball into the goal:** about line 1088 clamps a carried ball inside the goal line, so the carrier stalls at the post.
+
+**The fixes, ranked (with the replay tools first, and each checked on video):**
+1. Cap the height error and keep blue shots low; size the error from the shooter.
+2. Remove the fold to just over the bar for blue and green.
+3. Flatten the long drive, and make yellow a rising «rocket» (with the goal at its real size and real gravity in the realism batch).
+4. The keeper comes out earlier and is set at 3–5 m from the ball before the shot.
+5. His dive takes the ball's height into account.
+6. He smothers a loose touch: he attacks the ball when it leaves the attacker's foot.
+7. A dribbler can carry the ball into the net.
+
 ### FIRST when work resumes: replays, a whole-match replay, and video export (the user, 2026-12-19)
 
 The user: «when I asked you to test, I meant to *see* it, not only run the code. In the code it may look right; on screen it is obvious that something does not happen as it should.» So the next session starts with tools to watch what happened, before any tuning.
