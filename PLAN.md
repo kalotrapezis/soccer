@@ -2455,6 +2455,7 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - two knocks cover about 15 m, not 30.
 
    Check it on video against the penalty area (16.5 m deep).
+   **The user's own count:** in practice, from the centre spot to the goal (52.5 m), running with knocks takes exactly 3 knocks today, about 17 m each. With the new target of 6–8 m it should take about 7–8. This is the test: a practice lab from the centre spot, sprinting with run-key knocks to the goal line, counts the knocks, and the user checks it the same way in Προπόνηση.
    The approved targets were 2.5–3 m for a good dribbler and 3.5–4 m for an average one, and these men had Ντρίμπλα 59–73. In play the gaps are 1–2 m longer than in the lab, and up to 10.6 m (a chain or a stray knock). Check the lab against play on the replay video: the defenders' pressure, the knock at full sprint, the chain factor ×1.5, and the ball rolling on with low friction. Bring a match knock to about 3–4 m for these men, so he keeps it unless a defender is right there.
 6c. **Free kicks: the line says «over the wall», the ball never goes over** (the user, in practice). The drawn aim line shows a path over the wall, but the struck ball always hits it. The CPU did score from a free kick, and the tests pass, but the user could not. Likely causes:
    - the preview line and the real flight disagree (the shots batch's `flySim`, spin and lift, the height error in `strike()`);
