@@ -398,7 +398,7 @@ function kickoff(t){
   for(const u of G.teams){u.koPress=false;for(const p of u.players){p.kox=p.x;p.koy=p.y}}   // everyone holds his kick-off place until the first pass
   if(G.ref)Object.assign(G.ref,{x:CX+60,y:CY-110,vx:0,vy:0});   // the referee waits by the centre circle; the whistle ends the 'kick' phase
 }
-function ev(type,team,x){G.ev.push(Object.assign({t:+G.t.toFixed(2),type,team:team?team.i:null},x))}
+function ev(type,team,x){G.ev.push(Object.assign({t:+G.t.toFixed(2),type,team:team?team.i:null},x));if(type==='full-time'&&G.log)logSave()}
 function take(p){
   const b=G.ball,t=p.team,knock=b.kind==='touch'&&b.lastTeam===t;
   if(G.offs){if(G.offs.set.has(p)&&G.offs.team===t&&G.phase==='play')return offsideTaken(p);G.offs=null}
@@ -739,7 +739,7 @@ function toePoke(p){
 }
 // tap C: a standing leg stretch for the ball (hold C is still the full slide)
 function legPoke(p){
-  const b=G.ball,t=p.team,ow=b.owner;p.pose='leg';p.poseT=.35;if(ow&&ow.team!==t)t.st.tt++;
+  const b=G.ball,t=p.team,ow=b.owner;p.pose='leg';p.poseT=.35;if(ow&&ow.team!==t)t.st.tt++;if(logOn(p))logAct(p,'τέντωμα ποδιού');
   if(dist(p,b)>=PR+16||p.stun>0){ev('leg-poke',t,{won:false});return}
   if(ow&&ow.team!==t&&!ow.gk){
     const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG;
@@ -755,7 +755,7 @@ function trick(p,ix,iy){
   const v=hyp(p.vx,p.vy),fx=v>30?p.vx/v:p.fx,fy=v>30?p.vy/v:p.fy,h=hyp(ix,iy),dot=h>.1?(ix*fx+iy*fy)/h:1,cr=h>.1?(fx*iy-fy*ix)/h:0;
   const kind=h<.1||dot>.5?'feint':dot<-.85?'drag':dot<-.2?'roulette':'step';
   const foes=opp(t).players.filter(q=>!q.gk&&!q.off&&q.stun<=0).sort((a,c)=>dist(a,p)-dist(c,p)),near=foes[0]&&dist(foes[0],p)<45?foes[0]:null;
-  p.energy=Math.max(0,p.energy-.03);p.trickT=.35;p.pose='trick-'+kind;p.poseT=.35;ev('trick',t,{kind});
+  p.energy=Math.max(0,p.energy-.03);p.trickT=.35;p.pose='trick-'+kind;p.poseT=.35;ev('trick',t,{kind});if(logOn(p))logAct(p,'κόλπο');
   // failing near a defender leaves the ball loose
   if(near&&rnd()<clamp(.3-.35*p.a.dri+(dist(near,p)<25?.15:0),.02,.45)){loose();b.vx=fx*120+rr(-60,60);b.vy=fy*120+rr(-60,60);ev('trick-lost',t);return true}
   if(kind==='feint'){ev('feint',t);   // his Ντρίμπλα against the defender's reading (Αμυντική αντίληψη) and balance
@@ -1036,7 +1036,7 @@ function freeMate(r,b,cone,lo,hi){const o=opp(r.team),ms=r.team.players.filter(q
   const any=ms.filter(q=>inR(q,230)&&free(q)).sort((a,c)=>dist(a,b)-dist(c,b))[0];if(any)return any;
   const room=q=>Math.min(mk(q),...o.players.map(e=>segDist(e,b,q)+15));const sc=q=>room(q)-Math.max(0,dist(q,b)-230)*.3;return ms.filter(q=>dist(q,b)>=lo).sort((a,c)=>sc(c)-sc(a))[0]||null}
 function setKick(c,swerve,band){
-  const g=G,r=g.restart;if(!r)return false;
+  const g=G,r=g.restart;if(!r)return false;LOGR={c,set:r.kind,dx:Math.cos(r.angle||0),dy:Math.sin(r.angle||0)};
   const p=r.taker,t=r.team,b=g.ball,z=setZones(r),zone=band!=null?'green':zoneOf(z,c),acc=(r.kind==='throwin'?.85:setSkill(r))*(.8+.2*p.energy);
   let ang0=r.angle,D0=null;
   if(r.kind==='throwin'&&band===0){const m=freeMate(r,b,50*DEG,80,280),o=opp(t).players;
@@ -1393,6 +1393,7 @@ function touch(p,big,dir){
   Object.assign(b,{owner:null,x:p.x+p.fx*13,y:p.y+p.fy*13,vx:p.fx*u,vy:p.fy*u,vz:0,z:0,kind:'touch',lastTeam:p.team,bend:null,late:0});
   p.noBall=.15;p.charging=null;p.sprint=true;p.kOn=G.t;p.team.passTo=p;p.team.passT=.8;   // he stays the controlled man while it rolls
   if(big)ev('big-touch',p.team);
+  if(logOn(p))logAct(p,'πέταγμα');
   return true;
 }
 // ---------- kicks: power and accuracy ----------
@@ -1507,7 +1508,7 @@ const zoneOf=(z,c)=>c<z.g0?'blue':c<=z.g1?'green':c<z.r0?'yellow':'red';
 // the CPU stops the bar around the middle of green, less precisely on lower levels
 const cpuCharge=(p,kind,ang)=>{const z=kickZones(p,kind,ang);return clamp((z.g0+z.g1)/2+(rnd()+rnd()-1)*(z.g1-z.g0)*[1.3,.9,.6][G.level],.05,1)};
 function doKick(p,r){
-  const t=p.team,b=G.ball,hum=t.human!=null;let ang=Math.atan2(r.dy,r.dx);
+  LOGR=r;const t=p.team,b=G.ball,hum=t.human!=null;let ang=Math.atan2(r.dy,r.dx);
   if(r.kind==='shoot'){
     const gx=goalX(t);ang=aimGoal(p,r.hy);   // a shot always goes at goal: up/down only picks the corner
     if((b.x-ownX(t))*t.dir<PL/2||hyp(gx-b.x,CY-b.y)>.55*PL)return clearance(p);   // far from goal: a hurried hoof upfield (διώξιμο)
@@ -1621,7 +1622,7 @@ function chase(p,spr){
 function segPoint(r,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,s=clamp(((r.x-a.x)*dx+(r.y-a.y)*dy)/l,0,1);return {x:a.x+dx*s,y:a.y+dy*s}}
 function tackle(p,dx,dy){
   if(p.lunge>0||p.stun>0)return;
-  setFace(p,Math.atan2(dy,dx));p.req=null;p.lunge=.26;p.won=false;p.tried=false;p.team.st.tt++;G.stats.tackles++;sfx('tackle');
+  setFace(p,Math.atan2(dy,dx));p.req=null;p.lunge=.26;p.won=false;p.tried=false;p.team.st.tt++;G.stats.tackles++;sfx('tackle');if(logOn(p))logAct(p,'τάκλιν');
 }
 function cpu(p,t,dt){
   const b=G.ball,ow=b.owner;
@@ -1975,6 +1976,8 @@ function kick(p,dx,dy,spd,vz,kind){
   Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,late:0,chip:false,by:p,blk:undefined,chDec:null,svd:null,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
   if(G.kickPending===p.team)G.kickPending=null;
   p.noBall=.3;p.charging=null;sfx('kick');
+  if(G.log&&p.team.human!=null&&(logOn(p)||LOGR&&LOGR.set)){const rk=G.restart?G.restart.kind:LOGR&&LOGR.set;logAct(p,rk?'εκτέλεση '+SET_N[rk]:{shot:'σουτ',pass:'πάσα',cross:'σέντρα',through:'κάθετη',clear:'διώξιμο',throw:'ρίξιμο'}[kind]||kind||'χτύπημα')}
+  LOGR=null;
 }
 // the CPU (and the keeper) picks a mate and kicks toward him, under the same body and accuracy rules
 function pass(p,hx,hy,c,lob){
@@ -2623,7 +2626,7 @@ function simStep(dt){
   if(G.paused)return;
   for(let i=TAPS.length-1;i>=0;i--){const a=TAPS[i];if(a.left<=0){VPAD[a.n]=false;TAPS.splice(i,1)}else{VPAD[a.n]=true;a.left-=dt}}
   if(BOT&&G.teams[0].human!=null)botStep(dt);
-  readInputs();step(dt);
+  readInputs();step(dt);if(G.log)logStep();
 }
 // scripted "child" for the human side
 function botStep(dt){
@@ -2661,6 +2664,7 @@ function botStep(dt){
   }
 }
 addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.altKey&&e.code==='KeyL'){e.preventDefault();if(G&&G.log)logSave();return}   // the play log, now
   if(UI.cur)return screenKey(e);
   if(mode!=='match')return;
   const m=KEYMAP[0].keys,is=a=>m[a].includes(e.code);
@@ -2679,16 +2683,51 @@ function hintText(){   // one short line: the keys of the match (the pad's butto
   return (pad?'Μοχλός: κίνηση':'Κίνηση: '+(mv==='↑←↓→'?'βελάκια':mv+' ή βελάκια'))+Object.keys(S).map(a=>' · '+k(a)+' '+S[a]).join('');
 }
 
+// ---------- play log (the user, 2026-12-19): what the human did and what came of it, one line per action; nothing when off ----------
+let LOGR=null,LOGDL=0;   // LOGR: the kick request being struck (bar fill, aim); LOGDL: downloads made (the tests read it)
+const logOn=p=>G&&G.log&&p&&p.team.human!=null&&(p===p.team.sel||p.gk||G.restart);
+function logAct(p,kind){
+  const b=G.ball,a=p.m.at,d=Math.round,ang=x=>d(x/DEG)+'°',sp=hyp(b.vx,b.vy),r=LOGR,kick=['πάσα','σουτ','σέντρα','κάθετη','διώξιμο','ρίξιμο','εκτέλεση','βολέ','σκαστή'].some(k=>kind.startsWith(k));
+  let x=' · '+kind;
+  if(kick){const fl=p.team.flash&&p.team.flash.t===G.t?p.team.flash:null,act=Math.atan2(b.vy,b.vx),aim=r?Math.atan2(r.dy||0,r.dx||0):act;
+    x+=(r&&r.c!=null?' · κράτημα '+(r.c*(kind==='σουτ'?.36:.28)).toFixed(2)+' s (μπάρα '+r.c.toFixed(2)+(fl?', '+({blue:'μπλε',green:'πράσινο',yellow:'κίτρινο',red:'κόκκινο'}[fl.zone]||['κοντινή','μεσαία','μακρινή'][fl.band]||''):'')+')':'')+
+      ' · γωνία σώμα–χτύπημα '+ang(Math.abs(angD(act,p.face)))+' · στόχος '+ang(aim)+' → '+ang(act)+' · '+(sp/20).toFixed(1)+' m/s'}
+  const l='['+footMin()+'′ · '+new Date().toTimeString().slice(0,8)+'] Νο'+p.m.no+' '+(p.m.role||'')+' Ντρ '+d(a.dri)+' Κον '+d(a.ctl)+' Τελ '+d(a.fin)+' Ταχ '+d(a.spd)+' ενέργεια '+p.energy.toFixed(2)+x;
+  G.log.open.push({l,p,kind,kick,knock:kind==='πέταγμα',t0:G.t,i0:G.ev.length,x0:b.x,y0:b.y,gap:0,own:null});LOGR=null;
+}
+function logStep(){   // the outcomes, as they come
+  const g=G,b=g.ball,L=g.log;
+  for(const e of L.open.slice()){const t=e.p.team,evs=g.ev.slice(e.i0),has=k=>evs.find(v=>v.type===k),m=(x,y)=>(hyp(x-e.x0,y-e.y0)/20).toFixed(1)+' m',age=g.t-e.t0;let o=null;
+    if(e.own){if(b.owner&&b.owner.team!==t||g.restart&&g.restart.team!==t)o=e.own+', χάθηκε σε 2 s';else if(g.t-e.ownT>=2)o=e.own}
+    else if(has('goal'))o=has('goal').team===t.i?'γκολ':'γκολ των αντιπάλων';
+    else if(e.kick&&has('save')&&has('save').team!==t.i)o='απόκρουση, '+m(b.x,b.y);
+    else if(has('out')||g.restart&&age>.05)o='έξω'+(g.restart?' ('+SET_N[g.restart.kind]+' '+(g.restart.team===t?'δικό μας':'αντιπάλων')+')':'')+', '+m(b.x,b.y);
+    else if(e.knock){if(!b.owner)e.gap=Math.max(e.gap,dist(e.p,b));else o=(b.owner===e.p?'την ξαναπήρε':b.owner.team===t?'σε συμπαίκτη':'την πήραν οι αντίπαλοι')+', κενό ως '+(e.gap/20).toFixed(1)+' m, '+m(b.x,b.y)+' ως εκεί'}
+    else if(e.kick){if(b.owner&&(b.owner!==e.p||age>.4)){const w=b.owner.team===t?'δικός μας':'αντίπαλος';if(w==='δικός μας'){e.own='επόμενος: δικός μας, '+m(b.x,b.y);e.ownT=g.t}else o='επόμενος: αντίπαλος, '+m(b.x,b.y)}}
+    else if(age>=1)o=has('foul')&&has('foul').team===t.i?'φάουλ':b.owner&&b.owner.team===t?(e.kind==='κόλπο'?'την κράτησε':'πήρε την μπάλα'):has('trick-lost')?'την έχασε':'όχι';
+    if(!o&&age>8)o='—';
+    if(o){L.lines.push({t:e.t0,l:e.l+' → '+o});L.open.splice(L.open.indexOf(e),1)}}
+}
+function logText(){const L=G&&G.log;if(!L)return '';
+  return 'Ποδόσφαιρο — καταγραφή παιχνιδιού\n'+L.head+'\n'+L.lines.concat(L.open.map(e=>({t:e.t0,l:e.l+' → (χωρίς αποτέλεσμα ακόμα)'}))).sort((a,b)=>a.t-b.t).map(x=>x.l).join('\n')+'\n'}
+function logSave(){   // download it (a Blob: no server needed) and keep the last 3 matches in localStorage (each capped)
+  const txt=logText();if(!txt)return;const n=new Date(),z=x=>String(x).padStart(2,'0');LOGDL++;
+  const keep=(store.get('soccer-log-v1')||[]).filter(x=>typeof x==='string');keep.push(txt.slice(-60000));store.set('soccer-log-v1',keep.slice(-3));
+  if(TEST)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
+  a.download='podosfairo-log-'+n.getFullYear()+'-'+z(n.getMonth()+1)+'-'+z(n.getDate())+'-'+z(n.getHours())+z(n.getMinutes())+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+
 // ---------- options (saved) ----------
 // [key, label, values, locked during a match]
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',['Κανονικοί','Απλοί'],1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3','Χωρίς όριο'],1],
   ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],
   ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
-  ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1]];
+  ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1],['log','Καταγραφή παιχνιδιού',['Όχι','Ναι'],1]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,aspect:0,stadium:0,weather:0,time:0,team:0,opp:1};
+const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,aspect:0,stadium:0,weather:0,time:0,team:0,opp:1,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
@@ -3301,6 +3340,7 @@ function startMatch(o){
   mode='match';show(null);audio();
   if(document.activeElement)document.activeElement.blur();
   newMatch(o,0);G.auto=!!o.auto;G.autoSwitch=OPT.autoSwitch===0;
+  if(o.log||OPT.log===1&&!TEST&&o.log!==false){const tm=G.teams.map(t=>t.name).join(' – ');G.log={lines:[],open:[],head:new Date().toLocaleString('el-GR')+' · '+tm+' · '+LEVELS[G.level]+' · '+G.mins+' λεπτά'}}
   G.assist=o.assist!=null?!!o.assist:OPT.assist===0?G.level===0:OPT.assist===1;cam.i=o.cam;cam.zm=1;
   G.closeups=!!o.closeups&&!QS.has('test');if(G.closeups)walkOut();   // close-ups: off in the test suite and in game.start matches (unless asked)
   updateCam(1);
@@ -3358,7 +3398,7 @@ const game={
     startMatch({level:pickIx(o.level,LEVELS,1),mins:o.mins||3,team:[team,op],
       subs:o.subs==='unlimited'||o.subs===Infinity?Infinity:3,autoSubs:!!o.autoSubs,assist:o.assist,rules:o.rules==='Απλοί'||o.rules===1?1:0,
       offside:o.offside!==false,cards:o.cards!==false,offLine:o.offLine!==false,
-      seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto,env:o.env});   // env: {stadium, weather, time} by index or name; none = Καθαρός, Μέρα
+      seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto,env:o.env,log:o.log});   // env: {stadium, weather, time} by index or name; none = Καθαρός, Μέρα
     if(o.closeups){G.closeups=true;walkOut()}   // the close-ups' own tests and frames
     return game.state();
   },
@@ -5239,6 +5279,18 @@ function testC(seed,out,fails){
      ' · σημαδεμένες στη βαθμολογία '+marks+' · φυσική κατάσταση και πλάνο ανά ομάδα '+(fitOk?'ναι':'ΟΧΙ')+' · παλιό πρωτάθλημα ενός παίκτη '+(oldOk?'φορτώνει':'ΟΧΙ'));
    F(c.done&&real===13&&res.length===28&&mineR.length===13&&mineR.every(m=>!m.gen),'στο πρωτάθλημα 2 παικτών δεν παίχτηκε κάθε αγώνας ανθρώπινης ομάδας (13)');F(teamOk===real&&turnOk===real,'η σειρά των παικτών δεν φαίνεται ή δεν παίζει η σωστή ομάδα');
    F(hh&&hh.pl===hh.home&&hh.away==null,'άνθρωπος–άνθρωπος: δεν παίζει ο γηπεδούχος με τον υπολογιστή φιλοξενούμενο');F(marks===2,'η βαθμολογία δεν σημαδεύει και τις δύο ανθρώπινες ομάδες');F(fitOk,'η φυσική κατάσταση ή το πλάνο δεν κρατιούνται ανά ομάδα');F(oldOk,'παλιό πρωτάθλημα ενός παίκτη δεν φορτώνει')}
+  // 7: the play log: a short bot match with it on has the header, shots, passes and a knock-on with their outcomes, and is kept at full time; off = no lines, no download
+  {const dl0=LOGDL,kept0=localStorage.getItem('soccer-log-v1');
+   const p=labV2(seed,{log:true});striker(p);Object.assign(p,{x:CX-300,y:CY,vx:0,vy:0});setFace(p,0);take(p);p.hold=0;ballStep(0);game.input({x:1});runFor(.4);
+   game.tap('sprint',.05);runFor(.15);game.tap('sprint',.05);runFor(2.5);game.input();const kn=G.log.lines.map(x=>x.l).filter(l=>l.includes(' · πέταγμα'));
+   game.start({level:0,mins:3,seed,auto:true,log:true});game.bot('runner');while(G.phase!=='end')simStep(1/60);game.bot(null);
+   const txt=logText(),ls=G.log.lines.map(x=>x.l),has=k=>ls.find(l=>l.includes(' · '+k+' ')&&/ → (?!—)/.test(l)),dl=LOGDL-dl0,kept=(store.get('soccer-log-v1')||[]).slice(-1)[0]===txt.slice(-60000);
+   game.start({level:0,mins:3,seed,auto:true});game.bot('runner');while(G.phase!=='end')simStep(1/60);game.bot(null);const off=!G.log&&LOGDL-dl0===dl;
+   kept0==null?localStorage.removeItem('soccer-log-v1'):localStorage.setItem('soccer-log-v1',kept0);
+   const sh=has('σουτ'),ps=has('πάσα');
+   r.push('καταγραφή: '+ls.length+' γραμμές στον αγώνα του ρομπότ, επικεφαλίδα '+(txt.startsWith('Ποδόσφαιρο — καταγραφή')?'ναι':'ΟΧΙ')+', λήψη στο τέλος '+dl+', στο localStorage '+(kept?'ναι':'ΟΧΙ')+', κλειστή: '+(off?'τίποτα':'ΓΡΑΜΜΕΣ')+
+     '\n      '+[sh,ps,kn[0],ls.find(l=>l.includes(' · εκτέλεση'))].map(l=>l||'(ΛΕΙΠΕΙ)').join('\n      '));
+   F(txt.startsWith('Ποδόσφαιρο — καταγραφή')&&sh&&ps&&kn[0]&&/ → (?!—)/.test(kn[0]),'η καταγραφή δεν έχει επικεφαλίδα ή γραμμή σουτ, πάσας και πεταγματος με αποτέλεσμα');F(dl===1&&kept,'η καταγραφή δεν κατεβαίνει ή δεν κρατιέται στο τέλος');F(off,'καταγραφή κλειστή αλλά γράφει ή κατεβάζει')}
   out.push('    '+r.join('\n    '));
 }
 
