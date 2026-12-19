@@ -2426,7 +2426,19 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - It is safer today to pass from the keeper to a defender and let him clear, because whatever the keeper kicks up the pitch always finds an opponent: there is always one in front. He cannot move with the ball (the bug above).
    - His kick is far too strong: it does not only reach the other end, it goes out. On a full-size pitch it should land a little past halfway. The user will show how it looks in the console games.
 3. **No pass in a 2-on-0.** The user and a team-mate are past every defender, and the user cannot pass to him to score. This is the same offside filter that kills the through ball: an «offside» mate is refused as a target. Too much is automatic. The player chooses the pass; if the mate is really offside, the flag goes up.
-4. **Shots: high or low «whenever it likes».** The user sees some shots go high and others normal without choosing. The kind is picked automatically (`shotPlan`: curler or knuckle from attributes and aim, and the lift held). Make it predictable: the bar sets the height, the lift key makes a chip, and curl only on a set piece's left/right or a clear far-post aim. The log names the kind and why it was chosen. List everything else that is automatic, so the user knows what he controls.
+4. **Shots turn into a chip by themselves («whenever it likes»).** The user's correction: this is not about curl. Some shots go up like the lifted shot (Q held), floating high, without Q pressed and without being asked. The user wants:
+   - a light press: a low placed shot along the ground;
+   - more press: a fine, hard, driven shot;
+   - high only with Q.
+
+   Find what turns a shot into a chip or a high, floating ball without Q:
+   - an automatic chip when the keeper is off his line;
+   - `chipShot` or `shotPlan` choosing it;
+   - the backspin lift on a short hold;
+   - a stale `inp.lift`.
+
+   Make it never happen without Q. The log must name the kind (shot or chip) and record whether Q was held at the press and at the release.
+
 5. **The tackle key needs one clear rule.** Today a D tap is the standing leg stretch, and holding it .18 s is the slide. That is fine (the console games do the same) but the user is unsure: «is the double press the slide?».
    - Decide one rule and show it on the keys page and in the help line.
    - The long full-leg stretch, when he is close; the slide when he is further.
