@@ -2128,6 +2128,41 @@ Old saved tactics convert:
 
 **Order (the coordinator's proposal, the user may change it):** right after the merge, because it is what the user misses while playing. Then the end of the match, the officials' signals, and the realism batch (keeper v2, the ball's physics, the limits at our pace).
 
+### After a foul: a short scene and a reset, or a quick free kick (the user, 2026-12-19)
+
+The user, about the seed-173 failure «a set piece is taken while a player is still on the ground»: in football games a foul always brings a pause. A short scene shows the referee, and somebody helping the fouled man up. Then the players take their places, so when we are back on the pitch the picture is different, like a reset. Only the most modern games also let you take it at once: even with a man still down, a foul in midfield where you just want to pass can be taken straight away, to catch the opponent out.
+
+**Default: the scene, then the set piece (a «ceremonial» free kick):**
+- **The whistle.** The referee runs in and shows the free kick with his signal (see the officials' signals): the direction of play, and an arm up for an indirect free kick. If there is a card, the card scene we already have.
+- **The scene,** about 2–3 s and skippable with any key. A close-up camera like the walk-out:
+  - the fouled man gets up, or a team-mate or the offender offers a hand;
+  - sometimes a short protest (the pose we have);
+  - the referee points at the spot.
+- **The reset.** Players take sensible places for the restart: the wall (when the distance asks for one), markers on the runners, the taker at the ball. The fouled man is on his feet before the kick, unless he is being treated.
+- **Then the usual set piece:** aim, power, the 60 s time-wasting limit.
+
+**The quick free kick (Law 13 allows it when the referee has not stopped play for a card, a wall or an injury):**
+- **Who can take it:** for about 2 s after the whistle, before the scene starts, the team that got the free kick can take it at once. The pass key passes to the nearest free mate; the through key plays it forward. It is taken from where the ball is, near the spot.
+- **What follows:**
+  - no scene and no reset; opponents may still be close, and some may still be down;
+  - the fouled man stays down a moment and gets up by himself;
+  - the camera stays in play.
+- **Not allowed:**
+  - after a card (the referee stops play to show it);
+  - when a wall is asked for;
+  - in the opponent's penalty area;
+  - when a man is hurt badly.
+- **The computer** takes a quick one sometimes: in midfield with an attack on, more often in a Προωθημένες or attacking team.
+- **On screen:** a small hint «S: γρήγορο φάουλ» under the clock for those 2 s, showing the real pass key from KEYMAP.
+
+**Tests** (they replace «a set piece is taken while a player is still on the ground»):
+- a ceremonial free kick never starts while a man is still down;
+- a quick free kick is allowed in its 2 s window, with or without a man down, and refused after a card or in the penalty area;
+- after the scene, the wall is at 9.15 m and players are at their places;
+- any key skips the scene.
+
+**Order:** with the officials' signals and the end-of-match scene, because all three are scenes with the same camera and poses.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
