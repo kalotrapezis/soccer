@@ -1384,7 +1384,10 @@ function human(p,t,dt){
 function touch(p,big,dir,key){   // key: the run-key knock-on (the human), the shorter one
   const b=G.ball,v=hyp(p.vx,p.vy),s=165*(.82+.3*p.a.spd)*(!p.tired&&p.energy>0?1.3:1),cl=1-clamp((p.a.dri+p.a.ctl)/2,.5,1),cl2=1-clamp((p.a.dri+p.a.ctl)/2,.4,1);   // cl: how loose his touch is (Ντρίμπλα, Κοντρόλ)
   const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.46:.22)*(.75+.25*p.a.acc))*(key?(big?1:1.5)*(.77+.33*cl2+1.17*cl2*cl2):.85+(big?2:5)*cl),se=big?s*.75:Math.max(v,s*.9);   // shorter (the user, 2026-12-19): largest gap about 2–3 m for a fine dribbler, 3.5–4 m average, 5 m poor; a chain touch never longer than the first   // never further than half a second of his sprint
-  {const a0=dir!=null?dir:Math.atan2(p.fy,p.fx),e=cl*.9*rr(-1,1),rm=a=>{const c=Math.cos(a),s=Math.sin(a);return Math.min(c>.01?(R-50-p.x)/c:c<-.01?(p.x-L-50)/-c:1e9,s>.01?(B-50-p.y)/s:s<-.01?(p.y-T-50)/-s:1e9)};setFace(p,rm(a0+e)<400&&rm(a0-e)>rm(a0+e)?a0-e:a0+e)}   // near a line the stray goes to the inside   // where he runs (or faces); a poor dribbler's touch strays up to about 10–15°
+  // the run-key knock: a good dribbler knocks it away from the nearest man in front (within 15 m, up to 100° off his line): up to .4 rad (23°) at Ντρίμπλα/Κοντρόλ 100, none at 50 (the user 2026-12-19: skill must decide)
+  let aw=0;if(key){const a1=dir!=null?dir:Math.atan2(p.fy,p.fx);let q0=null,qd=300;for(const q of opp(p.team).players)if(!q.gk&&!q.off&&!(q.stun>0)){const dq=dist(q,p);if(dq<qd&&Math.abs(angD(Math.atan2(q.y-p.y,q.x-p.x),a1))<100*DEG){qd=dq;q0=q}}
+    if(q0)aw=-Math.sign(angD(Math.atan2(q0.y-p.y,q0.x-p.x),a1))*.4*clamp(((p.a.dri+p.a.ctl)/2-.5)*2,0,1)}
+  {const a0=(dir!=null?dir:Math.atan2(p.fy,p.fx))+aw,e=cl*.9*rr(-1,1),rm=a=>{const c=Math.cos(a),s=Math.sin(a);return Math.min(c>.01?(R-50-p.x)/c:c<-.01?(p.x-L-50)/-c:1e9,s>.01?(B-50-p.y)/s:s<-.01?(p.y-T-50)/-s:1e9)};setFace(p,rm(a0+e)<400&&rm(a0-e)>rm(a0+e)?a0-e:a0+e)}   // near a line the stray goes to the inside   // where he runs (or faces); a poor dribbler's touch strays up to about 10–15°
   // ball speed u so that the gap to a runner at speed se peaks at d: gap = (u − se − se·ln(u/se)) / 1.15
   let lo=se,hi=se*6;for(let i=0;i<30;i++){const u=(lo+hi)/2;((u-se-se*Math.log(u/se))/1.15<Math.max(20,d-20)?lo=u:hi=u)}let u=(lo+hi)/2;
   // keep it in: the ball must stop at least 50 px inside the lines, otherwise a softer touch (or none at all)
@@ -1420,7 +1423,9 @@ function windup(p,dt){
   if(p.stumT>0)return;   // stumbling: no kick yet
   const off=Math.abs(angD(Math.atan2(r.dy,r.dx),p.face));
   const sw=r.kind==='shoot'&&off>60*DEG&&(r.first||p.team.human!=null);   // the shot key turns him and shoots (the human, the user 2026-12-19): no steering wind-up
-  if(sw&&off>120*DEG&&r.t<.2){steer(p,r.dx*.3,r.dy*.3,false);return}   // his back to goal: a quick pivot first
+  if(sw&&off>120*DEG&&r.t<.2){   // his back to goal: a quick pivot first, turning away from a man at his side (the ball never swings into his feet)
+    const ga=Math.atan2(r.dy,r.dx),q=opp(p.team).players.find(q=>!q.gk&&!q.off&&!(q.stun>0)&&dist(q,p)<60),qs=q&&Math.sign(angD(Math.atan2(q.y-p.y,q.x-p.x),p.face)),a=q&&qs===Math.sign(angD(ga,p.face))?p.face-qs*1.75:ga;
+    steer(p,Math.cos(a)*.3,Math.sin(a)*.3,false);return}
   if(sw)r.turn=true;   // a shot on the turn: he swings round as he hits it
   else if(off>60*DEG&&r.t<.35){steer(p,r.dx*.3,r.dy*.3,false);return}
   if(r.wf==null){const b=G.ball,t=p.team,clr=r.kind==='shoot'&&((b.x-ownX(t))*t.dir<PL/2||hyp(goalX(t)-b.x,CY-b.y)>.55*PL);r.wf=0;   // which foot: across to his weak side he uses it (always first time), or shifts it onto the strong one
