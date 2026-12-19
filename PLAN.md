@@ -1727,12 +1727,13 @@ The knock-on with the run key went too far. Measured on an empty pitch (sprintin
 
 | Ντρίμπλα/Κοντρόλ | before (ab31d90) | after |
 |---|---|---|
-| 40 | 7.1 / 7.5 m | 5.1 / 2.9 m |
-| 60 | 6.2 / 6.3 m | 3.7 / 2.2 m |
-| 80 | 4.4 / 3.9 m | 2.9 / 1.7 m |
-| 95 | 3.1 / 2.2 m | 2.5 / 1.5 m |
+| 40 | 7.1 / 7.5 m | 5.1 / 4.5 m |
+| 60 | 6.2 / 6.3 m | 3.7 / 3.4 m |
+| 80 | 4.4 / 3.9 m | 2.9 / 2.7 m |
+| 95 | 3.1 / 2.2 m | 2.5 / 2.4 m |
 
-- In `touch()` the length factor is `.77 + .33·cl2 + 1.17·cl2²` with `cl2 = 1 − clamp((dri+ctl)/2, .4, 1)` for both the first and the chain touch (was `.85 + 2·cl` / `.85 + 5·cl` with the clamp at .5). Energy and speed still shape the base length; the stray angle keeps the old `cl`.
+- In `touch()` the length factor is `.77 + .33·cl2 + 1.17·cl2²` with `cl2 = 1 − clamp((dri+ctl)/2, .4, 1)` for the first touch of the run key and × 1.5 for a chain touch (its base is half as long) (was `.85 + 2·cl` / `.85 + 5·cl` with the clamp at .5). Energy and speed still shape the base length; the stray angle keeps the old `cl`.
+- Only the run-key knock-on (`touch(…, key)`) is shorter. The CPU's own «knock it into open space and sprint» keeps the old length: making it shorter dropped the CPU one-on-one goals from 44 % to 25 % (band 30–50 %) and changed the «Εύκολο» shot count. A chain at the first's factor (1.5–2.9 m) kept the ball so close that a dri 60 man lost it less often than a dri 85 man against a defender coming across (section 25 rule); × 1.5 puts it back (60 loses 75–78 / 120, 85 57–58).
 - Test (section 32): bands 95 2–3 m, 80 2.6–3.3, 60 3.4–4.1, 40 4.5–5.5; the chain never longer than the first. The old section-10 check «first big knock > 70 px» encoded the old length; it is now > 40 px (2 m).
 
 ### Numbers as built (batch C, 2026-12-19)

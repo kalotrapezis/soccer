@@ -1371,7 +1371,7 @@ function human(p,t,dt){
       p.charging=hi||key;p.chKey=key;p.charge=0;p.pre=!own;break}
     if(own&&!p.charging&&inp.trick&&!pr.trick)trick(p,inp.x,inp.y);
     // Shift / Space / R1 with the ball: held = a steady run with the ball close; tapped again within .4 s = knock it on (πέταγμα)
-    if(own&&!p.charging&&!ko&&inp.sprint&&!pr.sprint){if(G.t-(t.runTap??-9)<.4){if(touch(p,G.t-(t.lastKnock??-9)>1.5,hyp(inp.x,inp.y)>.3?Math.atan2(inp.y,inp.x):null))t.lastKnock=G.t;p.knockT=.6;p.energy=Math.max(0,p.energy-.04)}t.runTap=G.t}   // taps do not stack: only with the ball at his feet
+    if(own&&!p.charging&&!ko&&inp.sprint&&!pr.sprint){if(G.t-(t.runTap??-9)<.4){if(touch(p,G.t-(t.lastKnock??-9)>1.5,hyp(inp.x,inp.y)>.3?Math.atan2(inp.y,inp.x):null,true))t.lastKnock=G.t;p.knockT=.6;p.energy=Math.max(0,p.energy-.04)}t.runTap=G.t}   // taps do not stack: only with the ball at his feet
   }else{
     // C: a tap is a standing leg stretch, held .18 s it becomes the full slide
     if(inp.slide&&!pr.slide)t.cAt=G.t;
@@ -1381,9 +1381,9 @@ function human(p,t,dt){
   }
 }
 // a touch ahead: at most .22 s of his sprint (.46 s for the first of a chain), longer and less straight for a loose dribbler; the ball is free until he gets there
-function touch(p,big,dir){
+function touch(p,big,dir,key){   // key: the run-key knock-on (the human), the shorter one
   const b=G.ball,v=hyp(p.vx,p.vy),s=165*(.82+.3*p.a.spd)*(!p.tired&&p.energy>0?1.3:1),cl=1-clamp((p.a.dri+p.a.ctl)/2,.5,1),cl2=1-clamp((p.a.dri+p.a.ctl)/2,.4,1);   // cl: how loose his touch is (Ντρίμπλα, Κοντρόλ)
-  const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.46:.22)*(.75+.25*p.a.acc))*(.77+.33*cl2+1.17*cl2*cl2),se=big?s*.75:Math.max(v,s*.9);   // shorter (the user, 2026-12-19): largest gap about 2–3 m for a fine dribbler, 3.5–4 m average, 5 m poor; a chain touch never longer than the first   // never further than half a second of his sprint
+  const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.46:.22)*(.75+.25*p.a.acc))*(key?(big?1:1.5)*(.77+.33*cl2+1.17*cl2*cl2):.85+(big?2:5)*cl),se=big?s*.75:Math.max(v,s*.9);   // shorter (the user, 2026-12-19): largest gap about 2–3 m for a fine dribbler, 3.5–4 m average, 5 m poor; a chain touch never longer than the first   // never further than half a second of his sprint
   {const a0=dir!=null?dir:Math.atan2(p.fy,p.fx),e=cl*.9*rr(-1,1),rm=a=>{const c=Math.cos(a),s=Math.sin(a);return Math.min(c>.01?(R-50-p.x)/c:c<-.01?(p.x-L-50)/-c:1e9,s>.01?(B-50-p.y)/s:s<-.01?(p.y-T-50)/-s:1e9)};setFace(p,rm(a0+e)<400&&rm(a0-e)>rm(a0+e)?a0-e:a0+e)}   // near a line the stray goes to the inside   // where he runs (or faces); a poor dribbler's touch strays up to about 10–15°
   // ball speed u so that the gap to a runner at speed se peaks at d: gap = (u − se − se·ln(u/se)) / 1.15
   let lo=se,hi=se*6;for(let i=0;i<30;i++){const u=(lo+hi)/2;((u-se-se*Math.log(u/se))/1.15<Math.max(20,d-20)?lo=u:hi=u)}let u=(lo+hi)/2;
@@ -5192,7 +5192,7 @@ function testC(seed,out,fails){
   {const N=10;let off3=0,close=0,back=0,mine=0,home=0;const o3=[],cl=[],hx=[];
    for(let i=0;i<N;i++)for(const held of [true,false]){let K,M,A;lab6(OS(seed,61,i),(a,b)=>[K=a.players[0],M=a.players[5],A=b.players[9]]);
      const t=G.teams[0],lx=ownX(t);striker(A);Object.assign(M,{x:lx+t.dir*900,y:CY+300});t.sel=M;
-     Object.assign(A,{x:lx+t.dir*rr(500,700),y:CY+rr(-120,120)});setFace(A,t.dir>0?Math.PI:0);take(A);A.hold=0;ballStep(0);
+     Object.assign(A,{x:lx+t.dir*rr(580,700),y:CY+rr(-120,120)});setFace(A,t.dir>0?Math.PI:0);take(A);A.hold=0;ballStep(0);   // 29–35 m: still outside his own one-on-one range when the key is let go
      G.teams[1].human=1;G.teams[1].sel=A;INPUT[1]={x:-t.dir*.6,y:(CY-A.y)/600};runFor(.1);const x0=(K.x-lx)*t.dir,d0=dist(K,A);
      game.input(held?{through:true}:{});runFor(.3);const x3=(K.x-lx)*t.dir;runFor(.4);const d7=dist(K,A),x7=(K.x-lx)*t.dir,own=t.sel===M;
      game.input();INPUT[1]={x:0,y:0};runFor(2);const x2=(K.x-lx)*t.dir;
