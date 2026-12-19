@@ -2362,7 +2362,14 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
 
    Each drill shows a small score: hits out of attempts. The log lines record the hold time, the zone, the chosen target, the target he meant (the one nearest his aim at the release), and the result. These logs feed the tuning of the bar and the targets.
 8. **Shots are still too floaty (the user, again):** see item 2.
-9. **Chips by accident?** On the keyboard Q is both «switch player» and the lift modifier: Q held with A makes a chip. The user thinks a stray Q may have turned shots into floaty chips. Separate them on the keyboard: give the lift its own key (e.g. Space, which is free now that W runs), so Q only switches. On a controller L1 switches and L2 lifts, as now. The play log records whether the lift was held at each kick, so it can be checked.
+9. **Chips by accident?** On the keyboard, Q switches player without the ball and is the lift modifier with it (high pass, lofted through ball, chip). The user confirms this is by design, and is not sure a stray Q caused the floaty shots. Keep it. The play log records whether the lift was held at each kick, so check it there before changing anything.
+9b. **Bug to check: a foul in the box gave a free-kick set-up at the penalty spot.** The user was fouled inside the box and got the free-kick screen (arrows for aim and height, the top view), not a normal penalty with the camera behind the taker. `foul()` sends a foul in the box to `startRestart('penalty', …)`, so look at:
+   - the in-match penalty path: the PENCAM camera and the penalty hint and UI in a match, not only in a shoot-out;
+   - the shots batch's shared bar for penalties;
+   - `inBox` measured from the victim's position;
+   - an indirect free kick legally given in the box (impeding, dangerous play), which is placed at the spot of the offence, not at the penalty spot.
+
+   Reproduce it in a lab and in the play log.
 10. **Crosses and switches of play are straighter and surer than shots.** The user: «the cross always finds someone; not that it shouldn't, but…». Covered by the crosses item (5 points, with error from the crosser) and the shots item; check both together, so a long diagonal pass is not more exact than a shot.
 11. **The user saw more** but does not remember. Ask next time; the play log helps.
 
