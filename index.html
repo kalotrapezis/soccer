@@ -3826,7 +3826,7 @@ function testGfx(seed,out,fails){
   {game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const b=G.ball;Object.assign(b,{x:CX,y:CY,z:0,vx:0,vy:0,vz:0,owner:null});draw();
    const turn=(vx,n)=>{let d=0;for(let i=0;i<n;i++){const m0=b.rot.slice();b.x+=vx/60;G.t+=1/60;drawBall();d+=b.rot.reduce((a,v,j)=>a+Math.abs(v-m0[j]),0)}return d};
    const roll=turn(160,20),still=turn(0,20),k=P(CX,CY,0)[2],man=P(CX,CY,0)[1]-P(CX,CY,36)[1],ratio=2*BD*k/man;
-   const t0=performance.now();for(let i=0;i<2000;i++){b.x+=.5;G.t+=1/60;drawBall()}ctx.getImageData(0,0,1,1);const us=(performance.now()-t0)/2;
+   let us=1e9;for(let w=0;w<5;w++){const t0=performance.now();for(let i=0;i<400;i++){b.x+=.5;G.t+=1/60;drawBall()}ctx.getImageData(0,0,1,1);us=Math.min(us,(performance.now()-t0)/.4)}   // the best of five batches: a busy computer must not fail it
    r.push('μπάλα: διάμετρος '+f2(2*BD*k)+' px = '+ratio.toFixed(3)+' του ύψους παίκτη 180 εκ. ('+f2(man)+' px)· τα σημάδια γυρίζουν όταν κυλάει ('+f2(roll)+') και μένουν όταν σταματά ('+f2(still)+')· σχέδιο '+us.toFixed(1)+' µs');
    // the design: white in a friendly, yellow in the league, black in the cup, orange in snow (whatever the match)
    const comp0=G.comp,C0=COMP,w0=G.env.weather,kits=[];kits.push(ballKit());G.comp=true;COMP={kind:'league'};kits.push(ballKit());COMP={kind:'cup'};kits.push(ballKit());G.env.weather=4;kits.push(ballKit());
