@@ -43,6 +43,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:.35em .7em}   /* two columns: the list fits a phone in landscape */
 .orow{display:flex;justify-content:space-between;gap:1em;width:28em;font-size:1.05em}
 .orow[aria-disabled=true]{opacity:.55}
+.srow{display:grid;grid-template-columns:9em 10em 10em 10em;gap:.4em;align-items:center;font-size:1.05em}.srow i{font-style:normal;text-align:center;opacity:.45}.srow i.on{opacity:1;background:#ffe14d;color:#111;border-radius:.3em}.shead{display:grid;grid-template-columns:9em 10em 10em 10em;gap:.4em;padding:0 .6em;text-align:center;font-weight:bold}
 .env{gap:.6em}.ecol{display:flex;flex-direction:column;gap:.3em}.scr .erow{width:17em;font-size:.85em;padding:.15em .5em}
 #pvw{width:9.6em;height:5.4em;border:2px solid #7fae8a;border-radius:.3em;background:#1f3d24}
 .kgrid{display:grid;grid-template-columns:auto auto auto auto;gap:.3em .35em}
@@ -116,7 +117,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
     <span class="tm"><b id="s1">0</b><span id="n1"></span><i id="c1"></i><span id="e1"></span></span>
   </div>
     <canvas id="cv" width="960" height="540"></canvas>
-    <div id="title" class="scr"></div><div id="menu" class="scr"></div><div id="pick" class="scr"></div><div id="grid" class="scr"></div><div id="confirm" class="scr"></div><div id="league" class="scr"></div><div id="cup" class="scr"></div><div id="opts" class="scr"></div><div id="keys" class="scr"></div><div id="plan" class="scr"></div><div id="ppage" class="scr"><canvas width="960" height="540"></canvas></div><div id="prac" class="scr"></div>
+    <div id="title" class="scr"></div><div id="menu" class="scr"></div><div id="pick" class="scr"></div><div id="grid" class="scr"></div><div id="confirm" class="scr"></div><div id="league" class="scr"></div><div id="cup" class="scr"></div><div id="opts" class="scr"></div><div id="keys" class="scr"></div><div id="plan" class="scr"></div><div id="ppage" class="scr"><canvas width="960" height="540"></canvas></div><div id="prac" class="scr"></div><div id="sides" class="scr"></div>
   <p id="hints"></p>
   </div>
 </div>
@@ -2764,15 +2765,15 @@ const menuScr={el:$('menu'),focus:'#start',
       '<span class="kits">'+[0,1].map(k=>btn(key+'k:'+k,kitSVG(OPT[key],k,kit===k,30)+(k?'2η':'1η')+' εμφάνιση','kitb')).join('')+'</span></div>';
     this.el.innerHTML='<h2>Φιλικός αγώνας</h2><div class="friendly">'+side('Η ομάδα σου','team',OPT.kit)+'<b class="vs">–</b>'+side('Αντίπαλος','opp',k1)+'</div>'+
       '<div class="row env"><canvas id="pvw" width="240" height="135" aria-hidden="true"></canvas><div class="ecol">'+ENV_O.map(k=>{const o=OPTS.find(x=>x[0]===k);return btn('e:'+k,'<span>'+o[1]+'</span><b>◄ '+esc(o[2][OPT[k]])+' ►</b>','orow erow')}).join('')+'</div></div>'+
-      '<div class="row">'+btn('start','Ξεκίνα!','big',' id="start"')+btn('plan','Ομάδα')+btn('opts','Ρυθμίσεις')+btn('back','Πίσω')+'</div>'+
+      '<div class="row">'+btn('start','Ξεκίνα!','big',' id="start"')+btn('plan','Ομάδα')+btn('sides','Πλευρές')+btn('opts','Ρυθμίσεις')+btn('back','Πίσω')+'</div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?'<p class="sum">Χειριστήριο συνδεδεμένο</p>':'');
     const grid=key=>openGrid({title:key==='team'?'Η ομάδα σου':'Αντίπαλος',cur:OPT[key],kit:key==='team'?OPT.kit:k1,from:menuScr,pick:i=>{pickTeam(key,i);show(menuScr)}});
     onClicks(this.el,{e:k=>changeOpt(k,1),team:()=>grid('team'),opp:()=>grid('opp'),teamk:k=>{OPT.kit=+k;saveOpts();rerender(this)},oppk:k=>{OPT.kitOpp=+k;saveOpts();rerender(this)},start:()=>{BOT=null;VPAD={};TAPS.length=0;
-      COMP=null;startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}))},plan:()=>openPlan(null,menuScr),opts:()=>openOpts(menuScr),back:()=>this.back()});
+      COMP=null;startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}));applySides()},plan:()=>openPlan(null,menuScr),sides:()=>openSides(menuScr),opts:()=>openOpts(menuScr),back:()=>this.back()});
   },
   onKey(e){const a=document.activeElement,id=a&&a.dataset.id||'',to=s=>{const b=this.el.querySelector('[data-id="'+s+'"]');if(b)b.focus();return true};   // left / right on Γήπεδο, Καιρός, Ώρα changes it
     if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id.startsWith('e:')){changeOpt(id.slice(2),e.code==='ArrowLeft'?-1:1);return true}
-    if(e.code==='ArrowUp'&&['start','plan','opts','back'].includes(id))return to('e:time');   // the column sits between the teams and the buttons
+    if(e.code==='ArrowUp'&&['start','plan','sides','opts','back'].includes(id))return to('e:time');   // the column sits between the teams and the buttons
     if(e.code==='ArrowDown'&&/^(teamk|oppk)/.test(id))return to('e:stadium');
     if(e.code==='ArrowDown'&&id==='e:time')return to('start');
     return false},
@@ -2843,7 +2844,8 @@ function pollPad(dt){
   const p=padList()[0];if(!p){padPrev=[];return}
   const now=p.buttons.map(b=>b.pressed||b.value>.5),edge=i=>now[i]&&!padPrev[i];
   if(UI.cur){
-    if(UI.cur===keyScr&&keyScr.wait&&keyScr.wait.pad){const i=now.findIndex((v,j)=>v&&!keyScr.wait.seen[j]);
+    if(UI.cur===sidesScr)sidesScr.pads();
+    else if(UI.cur===keyScr&&keyScr.wait&&keyScr.wait.pad){const i=now.findIndex((v,j)=>v&&!keyScr.wait.seen[j]);
       if(i>=0){bindPad(keyScr.wait.a,i);keyScr.wait=null;rerender(keyScr);setHints()}else keyScr.wait.seen=keyScr.wait.seen.map((v,j)=>v&&now[j])}
     else{
       const ax=p.axes[0]||0,ay=p.axes[1]||0,dir=now[12]||ay<-.5?'ArrowUp':now[13]||ay>.5?'ArrowDown':now[14]||ax<-.5?'ArrowLeft':now[15]||ax>.5?'ArrowRight':null;
@@ -2931,8 +2933,8 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
       s.mk!=null?'Διάλεξε δεξιά τον αντίπαλο που θα μαρκάρει ο '+s.mk+' (Esc: άκυρο)':'Enter σε δικό σου παίκτη, μετά στον αντίπαλο που θα μαρκάρει (ως 2)',
       'Enter αλλάζει την επιλογή · ←/→ στις Θέσεις · 1·2·3 οι αποθηκευμένες τακτικές'][s.tab];
     this.el.innerHTML='<div class="pv3">'+half(0)+half(1)+'</div><div class="ptabs">'+TABS.map((n,i)=>btn('tab:'+i,TICON[i]+n,'tab',i===s.tab?' aria-pressed="true"':'')).join('')+
-      '<span class="tsp"></span>'+btn('go',live?'Συνέχεια':'Έτοιμο')+btn('opts','Ρυθμίσεις')+btn('full',fullLab())+(live?btn('quit','Έξοδος'):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
-    onClicks(this.el,{full:toggleFull,go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),quit:()=>G.comp?askConfirm('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;',()=>compMatchOver(true),()=>show(planScr)):showMenu(),
+      '<span class="tsp"></span>'+btn('go',live?'Συνέχεια':'Έτοιμο')+(live?btn('sides','Πλευρές'):'')+btn('opts','Ρυθμίσεις')+btn('full',fullLab())+(live?btn('quit','Έξοδος'):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
+    onClicks(this.el,{full:toggleFull,go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),sides:()=>openSides(planScr),quit:()=>G.comp?askConfirm('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;',()=>compMatchOver(true),()=>show(planScr)):showMenu(),
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),l:no=>this.choose(+no),o:no=>this.target(+no),ol:no=>this.target(+no),
       page:()=>openPage(t,this.cur[0]),tab:i=>this.setTab(+i),mclr:()=>{t.marks=[];this.mk=null;rerender(this)},
       tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;t.tDirty=true;rerender(this)},free:()=>this.setFree(t.tac.free%10+1),st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)},
@@ -3253,7 +3255,35 @@ function compTeam(c){
   t.roster.forEach(m=>{if(c.fit[m.no]!=null)m.fit=c.fit[m.no]});applyBan(t,c.ban);t.auto=OPT.auto===1;t.comp=c;return t;
 }
 
-const SCREENS=[titleScr,menuScr,gridScr,pickScr,confirmScr,leagueScr,cupScr,optScr,keyScr,planScr,pracScr,pageScr];
+// «Πλευρές» (the user, 2026-12-19): a row per user — the keyboard (with touch and the first controller), then each extra controller — and its marker on the left team, «Υπολογιστής» or the right team
+let SIDES=[0];   // the friendly match before kick-off: user i → team 0, 1 or null (the computer)
+const nUsers=()=>Math.max(1,padList().length);
+function userMap(i){if(!KEYMAP[i])KEYMAP[i]={keys:Object.fromEntries(ACTS.map(([a])=>[a,[]])),pad:Object.assign({},DEF_PAD)};INPUT[i]=INPUT[i]||{x:0,y:0}}   // an extra controller: no keys, the controller map
+const sideOf=i=>mode==='match'&&G?(G.teams.find(t=>t.human===i)||{i:null}).i:SIDES[i]??null;
+function setSide(i,s){   // at most one user per team: the one already there goes to the middle
+  if(mode!=='match'||!G){SIDES=SIDES.map((v,j)=>s!=null&&v===s&&j!==i?null:v);SIDES[i]=s;return}
+  const from=G.teams.find(t=>t.human===i),to=s==null?null:G.teams[s];if(from===to)return;
+  if(from)Object.assign(from,{human:null,auto:true,prev:{}});   // the computer takes over at once, its auto-subs on
+  if(to){if(i>0)userMap(i);Object.assign(to,{human:i,prev:{},auto:OPT.auto===1});for(const p of to.players){p.charging=null;p.pre=false}}   // the new human has the selected man
+}
+function applySides(){if(!G)return;G.teams.forEach(t=>{t.human=null;t.auto=true});SIDES.forEach((s,i)=>{if(s!=null&&G.teams[s]&&(i===0||padList()[i]))setSide(i,s)})}
+const sidesScr={el:$('sides'),from:null,focus:'[data-id="u:0"]',pp:[],
+  render(){
+    const nm=mode==='match'&&G?G.teams.map(t=>t.name):[TEAMS[OPT.team][0],TEAMS[OPT.opp][0]],cell=(on,t)=>'<i class="'+(on?'on':'')+'">'+esc(t)+'</i>';
+    let rows='';for(let i=0;i<nUsers();i++){const sd=sideOf(i);rows+=btn('u:'+i,'<span>'+(i?'Χειριστήριο '+(i+1):'Πληκτρολόγιο')+'</span>'+cell(sd===0,sd===0?'◄ '+nm[0]:'')+cell(sd==null,'Υπολογιστής')+cell(sd===1,sd===1?nm[1]+' ►':''),'srow')}
+    this.el.innerHTML='<h2>Πλευρές</h2><div class="shead"><span></span><span>'+esc(nm[0])+'</span><span>Υπολογιστής</span><span>'+esc(nm[1])+'</span></div><div class="tlist">'+rows+'</div>'+
+      '<p class="sum">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή</p>';
+    onClicks(this.el,{u:()=>this.back()});
+  },
+  move(i,d){const s=sideOf(i),n=s===0?(d>0?null:0):s===1?(d>0?1:null):(d>0?1:0);setSide(i,n);rerender(this)},
+  onKey(e){const id=(document.activeElement&&document.activeElement.dataset.id)||'u:0';
+    if(e.code==='ArrowLeft'||e.code==='ArrowRight'){this.move(+id.split(':')[1]||0,e.code==='ArrowRight'?1:-1);return true}return false},
+  pads(){   // each controller moves its own row: stick or d-pad left / right; ✕ or ○ closes
+    padList().forEach((p,j)=>{const ax=p.axes[0]||0,h=p.buttons[14]&&p.buttons[14].pressed||ax<-.5?-1:p.buttons[15]&&p.buttons[15].pressed||ax>.5?1:0,b=padOn(p,0)||padOn(p,1),pr=this.pp[j]||{};
+      if(h&&h!==pr.h)this.move(j,h);if(b&&!pr.b)this.back();this.pp[j]={h,b}})},
+  back(){show(this.from||titleScr)}};
+function openSides(from){sidesScr.from=from;sidesScr.pp=padList().map(p=>({h:0,b:padOn(p,0)||padOn(p,1)}));show(sidesScr)}
+const SCREENS=[titleScr,menuScr,gridScr,pickScr,confirmScr,leagueScr,cupScr,optScr,keyScr,planScr,pracScr,pageScr,sidesScr];
 function startMatch(o){
   mode='match';show(null);audio();
   if(document.activeElement)document.activeElement.blur();
@@ -5154,6 +5184,28 @@ function testC(seed,out,fails){
    r.push('πλήκτρα: νέα προεπιλογή '+(defOk?'ναι':'ΟΧΙ')+', W A S D δεν κινούν '+(noWasd?'ναι':'ΟΧΙ')+', Space και 1 μένουν '+(extra?'ναι':'ΟΧΙ')+', παλιός χάρτης v1 αγνοείται '+(defOk?'ναι':'ΟΧΙ')+', αποθήκευση στο v2 '+(saved&&back?'ναι':'ΟΧΙ')+' · γραμμή βοήθειας: «'+h+'»');
    F(defOk&&noWasd&&extra,'τα νέα προεπιλεγμένα πλήκτρα δεν ισχύουν (ή ο παλιός χάρτης v1 διαβάστηκε)');F(saved&&back,'ο χάρτης πλήκτρων δεν αποθηκεύεται στο soccer-keys-v2');F(hOk,'η γραμμή βοήθειας δεν δείχνει τα νέα γράμματα');
    KEYMAP[0]=k0;v1==null?localStorage.removeItem('soccer-keys-v1'):localStorage.setItem('soccer-keys-v1',v1);v2==null?localStorage.removeItem('soccer-keys-v2'):localStorage.setItem('soccer-keys-v2',v2)}
+  // 5: «Πλευρές» by keys only, with two controllers (fake): every left / middle / right combination switches control at once; all in the middle = the computer plays both to the end
+  {const orig=navigator.getGamepads,mk=()=>({connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[...Array(17)].map(()=>({pressed:false,value:0}))}),pads=[mk(),mk()];navigator.getGamepads=()=>pads;
+   let ok=0,n=0;const bad=[],pos=s=>s===0?-1:s==null?0:1;
+   try{
+     for(const a of [0,null,1])for(const c of [0,null,1]){if(a!=null&&a===c)continue;n++;
+       game.start({level:1,mins:3,seed,auto:true});game.pause(0);openSides(planScr);
+       const go=(row,want)=>{goTo('[data-id="u:'+row+'"]');let d=pos(want)-pos(sideOf(row));while(d){key(d>0?'ArrowRight':'ArrowLeft');d+=d>0?-1:1}};
+       go(0,a);go(1,c);const h=G.teams.map(t=>t.human),au=G.teams.map(t=>t.auto);
+       const want=[0,1].map(k=>a===k?0:c===k?1:null),good=h[0]===want[0]&&h[1]===want[1]&&G.teams.every((t,k)=>t.human!=null||au[k]);
+       key('Escape');const back=UI.cur===planScr;key('Escape');   // back to the plan, then on with the match
+       G.ball.owner=null;runFor(.5);const fine=!G.paused&&G.phase!=='end';
+       if(good&&back&&fine)ok++;else bad.push((a??'Υ')+'/'+(c??'Υ')+' → '+h.join(','))}
+   }finally{navigator.getGamepads=orig;KEYMAP.length=1;for(const k in INPUT)if(k>0)delete INPUT[k]}
+   game.start({level:1,mins:3,seed,auto:true});setSide(0,null);let steps=0,hum=0;
+   while(G.phase!=='end'&&steps<60*900){simStep(1/60);steps++;if(G.teams.some(t=>t.human!=null))hum++}
+   const end=G.phase==='end',sc=G.teams.map(t=>t.score).join('-');
+   // the friendly page: «Πλευρές» before the kick-off, keyboard to the middle, then «Ξεκίνα!»
+   mode='menu';show(menuScr);goTo('[data-id="sides"]');key('Enter');const onS=UI.cur===sidesScr;key('ArrowRight');key('Escape');const s0=SIDES[0];
+   goTo('[data-id="start"]');key('Enter');const fr=mode==='match'&&G.teams.every(t=>t.human==null);SIDES=[0];show(null);
+   r.push('πλευρές μόνο με πλήκτρα (πληκτρολόγιο και χειριστήριο 2): '+ok+' / '+n+' συνδυασμοί άλλαξαν αμέσως'+(bad.length?' (ΟΧΙ: '+bad.join(' · ')+')':'')+
+     ' · όλοι στη μέση: ο υπολογιστής έπαιξε και τις δύο ως το τέλος '+(end&&!hum?'ναι ('+sc+')':'ΟΧΙ')+' · από τη σελίδα του φιλικού: '+(onS&&s0===null&&fr?'ο αγώνας χωρίς άνθρωπο':'ΟΧΙ'));
+   F(ok===n,'η οθόνη «Πλευρές» δεν αλλάζει τον έλεγχο αμέσως σε κάθε συνδυασμό');F(end&&!hum,'ο αγώνας με όλους στη μέση δεν έφτασε στο τέλος χωρίς άνθρωπο');F(onS&&s0===null&&fr,'οι πλευρές από τη σελίδα του φιλικού δεν ισχύουν στον αγώνα')}
   out.push('    '+r.join('\n    '));
 }
 
