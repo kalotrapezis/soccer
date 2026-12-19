@@ -1802,6 +1802,7 @@ a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong 
 
 ## Future list
 
+- **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
 - Two players on the same keyboard: P1 W A S D + F G H (+ sprint, power), P2 arrows + I O P (+ sprint, power); menu choice «1 παίκτης / 2 παίκτες»; two joysticks on tablets.
 - Two players in the same team against the computer.
 - Headers and volleys from crosses; 11-a-side; an end-to-end (behind the goal) camera.
