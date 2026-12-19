@@ -3428,6 +3428,7 @@ function logStep(){   // the outcomes, as they come
 }
 function logText(){const L=G&&G.log;if(!L)return '';
   return 'Ποδόσφαιρο — καταγραφή παιχνιδιού\n'+L.head+'\n'+L.lines.concat(L.open.map(e=>({t:e.t0,l:e.l+' → (χωρίς αποτέλεσμα ακόμα)'}))).sort((a,b)=>a.t-b.t).map(x=>x.l).join('\n')+'\n'}
+function logStart(){const tm=G.teams.map(t=>t.name).join(' – ');G.log={lines:[],open:[],head:new Date().toLocaleString('el-GR')+' · '+tm+' · '+LEVELS[G.level]+' · '+G.mins+T(' λεπτά')}}   // also when the option is turned on during a match (the user, 2026-12-19: it was off when the match began, so nothing came)
 function logSave(){   // download it (a Blob: no server needed) and keep the last 3 matches in localStorage (each capped)
   const txt=logText();if(!txt)return;const n=new Date(),z=x=>String(x).padStart(2,'0');LOGDL++;
   const keep=(store.get('soccer-log-v1')||[]).filter(x=>typeof x==='string');keep.push(txt.slice(-60000));store.set('soccer-log-v1',keep.slice(-3));
@@ -3576,6 +3577,7 @@ function changeOpt(k,d){
   if(k==='cam'&&G){cam.i=OPT.cam;updateCam(1)}
   if(k==='res'||k==='aspect')layout();
   if(ENV_O.includes(k)&&mode!=='match'&&G){G.env=envOf(envOpts(),G.teams[0].ti,Date.now()%1e9);EF=G.env.fx;G.splash=[]}   // the menu's match behind shows it at once
+  if(mode==='match'&&k==='log'&&G&&!TEST){if(OPT.log===1&&!G.log)logStart();else if(OPT.log!==1&&G.log)G.log=null}
   if(mode==='match'){if(k==='auto')G.teams[0].auto=OPT.auto===1;if(k==='offLine')G.offLine=OPT.offLine===0;if(k==='assist')G.assist=OPT.assist===0?G.level===0:OPT.assist===1;if(k==='autoSwitch')G.autoSwitch=OPT.autoSwitch===0}
   if(k==='lang'){LANG=OPT.lang===1?1:0;document.documentElement.lang=LANG?'en':'el';document.title=T('Ποδόσφαιρο');setHints();if(UI.cur)rerender(UI.cur);return}   // the screen in view is drawn again in the new language
   rerender(UI.cur===menuScr?menuScr:UI.cur===camScr?camScr:optScr);
@@ -4138,7 +4140,7 @@ function startMatch(o){
   mode='match';show(null);audio();
   if(document.activeElement)document.activeElement.blur();
   newMatch(o,0);G.auto=!!o.auto;G.autoSwitch=OPT.autoSwitch===0;
-  if(o.log||OPT.log===1&&!TEST&&o.log!==false){const tm=G.teams.map(t=>t.name).join(' – ');G.log={lines:[],open:[],head:new Date().toLocaleString('el-GR')+' · '+tm+' · '+LEVELS[G.level]+' · '+G.mins+T(' λεπτά')}}
+  if(o.log||OPT.log===1&&!TEST&&o.log!==false)logStart();
   G.assist=o.assist!=null?!!o.assist:OPT.assist===0?G.level===0:OPT.assist===1;cam.i=o.cam;cam.zm=1;
   G.closeups=!!o.closeups&&!QS.has('test');if(G.closeups)walkOut();   // close-ups: off in the test suite and in game.start matches (unless asked)
   updateCam(1);
