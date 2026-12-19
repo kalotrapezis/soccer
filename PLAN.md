@@ -2439,6 +2439,7 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - a stale `inp.lift`.
 
    Without Q, a shot never floats. The log names the kind and records whether Q was held at the press and at the release.
+   **Found by the user (2026-12-19): outside the big box every shot floats high; inside it the shot is low.** The likely cause is the shots batch's launch solver (`flySim` / `shotPlan`). It aims the ball to arrive at a point of the goal mouth under the game's gravity, which is 4.6× real. From 20 m and more it can only get there with a high arc, and the steady «backspin lift» cannot hold a fast flat shot up over that distance. Fix it with the realism batch's real gravity (196 px/s²), or at least launch long shots flat and fast, crossing the line at the aimed height with the curve's apex near the goal, not halfway. Check it on video from 18, 22, 25 and 30 m.
 
 5. **The tackle key needs one clear rule.** Today a D tap is the standing leg stretch, and holding it .18 s is the slide. That is fine (the console games do the same) but the user is unsure: «is the double press the slide?».
    - Decide one rule and show it on the keys page and in the help line.
