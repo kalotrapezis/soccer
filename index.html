@@ -5301,7 +5301,8 @@ function testV5h(seed,out,fails){
    for(let k=0;k<60&&G.phase==='play';k++)simStep(1/60);const og=G.goals[0];
    const panel=q=>q.name+(q.og?' (αυτ.)':'')+' '+q.min+'′'+(q.pen?' (πέν.)':'');
    labV2(seed);const t=G.teams[0],p=striker(t.players[9]),bl=G.teams[1].players[4],gx2=goalX(t);Object.assign(p,{x:gx2-t.dir*400,y:CY,vx:0,vy:0});setFace(p,t.dir>0?0:Math.PI);take(p);p.hold=0;ballStep(0);
-   Object.assign(bl,{x:gx2-t.dir*340,y:CY,vx:0,vy:0});bl.stun=1e9;game.input({shoot:true});runFor(.1);game.input();runFor(1.2);const st=game.stats().teams[0];
+   Object.assign(bl,{x:gx2-t.dir*340,y:CY,vx:0,vy:0,stun:0});   // standing in the line (a man lying down is not touched by the ball, so the old stun = 1e9 only passed when the shot happened to miss)
+   game.input({shoot:true});runFor(.1);game.input();runFor(1.2);const st=game.stats().teams[0];
    r.push('πέναλτι στον αγώνα: '+(pen?panel(pen):'ΚΑΝΕΝΑ ΓΚΟΛ')+' · αυτογκόλ: '+(og?panel(og):'ΚΑΝΕΝΑ')+' · σουτ στο σώμα αμυντικού: σουτ '+st.shots+', στην εστία '+st.onTarget);
    F(pen&&pen.pen,'το γκολ από πέναλτι στον αγώνα δεν γράφει «(πέν.)»');F(og&&og.og&&og.team===0,'το αυτογκόλ δεν γράφει «(αυτ.)»');F(st.shots===1&&st.onTarget===0,'σουτ που το μπλοκάρει αμυντικός μετράει στην εστία');
    const P=pool(seed,'cpu');F(P.every(m=>m.onOK),'τα σουτ στην εστία είναι περισσότερα από γκολ + αποκρούσεις');F(P.every(m=>m.svOK),'απόκρουση που κατέληξε γκολ μετράει και ως απόκρουση');r.push('αποκρούσεις που κατέληξαν γκολ (μετρούν μόνο ως γκολ): '+P.reduce((a,m)=>a+m.svIn,0)+' σε 40')}
