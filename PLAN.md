@@ -1934,7 +1934,9 @@ The user played and found no way to say «build up through the middle or down th
    - **Μακρινές μπαλιές:** long balls and crosses;
    - **Προωθημένες:** through balls into the space behind the defence.
 3. **Συμπεριφορά:** how the team behaves, from defence to all-out attack. It is the same stance strip as in the match (its keyboard shortcut, R), and the two always show the same value.
-4. **Άμυνα:** Ζώνη / Παίκτη-παίκτη. These are the two choices: defending in zones, or man-to-man. With Παίκτη-παίκτη, the pairs on the Μαρκαρίσματα tab say who marks whom.
+4. **Άμυνα:** Ζώνη / Παίκτη-παίκτη. The whole team's way of defending: zones, or every man takes his own opponent.
+   - **The marking pairs are separate (the user, 2026-12-19).** A pair on the Μαρκαρίσματα tab changes only those players. The team's way does not change: with Ζώνη and two pairs, those two follow their men and everyone else keeps his zone.
+   - With Παίκτη-παίκτη and no pairs, each man takes the nearest opponent in his area. The pairs, where there are any, decide those men.
 
 **The lone striker is not a fourth row.** It comes out of rows 2 and 3 together: a defensive Συμπεριφορά with Προωθημένες or Μακρινές μπαλιές leaves the striker up front alone, waiting for the ball over the top. That was the user's example.
 
