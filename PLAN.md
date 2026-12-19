@@ -1875,6 +1875,26 @@ The user gave six videos: one on every referee and assistant signal, and five sh
 5. Batch B styles.
 6. Set pieces v2.
 
+### Human limits: our players are faster than people (video study, the user, 2026-12-19)
+
+The user gave a 12-minute compilation of real match footage, «superhuman» attacks and saves, to see how players act at the edge of what a body can do. The helper measured from the goal size, the ball, body height and stride, an on-screen tracking overlay, and slow replays checked against gravity. The full note is `docs/player-limits.md`. A clip that worked out to a 57 m/s shot was thrown out as sped up.
+
+| | Engine today | Real: top level (peak) |
+|---|---|---|
+| sprint | 10.4–11.9 m/s, burst up to 12.9 | 8.6–10 m/s, the best about 10.3 |
+| acceleration | full speed in about .3 s (time constant .1 s) | 5.5 → 9 m/s in about 2 s (τ 1.1–1.3 s, the best .9); stopping 2–3× quicker |
+| slide | a flat 17 m/s | starts at his own speed (6–9 m/s), stops within 1.5–3 m |
+| keeper running / diving | 17–20 / 25–30 m/s | 6.5–9 m/s running; hands 5–9 m/s in a dive |
+| keeper reach (no step) | 3.8–4.9 m | 2.3–2.7 m (2.9–3.3) |
+| keeper reaction | .07–.15 s set, ×.55 | .20–.28 s (.16–.19), ×.85–.9 when set |
+| keeper up after a save | a little short | standing 1.4 s, set 1.9 s, a second save at 2.8 s |
+| header height (ball) | up to 4.6 m | about 2.4 m (2.7 for the best jumpers) |
+| bicycle kick | contact up to 3.95 m, ball 36–39 m/s | contact 1.9–2.2 m, ball 20–23 m/s, .5 s in the air |
+| full-power shot | 44–48 m/s | 26–30 m/s (33–35), never above about 37; `shotSpd` (360+460c) → (300+330c) |
+| header shot | 25–29 m/s | 12–16 m/s (about 20) |
+
+**Proposal:** one realism batch, together with Keeper v2 and the ball's physics. Lower the keeper and the shots in the same change: lowering only one makes keepers either useless or walls. Then re-tune every band on fresh seeds. The game will feel slower and heavier: runs build up, sprints are shorter, shots slower and saves rarer at full stretch. **The user decides first.** The sprint, the acceleration and the slide change the feel of every second of play.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
