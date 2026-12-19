@@ -1417,10 +1417,12 @@ function windup(p,dt){
   if(G.kickPending===p.team)return doKick(p,(p.req=null,r));   // the kick-off pass goes at once, no turning
   if(p.stumT>0)return;   // stumbling: no kick yet
   const off=Math.abs(angD(Math.atan2(r.dy,r.dx),p.face));
-  if(r.first&&r.kind==='shoot'&&off>60*DEG&&off<=120*DEG)r.turn=true;   // a shot on the turn: he swings round as he hits it, no wind-up
+  const sw=r.kind==='shoot'&&off>60*DEG&&(r.first||p.team.human!=null);   // the shot key turns him and shoots (the human, the user 2026-12-19): no steering wind-up
+  if(sw&&off>120*DEG&&r.t<.2){steer(p,r.dx*.3,r.dy*.3,false);return}   // his back to goal: a quick pivot first
+  if(sw)r.turn=true;   // a shot on the turn: he swings round as he hits it
   else if(off>60*DEG&&r.t<.35){steer(p,r.dx*.3,r.dy*.3,false);return}
   if(r.wf==null){const b=G.ball,t=p.team,clr=r.kind==='shoot'&&((b.x-ownX(t))*t.dir<PL/2||hyp(goalX(t)-b.x,CY-b.y)>.55*PL);r.wf=0;   // which foot: across to his weak side he uses it (always first time), or shifts it onto the strong one
-    if(!clr&&weakSide(p,Math.atan2(r.dy,r.dx))){if(r.first||rnd()<WF_USE[p.a.wfu-1]){r.wf=1;ev('weak-foot',t,{no:p.m.no})}else{r.wf=-1;r.t0=r.t}}}
+    if(!clr&&weakSide(p,Math.atan2(r.dy,r.dx))){if(r.first||r.turn||rnd()<WF_USE[p.a.wfu-1]){r.wf=1;ev('weak-foot',t,{no:p.m.no})}else{r.wf=-1;r.t0=r.t}}}
   if(r.wf<0&&r.t-r.t0<.18)return;   // the touch onto his strong foot takes a moment
   p.req=null;p.wk=r.wf>0;doKick(p,r);p.wk=false;
 }
@@ -1512,13 +1514,13 @@ function doKick(p,r){
      if(aw>.15)unbalance(p,.15+.3*clamp((aw-.15)/.85,0,1),'shot')}   // an awkward shot costs balance (and accuracy below), never direction
     if(!hum)r.c=cpuCharge(p,'shoot',ang);
     const z=kickZones(p,'shoot',ang,r.c),zone=zoneOf(z,r.c),q=shotQual(p,ang);let acc=q.acc*(r.first?.85:1),fac=1;
-    if(r.turn){acc=Math.max(acc,p.a.fin*.6*.8);fac=Math.max(fac,.6);   // on the turn: Σουτ × .6 (× .8 first time), not the full across-the-body penalty
+    if(r.turn){acc=Math.max(acc,p.a.fin*.6*(r.first?.8:1));fac=Math.max(fac,.6);   // on the turn: Σουτ × .6 (× .8 first time), not the full across-the-body penalty
 ev('turn-shot',t,{no:p.m.no});p.pose='turn';p.poseT=.45}
     const inFrame=a=>{const yl=b.y+Math.tan(a)*(gx-b.x);return Math.cos(a)*t.dir>0&&Math.abs(yl-CY)<GH-8};
     const aimedIn=inFrame(ang),a0=ang;
     const xe=shotErr(acc);   // v6: even a fine finisher is not exact, and a poor one (Τελείωμα and the situation) much less so
-    ang+=xe*.32*rr(-1,1)*(zone==='green'?.6:zone==='blue'?.5:zone==='yellow'?1.6:2.5);   // the error: the shooter and the situation only
-    const spd=shotSpd(p,zone==='blue'?.35:zone==='green'?.6:zone==='yellow'?.88:1,1)*q.pw;let vz=zone==='blue'?rr(10,30):40+190*(zone==='green'?.6:Math.min(r.c,1))+(zone==='green'?(SHOT_E[4]+SHOT_E[3]*Math.max(0,1-acc-.12))*rr(-1,1):0);   // a placed shot can also go over
+    ang+=xe*.32*rr(-1,1)*(zone==='green'?.6:zone==='blue'?.5:zone==='yellow'||zone==='red'?1.6:2.5);   // the error: the shooter and the situation only (red: over the bar, but no wider than yellow — the user 2026-12-19)
+    const spd=shotSpd(p,zone==='blue'?.35:zone==='green'?.6:zone==='yellow'?.88:1,1)*(r.turn?Math.max(q.pw,.6):q.pw);let vz=zone==='blue'?rr(10,30):40+190*(zone==='green'?.6:Math.min(r.c,1))+(zone==='green'?(SHOT_E[4]+SHOT_E[3]*Math.max(0,1-acc-.12))*rr(-1,1):0);   // a placed shot can also go over
     t.flash={kind:'shoot',zone,t:G.t};
     if(zone==='yellow'){const tt=z.d/spd;vz=Math.max(vz,(rr(25,31)+450*tt*tt)/tt)}   // hard: still rising under the bar (a keeper tips these over)
     if(zone==='red'){const tt=z.d/spd;vz=Math.max(vz,(BAR+25+450*tt*tt)/tt)}   // too hard: over the bar
@@ -5114,6 +5116,32 @@ function testC(seed,out,fails){
      else{hx.push(Math.round(x0)+'→'+Math.round(x7));if(x7<80)home++}}
    r.push('έξοδος τερματοφύλακα με το πλήκτρο της κάθετης (επιθετικός στα 25–35 μ, '+N+'): έξω από τη γραμμή σε .3 s '+off3+' (μέτρα '+o3.map(x=>f1(x/20)).join(' ')+'), τον πλησίασε '+close+' σε .7 s, πίσω μετά '+back+', ο παίκτης σου ίδιος '+mine+' · χωρίς το πλήκτρο έμεινε κάτω από 4 μ '+home+' ('+hx.join(' ')+' px)');
    F(off3===N&&close===N&&mine===N,'με το πλήκτρο της κάθετης ο τερματοφύλακας δεν βγαίνει μόνος του σε .3 s (ή ο παίκτης παίρνει τον τερματοφύλακα)');F(back===N,'ο τερματοφύλακας δεν γυρίζει όταν αφεθεί το πλήκτρο');F(home===N,'χωρίς το πλήκτρο ο τερματοφύλακας βγήκε στα 25–35 μ')}
+  // 2: the shot key turns him and shoots: running across (90°) at sprint with a defender 2 m behind, and back to goal
+  {const N=12,fr=[],bk=[];let fast=0,atG=0,first=0,fastB=0;
+   for(let i=0;i<N;i++)for(const back of [false,true]){let A,D,K;lab6(OS(seed,62,i),(a,b)=>[A=a.players[9],K=b.players[0],D=b.players[5]]);
+     const t=G.teams[0],gx=goalX(t),s=i%2?1:-1;striker(A);t.sel=A;K.stun=1e9;
+     Object.assign(A,{x:gx-t.dir*rr(300,440),y:CY-s*rr(60,160),bal:1});
+     if(back){setFace(A,t.dir>0?Math.PI:0);Object.assign(A,{vx:0,vy:0})}else{setFace(A,s*Math.PI/2);Object.assign(A,{vx:0,vy:s*250})}
+     take(A);A.hold=0;ballStep(0);Object.assign(D,{x:A.x,y:A.y-s*40,vx:0,vy:back?0:s*240});setFace(D,s*Math.PI/2);
+     game.input(back?{}:{y:s,sprint:true});runFor(.1);const e0=G.ev.length;request(A,'shoot',.4,0,0,0);
+     let n=0;while(G.ball.owner===A&&n<40){simStep(1/60);n++}game.input();
+     const sh=G.ev.slice(e0).find(e=>e.type==='shot'&&e.team===0),b=G.ball,a=Math.atan2(b.vy,b.vx),err=shotErr(A.a.fin*.6*WF_ACC[A.a.wfa-1])*.32*.6+.02,
+       lo=Math.atan2(CY-GH-b.y,gx-b.x),hi=Math.atan2(CY+GH-b.y,gx-b.x),ok=sh&&angD(a,lo)>=-err&&angD(hi,a)>=-err;
+     if(back){bk.push(f1(n/60*10));if(sh&&n/60<=.25)fastB++}
+     else{fr.push(f1(n/60*10));if(sh&&n/60<=.1)fast++;if(ok)atG++;if(sh)first++}}
+   r.push('σουτ στο γύρισμα με τη μπάλα στα πόδια ('+N+'): τρέχοντας πλάγια με αμυντικό 2 μ πίσω φεύγει σε ≤ .1 s '+fast+' (δέκατα '+fr.join(' ')+'), προς την εστία '+atG+', πριν τον αμυντικό '+first+' · πλάτη στην εστία σε ≤ .25 s '+fastB+' (δέκατα '+bk.join(' ')+')');
+   F(fast===N&&first===N,'με τη μπάλα στα πόδια, τρέχοντας πλάγια, το σουτ δεν φεύγει σε .1 s (ή την παίρνει ο αμυντικός)');F(atG===N,'το σουτ στο γύρισμα δεν πάει προς την εστία');F(fastB===N,'με την πλάτη στην εστία το σουτ δεν φεύγει σε .25 s')}
+  // 3: red against yellow from the same spots in front, 15–25 m: red no wider (×1.1), more of red over the bar, no red out over the touchline
+  {const N=30,res={yellow:{e:0,over:0,side:0},red:{e:0,over:0,side:0}};
+   for(let i=0;i<N;i++)for(const [zn,c] of [['yellow',.65],['red',.92]]){const p=striker(labV2(OS(seed,63,i)));const t=G.teams[0],gx=goalX(t);G.teams[1].players[0].stun=1e9;
+     Object.assign(p,{x:gx-t.dir*rr(300,500),y:CY+rr(-120,120),vx:0,vy:0,bal:1});setFace(p,Math.atan2(CY-p.y,gx-p.x));take(p);p.hold=9;ballStep(0);
+     const aim=aimGoal(p,0),e0=G.ev.length;request(p,'shoot',c,1,0,0);for(let k=0;k<20&&G.ball.owner===p;k++)simStep(1/60);
+     const sh=G.ev.slice(e0).find(e=>e.type==='shot');if(!sh||sh.zone!==zn){res[zn].bad=(res[zn].bad||0)+1;continue}
+     const b=G.ball,a=Math.atan2(b.vy,b.vx),R0=res[zn];R0.e+=Math.abs(angD(a,aim));const yl=b.y+Math.tan(a)*(gx-b.x);if(Math.cos(a)*t.dir<=0||yl<T||yl>B)R0.side++;
+     for(let k=0;k<120&&!G.ball.owner&&(gx-G.ball.x)*t.dir>0&&G.phase==='play';k++)simStep(1/60);if(G.ball.z>BAR)R0.over++}
+   const Y=res.yellow,Rd=res.red,deg=x=>f1(x/N/DEG);
+   r.push('κόκκινο και κίτρινο σουτ από τα ίδια σημεία 15–25 μ ('+N+'): πλάγιο λάθος κόκκινο '+deg(Rd.e)+'° / κίτρινο '+deg(Y.e)+'°, πάνω από το δοκάρι '+Rd.over+' / '+Y.over+', έξω στο πλάι (πλάγιο) '+Rd.side+' / '+Y.side+(Rd.bad||Y.bad?', άλλη ζώνη '+(Rd.bad||0)+' / '+(Y.bad||0):''));
+   F(!Rd.bad&&!Y.bad,'το σουτ δεν βγήκε στη ζώνη που ζητήθηκε');F(Rd.e<=1.1*Y.e,'το κόκκινο σουτ πάει πιο πλάγια από το κίτρινο');F(Rd.over>Y.over,'το κόκκινο δεν πάει πιο συχνά πάνω από το δοκάρι');F(Rd.side===0,'κόκκινο σουτ μπροστά από την εστία βγήκε στο πλάγιο')}
   out.push('    '+r.join('\n    '));
 }
 
