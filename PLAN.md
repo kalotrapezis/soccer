@@ -2417,7 +2417,7 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
 
 **The user's notes:**
 1. **Switching player needs to be smarter.** In the final the user's own man touched the ball and was not given to him: control stayed with a man running away.
-   - Automatic switch: the man who receives or touches the ball is always the controlled one.
+   - **The user's correction:** not necessarily the man who touches the ball. The real bug: pressing Q again and again stayed on the same man. Every Q press must give a different man, rotating through the best candidates (2–4 nearest to the ball or to its path), never returning the one just left, and never sticking. Automatic switching stays a help, not a rule.
    - Manual Q: picks the best man to the ball (time to reach it, the side of the ball), not by distance alone.
    - Rotate on repeated Q presses.
    - Log every switch: who, why, and the distance to the ball.
