@@ -219,7 +219,7 @@ const EN={
 "Αλλαγή":"Switch",
 "Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;":"If you leave, the match counts as a 0-3 defeat. Leave?",
 "Αντίπαλος":"Opponent",
-"Απλά γραφικά για πιο γρήγορο παιχνίδι":"Simple graphics for a faster game",
+"Απλά γραφικά σε αυτόν τον αγώνα (ο υπολογιστής αργεί)":"Simple graphics for this match (the computer is slow)",
 "Αποθήκευση":"Save",
 "Αποθηκεύτηκε στην τακτική ":"Saved in tactic ",
 "Αποτελέσματα αγωνιστικής ":"Results of matchday ",
@@ -2900,7 +2900,7 @@ function drawPlayer(p){
 // ---------- graphics v2 (PLAN «Graphics v2»): the body model (body/) for every man, officials too; Ρυθμίσεις «Γραφικά: Απλά» = drawPlayer / drawPerson ----------
 const BODY=!!(window.Body&&Body.draw2d&&window.Head);if(BODY)Body.draw2d.shadow=false;   // the shadows: envShadowsAll / envShadow
 const BSK=BODY&&new Float64Array(Body.NP*3),BPR=BODY&&new Float64Array(Body.NP*3),BI=BODY?Body.IX:{},BP=BODY?Body.PI:{};
-const newGfx=()=>BODY&&!OPT.gfx;
+const newGfx=()=>BODY&&!OPT.gfx&&!(G&&G.gfxLow);   // gfxLow: this match only (a slow computer), never saved
 const OLDP={dive:1,overhead:1};   // no clip yet (diving header, overhead kick) and the tricks: today's drawing for those frames
 const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,header:1,chest:.85,tackle:.8,'throw-in':1.25,'gk-roll':1.2,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
 const KICKC={shoot:'shot',shot:'shot',chip:'lofted',cross:'lofted',clear:'lofted',lob:'lofted',long:'lofted',throw:'gk-roll'};
@@ -3000,9 +3000,9 @@ function pageMan(c,m,t,cx,cy){
 // a weak computer: the frame's work over 14 ms on average for 3 s with the new graphics → «Απλά», once, with a short message
 const GW={t:0,s:0,n:0,done:false};
 function gfxWatch(ms,el){
-  if(GW.done||!newGfx()||mode!=='match'||!G||G.paused||document.hidden)return;
-  GW.s+=ms;GW.n++;GW.t+=el;if(GW.t<3)return;
-  if(GW.s/GW.n>14){OPT.gfx=1;saveOpts();GW.done=true;G.msg=T('Απλά γραφικά για πιο γρήγορο παιχνίδι');G.msgT=3}
+  if(GW.done||!newGfx()||mode!=='match'||!G||G.paused||document.hidden||G.t<8)return;   // not in the first seconds (the heads are painted then)
+  GW.s+=ms;GW.n++;GW.t+=el;if(GW.t<6)return;
+  if(GW.s/GW.n>14){G.gfxLow=true;GW.done=true;G.msg=T('Απλά γραφικά σε αυτόν τον αγώνα (ο υπολογιστής αργεί)');G.msgT=3}   // the user, 2026-12-19: never saved; the choice stays «Λεπτομερή»
   GW.t=GW.s=GW.n=0}
 // a man sent off walks to the tunnel: his own look
 function drawLeaver(l){
@@ -3451,6 +3451,7 @@ function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
   for(const [k,,vals] of OPTS)if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<vals.length)OPT[k]=s[k];
   LANG=OPT.lang===1?1:0;
+  if(s.gfxFix!==1){OPT.gfx=0;OPT.gfxFix=1}   // once: «Απλά» saved by the old automatic switch goes back to «Λεπτομερή» (the user, 2026-12-19)
   for(const k of ['team','opp'])if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<TEAMS.length)OPT[k]=s[k];
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
@@ -4643,9 +4644,9 @@ function testGfx(seed,out,fails){
   r.push('draw(): Νέα '+f2(cn.ms)+' ms, Απλά '+f2(co.ms)+' ms ανά καρέ (διάμεσος, 90 καρέ, 22 παίκτες + 3 διαιτητές), σώματα ανά καρέ '+cn.calls+' / '+co.calls);
   F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα «'+OPTS.find(o=>o[0]==='gfx')[2][0]+'» γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
   // a weak computer: 3 s over 14 ms a frame → «Απλά» once, with the message
-  OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode;mode='match';for(let i=0;i<200;i++)gfxWatch(20,1/60);const sw=OPT.gfx===1&&G.msg==='Απλά γραφικά για πιο γρήγορο παιχνίδι';
-  OPT.gfx=0;for(let i=0;i<200;i++)gfxWatch(20,1/60);const once=OPT.gfx===0;GW.done=false;mode=md;
-  r.push('αργός υπολογιστής (20 ms το καρέ): '+(sw?'γυρίζει σε «Απλά» με μήνυμα':'δεν γυρίζει')+(once?', μία φορά':''));F(sw&&once,'δεν γυρίζει μόνο του σε «Απλά» (μία φορά) όταν το καρέ ξεπερνά τα 14 ms για 3 s');
+  OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode,gt=G.t;mode='match';G.t=10;for(let i=0;i<420;i++)gfxWatch(20,1/60);const sw=G.gfxLow===true&&G.msg==='Απλά γραφικά σε αυτόν τον αγώνα (ο υπολογιστής αργεί)';
+  const once=OPT.gfx===0;G.gfxLow=false;G.t=gt;GW.done=false;mode=md;   // once: the saved choice is untouched
+  r.push('αργός υπολογιστής (20 ms το καρέ): '+(sw?'γυρίζει σε «Απλά» με μήνυμα':'δεν γυρίζει')+(once?', χωρίς αποθήκευση':''));F(sw&&once,'δεν γυρίζει μόνο του σε «Απλά» για τον αγώνα (χωρίς να το αποθηκεύσει) όταν το καρέ ξεπερνά τα 14 ms για 6 s');
   OPT.gfx=opt0;
   out.push(...r.map(x=>'    '+x));
 }
