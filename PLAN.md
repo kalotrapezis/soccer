@@ -1721,6 +1721,29 @@ The user changed their mind: **two players never share one keyboard.** One playe
 
 **Tests.** Keys: the new defaults, the v2 storage key, an old v1 map is ignored, hint text uses the new letters. League: 2 players, each match of a human team is played (game.input driven), human vs human = home human + CPU away, table and per-team fit/prep kept, saving/loading an old one-player league. Sides: every combination left/middle/right switches control at once, the middle-middle match runs to the end with no human, keyboard-only use of the screen. Never widen any band.
 
+### Shorter knock-on (the user, 2026-12-19)
+
+The knock-on with the run key went too far. Measured on an empty pitch (sprinting at 250 px/s, two quick taps, the largest gap player → ball, 20 px = 1 m), first knock / chain knock:
+
+| Ντρίμπλα/Κοντρόλ | before (ab31d90) | after |
+|---|---|---|
+| 40 | 7.1 / 7.5 m | 5.1 / 2.9 m |
+| 60 | 6.2 / 6.3 m | 3.7 / 2.2 m |
+| 80 | 4.4 / 3.9 m | 2.9 / 1.7 m |
+| 95 | 3.1 / 2.2 m | 2.5 / 1.5 m |
+
+- In `touch()` the length factor is `.77 + .33·cl2 + 1.17·cl2²` with `cl2 = 1 − clamp((dri+ctl)/2, .4, 1)` for both the first and the chain touch (was `.85 + 2·cl` / `.85 + 5·cl` with the clamp at .5). Energy and speed still shape the base length; the stray angle keeps the old `cl`.
+- Test (section 32): bands 95 2–3 m, 80 2.6–3.3, 60 3.4–4.1, 40 4.5–5.5; the chain never longer than the first. The old section-10 check «first big knock > 70 px» encoded the old length; it is now > 40 px (2 m).
+
+### Numbers as built (batch C, 2026-12-19)
+
+- Keeper out on the through key: off his line about 2.7 m in .3 s at a carrier 25–35 m out; without the key he stays under 4 m. Manual keeper control is gone (the old keys test now checks the keeper comes out by himself and the player keeps his man).
+- Shot on the turn with the ball at his feet: 60–120° off goal it leaves at once (the human only; the CPU keeps its steering wind-up); back to goal it leaves in .12–.15 s. Weak-foot shift skipped on the turn. Red shots: sideways error ×1.6 (as yellow), 9 of 30 over the bar from 15–25 m, none out at the side.
+- Keys: `soccer-keys-v2`; ACTS labels and the practice line name no letters; the plan screen keeps its own Q / E tab keys.
+- Sides: a team that loses its human gets `auto` subs on; a team that gains one takes `OPT.auto`. Extra controllers get `KEYMAP[i]` with no keys and DEF_PAD.
+- League: `c.teams`; `c.team` is the team whose turn it is, its fit / prep / hist / ban sit in `c.fit` etc., the other players' in `c.per[ti]`. A human away team against a human home team plays as a plain CPU team (its own fit and plan are not used for that match).
+- Play log: `G.log` only when the option is on (never in the test suite unless `game.start({log:true})`); lines are written when the outcome is known, sorted by time in the file.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.

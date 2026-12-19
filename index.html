@@ -1382,8 +1382,8 @@ function human(p,t,dt){
 }
 // a touch ahead: at most .22 s of his sprint (.46 s for the first of a chain), longer and less straight for a loose dribbler; the ball is free until he gets there
 function touch(p,big,dir){
-  const b=G.ball,v=hyp(p.vx,p.vy),s=165*(.82+.3*p.a.spd)*(!p.tired&&p.energy>0?1.3:1),cl=1-clamp((p.a.dri+p.a.ctl)/2,.5,1);   // cl: how loose his touch is (Ντρίμπλα, Κοντρόλ)
-  const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.46:.22)*(.75+.25*p.a.acc))*(.85+(big?2:5)*cl),se=big?s*.75:Math.max(v,s*.9);   // never further than half a second of his sprint
+  const b=G.ball,v=hyp(p.vx,p.vy),s=165*(.82+.3*p.a.spd)*(!p.tired&&p.energy>0?1.3:1),cl=1-clamp((p.a.dri+p.a.ctl)/2,.5,1),cl2=1-clamp((p.a.dri+p.a.ctl)/2,.4,1);   // cl: how loose his touch is (Ντρίμπλα, Κοντρόλ)
+  const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.46:.22)*(.75+.25*p.a.acc))*(.77+.33*cl2+1.17*cl2*cl2),se=big?s*.75:Math.max(v,s*.9);   // shorter (the user, 2026-12-19): largest gap about 2–3 m for a fine dribbler, 3.5–4 m average, 5 m poor; a chain touch never longer than the first   // never further than half a second of his sprint
   {const a0=dir!=null?dir:Math.atan2(p.fy,p.fx),e=cl*.9*rr(-1,1),rm=a=>{const c=Math.cos(a),s=Math.sin(a);return Math.min(c>.01?(R-50-p.x)/c:c<-.01?(p.x-L-50)/-c:1e9,s>.01?(B-50-p.y)/s:s<-.01?(p.y-T-50)/-s:1e9)};setFace(p,rm(a0+e)<400&&rm(a0-e)>rm(a0+e)?a0-e:a0+e)}   // near a line the stray goes to the inside   // where he runs (or faces); a poor dribbler's touch strays up to about 10–15°
   // ball speed u so that the gap to a runner at speed se peaks at d: gap = (u − se − se·ln(u/se)) / 1.15
   let lo=se,hi=se*6;for(let i=0;i<30;i++){const u=(lo+hi)/2;((u-se-se*Math.log(u/se))/1.15<Math.max(20,d-20)?lo=u:hi=u)}let u=(lo+hi)/2;
@@ -1743,7 +1743,7 @@ function keeper(p,t,dt){
       if(!p.rush){p.rush=true;ev('rush',t)}return go(p,sx,sy,true)}}
   // one against one: out early to meet a lone attacker in the box, set at 5–8 m, smother at his feet on a loose touch or when close, spread for a close shot
   // the through key held while defending (human only): he comes out at the carrier by himself, wherever he is; let go and his own logic takes over again
-  const call=!!(inp&&inp.through)&&ow&&ow.team!==t;
+  const call=!!(inp&&inp.through)&&ow&&ow.team!==t&&G.phase==='play'&&!G.restart;   // never at their set piece
   if(ow&&ow.team!==t&&(call||!G.noRush&&hyp(ow.x-lx,ow.y-CY)<PBD+120&&!t.players.some(q=>!q.gk&&dist(q,ow)<60))){
     if(!p.rush){p.rush=true;ev('rush',t)}p.outT=.8;const dx=lx-ow.x,dy=CY-ow.y,dd=hyp(dx,dy)||1,d=dist(p,ow),loose=dist(b,ow)>16,reach=PR+18+20*p.a.out;
     if((loose||d<34+PR)&&dist(p,b)<reach+40&&p.smT==null){p.smT=G.t;   // smother: dive at the ball and take it in his hands
@@ -4015,7 +4015,7 @@ function testV3(seed,out,fails){
     game.input();return {v:(p.x-x0)/2,gap,big}};
   const dc=dribble(false),dq=dribble(true);
   out.push('    Με μπάλα: '+Math.round(dc.v)+' px/s κοντρόλ, '+Math.round(dq.v)+' px/s με πέταγμα · πρώτο μεγάλο πέταγμα '+Math.round(dq.big)+' px, μετά ως '+Math.round(dq.gap)+' px');
-  F(dq.v>dc.v+20,'το πέταγμα δεν είναι πιο γρήγορο από το κοντρόλ');F(dq.gap>30&&dq.big>70,'με το πέταγμα η μπάλα μένει κολλημένη στα πόδια');
+  F(dq.v>dc.v+20,'το πέταγμα δεν είναι πιο γρήγορο από το κοντρόλ');F(dq.gap>30&&dq.big>40,'με το πέταγμα η μπάλα μένει κολλημένη στα πόδια');
   p=labV2(seed);Object.assign(p,{x:400,y:CY,vx:200,vy:0,energy:1});setFace(p,0);take(p);p.hold=0;ballStep(0);
   const dq2=G.teams[1].players[6];Object.assign(dq2,{stun:0,x:p.x+55,y:CY,vx:0,vy:0});G.teams[1].human=1;INPUT[1]={x:0,y:0};
   for(const sp2 of [true,false,true,false])game.input({x:1,sprint:sp2}),runFor(.05);game.input({x:1});runFor(.45);game.input();   // the knock-on: the run key tapped twice
@@ -5291,6 +5291,18 @@ function testC(seed,out,fails){
    r.push('καταγραφή: '+ls.length+' γραμμές στον αγώνα του ρομπότ, επικεφαλίδα '+(txt.startsWith('Ποδόσφαιρο — καταγραφή')?'ναι':'ΟΧΙ')+', λήψη στο τέλος '+dl+', στο localStorage '+(kept?'ναι':'ΟΧΙ')+', κλειστή: '+(off?'τίποτα':'ΓΡΑΜΜΕΣ')+
      '\n      '+[sh,ps,kn[0],ls.find(l=>l.includes(' · εκτέλεση'))].map(l=>l||'(ΛΕΙΠΕΙ)').join('\n      '));
    F(txt.startsWith('Ποδόσφαιρο — καταγραφή')&&sh&&ps&&kn[0]&&/ → (?!—)/.test(kn[0]),'η καταγραφή δεν έχει επικεφαλίδα ή γραμμή σουτ, πάσας και πεταγματος με αποτέλεσμα');F(dl===1&&kept,'η καταγραφή δεν κατεβαίνει ή δεν κρατιέται στο τέλος');F(off,'καταγραφή κλειστή αλλά γράφει ή κατεβάζει')}
+  // 8: a shorter knock-on (the user, 2026-12-19): sprinting at 250 px/s, two quick run taps, the largest gap player → ball by Ντρίμπλα/Κοντρόλ; a chain knock never longer than the first
+  {const B8={40:[4.5,5.5],60:[3.4,4.1],80:[2.6,3.3],95:[2,3]},res={};let ok=true;
+   for(const lv of [40,60,80,95])for(const chain of [false,true]){let sum=0,n=0;
+     for(let i=0;i<8;i++){const p=striker(labV2(OS(seed,64,i)));p.a=Object.assign({},p.a,{dri:lv/100,ctl:lv/100});const t=p.team;
+       Object.assign(p,{x:L+500,y:CY+(i%3-1)*150,vx:250,vy:0,energy:1});setFace(p,0);take(p);p.hold=9;ballStep(0);game.input({x:1,sprint:true});runFor(.5);
+       t.lastKnock=chain?G.t-.5:-99;if(G.ball.owner!==p)continue;
+       for(let k=0;k<2;k++){game.input({x:1,sprint:false});runFor(1/60);game.input({x:1,sprint:true});runFor(1/60)}
+       let mg=0;for(let j=0;j<150;j++){runFor(1/60);if(!G.ball.owner)mg=Math.max(mg,dist(p,G.ball));else if(mg>0)break}game.input();sum+=mg/20;n++}
+     res[lv+(chain?'c':'')]=n?sum/n:0}
+   for(const lv of [40,60,80,95]){const f=res[lv],c=res[lv+'c'];if(!(f>=B8[lv][0]&&f<=B8[lv][1]&&c<=f))ok=false}
+   r.push('πέταγμα, μεγαλύτερο κενό (πρώτο / αλυσίδα, μ) ανά Ντρίμπλα-Κοντρόλ: '+[40,60,80,95].map(lv=>lv+' '+res[lv].toFixed(1)+' / '+res[lv+'c'].toFixed(1)).join(' · '));
+   F(ok,'το πέταγμα δεν έχει το νέο μήκος (95: 2–3 μ, 80: περίπου 3, 60: 3,5–4, 40: περίπου 5) ή η αλυσίδα είναι μακρύτερη από το πρώτο')}
   out.push('    '+r.join('\n    '));
 }
 
