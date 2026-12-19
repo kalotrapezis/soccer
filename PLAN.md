@@ -1948,7 +1948,8 @@ Old saved tactics convert:
 - Θέσεις is dropped from the tab; the engine uses a fixed middle value.
 
 **Runs in the build-up: 8 arrows round each player (the user, 2026-12-19; the last part of batch B, or later if it risks the batch).**
-- **On the formation picture** (e.g. 4-4-2) in the game plan, you choose a player and 8 arrows appear round him: 4 straight and 4 diagonal. You pick where he moves when the team builds up. For example, a right-sided man moves inside to the centre, or drops back to receive.
+- **Its own tab in the game plan (the user):** «Κινήσεις», next to Τακτική. It is about how the team builds up, and it closes the strategy design: the user says everything is now in.
+- **On the formation picture** (e.g. 4-4-2) on that tab, you choose a player and 8 arrows appear round him: 4 straight and 4 diagonal. You pick where he moves when the team builds up. For example, a right-sided man moves inside to the centre, or drops back to receive.
 - **Keys:** the arrow keys pick the direction; Enter sets it; a key clears it (no arrow = his normal movement).
 - **The picture:** a small arrow beside each player who has a run set.
 - **The engine:** the formation already gives each man a home spot that shifts as the team moves up. A run is an extra offset to that spot (about 8–15 m) while his team has the ball in the build-up and attack. He goes back to his own spot when the ball is lost.
