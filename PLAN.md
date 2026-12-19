@@ -2450,6 +2450,27 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - Also: when the ball is fast or lofted, mark it better (a slightly bigger drawn ball in flight, a clear shadow, a small ring under it on the ground at speed), and check the camera keeps it on screen.
 
 
+### FIRST when work resumes: replays, a whole-match replay, and video export (the user, 2026-12-19)
+
+The user: «when I asked you to test, I meant to *see* it, not only run the code. In the code it may look right; on screen it is obvious that something does not happen as it should.» So the next session starts with tools to watch what happened, before any tuning.
+
+- **Record every match.** The engine is deterministic from the seed, so record the inputs of every frame: the stick vector, every key's state, and the settings. A whole match is then a small file that replays exactly. Also keep a ring buffer of drawn states for the highlights.
+- **Highlight replays** in slow motion with a close camera (already designed in «Seen while playing the new graphics», item 3).
+- **A whole-match replay:** from the menu («Επανάληψη αγώνα») or after full time. Play, pause, ×0.25 / ×0.5 / ×1 / ×2, step one frame at a time, and jump to each log line.
+- **An input overlay in replays:** the keys pressed and the stick direction as a small on-screen pad, the power bar, the chosen target and the man the user aimed at (the nearest to the stick line), and the log line of that moment. Then the coordinator can match each press to what happened on screen.
+- **Export:**
+  - a video file (WebM from the canvas through MediaRecorder; MP4 where the browser offers it) of a highlight, of a chosen time range, or of the whole match, saved to Downloads;
+  - a GIF of a short moment;
+  - the input file and the log beside it.
+  The coordinator reads the video frame by frame with ffmpeg and lines it up with the log by match time.
+- **The log ↔ video link:** every log line keeps the match time and the frame number, so «18:36:18 stretch → no» can be found in the video at once.
+- **Then the fixes, checked on the video, not only in tests.** The first fixes:
+  - **offside:** the user cannot be offside at all, because his pass to a man in an offside position is refused, while the CPU runs offside freely. The rule must be the same for both, and it must be the player's choice.
+  - the keeper bug;
+  - no through ball;
+  - the passes;
+  - the shots.
+
 ## Future list
 
 - **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
