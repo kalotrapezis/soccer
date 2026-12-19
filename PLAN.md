@@ -1927,17 +1927,18 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 
 The user played and found no way to say «build up through the middle or down the flanks» or «how the team goes up». They want simpler settings, like the game plan pictures they showed. Today the Τακτική tab has Τρόπος (5 styles), Περιοχή (Πλάγια / Κέντρο / Και τα δύο) and Θέσεις 1–10. The engine does not use them yet: that was «batch B».
 
-**The new, simpler Τακτική tab: three rows (the user, 2026-12-19, two corrections).** No left or right. ← → change a row:
+**The new, simpler Τακτική tab: four rows (the user, 2026-12-19, three corrections).** No left or right. ← → change a row:
 1. **Τοποθέτηση:** Κέντρο / Πλάγια. Where the team goes up the pitch.
 2. **Ανάπτυξη:** how it goes up.
    - **Πάσα-πάσα** (the default): short passes, everyone moves up together, step by step;
    - **Μακρινές μπαλιές:** long balls and crosses;
    - **Προωθημένες:** through balls into the space behind the defence.
 3. **Συμπεριφορά:** how the team behaves, from defence to all-out attack. It is the same stance strip as in the match (its keyboard shortcut, R), and the two always show the same value.
+4. **Άμυνα:** Ζώνη / Παίκτη-παίκτη. These are the two choices: defending in zones, or man-to-man. With Παίκτη-παίκτη, the pairs on the Μαρκαρίσματα tab say who marks whom.
 
 **The lone striker is not a fourth row.** It comes out of rows 2 and 3 together: a defensive Συμπεριφορά with Προωθημένες or Μακρινές μπαλιές leaves the striker up front alone, waiting for the ball over the top. That was the user's example.
 
-The marking (Ζώνη / Παίκτη-παίκτη and the pairs) stays on its own tab, Μαρκαρίσματα.
+The pairs themselves (who marks whom) stay on their own tab, Μαρκαρίσματα.
 
 Old saved tactics convert:
 - Περιοχή: Πλάγια → Πλάγια; Κέντρο or Και τα δύο → Κέντρο.
