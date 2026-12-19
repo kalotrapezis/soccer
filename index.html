@@ -718,7 +718,7 @@ function flySim(o,gx){
 const SK={placed:{v:[470,560],z:[4,14],l:0,lc:0},drive:{v:[620,720],z:[6,20],l:0,lc:520},power:{v:[780,900],z:[18,26],l:0,lc:700},red:{v:[800,920],z:null,l:0,lc:700},
   curler:{v:[540,650],z:[8,24],l:0,lc:380},trivela:{v:[580,700],z:[8,24],l:0,lc:380},knuckle:{v:[670,770],z:[16,30],l:520,lc:0,w:1150},topfk:{v:[580,680],z:[20,30],l:-420,lc:380},
   volley:{v:[620,860],z:[6,24],l:-250,lc:450}};
-const DRAG=3e-4,KN_W=12,SH_EZ={blue:.4,green:.45,yellow:1.1,red:1.1},SH_EH=.45;   // the error's scale by zone (sideways), and of the height   // air drag (half the real value), the wobble's rad/s (about 3 turns over a 1 s flight)
+const DRAG=3e-4,KN_W=12,SH_EZ={blue:.5,green:.6,yellow:1.6,red:1.6},SH_EH=.3;   // the error's scale by zone (sideways), and of the height   // air drag (half the real value), the wobble's rad/s (about 3 turns over a 1 s flight)
 // which strike (docs/shots.md §3): the bar's zone, curl held at a set piece (+ to his left), the far post for a fine curler, a long hard one from a strong shooter = the knuckleball
 function shotPlan(p,o){
   const t=p.team,b=G.ball,gx=o.gx!=null?o.gx:goalX(t),dx=gx-b.x,yA=b.y+Math.tan(o.ang)*dx,D=hyp(dx,yA-b.y),zone=o.zone;
