@@ -2362,7 +2362,9 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
 
    Each drill shows a small score: hits out of attempts. The log lines record the hold time, the zone, the chosen target, the target he meant (the one nearest his aim at the release), and the result. These logs feed the tuning of the bar and the targets.
 8. **Shots are still too floaty (the user, again):** see item 2.
-9. **The user saw more** but does not remember. Ask next time; the play log helps.
+9. **Chips by accident?** On the keyboard Q is both «switch player» and the lift modifier: Q held with A makes a chip. The user thinks a stray Q may have turned shots into floaty chips. Separate them on the keyboard: give the lift its own key (e.g. Space, which is free now that W runs), so Q only switches. On a controller L1 switches and L2 lifts, as now. The play log records whether the lift was held at each kick, so it can be checked.
+10. **Crosses and switches of play are straighter and surer than shots.** The user: «the cross always finds someone; not that it shouldn't, but…». Covered by the crosses item (5 points, with error from the crosser) and the shots item; check both together, so a long diagonal pass is not more exact than a shot.
+11. **The user saw more** but does not remember. Ask next time; the play log helps.
 
 **The play log:** on the GitHub page it is off by default. Turn on Ρυθμίσεις → «Καταγραφή παιχνιδιού: Ναι». The file «podosfairo-log-…txt» then downloads to the Downloads folder at full time (or any time with Ctrl+Alt+L), where the coordinator can read it.
 
