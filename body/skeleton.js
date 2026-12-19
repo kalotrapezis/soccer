@@ -1,0 +1,617 @@
+/* Ποδόσφαιρο — body/skeleton.js: the base human body model. Pure JavaScript, no DOM.
+   Units: metres, seconds; angles in a pose are degrees.
+   Body frame: x forward, y to the player's own left, z up. The origin is the spot on the grass he stands on.
+   Game world: x to the right, y down the screen (toward the TV camera), z up, 20 px = 1 m (Body.PPM).
+   A pose is a Float64Array of the 32 numbers in DOF (root offset and rotation, then joint angles).
+   Proportions: segment lengths as fractions of the height H from Drillis & Contini (1966),
+   as drawn in D. A. Winter, "Biomechanics and Motor Control of Human Movement", 4th ed., fig. 4.1:
+   hip (greater trochanter) .530 H, knee .285 H, ankle .039 H, shoulder .818 H, chin .870 H,
+   thigh .245 H, shank .246 H, upper arm .186 H, forearm .146 H, hand .108 H, foot .152 H, shoulder width .259 H. */
+(function (root) {
+'use strict';
+const RAD = Math.PI / 180, DEG = 180 / Math.PI, TAU = 2 * Math.PI, PPM = 20;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const smooth = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const lerp = (a, b, u) => a + (b - a) * u;
+
+// ---------- degrees of freedom and their anatomical limits ----------
+const DOF = ['x', 'y', 'z', 'pitch', 'roll', 'yaw', 'spFlex', 'spLat', 'spTwist', 'nkFlex', 'nkLat', 'nkTwist',
+  'shFlexL', 'shAbdL', 'shRotL', 'elbowL', 'shFlexR', 'shAbdR', 'shRotR', 'elbowR',
+  'hipFlexL', 'hipAbdL', 'hipRotL', 'kneeL', 'ankleL', 'ankleRotL', 'hipFlexR', 'hipAbdR', 'hipRotR', 'kneeR', 'ankleR', 'ankleRotR'];
+const N = DOF.length, IX = {};
+DOF.forEach((n, i) => { IX[n] = i; });
+// Signs: flex + = forward (spine bends forward, arm/thigh swing forward, elbow/knee bend, ankle lifts the toes);
+// abd + = away from the body; rot + = external (toes / forearm turn outward); lat + = lean to his left; twist + = turn to his left.
+const LIMITS = {
+  x: [-4, 4], y: [-4, 4], z: [0, 1.6], pitch: [-100, 100], roll: [-100, 100], yaw: [-180, 180],   // the whole body (not a joint)
+  spFlex: [-30, 90], spLat: [-35, 35], spTwist: [-45, 45],
+  nkFlex: [-60, 50], nkLat: [-40, 40], nkTwist: [-70, 70],
+  shFlex: [-60, 180], shAbd: [-30, 180], shRot: [-70, 90], elbow: [0, 150],
+  hipFlex: [-30, 125], hipAbd: [-30, 50], hipRot: [-40, 45], knee: [0, 150], ankle: [-50, 30], ankleRot: [-30, 30],
+};
+const LO = new Float64Array(N), HI = new Float64Array(N);
+DOF.forEach((n, i) => { const l = LIMITS[n] || LIMITS[n.slice(0, -1)]; LO[i] = l[0]; HI[i] = l[1]; });
+
+// ---------- output points ----------
+const PTS = ['pelvis', 'spine', 'neck', 'head', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR',
+  'hipL', 'knL', 'anL', 'heL', 'toL', 'hipR', 'knR', 'anR', 'heR', 'toR',
+  'chestF', 'headF', 'waistL', 'waistR', 'seatL', 'seatR', 'ground', 'headGround'];   // the last 8 are helpers for drawing
+const NP = PTS.length, PI_ = {};
+PTS.forEach((n, i) => { PI_[n] = i; });
+const NJ = 20;   // real joints (the floor test uses these)
+
+// ---------- the body: lengths from height, widths from weight ----------
+function make(hcm, wkg, build) {
+  hcm = hcm || 180; wkg = wkg || 75; build = build || 1;
+  const h = hcm / 100, bulk = Math.sqrt(wkg / (h * h) / 23) * build, sc = h / 1.8;   // bulk 1 = BMI 23, a typical footballer
+  const B = {
+    hcm, wkg, h, bulk,
+    thigh: .245 * h, shin: .246 * h, ankleH: .039 * h, footX: .08 * h, heelX: .03 * h, toeTip: .045 * h,
+    hipHalf: .052 * h, lumbar: .10 * h, chest: .188 * h, neck: .115 * h, headR: .065 * h,
+    shHalf: .115 * h * (.94 + .06 * bulk), shDrop: .025 * h, upperArm: .186 * h, forearm: .146 * h, hand: .108 * h,
+    waist: .085 * h * (.75 + .25 * bulk), waistZ: .06 * h, seat: .085 * h * (.8 + .2 * bulk), seatZ: .025 * h,
+  };
+  B.hipH = B.thigh + B.shin + B.ankleH;   // .530 H: standing hip height with straight knees
+  B.footL = Math.hypot(B.footX, B.ankleH); B.footB = Math.atan2(B.ankleH, B.footX);
+  const w = sc * bulk;   // drawing half-widths in metres (end near the body, far end)
+  B.dr = { thigh: [.085 * w, .062 * w], shin: [.056 * w, .04 * sc], uarm: [.05 * w, .042 * w], farm: [.042 * w, .032 * sc],
+    hand: .038 * sc, chestD: .2 * w, boot: .034 * sc, neck: .045 * w };
+  const r = [.09, .1, .07, B.headR, .06, .045, .035, .06, .045, .035, .08, .05, .035, 0, 0, .08, .05, .035, 0, 0];
+  B.rad = new Float64Array(NJ);
+  for (let i = 0; i < NJ; i++) B.rad[i] = i === 3 ? r[i] : r[i] * w;
+  return B;
+}
+
+// ---------- 3 × 3 rotations (row-major) ----------
+const M = () => new Float64Array(9);
+const Rr = M(), Rl = M(), Rc = M(), Rn = M(), Ru = M(), Rf = M(), Rt = M(), Rk = M(), Ra = M();
+function zyx(o, a, b, c) {   // Rz(a)·Ry(b)·Rx(c)
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+  o[0] = ca * cb; o[1] = ca * sb * sc - sa * cc; o[2] = ca * sb * cc + sa * sc;
+  o[3] = sa * cb; o[4] = sa * sb * sc + ca * cc; o[5] = sa * sb * cc - ca * sc;
+  o[6] = -sb; o[7] = cb * sc; o[8] = cb * cc;
+}
+function yxz(o, b, c, a) {   // Ry(b)·Rx(c)·Rz(a)
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+  o[0] = cb * ca + sb * sc * sa; o[1] = -cb * sa + sb * sc * ca; o[2] = sb * cc;
+  o[3] = cc * sa; o[4] = cc * ca; o[5] = -sc;
+  o[6] = -sb * ca + cb * sc * sa; o[7] = sb * sa + cb * sc * ca; o[8] = cb * cc;
+}
+function ry(o, b) { const c = Math.cos(b), s = Math.sin(b); o[0] = c; o[1] = 0; o[2] = s; o[3] = 0; o[4] = 1; o[5] = 0; o[6] = -s; o[7] = 0; o[8] = c; }
+function zy(o, a, b) {   // Rz(a)·Ry(b)
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  o[0] = ca * cb; o[1] = -sa; o[2] = ca * sb; o[3] = sa * cb; o[4] = ca; o[5] = sa * sb; o[6] = -sb; o[7] = 0; o[8] = cb;
+}
+function mul(a, b, o) {
+  for (let i = 0; i < 9; i += 3) {
+    const x = a[i], y = a[i + 1], z = a[i + 2];
+    o[i] = x * b[0] + y * b[3] + z * b[6]; o[i + 1] = x * b[1] + y * b[4] + z * b[7]; o[i + 2] = x * b[2] + y * b[5] + z * b[8];
+  }
+}
+function put(L, j, f, R, x, y, z) {   // point j = point f + R·(x, y, z)
+  const a = 3 * f, o = 3 * j;
+  L[o] = L[a] + R[0] * x + R[1] * y + R[2] * z; L[o + 1] = L[a + 1] + R[3] * x + R[4] * y + R[5] * z; L[o + 2] = L[a + 2] + R[6] * x + R[7] * y + R[8] * z;
+}
+
+// ---------- forward kinematics ----------
+function fk(B, q, L) {
+  zyx(Rr, q[5] * RAD, q[3] * RAD, -q[4] * RAD);   // pelvis: yaw, then pitch (forward), then roll (to his left)
+  L[0] = q[0]; L[1] = q[1]; L[2] = q[2];
+  put(L, 1, 0, Rr, 0, 0, B.lumbar);
+  zyx(Rl, q[8] * RAD, q[6] * RAD, -q[7] * RAD); mul(Rr, Rl, Rc);
+  put(L, 2, 1, Rc, 0, 0, B.chest);
+  zyx(Rl, q[11] * RAD, q[9] * RAD, -q[10] * RAD); mul(Rc, Rl, Rn);
+  put(L, 3, 2, Rn, 0, 0, B.neck);
+  put(L, 21, 3, Rn, .1, 0, 0);
+  L[60] = (L[3] + L[6]) / 2; L[61] = (L[4] + L[7]) / 2; L[62] = (L[5] + L[8]) / 2;
+  L[60] += Rc[0] * .1; L[61] += Rc[3] * .1; L[62] += Rc[6] * .1;   // chestF
+  for (let s = 1; s >= -1; s -= 2) {
+    const b = s > 0 ? 12 : 16, j = s > 0 ? 4 : 7;
+    put(L, j, 2, Rc, 0, s * B.shHalf, -B.shDrop);
+    yxz(Rl, -q[b] * RAD, q[b + 1] * s * RAD, q[b + 2] * s * RAD); mul(Rc, Rl, Ru);
+    put(L, j + 1, j, Ru, 0, 0, -B.upperArm);
+    ry(Rl, -q[b + 3] * RAD); mul(Ru, Rl, Rf);
+    put(L, j + 2, j + 1, Rf, 0, 0, -B.forearm);
+  }
+  put(L, 22, 0, Rr, 0, B.waist, B.waistZ); put(L, 23, 0, Rr, 0, -B.waist, B.waistZ);
+  put(L, 24, 0, Rr, 0, B.seat, -B.seatZ); put(L, 25, 0, Rr, 0, -B.seat, -B.seatZ);
+  for (let s = 1; s >= -1; s -= 2) {
+    const b = s > 0 ? 20 : 26, j = s > 0 ? 10 : 15;
+    put(L, j, 0, Rr, 0, s * B.hipHalf, 0);
+    yxz(Rl, -q[b] * RAD, q[b + 1] * s * RAD, q[b + 2] * s * RAD); mul(Rr, Rl, Rt);
+    put(L, j + 1, j, Rt, 0, 0, -B.thigh);
+    ry(Rl, q[b + 3] * RAD); mul(Rt, Rl, Rk);
+    put(L, j + 2, j + 1, Rk, 0, 0, -B.shin);
+    zy(Rl, q[b + 5] * s * RAD, -q[b + 4] * RAD); mul(Rk, Rl, Ra);
+    put(L, j + 3, j + 2, Ra, -B.heelX, 0, -B.ankleH);
+    put(L, j + 4, j + 2, Ra, B.footX, 0, -B.ankleH);
+  }
+}
+
+// solve: pose → points in the game world (metres). place = {x, y, yaw} (metres, radians, the game's facing angle).
+// A body that would sink into the grass (a fall, a slide) is lifted so nothing goes below it.
+function solve(B, q, place, out) {
+  out = out || new Float64Array(NP * 3);
+  fk(B, q, out);
+  let lo = 0;
+  for (let j = 0; j < NJ; j++) { const z = out[3 * j + 2] - B.rad[j]; if (z < lo) lo = z; }
+  if (lo < -1e-9) for (let i = 2; i < 78; i += 3) out[i] -= lo;
+  out[78] = out[0]; out[79] = out[1]; out[80] = 0; out[81] = out[9]; out[82] = out[10]; out[83] = 0;
+  if (place) {
+    const px = place.x || 0, py = place.y || 0, c = Math.cos(place.yaw || 0), s = Math.sin(place.yaw || 0);
+    for (let i = 0; i < NP * 3; i += 3) { const a = out[i], b = out[i + 1]; out[i] = px + a * c + b * s; out[i + 1] = py + a * s - b * c; }
+  }
+  return out;
+}
+// body frame ↔ world (the same map solve uses)
+function toWorld(place, a, b, z) {
+  const c = Math.cos(place.yaw || 0), s = Math.sin(place.yaw || 0);
+  return [(place.x || 0) + a * c + b * s, (place.y || 0) + a * s - b * c, z || 0];
+}
+function toBody(place, X, Y) {
+  const c = Math.cos(place.yaw || 0), s = Math.sin(place.yaw || 0), dx = X - (place.x || 0), dy = Y - (place.y || 0);
+  return [dx * c + dy * s, dx * s - dy * c];
+}
+
+// project: world points → screen with the game's camera P(x, y, z) in px (returns [sx, sy, k]); out[3j+2] = k (scale, also depth)
+function project(sk, P, ppm, out) {
+  ppm = ppm || PPM; out = out || new Float64Array(NP * 3);
+  for (let i = 0; i < NP * 3; i += 3) { const r = P(sk[i] * ppm, sk[i + 1] * ppm, sk[i + 2] * ppm); out[i] = r[0]; out[i + 1] = r[1]; out[i + 2] = r[2]; }
+  return out;
+}
+
+// ---------- foot contact: two-bone leg IK ----------
+// Puts the ball of the foot (toe point) of leg s (+1 left, −1 right) on (tx, ty, tz) in the body frame,
+// the foot heading yaw° and pitched pitch° down from flat (heel up). Hip, knee and ankle angles are clamped to the limits.
+function legIK(B, q, s, tx, ty, tz, yaw, pitch) {
+  const b = s > 0 ? 20 : 26;
+  zyx(Rr, q[5] * RAD, q[3] * RAD, -q[4] * RAD);
+  const hw = s * B.hipHalf, hx = q[0] + Rr[1] * hw, hy = q[1] + Rr[4] * hw, hz = q[2] + Rr[7] * hw;
+  const cy = Math.cos(yaw * RAD), sy = Math.sin(yaw * RAD), e = B.footB + pitch * RAD, ce = Math.cos(e) * B.footL;
+  const fx = ce * cy, fy = ce * sy, fz = -Math.sin(e) * B.footL;   // ankle → toe
+  const wx = tx - fx - hx, wy = ty - fy - hy, wz = tz - fz - hz;
+  let dx = Rr[0] * wx + Rr[3] * wy + Rr[6] * wz, dy = Rr[1] * wx + Rr[4] * wy + Rr[7] * wz, dz = Rr[2] * wx + Rr[5] * wy + Rr[8] * wz;
+  const L1 = B.thigh, L2 = B.shin;
+  let d = Math.hypot(dx, dy, dz);
+  if (d < 1e-9) { dx = 0; dy = 0; dz = -1; d = 1e-9; } else { dx /= d; dy /= d; dz /= d; }
+  // soft IK: the last 2.5 % of the reach is approached smoothly, so a leg that straightens does not snap (acos is steep there)
+  const Lx = L1 + L2, da = .975 * Lx;
+  const dc = clamp(d > da ? da + (Lx - da) * (1 - Math.exp(-(d - da) / (Lx - da))) : d, Math.abs(L1 - L2) + 1e-4, Lx * .99999);
+  // the knee cap: square to the leg in its swing plane (forward when standing, up when the thigh is raised,
+  // toward the grass when he lies face down), turned with the foot's heading relative to the pelvis
+  const ph = (yaw - q[5]) * RAD, cph = Math.cos(ph), sph = Math.sin(ph);
+  let nx = -dz * cph, ny = -dz * sph, nz = dx;
+  let k = nx * dx + ny * dy + nz * dz; nx -= k * dx; ny -= k * dy; nz -= k * dz;
+  let nl = Math.hypot(nx, ny, nz);
+  if (nl < 1e-6) { nx = 1 - dx * dx; ny = -dx * dy; nz = -dx * dz; nl = Math.hypot(nx, ny, nz) || 1; }
+  nx /= nl; ny /= nl; nz /= nl;
+  const ca = clamp((L1 * L1 + dc * dc - L2 * L2) / (2 * L1 * dc), -1, 1), sa = Math.sqrt(1 - ca * ca);
+  const knee = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - dc * dc) / (2 * L1 * L2), -1, 1));
+  let f = 0, psi = 0, r = 0;
+  for (let pass = 0; pass < 3; pass++) {
+    const tX = ca * dx + sa * nx, tY = ca * dy + sa * ny, tZ = ca * dz + sa * nz;   // the thigh
+    psi = Math.asin(clamp(tY, -1, 1)); f = Math.atan2(tX, -tZ);
+    k = nx * tX + ny * tY + nz * tZ;
+    const kx = nx - k * tX, ky = ny - k * tY, kz = nz - k * tZ;   // the knee's front, square to the thigh
+    const cf = Math.cos(f), sf = Math.sin(f), cp = Math.cos(psi), sp = Math.sin(psi);
+    const ax = kx * cf + kz * sf, az = -kx * sf + kz * cf, by = ky * cp + az * sp;
+    r = Math.atan2(by, ax);
+    const rc = clamp(r * DEG * s, LO[b + 2], HI[b + 2]) * s * RAD;
+    if (Math.abs(rc - r) < .02) break;
+    // the hip cannot turn that far: bend the knee in the plane it can reach, and let the ankle turn the foot the rest
+    yxz(Rl, -f, psi, rc);
+    let mx = Rl[0], my = Rl[3], mz = Rl[6];
+    k = mx * dx + my * dy + mz * dz; mx -= k * dx; my -= k * dy; mz -= k * dz;
+    const ml = Math.hypot(mx, my, mz); if (ml < 1e-6) break;
+    nx = mx / ml; ny = my / ml; nz = mz / ml;
+  }
+  q[b] = clamp(f * DEG, LO[b], HI[b]); q[b + 1] = clamp(psi * DEG * s, LO[b + 1], HI[b + 1]);
+  q[b + 2] = clamp(r * DEG * s, LO[b + 2], HI[b + 2]); q[b + 3] = clamp(knee * DEG, LO[b + 3], HI[b + 3]);
+  // the ankle turns the foot to the wanted heading from wherever the clamped shin ended up
+  yxz(Rl, -q[b] * RAD, q[b + 1] * s * RAD, q[b + 2] * s * RAD); mul(Rr, Rl, Rt); ry(Rl, q[b + 3] * RAD); mul(Rt, Rl, Rk);
+  const ux = (Rk[0] * fx + Rk[3] * fy + Rk[6] * fz) / B.footL, uy = (Rk[1] * fx + Rk[4] * fy + Rk[7] * fz) / B.footL, uz = (Rk[2] * fx + Rk[5] * fy + Rk[8] * fz) / B.footL;
+  q[b + 4] = clamp((Math.asin(clamp(uz, -1, 1)) + B.footB) * DEG, LO[b + 4], HI[b + 4]);
+  q[b + 5] = clamp(Math.atan2(uy, ux) * DEG * s, LO[b + 5], HI[b + 5]);
+}
+// plant: keep a foot on a fixed spot of the grass in the game world (metres) while the body moves. Returns false if out of reach.
+function plant(B, q, place, s, X, Y, yawWorld, pitch) {
+  const p = toBody(place, X, Y), yaw = (yawWorld - (place.yaw || 0)) * -DEG;   // world angles turn the other way in the body frame
+  const hx = q[0], hy = q[1];
+  if (Math.hypot(p[0] - hx, p[1] - hy) > (B.thigh + B.shin) * 1.05) return false;
+  legIK(B, q, s, p[0], p[1], 0, yaw, pitch || 0);
+  return true;
+}
+
+// ---------- utilities on poses ----------
+function neutral(B, out) { out = out || new Float64Array(N); out.fill(0); out[2] = B.hipH; return out; }
+function clampPose(q) { for (let i = 0; i < N; i++) q[i] = clamp(q[i], LO[i], HI[i]); return q; }
+function blend(a, b, u, out) { out = out || new Float64Array(N); for (let i = 0; i < N; i++) out[i] = a[i] + (b[i] - a[i]) * u; return out; }
+const MIR = [0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1];   // which of the first 12 change sign in a mirror
+function mirror(q, out) {
+  out = out || new Float64Array(N);
+  for (let i = 0; i < 12; i++) out[i] = MIR[i] ? -q[i] : q[i];
+  for (let i = 0; i < 4; i++) { const a = q[12 + i]; out[12 + i] = q[16 + i]; out[16 + i] = a; }
+  for (let i = 0; i < 6; i++) { const a = q[20 + i]; out[20 + i] = q[26 + i]; out[26 + i] = a; }
+  return out;
+}
+function within(q, eps) { eps = eps || 1e-6; for (let i = 0; i < N; i++) if (q[i] < LO[i] - eps || q[i] > HI[i] + eps) return DOF[i]; return null; }
+
+// the last sample's foot targets and contacts (for the animator's world lock): [x, y, z, yaw, pitch, contact] × (L, R)
+const LAST = new Float64Array(12);
+function setLast(s, x, y, z, yaw, pitch, c) { const o = s > 0 ? 0 : 6; LAST[o] = x; LAST[o + 1] = y; LAST[o + 2] = z; LAST[o + 3] = yaw; LAST[o + 4] = pitch; LAST[o + 5] = c ? 1 : 0; }
+function foot(B, q, s, x, y, z, yaw, pitch, c) { legIK(B, q, s, x, y, z, yaw, pitch); setLast(s, x, y, z, yaw, pitch, c); }
+
+// ---------- locomotion: one generator for walk, run, sprint, jockey, backpedal, turn, dribble ----------
+// The feet are fixed points of the grass: each touches down where the body will be at mid-stance, so the stance
+// foot never skates as long as the body moves with the velocity (vx, vy) and turn rate w the cycle was made for.
+const GAITS = {
+  walk: { v: 1.4 }, jog: { v: 3.2 }, run: { v: 5.2 }, sprint: { v: 7.8 },
+  jockey: { v: 1.4, dir: 200, f: 4, duty: .5, H: .07, pb: 8, crouch: .86, width: .22, stagger: .13, lean: 10, spine: 16, neck: [-12, 0, 35], arms: 'out', twist: 1, bob: .006, p0: 22, p1: 28 },
+  backpedal: { v: 2.4, dir: 180, f: 3.6, duty: .5, H: .1, crouch: .92, p0: 24, p1: 32, width: .11, lean: 10, spine: 8, neck: [-14, 0, 0], armA: 22, elbow: 80 },
+  turn: { v: 4, turn: true, f: 4.2, duty: .5, H: .07, crouch: .93, width: .13, lean: 6, armA: 12, elbow: 45, bob: .006, p1: 12 },
+  dribble: { v: 4.5, touch: true, spine: 8, neck: [18, 0, 0] },
+  shoulder: { v: 4.6, dir: 8, roll: 12, spLat: 8, arms: 'bar' },
+  celebrate: { v: 3.4, arms: 'up', spine: -8, neck: [-15, 0, 0] },
+};
+const g_ = {};
+function gaitParams(B, c, o) {
+  const sp = o && o.speed != null ? o.speed : c.v, sc = B.h / 1.8;
+  const v = c.turn ? 0 : Math.max(0, sp), w = c.turn ? sp : (o && o.w) || 0;
+  const f = (c.f || 1.55 + .35 * v) / Math.sqrt(sc);
+  g_.v = v; g_.w = w; g_.f = f; g_.T = 2 / f;
+  // share of the stride a foot is on the ground: walking about .6, running .34 at 3 m/s down to .26 at a sprint
+  // (contact .27 s at a jog, .2 s running, .12 s sprinting)
+  g_.duty = c.duty || lerp(.6, .4 - .018 * v, smooth((v - 1.8) / .8));
+  const dir = (c.dir || 0) * RAD; g_.vx = v * Math.cos(dir); g_.vy = v * Math.sin(dir);
+  g_.H = (c.H || clamp(.06 + .052 * v, .1, .48)) * sc;
+  g_.crouch = c.crouch || .99 - .008 * Math.min(v, 8);
+  g_.bob = (c.bob != null ? c.bob : v < 2.2 ? .016 : -.03) * sc;   // walking: highest at mid-stance; running: lowest (6 cm up and down)
+  g_.lean = (c.lean != null ? c.lean : 3 + 1.6 * Math.min(v, 8)) + clamp(((o && o.acc) || 0) * 2.5, -12, 15);
+  g_.width = (c.width || clamp(.1 - .006 * v, .06, .1)) * sc;
+  g_.stagger = (c.stagger || 0) * sc;
+  g_.p0 = c.p0 != null ? c.p0 : clamp(2 * (v - 1.5), 0, 18);   // running he stays on the front of the foot, sprinting the heel never comes down
+  g_.p1 = c.p1 != null ? c.p1 : clamp(22 + 7 * v, 25, 70);
+  g_.armA = c.armA != null ? c.armA : clamp(10 + 8 * v, 15, 68);
+  g_.elbow = c.elbow != null ? c.elbow : clamp(15 + 20 * v, 20, 100);
+  g_.twist = (c.twist != null ? c.twist : 1) * (4 + .8 * v);
+  g_.k = c.touch ? (v > 6.5 ? 2 : 1) : 1;   // dribble: one touch every gait cycle (2 steps), every 2 cycles at a sprint
+  return g_;
+}
+const A0 = [0, 0, 0], A1 = [0, 0, 0];
+function anchor(g, dt, hx, hy, o) {   // body-frame spot, relative time dt, of the point (hx, hy) carried by the body at that time
+  const a = g.w * dt, c = Math.cos(a), s = Math.sin(a);
+  let mx, my;
+  if (Math.abs(g.w) < 1e-9) { mx = g.vx * dt; my = g.vy * dt; } else { mx = (s * g.vx + (c - 1) * g.vy) / g.w; my = ((1 - c) * g.vx + s * g.vy) / g.w; }
+  o[0] = mx + c * hx - s * hy; o[1] = my + s * hx + c * hy; o[2] = a * DEG;
+}
+const armWave = (p, duty) => p < duty ? -Math.cos(Math.PI * p / duty) : Math.cos(Math.PI * (p - duty) / (1 - duty));   // −1 when that side's foot lands, +1 when it lifts
+const TGT = new Float64Array(12);
+function gaitSample(B, c, t, o, q) {
+  const g = gaitParams(B, c, o), T = g.T, duty = g.duty;
+  const ph = ((t / T) % 1 + 1) % 1, cycR = Math.floor(t / T + .5);   // the right foot's own cycle count (its swing never straddles two)
+  q.fill(0);
+  const psL = ph, psR = (ph + .5) % 1;
+  // whole body
+  const sway = c.turn ? 0 : 1;
+  q[1] = .022 * (g.v < 2.2 ? 1 : .4) * Math.cos(TAU * (psL - duty / 2)) * sway * B.h / 1.8;
+  q[3] = g.lean;
+  const lat = g.v * g.w + ((o && o.lat) || 0);
+  q[4] = -(g.v < 2.2 ? 4 : 2.5) * Math.cos(TAU * (psL - duty / 2)) + Math.atan2(lat, 9.81) * DEG * .8 + (c.roll || 0);
+  q[5] = g.twist * armWave(psL, duty);
+  q[2] = B.hipH * g.crouch + g.bob * Math.cos(TAU * 2 * (ph - duty / 2));
+  // feet
+  // where the stance is centred: walking a little ahead (heel strike well ahead, toe-off under the hip),
+  // running behind the pelvis (he lands just ahead of it and pushes off well behind)
+  const cx = lerp(.05, -.1, smooth((g.v - 1.8) / .8)) * duty * T;
+  for (let i = 0; i < 2; i++) {
+    const s = i ? -1 : 1, ps = i ? psR : psL, hx = cx * g.vx + s * g.stagger, hy = s * g.width + cx * g.vy, o6 = i * 6;
+    let x, y, z, yaw, pitch, contact = ps < duty, sw = 0;
+    if (contact) {
+      anchor(g, (duty / 2 - ps) * T, hx, hy, A0);
+      x = A0[0]; y = A0[1]; z = 0; yaw = A0[2] + s * 7;
+      pitch = lerp(g.p0, g.p1, smooth((ps / duty - .3) / .7));
+    } else {
+      sw = (ps - duty) / (1 - duty);
+      anchor(g, (duty / 2 - ps) * T, hx, hy, A0); anchor(g, (1 + duty / 2 - ps) * T, hx, hy, A1);
+      const e = smooth(sw);
+      x = lerp(A0[0], A1[0], e); y = lerp(A0[1], A1[1], e); yaw = lerp(A0[2], A1[2], e) + s * 7;
+      z = g.H * Math.sin(Math.PI * Math.pow(sw, g.v > 2.5 ? .7 : 1));
+      pitch = lerp(g.p1, g.p0, e) + (c.pb != null ? c.pb : g.v > 2.5 ? 22 : -12) * Math.sin(Math.PI * sw);   // running the foot hangs toe-down, walking the toe lifts
+      if (c.touch && s < 0 && ((cycR % g.k) + g.k) % g.k === 0) {   // the touch: the right foot reaches for the ball, inside of the foot
+        const bm = Math.sin(Math.PI * clamp((sw - .45) / .55, 0, 1));
+        x += .12 * B.h / 1.8 * bm; y += .03 * bm; z = lerp(z, .06, bm); yaw -= 28 * bm; pitch = lerp(pitch, 4, bm);
+      }
+    }
+    TGT[o6] = x; TGT[o6 + 1] = y; TGT[o6 + 2] = z; TGT[o6 + 3] = yaw; TGT[o6 + 4] = pitch; TGT[o6 + 5] = contact ? 1 : sw;
+  }
+  // keep both legs inside reach: the pelvis comes down when a foot is far ahead or behind (a swinging leg counts less)
+  zyx(Rr, q[5] * RAD, q[3] * RAD, -q[4] * RAD);
+  const Lm = (B.thigh + B.shin) * .972;   // stance legs stay out of the soft-IK zone (knee ≥ about 20°), so a planted foot is exact
+  for (let i = 0; i < 2; i++) {
+    const s = i ? -1 : 1, o6 = i * 6, e = B.footB + TGT[o6 + 4] * RAD, ce = Math.cos(e) * B.footL, yw = TGT[o6 + 3] * RAD;
+    const ax = TGT[o6] - ce * Math.cos(yw), ay = TGT[o6 + 1] - ce * Math.sin(yw), az = TGT[o6 + 2] + Math.sin(e) * B.footL;
+    const hx = q[0] + Rr[1] * s * B.hipHalf, hy = q[1] + Rr[4] * s * B.hipHalf, hz0 = Rr[7] * s * B.hipHalf;
+    const hd = Math.hypot(ax - hx, ay - hy), relax = TGT[o6 + 5] === 1 ? 0 : .5 * Math.sin(Math.PI * TGT[o6 + 5]);
+    const zmax = az - hz0 + Math.sqrt(Math.max(0, Lm * Lm - hd * hd)) + relax;
+    if (q[2] > zmax) q[2] = zmax;
+  }
+  for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
+  // trunk, head, arms
+  q[6] = c.spine != null ? c.spine : 2 + .4 * g.v; q[7] = c.spLat || 0;
+  q[8] = -1.8 * q[5];
+  const nk = c.neck || [0, 0, 0];
+  q[9] = clamp(nk[0] - .6 * (q[3] + q[6]), -55, 45); q[10] = nk[1] - .5 * (q[4] + q[7]); q[11] = nk[2] - (q[5] + q[8]);
+  for (let i = 0; i < 2; i++) {
+    const s = i ? -1 : 1, b = i ? 16 : 12, wv = armWave(i ? psR : psL, duty);
+    if (c.arms === 'out') { q[b] = 15 + 8 * wv; q[b + 1] = 35; q[b + 2] = 0; q[b + 3] = 45; }
+    else if (c.arms === 'up') { q[b] = 150 + 15 * wv; q[b + 1] = 35; q[b + 2] = 10; q[b + 3] = 20 + 10 * wv; }
+    else if (c.arms === 'bar' && s > 0) { q[b] = 15; q[b + 1] = 28; q[b + 2] = -10; q[b + 3] = 80; }
+    else { q[b] = 8 + g.armA * wv; q[b + 1] = 8 + .8 * g.v; q[b + 2] = -Math.min(15, 2 * g.v); q[b + 3] = g.elbow + 10 * wv; }
+  }
+  return q;
+}
+
+// ---------- standing cycles: idle on the toes, keeper ready, protest ----------
+const STANDS = {
+  idle: { period: 1.818, crouch: .955, width: .12, heel: 14, bounce: .012, nb: 4, lean: 4, spine: 3,
+    arms: (ph, s) => [6 + 3 * Math.sin(TAU * 4 * ph), 12, 0, 25], scan: 35 },
+  'gk-ready': { period: 1.818, crouch: .8, width: .25, heel: 12, bounce: .008, nb: 4, lean: 14, spine: 18, neck: -28,
+    arms: () => [45, 32, -10, 85] },
+  protest: { period: 1.6, crouch: 1, width: .13, stagger: .08, heel: 0, bounce: 0, nb: 1, lean: 0, spine: -8, neck: -10, lat: 10,
+    arms: (ph, s) => [28, 70 + 10 * Math.sin(TAU * 2 * ph), 60, 20] },
+};
+function standSample(B, c, t, o, q) {
+  const ph = ((t / c.period) % 1 + 1) % 1, sc = B.h / 1.8;
+  q.fill(0);
+  q[1] = .02 * sc * Math.sin(TAU * ph);
+  q[2] = B.hipH * c.crouch + c.bounce * sc * Math.sin(TAU * c.nb * ph);
+  q[3] = c.lean; q[6] = c.spine; q[9] = (c.neck || 0) - .3 * (c.lean + c.spine); q[10] = c.lat || 0;
+  q[11] = (c.scan || 0) * Math.sin(TAU * ph) * Math.abs(Math.sin(TAU * ph));   // a head check to each side
+  for (let i = 0; i < 2; i++) {
+    const s = i ? -1 : 1, a = c.arms(ph, s), b = i ? 16 : 12;
+    q[b] = a[0]; q[b + 1] = a[1]; q[b + 2] = a[2]; q[b + 3] = a[3];
+    foot(B, q, s, s * (c.stagger || 0) * sc + .02, s * c.width * sc, 0, s * 9, c.heel, true);
+  }
+  return q;
+}
+
+// ---------- actions: key poses, authored for a 1.80 m man kicking with the right foot / diving to his left ----------
+// key: t (s); r = root [x, y, z as a share of hip height, pitch, roll, yaw]; sp, nk = [flex, lat, twist];
+// aL, aR = [shoulder flex, abd, rot, elbow]; a leg is either fL/fR = foot target [x, y, z, yaw, pitch] (IK) or lL/lR = angles
+// [hip flex, abd, rot, knee, ankle, ankle rot]. A missing field keeps the previous key's value. ball(t, hands) = where the ball is.
+const toward = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+const RUNARMS = { aL: [-35, 14, -10, 85], aR: [40, 14, -10, 85] };
+const ACTIONS = {
+  pass: { dur: .8, ball: t => t < .36 ? [.2, -.17, .11] : [.2 + 6 * (t - .36), -.17 + .3 * (t - .36), .11], keys: [
+    { t: 0, r: [-.15, .02, .93, 5, -3, -10], sp: [10, 0, 10], nk: [15, 0, 0], aL: [20, 35, 0, 30], aR: [-20, 20, 0, 30], fL: [.22, .11, 0, 0, 0], fR: [-.35, -.16, .18, -35, 25] },
+    { t: .18, r: [-.08, .03, .92, 8, -4, -5], fR: [-.42, -.18, .22, -55, 10], aL: [35, 50, 0, 30], aR: [-35, 25, 0, 30] },
+    { t: .36, r: [.02, .04, .92, 8, -3, 5], sp: [12, 0, -5], fR: [.12, -.27, .04, -65, 0], aL: [30, 55, 0, 25], aR: [-10, 25, 0, 30] },
+    { t: .55, r: [.1, .03, .93, 5, -2, 10], sp: [8, 0, -10], fR: [.48, -.2, .18, -40, -5], aL: [20, 45, 0, 25], aR: [10, 25, 0, 30] },
+    { t: .8, r: [.15, 0, .96, 3, 0, 0], sp: [3, 0, 0], nk: [5, 0, 0], fR: [.32, -.12, 0, -8, 0], aL: [5, 12, 0, 15], aR: [5, 12, 0, 15] }] },
+  shot: { dur: 1, ball: t => t < .38 ? [.4, -.11, .11] : [.4 + 25 * (t - .38), -.11 + .5 * (t - .38), .11 + 4 * (t - .38)], keys: [
+    { t: 0, r: [-.12, .05, .94, 10, -5, -10], sp: [10, -5, 15], nk: [20, 0, 0], aL: [30, 40, 0, 40], aR: [-30, 25, 0, 60], fL: [.36, .14, 0, 0, 0], fR: [-.3, -.1, .3, -10, 50] },
+    { t: .2, r: [-.02, .06, .92, 12, -8, -15], sp: [8, -8, 20], fR: [-.3, -.12, .6, -5, 70], aL: [40, 70, 0, 30], aR: [-40, 30, 0, 50] },
+    { t: .38, r: [.15, .05, .92, 10, -6, 0], sp: [6, -5, 0], fR: [.3, -.11, .04, -5, 48], aL: [25, 75, 0, 25], aR: [-20, 35, 0, 40] },
+    { t: .55, r: [.32, .03, .95, 10, -3, 10], sp: [15, 0, -10], nk: [10, 0, 0], fR: [.85, -.06, .7, 0, 10], aL: [10, 60, 0, 20], aR: [20, 30, 0, 40] },
+    { t: .75, r: [.55, 0, .93, 8, 0, 5], fR: [.85, -.09, 0, -5, 0], fL: [.36, .14, 0, 0, 30] },
+    { t: 1, r: [.6, 0, .96, 3, 0, 0], sp: [4, 0, 0], nk: [5, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fL: [.36, .14, 0, 0, 25] }] },
+  lofted: { dur: 1.1, ball: t => { const u = t - .4; return t < .4 ? [.35, -.11, .11] : [.35 + 14 * u, -.11 + .3 * u, .11 + 11 * u - 4.9 * u * u]; }, keys: [
+    { t: 0, r: [-.2, .05, .94, 5, -5, -10], sp: [5, -5, 15], nk: [15, 0, 0], aL: [30, 45, 0, 40], aR: [-30, 25, 0, 60], fL: [.22, .15, 0, 0, 0], fR: [-.35, -.1, .3, -10, 50] },
+    { t: .22, r: [-.12, .07, .92, 4, -10, -15], sp: [0, -8, 20], fR: [-.35, -.12, .55, -15, 65], aL: [40, 80, 0, 30], aR: [-40, 35, 0, 50] },
+    { t: .4, r: [.02, .06, .92, -4, -8, 0], sp: [-10, -5, 0], fR: [.3, -.12, .01, -20, 25], aL: [30, 85, 0, 25], aR: [-20, 40, 0, 40] },
+    { t: .6, r: [.1, .04, .95, -6, -4, 10], sp: [-12, 0, -10], nk: [0, 0, 0], fR: [.72, -.05, .95, -10, 0], aL: [20, 75, 0, 20], aR: [10, 40, 0, 40] },
+    { t: .85, r: [.3, 0, .93, 4, 0, 5], sp: [2, 0, 0], fR: [.6, -.1, 0, -5, 0] },
+    { t: 1.1, r: [.35, 0, .96, 3, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fL: [.22, .15, 0, 0, 20] }] },
+  header: { dur: 1.1, ball: t => t < .62 ? [.42 + 5 * (.62 - t), 0, 2.02 + 1.5 * (.62 - t)] : [.42 + 9 * (t - .62), 0, 2.02 + 1.5 * (t - .62)], keys: [
+    { t: 0, r: [0, 0, .95, 5, 0, 0], nk: [-20, 0, 0], aL: [-10, 20, 0, 40], aR: [-10, 20, 0, 40], fL: [.05, .12, 0, 7, 0], fR: [.05, -.12, 0, -7, 0] },
+    { t: .2, r: [-.05, 0, .78, 20, 0, 0], sp: [15, 0, 0], nk: [-30, 0, 0], aL: [-45, 25, 0, 30], aR: [-45, 25, 0, 30] },
+    { t: .35, r: [0, 0, .99, 5, 0, 0], sp: [0, 0, 0], nk: [-30, 0, 0], aL: [90, 30, 0, 40], aR: [90, 30, 0, 40], fL: [.05, .12, 0, 7, 45], fR: [.05, -.12, 0, -7, 45] },
+    { t: .5, r: [.05, 0, 1.4, -5, 0, 0], sp: [-25, 0, 0], nk: [-30, 0, 0], aL: [70, 60, 0, 70], aR: [70, 60, 0, 70], fL: [-.05, .12, .45, 7, 40], fR: [-.12, -.12, .5, -7, 45] },
+    { t: .62, r: [.08, 0, 1.42, 8, 0, 0], sp: [20, 0, 0], nk: [35, 0, 0], aL: [55, 60, 0, 60], aR: [55, 60, 0, 60] },
+    { t: .82, r: [.1, 0, .8, 15, 0, 0], sp: [10, 0, 0], nk: [0, 0, 0], aL: [20, 40, 0, 40], aR: [20, 40, 0, 40], fL: [.1, .13, 0, 7, 0], fR: [.1, -.13, 0, -7, 0] },
+    { t: 1.1, r: [.1, 0, .95, 3, 0, 0], sp: [3, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20] }] },
+  chest: { dur: 1, ball: t => t < .45 ? [.3 + 5 * (.45 - t), 0, 1.32 + 2 * (.45 - t)] : [.3 + .5 * (t - .45), 0, Math.max(.11, 1.32 - 4.9 * (t - .45) * (t - .45) - .3 * (t - .45))], keys: [
+    { t: 0, r: [0, 0, .96, 3, 0, 0], aL: [10, 30, 0, 30], aR: [10, 30, 0, 30] },
+    { t: .25, r: [0, 0, .93, -5, 0, 0], sp: [-20, 0, 0], nk: [25, 0, 0], aL: [20, 65, 0, 40], aR: [20, 65, 0, 40], fL: [0, .11, 0, 7, 15], fR: [0, -.11, 0, -7, 15] },
+    { t: .45, r: [-.05, 0, .92, -8, 0, 0], sp: [-28, 0, 0], nk: [30, 0, 0], aL: [15, 75, 0, 35], aR: [15, 75, 0, 35] },
+    { t: .7, r: [0, 0, .92, 5, 0, 0], sp: [10, 0, 0], nk: [30, 0, 0], aL: [10, 35, 0, 30], aR: [10, 35, 0, 30], fL: [0, .11, 0, 7, 0], fR: [0, -.11, 0, -7, 0] },
+    { t: 1, r: [.05, 0, .95, 5, 0, 0], sp: [6, 0, 0], nk: [15, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fR: [.22, -.11, 0, -7, 0] }] },
+  tackle: { dur: .9, ball: t => t < .25 ? [1.05 - .8 * t, -.15, .11] : [.85 + 5 * (t - .25), -.15 + 3 * (t - .25), .11], keys: [
+    { t: 0, r: [-.05, 0, .86, 15, 0, 0], sp: [15, 0, 0], nk: [-15, 0, 0], aL: [10, 30, 0, 40], aR: [10, 30, 0, 40], fL: [.25, .16, 0, 10, 10], fR: [-.1, -.15, 0, -10, 10] },
+    { t: .22, r: [.25, 0, .72, 20, 0, -10], sp: [20, 0, -5], nk: [-25, 0, 0], aL: [25, 45, 0, 30], aR: [-15, 35, 0, 30], fR: [.85, -.12, .05, -25, -10] },
+    { t: .42, r: [.28, 0, .72, 20, 0, -10] },
+    { t: .65, r: [.24, 0, .82, 14, 0, -4], fR: [.55, -.13, .12, -12, 10] },
+    { t: .9, r: [.2, 0, .92, 8, 0, 0], sp: [8, 0, 0], nk: [-5, 0, 0], aL: [8, 18, 0, 25], aR: [8, 18, 0, 25], fR: [.3, -.13, 0, -8, 0], fL: [.25, .16, 0, 10, 0] }] },
+  slide: { dur: 2.2, ball: t => t < .55 ? [2.3 - 1.2 * t, -.1, .11] : [1.64 + 7 * (t - .55), -.1 - 6 * (t - .55), .11], keys: [
+    { t: 0, r: [0, 0, .92, 10, 0, 0], sp: [6, 0, 0], ...RUNARMS, fL: [.3, .1, 0, 0, 0], fR: [-.45, -.12, .15, -5, 40] },
+    { t: .15, r: [.45, .1, .6, -5, 20, 10], sp: [10, 5, 0], nk: [-10, 0, 0], aL: [-20, 40, 0, 40], aR: [50, 40, 0, 50], fL: [.3, .1, 0, 10, 30], fR: [1.1, -.1, .25, -10, 0] },
+    { t: .3, r: [1, .2, .16, -35, 35, 15], sp: [12, 10, -10], nk: [20, 0, 0], aL: [-40, 50, 0, 10], aR: [60, 60, 0, 40], lL: [40, 10, 30, 110, -20, 0], fR: [1.95, 0, .1, -20, -20] },
+    { t: .75, r: [2, .25, .16, -35, 35, 15], fR: [2.95, .05, .08, -25, -20] },
+    { t: 1.05, r: [2.05, .25, .14, -30, 40, 15], lL: [40, 10, 30, 110, -20, 0] },
+    { t: 1.4, r: [2.05, .25, .52, 40, 10, 0], sp: [10, 0, 0], nk: [-15, 0, 0], aL: [20, 30, 0, 40], aR: [20, 30, 0, 40], lL: [-10, 5, 0, 100, -40, 0], fR: [2.5, .05, 0, 0, 0] },
+    { t: 1.8, r: [2.3, .15, .86, 20, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], fL: [2.15, .25, 0, 5, 30] },
+    { t: 2.2, r: [2.4, .15, .96, 4, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [2.42, .26, 0, 7, 0], fR: [2.5, .05, 0, -7, 0] }] },
+  fall: { dur: 2.6, keys: [
+    { t: 0, r: [0, 0, .9, 12, 0, 0], sp: [5, 0, 0], ...RUNARMS, fL: [.25, .09, 0, 5, 0], fR: [-.5, -.1, .2, -5, 40] },
+    { t: .25, r: [.55, 0, .85, 35, 0, 0], sp: [20, 0, 0], nk: [-30, 0, 0], aL: [60, 40, 0, 30], aR: [60, 40, 0, 30], fL: [.25, .09, 0, 5, 50], fR: [.75, -.12, .1, -5, 0] },
+    { t: .5, r: [1.1, 0, .55, 60, 0, 0], sp: [10, 0, 0], nk: [-40, 0, 0], aL: [100, 30, 0, 20], aR: [100, 30, 0, 20], fL: [.5, .1, .3, 5, 40], fR: [.8, -.12, 0, -5, 40] },
+    { t: .75, r: [1.3, 0, .12, 88, 0, 0], sp: [-10, 0, 0], nk: [-45, 0, 0], aL: [130, 35, 0, 90], aR: [130, 35, 0, 90], lL: [0, 5, 0, 10, -40, 0], lR: [0, 5, 0, 30, -40, 0] },
+    { t: 1.25, r: [1.3, 0, .12, 88, 0, 5], nk: [-40, 0, 20] },
+    { t: 1.6, r: [1.25, 0, .51, 88, 0, 0], sp: [0, 0, 0], nk: [-40, 0, 0], aL: [92, 12, 0, 5], aR: [92, 12, 0, 5], lL: [90, 5, 0, 90, -30, 0], lR: [90, 5, 0, 90, -30, 0] },
+    { t: 2, r: [1.3, 0, .55, 8, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], aL: [30, 20, 0, 40], aR: [10, 20, 0, 30], lL: [0, 5, 0, 95, -45, 0], fR: [1.75, -.11, 0, -7, 0] },
+    { t: 2.6, r: [1.72, 0, .97, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [1.75, .11, 0, 7, 0] }] },
+  'gk-dive': { dur: 2.1, ball: (t, H) => t < .55 ? toward([6, 2.3, 1.1], H(), t / .55) : H(), keys: [
+    { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .25, 0, 9, 12], fR: [0, -.25, 0, -9, 12] },
+    { t: .15, r: [0, .1, .75, 10, 10, 0], fL: [0, .3, 0, 15, 10], fR: [0, -.2, 0, -10, 20], aL: [60, 50, 0, 50], aR: [60, 50, 0, 50] },
+    { t: .35, r: [0, .65, .95, 5, 45, 0], sp: [10, 5, 0], nk: [-25, 15, 0], fL: [0, .3, 0, 15, 50], lR: [20, 25, 0, 40, -20, 0], aL: [20, 150, 0, 10], aR: [150, 20, 0, 10] },
+    { t: .55, r: [0, 1.6, .85, 0, 80, 0], sp: [0, 10, 0], nk: [-10, 20, 0], aL: [10, 170, 0, 0], aR: [170, 15, 0, 0], lL: [10, 10, 0, 20, -30, 0], lR: [20, 25, 0, 30, -30, 0] },
+    { t: .8, r: [0, 2, .2, 0, 85, 0], sp: [20, 0, 0], nk: [10, 0, 0], aL: [80, 40, 0, 110], aR: [80, 20, 0, 110], lL: [40, 5, 0, 60, -20, 0], lR: [45, 10, 0, 70, -20, 0] },
+    { t: 1.3, r: [0, 2, .2, 5, 85, 0], sp: [25, 0, 0] },
+    { t: 1.7, r: [0, 2, .5, 20, 20, 0], sp: [20, 0, 0], nk: [-10, 0, 0], lL: [70, 10, 0, 110, -20, 0], lR: [80, 15, 0, 110, -20, 0] },
+    { t: 2.1, r: [0, 2.05, .96, 5, 0, 0], sp: [8, 0, 0], nk: [0, 0, 0], aL: [40, 25, 0, 120], aR: [40, 25, 0, 120], fL: [0, 2.16, 0, 7, 0], fR: [0, 1.94, 0, -7, 0] }] },
+  'gk-catch': { dur: 1.3, ball: (t, H) => t < .3 ? toward([3, 0, 1.2], H(), t / .3) : H(), keys: [
+    { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .2, 0, 9, 12], fR: [0, -.2, 0, -9, 12] },
+    { t: .28, r: [0, 0, .85, 15, 0, 0], sp: [15, 0, 0], nk: [-10, 0, 0], aL: [75, 18, 0, 30], aR: [75, 18, 0, 30] },
+    { t: .5, r: [0, 0, .82, 15, 0, 0], sp: [30, 0, 0], nk: [20, 0, 0], aL: [40, 25, 0, 125], aR: [40, 25, 0, 125] },
+    { t: .85, r: [0, 0, .53, 12, 0, 0], sp: [25, 0, 0], nk: [10, 0, 0], fL: [.35, .15, 0, 7, 0], lR: [0, 5, 0, 95, -45, 0] },
+    { t: 1.3, r: [.15, 0, .96, 5, 0, 0], sp: [8, 0, 0], nk: [0, 0, 0], fR: [.05, -.12, 0, -7, 0] }] },
+  'gk-roll': { dur: 1.4, ball: (t, H) => t < .65 ? H() : [1.1 + 9 * (t - .65), -.2, .11], keys: [
+    { t: 0, r: [0, 0, .95, 5, 0, 0], aL: [40, 25, 0, 120], aR: [40, 25, 0, 120] },
+    { t: .15, r: [.1, 0, .92, 10, 0, 5], fL: [.3, .13, .12, 7, -10], aL: [45, 25, 0, 80], aR: [-20, 25, 0, 20] },
+    { t: .32, r: [.25, 0, .84, 20, 0, 10], sp: [20, 0, 10], fL: [.62, .13, 0, 7, 0], fR: [0, -.11, 0, -7, 20], aL: [50, 25, 0, 30], aR: [-55, 20, 0, 10] },
+    { t: .65, r: [.45, 0, .62, 35, 0, -5], sp: [35, 0, -10], nk: [-25, 0, 0], fR: [0, -.11, 0, -7, 45], aL: [20, 50, 0, 30], aR: [50, 10, 0, 5] },
+    { t: 1, r: [.45, 0, .7, 25, 0, -10], aR: [110, 10, 0, 10] },
+    { t: 1.4, r: [.32, 0, .95, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fR: [0, -.11, 0, -7, 0] }] },
+  'throw-in': { dur: 1.3, ball: (t, H) => t < .8 ? H() : (u => [.3 + 10 * u, 0, 2.15 + 4 * u - 4.9 * u * u])(t - .8), keys: [
+    { t: 0, r: [0, 0, .96, 3, 0, 0], aL: [60, 15, 0, 100], aR: [60, 15, 0, 100], fL: [.25, .12, 0, 5, 0], fR: [-.2, -.12, 0, -5, 25] },
+    { t: .35, r: [-.05, 0, .94, -5, 0, 0], sp: [-20, 0, 0], nk: [-10, 0, 0], aL: [165, 20, 0, 110], aR: [165, 20, 0, 110] },
+    { t: .55, r: [-.1, 0, .92, -8, 0, 0], sp: [-28, 0, 0], aL: [175, 20, 0, 130], aR: [175, 20, 0, 130] },
+    { t: .8, r: [.08, 0, .93, 8, 0, 0], sp: [15, 0, 0], nk: [5, 0, 0], aL: [125, 15, 0, 20], aR: [125, 15, 0, 20] },
+    { t: 1.3, r: [.08, 0, .95, 6, 0, 0], sp: [20, 0, 0], aL: [80, 15, 0, 20], aR: [80, 15, 0, 20] }] },
+};
+const KEYDEF = { r: [0, 0, .97, 0, 0, 0], sp: [0, 0, 0], nk: [0, 0, 0], aL: [5, 10, 0, 15], aR: [5, 10, 0, 15], fL: [0, .11, 0, 7, 0], fR: [0, -.11, 0, -7, 0] };
+for (const n in ACTIONS) {   // fill each key from the one before
+  let prev = KEYDEF;
+  ACTIONS[n].keys = ACTIONS[n].keys.map(k => {
+    const o = { t: k.t };
+    for (const f of ['r', 'sp', 'nk', 'aL', 'aR']) o[f] = k[f] || prev[f];
+    for (const s of ['L', 'R']) {
+      if (k['f' + s]) o['f' + s] = k['f' + s]; else if (k['l' + s]) o['l' + s] = k['l' + s];
+      else if (prev['f' + s]) o['f' + s] = prev['f' + s]; else o['l' + s] = prev['l' + s];
+    }
+    return (prev = o);
+  });
+}
+const qa = new Float64Array(N), qb = new Float64Array(N);
+function keyRoot(B, k, q) {
+  const sc = B.h / 1.8, r = k.r;
+  q[0] = r[0] * sc; q[1] = r[1] * sc; q[2] = r[2] * B.hipH; q[3] = r[3]; q[4] = r[4]; q[5] = r[5];
+}
+function keyLeg(B, k, s, q) {   // a key's leg as angles (IK when the key gives a foot target)
+  const f = k[s > 0 ? 'fL' : 'fR'], b = s > 0 ? 20 : 26, sc = B.h / 1.8;
+  if (f) legIK(B, q, s, f[0] * sc, f[1] * sc, f[2] * sc, f[3], f[4]);
+  else { const l = k[s > 0 ? 'lL' : 'lR']; for (let i = 0; i < 6; i++) q[b + i] = l[i]; }
+}
+function keySample(B, c, t, o, q) {
+  const K = c.keys, sc = B.h / 1.8;
+  t = clamp(t, 0, c.dur);
+  let i = 0;
+  while (i < K.length - 2 && t > K[i + 1].t) i++;
+  const a = K[i], b = K[i + 1], u = smooth((t - a.t) / (b.t - a.t));
+  q.fill(0);
+  for (let j = 0; j < 6; j++) q[j] = lerp(a.r[j], b.r[j], u);
+  q[0] *= sc; q[1] *= sc; q[2] *= B.hipH;
+  for (let j = 0; j < 3; j++) { q[6 + j] = lerp(a.sp[j], b.sp[j], u); q[9 + j] = lerp(a.nk[j], b.nk[j], u); }
+  for (let j = 0; j < 4; j++) { q[12 + j] = lerp(a.aL[j], b.aL[j], u); q[16 + j] = lerp(a.aR[j], b.aR[j], u); }
+  for (let s = 1; s >= -1; s -= 2) {
+    const fn = s > 0 ? 'fL' : 'fR', fa = a[fn], fb = b[fn], bi = s > 0 ? 20 : 26;
+    if (fa && fb) {   // both keys place the foot: move the target and solve, so a planted foot stays put
+      const x = lerp(fa[0], fb[0], u) * sc, y = lerp(fa[1], fb[1], u) * sc, z = lerp(fa[2], fb[2], u) * sc;
+      foot(B, q, s, x, y, z, lerp(fa[3], fb[3], u), lerp(fa[4], fb[4], u), z < .005 && fa[2] === 0 && fb[2] === 0);
+    } else {   // otherwise blend the two keys' joint angles
+      keyRoot(B, a, qa); keyLeg(B, a, s, qa); keyRoot(B, b, qb); keyLeg(B, b, s, qb);
+      for (let j = 0; j < 6; j++) q[bi + j] = lerp(qa[bi + j], qb[bi + j], u);
+      setLast(s, 0, 0, 0, 0, 0, false);
+    }
+  }
+  return q;
+}
+
+// ---------- the clip list ----------
+const CLIPS = {};
+for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
+for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
+for (const n of ['pass', 'shot', 'lofted', 'header', 'chest', 'tackle', 'slide']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
+CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
+CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
+for (const n of ['gk-dive', 'gk-catch', 'gk-roll', 'throw-in']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+CLIPS.celebrate = { kind: 'gait', c: GAITS.celebrate };
+CLIPS.protest = { kind: 'stand', c: STANDS.protest };
+const NAMES = Object.keys(CLIPS);
+
+function isCycle(name) { return CLIPS[name].kind !== 'keys'; }
+// period of a cycle (s), or the length of an action
+function period(B, name, o) {
+  const cl = CLIPS[name];
+  if (cl.kind === 'keys') return cl.c.dur;
+  if (cl.kind === 'stand') return cl.c.period;
+  const g = gaitParams(B, cl.c, o); return g.T * g.k;
+}
+// the default speed of a clip (m/s; rad/s for the turn), or null
+function speedOf(name) { const cl = CLIPS[name]; return cl.kind === 'gait' ? cl.c.v : null; }
+// sample: the pose of a clip at time t (cycles repeat; actions hold their last pose). o = {speed, side, acc, lat, w}.
+// side −1 mirrors (a left-footed kick, a dive to the right; for a turn, turning right).
+function sample(B, name, t, o, out) {
+  out = out || new Float64Array(N);
+  const cl = CLIPS[name];
+  if (cl.kind === 'gait') gaitSample(B, cl.c, t, o, out);
+  else if (cl.kind === 'stand') standSample(B, cl.c, t, o, out);
+  else keySample(B, cl.c, t, o, out);
+  if (o && o.side < 0) { mirror(out, out); for (let i = 0; i < 6; i++) { const a = LAST[i]; LAST[i] = LAST[i + 6]; LAST[i + 6] = a; } LAST[1] = -LAST[1]; LAST[7] = -LAST[7]; LAST[3] = -LAST[3]; LAST[9] = -LAST[9]; }
+  return out;
+}
+// where the body origin has moved by time t in a cycle (body frame at t = 0): [x, y, yaw°]
+function travel(B, name, t, o) {
+  const cl = CLIPS[name];
+  if (cl.kind !== 'gait') return [0, 0, 0];
+  const g = gaitParams(B, cl.c, o), r = [0, 0, 0];
+  anchor(g, t, 0, 0, r);
+  if (o && o.side < 0) { r[1] = -r[1]; r[2] = -r[2]; }
+  return r;
+}
+// where the ball is in the body frame (metres), if the clip shows one; hands() = the point between his hands
+function ball(B, name, t, o, hands) {
+  const cl = CLIPS[name], sc = B.h / 1.8;
+  let r = null;
+  if (cl.kind === 'keys' && cl.c.ball) {
+    r = cl.c.ball(clamp(t, 0, cl.c.dur), () => { const h = hands(); return [h[0] / sc, h[1] / sc, h[2] / sc]; });
+    r = [r[0] * sc, r[1] * sc, r[2] * sc];
+  } else if (cl.c.touch) {   // dribble: the ball leaves the right foot at the touch and comes back to it by the next one
+    const g = gaitParams(B, cl.c, o), touch = g.duty + .725 * (1 - g.duty), u = (((t / g.T + .5 - touch) / g.k) % 1 + 1) % 1;
+    const D = (g.v > 6.5 ? 1.6 : .55) * sc;
+    r = [.42 * sc + D * Math.sin(Math.PI * u), -.1 * sc, .11];
+  }
+  if (r && o && o.side < 0) r[1] = -r[1];
+  return r;
+}
+
+// ---------- animator: crossfades between clips and keeps planted feet on their spot of the grass ----------
+// const a = new Body.Anim(B); each frame: a.play(name, {speed, side}); q = a.update(dt, {x, y, yaw}); Body.solve(B, q, place, sk)
+function Anim(B) {
+  this.B = B; this.name = null; this.t = 0; this.ph = 0; this.q = new Float64Array(N); this.from = new Float64Array(N);
+  this.bt = 0; this.bd = .15; this.lock = [null, null]; this.o = {};
+}
+Anim.prototype.play = function (name, o, fade) {
+  if (o) this.o = o;
+  if (name === this.name) return;
+  this.from.set(this.q); this.bd = fade != null ? fade : .15; this.bt = this.name ? this.bd : 0;
+  // between two locomotion cycles the phase carries on (walk → run does not restart the stride)
+  if (!(this.name && CLIPS[this.name].kind === 'gait' && CLIPS[name].kind === 'gait')) this.ph = 0;
+  this.name = name; this.t = 0; this.lock[0] = this.lock[1] = null;
+};
+// place = where the engine has the player now {x, y, yaw} (metres, radians). Returns the pose.
+Anim.prototype.update = function (dt, place) {
+  const B = this.B, o = this.o, cyc = isCycle(this.name);
+  let t;
+  if (cyc) { const P = period(B, this.name, o); this.ph = (this.ph + dt / P) % 64; t = this.ph * P; } else t = this.t += dt;
+  sample(B, this.name, t, o, this.q);
+  if (this.bt > 0) { this.bt = Math.max(0, this.bt - dt); blend(this.from, this.q, smooth(1 - this.bt / this.bd), this.q); this.lock[0] = this.lock[1] = null; return this.q; }
+  if (place) for (let i = 0; i < 2; i++) {   // the world lock: a foot in contact stays on the spot it landed on
+    const o6 = i * 6;
+    if (LAST[o6 + 5] !== 1) { this.lock[i] = null; continue; }
+    const p = this.lock[i] && toBody(place, this.lock[i][0], this.lock[i][1]);
+    if (!p || Math.hypot(p[0] - LAST[o6], p[1] - LAST[o6 + 1]) > .3 * B.h / 1.8) { const w = toWorld(place, LAST[o6], LAST[o6 + 1], 0); this.lock[i] = [w[0], w[1]]; continue; }
+    legIK(B, this.q, i ? -1 : 1, p[0], p[1], 0, LAST[o6 + 3], LAST[o6 + 4]);
+  }
+  return this.q;
+};
+
+const Body = {
+  PPM, DOF, N, IX, LIMITS, LO, HI, PTS, NP, NJ, PI: PI_, NAMES, CLIPS, GAITS, STANDS, ACTIONS,
+  make, fk, solve, project, legIK, plant, neutral, clampPose, blend, mirror, within,
+  sample, period, travel, ball, isCycle, speedOf, toWorld, toBody, Anim, LAST,
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = Body;
+root.Body = Body;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1745,6 +1745,155 @@ The knock-on with the run key went too far. Measured on an empty pitch (sprintin
 - Sides: a team that loses its human gets `auto` subs on; a team that gains one takes `OPT.auto`. Extra controllers get `KEYMAP[i]` with no keys and DEF_PAD.
 - League: `c.teams`; `c.team` is the team whose turn it is, its fit / prep / hist / ban sit in `c.fit` etc., the other players' in `c.per[ti]`. A human away team against a human home team plays as a plain CPU team (its own fit and plan are not used for that match).
 - Play log: `G.log` only when the option is on (never in the test suite unless `game.start({log:true})`); lines are written when the outcome is known, sorted by time in the file.
+### Graphics v2: the body model on the pitch, every player his own look (the user, 2026-12-19)
+
+The user: take the new player model (`body/`, the skeleton and `Body.draw2d`) and make every player from it — other colours, other hair, other height, other weight and so on. The user moved this ahead of the soft-lock ball batch; it does not change the engine.
+
+**Into the game.** Follow `body/README.md` «Plugging it into the game later»:
+- index.html loads `body/skeleton.js` and `body/draw2d.js` with `<script src>` (like `touch-controls.js`); the files stay in `body/` for the viewer and the labs.
+- Each man gets `p.anim` once when the squad is built (`Body.make(p.m.h, p.m.w)`); per frame: place, velocity, acc/lat, the clip from the mapping table in the README, then `Body.solve`, `Body.project` with the game's own `P()`, `Body.draw2d` in place of `drawPlayer`. Referees and linesmen too (their own kit). Sorting by depth as now; shadows, the selection marker, the name label, cards, the stance strip, the penalty camera, close-ups and the weather all keep working.
+- The poses the model does not have yet (`dive`, `overhead`, `fists`, `spread`, `bend`, overarm `throw`, `trick-*`) keep today's drawing for that man for those frames, or the nearest clip if it reads well; list what you chose.
+- An option in Ρυθμίσεις: «Γραφικά: Νέα / Απλά» (Απλά = today's `drawPlayer`, for weak computers). Default Νέα. If the frame average stays over 14 ms for 3 s with Νέα, switch to Απλά once by itself and say so in a short message («Απλά γραφικά για πιο γρήγορο παιχνίδι»).
+
+**Every man his own look** (`look`, made once per roster man, stable: from the team index and the shirt number, never from his slot, so a substitute or a moved man keeps his face):
+- **Body:** height and weight already exist (`m.h` cm, `m.w` kg) and shape the skeleton; a keeper and a centre-back tall, a winger often small — as the squads already have them. Check the spread is visible on the pitch (170 vs 192 cm must look different).
+- **Skin:** 7–8 tones, light to dark, a mix in every team.
+- **Hair colour:** black, dark brown, brown, light brown, blond, red (rare), grey (only 33+ years).
+- **Hair style:** short, very short (buzz), curly / afro, longer to the neck, tied back, shaved / bald, receding (older men). Seen from the TV camera: the shape of the head's top and back must tell them apart at game size.
+- **Beard:** none, stubble, full — about a third with some.
+- **Boots:** black most, also white and a few bright colours.
+- **Kit details:** long or short sleeves (cold matches more long sleeves; a keeper often long), socks the team's colour, the number on the back; keepers' gloves.
+- No real people: random combinations only, no named look-alikes.
+- **Where it shows:** in the match, the close-ups, and the player page of the game plan (the man standing, `idle`, beside his attributes).
+
+**Tests** (a new section; all old sections must still pass, never widen a band):
+- every roster man of every team has a look; the same man has the same look in two matches and after a substitution;
+- in each squad of 20 no two men share skin + hair colour + hair style + beard; every team has at least 3 skin tones and 3 hair styles;
+- the drawn head of a 192 cm man is higher on screen than a 170 cm man's standing side by side;
+- the clip chosen for each game state matches the README table (standing, running, sprinting, dribbling, jockey, slide, fall, keeper dive and catch, throw-in, celebrate);
+- frame cost of `draw()` with 22 players and 3 officials, Νέα vs Απλά, measured and written in PLAN; Απλά draws exactly as before;
+- `node body/test.js` passes.
+- Screenshots for the coordinator (day, night, rain, a close-up, the player page) under the scratchpad.
+
+**Done (2026-12-19, branch `graphics`).**
+- `index.html`: `drawBody` (players), `drawOfficial` (referee and assistants: card, point, advantage and flag as arm angles), `drawLeaver` (a man sent off), `pageMan` (the player page), `clipFor` (the README table), `bodyPose` (clip → `Anim.update` with the match time `G.t` → `solve` → `project` with `P()`). The `Anim` is made lazily at the first drawing and again when the man in the slot changes. An action clip's own travel is taken out: the engine moves him.
+- `lookOf` in `squad()`: 8 skin tones, 7 hair colours (grey only 33+, blond and red rarer on dark skin), 7 styles (receding only 29+), beard none / stubble / full (about a third), boots (70 % black, some white, a few bright), long sleeves (a keeper 60 %, others 12 %, +15 % under 14 °C, +45 % under 8 °C). Unique in each squad; made from the team and the shirt number only.
+- **Poses kept as today's drawing:** `dive` (diving header), `overhead`, `trick-*`. **Nearest clip or arm angles:** `fists`, `spread` (arms over `gk-ready`), `bend` (the crouch of `gk-catch`), overarm `throw` (`gk-roll`), `wave` (arm over `idle`), `smother` (`gk-dive` lying), `volley` and the turn-shot (`shot`).
+- `body/draw2d.js`: the hair styles and beard, long sleeves, gloves, `draw2d.bulk` 1.2 at game size (true widths read as a stick man), `draw2d.shadow` off in the game.
+- **Frame cost of `draw()`** (22 players + 3 officials, test 32, headless Chrome on the development laptop, Ryzen 7 7730U, median of 90 frames): **Νέα 1.2 ms, Απλά 0.8 ms**. A weak school laptop (about 4× slower): about 5 ms and 3 ms of the 16.7 ms frame. «Απλά» draws with `drawPlayer` / `drawPerson` as before and never calls the body model (the test counts it).
+- Ρυθμίσεις «Γραφικά: Νέα / Απλά» (Νέα by default); the frame's work over 14 ms on average for 3 s with Νέα switches to Απλά once, with «Απλά γραφικά για πιο γρήγορο παιχνίδι».
+- Test 32 (`testGfx`): every look present, unique and stable (two matches, a substitution, made again from nothing), at least 3 skin tones and 3 styles a team (on average 7.1 and 6.5), 192 cm higher than 170 cm on screen (3.9 px at «Κανονική»), 13 states → clips, 15 s of a match drawn with finite poses, the cost line, the switch to Απλά.
+
+**The head as its own model, the hair as strands (the user, 2026-12-19; done on branch `graphics`).** The user: the hair all looks the same, "just a circle"; make the head its own model with hair of strands, so it can be long, short, wavy, straight, and the players look like different people. No fine detail.
+- `body/head.js` (`Head.make`, `Head.draw`, `Head.valid`, `Head.random`, `Head.legacy`), described in `body/README.md` «The head»: length (6), texture (4), volume, parting, fringe, tied (ponytail, bun), hairline (normal, receding, bald on top), shaved sides, beard and moustache, skin, three hair tones. Strands grow from the scalp by rule, from a seed.
+- `body/draw2d.js`: `head()` calls `Head.draw` (yaw from `headF`, the lean from the neck). The old circle-and-chord hair is gone; the seven old style names still work (officials, the viewer).
+- `lookOf`: `look.head` for every roster man. Lengths: short most, then buzz, medium, a few shoulder and long; a shaved head only from 27, receding from 29, bald on top from 31; grey from 33 as before. Texture leans on the skin tone but every tone has every texture. Tied hair on about a third of medium and longer. Long or tied hair: 14 % of the 160 men. `look.style` is now the head's label (for the rule «no two alike in a squad»: skin + hair colour + style + beard).
+- **Level of detail and cost:** the silhouette under 6.5 px of head radius, every strand above. Each facing is painted once into a picture and copied (the paths themselves cost 90 µs a head at game size). `draw()` in test 32: Νέα 1.4–1.7 ms before and 1.4–1.7 ms after, alternating runs on a busy laptop (Απλά 0.9–1.1); 25 heads alone 0.18 ms, the old head's fills the same.
+- **Tests:** `node body/test.js` (125 checks: same seed same hair, valid parameters, no strand below the shoulders unless the hair is long, long hair hangs below them). Test 32: every man's head valid, every team at least 3 lengths and 3 textures, long or tied hair 3–20 %, age rules, and the silhouettes of 14 styles at game size (3.9 px of radius, four facings) differ pairwise by at least 8 pixels' worth (closest: short / fringe 9.6).
+- `body/head.html`: the viewer, keyboard only.
+
+### The ball: size, look and roll (video study, the user, 2026-12-19)
+
+The user: the way our ball rolls and bounces does not look good, and it may be too big next to the new player models. They gave a 2:36 tutorial video of a 2021 console football game (skill moves, broadcast camera plus close-ups of a sole roll). Only motion and proportions are taken from it; no look is copied.
+
+**Measured in the video:**
+- **Size:** at the broadcast camera a player is about 150 px tall and the ball about 18 px across. Ball / height is .12, which is the real ratio (22 cm / 1.8 m).
+  - Ours: `BR` = 5 px radius, so 10 px across = 0.5 m at 20 px/m. Ball / height is .28, so **our ball is 2.3× too big**.
+- **Look:** the ball is a shaded sphere, light on the sun side and dark underneath. Its panels always show. While it rolls, the pattern turns with the roll: the dark patches travel over the top in the direction of travel and vanish at the rim. A small contact shadow sits under it on the ground; in the air, a separate sun shadow.
+  - Ours: a flat white disc with one black dot fixed off-centre, so it never looks like it rolls.
+- **Close control:** shielding, the ball stays 0.3–0.5 m from the foot. In the sole roll the sole is on top of the ball and rolls it about 0.4 m sideways per touch, while the other foot steps round it; the ball spins under the sole.
+
+**Our physics today (index.html `ballStep`):**
+- Gravity is 900 px/s² = 45 m/s², 4.6× real. Lofted balls drop short and dry.
+- A bounce keeps vz × .5, loses no horizontal speed and has no spin. Any hop under 80 px/s (4 m/s) is killed, so a ground ball never hops.
+- Rolling is v × exp(−1.15 t). Fast balls lose speed too quickly, and slow balls creep on and on.
+
+**A. Look: now, in the graphics branch, after the head.**
+- **Size:** a drawing radius of 3 px, about 1.35× real (7 px across at the Κανονική camera, still easy to see). The physics radius `BR` stays 5 so that nothing in play changes; only the picture changes. The shadows are scaled to match.
+- **A turning pattern:** keep a roll orientation on the ball (`b.rot`). On the ground it turns at speed / radius about the axis across the travel. In the air it carries the spin of the kick: a shot has topspin, a chip backspin, a curler side spin. Draw 4–6 dark patches on the sphere, front-facing ones only, foreshortened toward the rim. Under 6 px across, 1–2 patches that still move.
+- **Shading:** the light comes from the sun side (`G.env.sun`); at night from the floodlights. The snow ball stays orange.
+- **Test:** the patches move while it rolls and stand still when it stops; the drawn diameter is 0.10–0.14 of a 180 cm man's drawn height; the draw() cost line.
+
+**B. Physics: in the soft-lock ball batch («The ball as a real body»), with a full re-tune.**
+- **Gravity:** real 9.81 m/s² (196 px/s²). Kick vz is rescaled so flight times are real: a 30 m lofted pass hangs about 1.6–2 s.
+- **Bounce on dry grass:**
+  - vertical restitution .55–.65 (× `EF.bounce`), and the horizontal speed loses 15–25 % at each bounce;
+  - backspin checks the ball, topspin skids it on;
+  - hops are allowed down to about 0.5 m/s.
+- **Rolling:** a constant rolling resistance of about 0.6 m/s² (× `EF.roll`) plus air drag k·v² (k ≈ 0.013 /m). Under 0.2 m/s the ball stops.
+- **Re-tune:** every pass, cross and shot speed was tuned on the old model, so this batch re-tunes the kick speeds and runs every test band again. No band is widened.
+
+**A done (2026-12-19, branch `graphics`).**
+- `drawBall` and `ballTurn` in `index.html`; `BD` = the drawn radius, `BR` = 5 untouched (physics, reach, collisions).
+- **Size: `BD` = 2.5 px, not 3.** A radius of 3 gives .167 of a 180 cm man's drawn height, outside the test's .10–.14; 2.5 gives .139 (1.14× real, 5 px across in the middle of the pitch at Κανονική, 6.5 at Κοντινή). One number to change if the ball proves hard to see; then the band must move with it.
+- **Roll:** `b.rot` (three axes) is turned when the ball is drawn, by what it travelled since the last drawing (so a dribbled ball rolls too): the top goes the way it travels, capped at 30 rad/s so a fast ball does not strobe. In the air it keeps the spin it left the ground with: forward (12 rad/s) on a low ball, backward (10 rad/s) on a lofted one (vz over .45 of its ground speed). In a keeper's hands it does not turn. No side spin: the engine has no curl on the ball yet (part B).
+- **Patches:** six, on both ends of the three axes, only those on our side, flattened toward the rim; three of them (one or two showing) when the ball is under 6 px across.
+- **Shading:** a radial gradient, light on the sun's side and above (the shadow points away from the sun), at night from above; the snow ball stays orange with dark brown patches. The shadows are the ball's width.
+- **Not done:** the penalty camera sees the patches as the TV camera would (a small error in their place, not in their motion).
+- **Test 32:** the patches turn while it rolls and stand still when it stops; the drawn diameter .139 of a 180 cm man; `drawBall` about 45 µs (one ball a frame).
+
+**The ball's design (the user's reference picture, 2026-12-19; done on `graphics`).** A stock picture of three balls was the style reference only: bold flowing bands, teardrop panels, thin lines. The layout is our own.
+- `ballPic` and `BALLG` in `index.html`. The design lives on the ball: three wavy bands round one axis (54° south, the equator, 54° north), each swelling twice on its way round, a teardrop in every swelling (six), a thin line along each band's edges and inside each teardrop. The points are made once; each drawing turns them by `b.rot` and flattens them to the screen (a point on the far side goes to the rim). It replaces the six patches.
+- **Level of detail:** under 5 px of radius (every match camera) the two-tone bands only, 18 steps a band; from 5 px (close-ups, a big screen) the teardrops and the thin lines too, 64 steps.
+- **Colourways** (`BALLC`, `ballKit()`): white with black bands and blue lines in a friendly; black with yellow bands and blue teardrops in the league; black with white bands, blue teardrops and yellow lines in the cup; orange with dark brown bands in snow, whatever the match.
+- The shading is now a gradient over the design (a highlight on the light's side, darker toward the far rim); the penalty camera's own direction and tilt are used, so the design is right there too.
+- **Test 32:** the design turns while rolling and stands still when stopped (as before); the colourway follows the match kind; the snow ball is orange, the league's yellow, the friendly's white (pixels of a 24 px ball); `drawBall` about 50 µs, limit 80.
+
+**A closer default camera (the user, 2026-12-19; done on `graphics`).** The user: with the players and the ball at true size the camera is far; bring it closer by default. Passing options are read from the mini-map, so nothing else holds the zoom back.
+- `CAMS`: Κανονική 1.2 → **1.4** (28 px a metre), Κοντινή 1.55 → **1.75** (35 px a metre), Μακρινή .85 as it was.
+- **A far-side corner on Κοντινή** could not hold the taker and the goal mouth together at 1.75 (the set-piece framing test: the taker at y 8, the limit 20). There the camera pulls back to 1.65 for that restart (`FARZ` in `updateCam`), and the far-corner view sits 5 px higher (`CY-185`). No band was changed.
+- **4:3, 16:9 and 21:9** (logical width 720, 960, 1260): 9 set pieces (throw-ins, corners on all four sides, a goal kick, two free kicks) × 3 cameras, 126 points (taker, his head, the target, the top of the arc, and at far corners the posts and the penalty spot): all on screen, as before.
+- `draw2d.LOD` 34 → 40 px a metre, so that Κοντινή's nearest players stay on the game-size drawing (its cost).
+- Test 32's numbers at the new Κανονική: the 192 cm man's head 4.5 px higher than the 170 cm man's (was 3.9; the test asks for more than 2); the ball 5.8 px across (.139 of a man, as before).
+
+### The ball as a real body, with a soft lock (the user, 2026-12-18)
+The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
+- `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;
+- the dribble never leaves the foot;
+- game gravity is about 4.6× real, so lofted balls fall short and dry, and ground balls never hop.
+
+The user's own refinement, which is the rule for this batch: in every football game the ball is partly a magnet, because you don't have full control. It is very hard to control a player with arrows in a 3D-like space. So the ball locks onto the player until another player comes alongside and a duel unlocks it. It doesn't come loose by itself, except:
+- when the run key knocks it on;
+- after a very inaccurate pass;
+- at a cross.
+
+**So: look and behave like a real ball, possess like a game.**
+1. **A soft lock in possession.** The ball is always simulated as a free body and drawn where it really is. The carrier's touches are impulses with the foot surface from the reception lab, at the right moments:
+   - a touch every 2–3 strides when running;
+   - closer and more often for a good dribbler (dri, ctl);
+   - bigger at a sprint.
+
+   An invisible assist steers each touch so it lands where the carrier will be: he never loses it on his own. Only an opponent's challenge (a duel), the knock-on (which stays catchable, as already ruled), or leaving it on purpose ends possession.
+2. **Reception: physical and assisted.** The ball arrives with real speed, height, spin and bounce, and the receiver meets it with the technique and surface the reception lab chooses: inside, sole, thigh, chest, a stretch and so on. The lab's outcomes show in how the ball moves:
+   - a clean cushion;
+   - a heavy touch that runs 1.5–4 m but stays his ball unless an opponent is closer;
+   - a deflection or miss only when the pass was very bad, the ball very hard, he is pressed, or it was out of his reach.
+
+   A loose ball nobody is near is picked up by the intended receiver's next touch. Easy passes almost always end at his feet, as the user expects from football games.
+3. **Real ball physics:** real gravity, scaled with the pitch's px per metre (convert heights, not times); bounce restitution; rolling and sliding friction; spin, meaning curl from the foot surface and backspin on lofted balls; small hops on long ground passes; and the weather hooks (ENV_FX).
+4. **The body model** (body/skeleton.js) drives the contact: the touch happens at the clip's contact frame, with the foot on the ball.
+**The user's sharper rule** (2026-12-18, same evening): it is lock to lock in reality, even when a cross is off and the player strains to reach it, walks back, stretches a leg or chests it. Those are just many different ways the lock is shown, to look more real. So:
+- **The decision stays a lock.** The engine decides possession as games do: the intended or nearest receiver gets it, unless an opponent contests it (a duel), or the ball is truly out of anyone's reach (a very bad pass, a cross nobody can meet).
+- **The realism is the presentation of the lock.** The body model and the ball choose how the lock looks:
+  - the technique and surface (inside, sole, thigh, chest, header down, stretch, half-turn);
+  - the receiver's adjustment: walking back, a side step, a lunge, a jump;
+  - the ball's visible path into the chosen body part (cushion, small bounce, heavy-looking touch that he then gathers).
+
+  An invisible assist bends the ball's last part of the path and the timing slightly, so the contact always looks right.
+- **How it unlocks: the magnet has a reach** (the user, 2026-12-18). The lock is distance.
+  - When a pass or cross is played, the intended receiver (and any nearby player, of either side) runs to where he can meet the ball.
+  - If he gets within his reach envelope (from the body model: leg, steps by acc, chest and head height, jump) in time, it locks, in whatever way it looks.
+  - If he can't, for example a bad cross that runs ahead of him or behind him, the ball is free: it runs out for a throw-in or a goal kick, or whoever reaches first gets it, an opponent included. It is not given to the right player.
+  - So a pass's quality (the passer, distance, weather) decides where and when the ball arrives, and that alone decides who can lock it.
+  - Calibrate the reach and the share of bad crosses and passes that end loose from the late-90s gameplay video study (docs/video-lock-study.md).
+- **The reception lab's probabilities become presentation weights.** They choose which way the lock looks (a clean cushion or an awkward stretch that he still gets), and they set a small time cost: an awkward reception takes longer, so a nearby opponent can arrive. They do not decide a loss by themselves.
+
+5. **Targets:**
+   - a carrier dribbling alone for 10 s never loses the ball;
+   - an easy 15 m ground pass from a 75 passer to a 75 receiver ends at his feet in at least 95 % of the tries, with no opponent near;
+   - a hard, badly aimed or contested pass creates loose balls at a measurable rate;
+   - all existing flow bands (possession, completion, goals) still hold.
+6. **Order:** the batch comes right after engine batch A is merged (the user, 2026-12-18), before the play styles and set pieces v2.
 
 ## Controller (version 2)
 
@@ -1824,37 +1973,6 @@ the 'idle' bot's side concedes nothing on «Δύσκολο» (the CPU must be ab
 a match set to 1-1 near full time with both sides 'idle' does not go through extra time and a shoot-out to end with a winner; ends are not changed at half-time;
 a human penalty aimed at a corner with `c = .6` against a keeper sent the wrong way is not a goal, or one with `c = 1` does not go over the bar.
 `?test&seed=N` picks the seed (default 1). `test.sh` (same pattern as `../ixnos/test.sh`) runs it in headless Chrome and exits 0 on PASS.
-
-### The ball: size, look and roll (video study, the user, 2026-12-19)
-
-The user: the way our ball rolls and bounces does not look good, and it may be too big next to the new player models. They gave a 2:36 tutorial video of a 2021 console football game (skill moves, broadcast camera plus close-ups of a sole roll). Only motion and proportions are taken from it; no look is copied.
-
-**Measured in the video:**
-- **Size:** at the broadcast camera a player is about 150 px tall and the ball about 18 px across. Ball / height is .12, which is the real ratio (22 cm / 1.8 m).
-  - Ours: `BR` = 5 px radius, so 10 px across = 0.5 m at 20 px/m. Ball / height is .28, so **our ball is 2.3× too big**.
-- **Look:** the ball is a shaded sphere, light on the sun side and dark underneath. Its panels always show. While it rolls, the pattern turns with the roll: the dark patches travel over the top in the direction of travel and vanish at the rim. A small contact shadow sits under it on the ground; in the air, a separate sun shadow.
-  - Ours: a flat white disc with one black dot fixed off-centre, so it never looks like it rolls.
-- **Close control:** shielding, the ball stays 0.3–0.5 m from the foot. In the sole roll the sole is on top of the ball and rolls it about 0.4 m sideways per touch, while the other foot steps round it; the ball spins under the sole.
-
-**Our physics today (index.html `ballStep`):**
-- Gravity is 900 px/s² = 45 m/s², 4.6× real. Lofted balls drop short and dry.
-- A bounce keeps vz × .5, loses no horizontal speed and has no spin. Any hop under 80 px/s (4 m/s) is killed, so a ground ball never hops.
-- Rolling is v × exp(−1.15 t). Fast balls lose speed too quickly, and slow balls creep on and on.
-
-**A. Look: now, in the graphics branch, after the head.**
-- **Size:** a drawing radius of 3 px, about 1.35× real (7 px across at the Κανονική camera, still easy to see). The physics radius `BR` stays 5 so that nothing in play changes; only the picture changes. The shadows are scaled to match.
-- **A turning pattern:** keep a roll orientation on the ball (`b.rot`). On the ground it turns at speed / radius about the axis across the travel. In the air it carries the spin of the kick: a shot has topspin, a chip backspin, a curler side spin. Draw 4–6 dark patches on the sphere, front-facing ones only, foreshortened toward the rim. Under 6 px across, 1–2 patches that still move.
-- **Shading:** the light comes from the sun side (`G.env.sun`); at night from the floodlights. The snow ball stays orange.
-- **Test:** the patches move while it rolls and stand still when it stops; the drawn diameter is 0.10–0.14 of a 180 cm man's drawn height; the draw() cost line.
-
-**B. Physics: in the soft-lock ball batch («The ball as a real body»), with a full re-tune.**
-- **Gravity:** real 9.81 m/s² (196 px/s²). Kick vz is rescaled so flight times are real: a 30 m lofted pass hangs about 1.6–2 s.
-- **Bounce on dry grass:**
-  - vertical restitution .55–.65 (× `EF.bounce`), and the horizontal speed loses 15–25 % at each bounce;
-  - backspin checks the ball, topspin skids it on;
-  - hops are allowed down to about 0.5 m/s.
-- **Rolling:** a constant rolling resistance of about 0.6 m/s² (× `EF.roll`) plus air drag k·v² (k ≈ 0.013 /m). Under 0.2 m/s the ball stops.
-- **Re-tune:** every pass, cross and shot speed was tuned on the old model, so this batch re-tunes the kick speeds and runs every test band again. No band is widened.
 
 ### The officials' signals and the keeper's technique (video studies, the user, 2026-12-19)
 

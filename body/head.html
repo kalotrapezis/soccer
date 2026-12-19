@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Ποδόσφαιρο — το κεφάλι (body/head.js)</title>
+<style>
+html, body { margin: 0; height: 100%; background: #16301d; overflow: hidden; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<pre id="out" hidden></pre>
+<script src="skeleton.js"></script>
+<script src="head.js"></script>
+<script src="draw2d.js"></script>
+<script>
+// The head viewer: keyboard only. ↑ ↓ choose a parameter, ← → change it (or its letter; Shift = back), Q E turn, Space spins, R a random head,
+// G the grid of 24 random heads (N the next 24, Z the grid at game size), B measures the cost, Esc starts again.
+// URL: ?seed=N&grid=1&game=1&yaw=deg&keys=a,b,c&bench=1 and any parameter (?length=long&texture=wavy&tied=ponytail…)
+'use strict';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), QS = new URLSearchParams(location.search), RAD = Math.PI / 180;
+const SKIN = ['#f6d5b8', '#eec39a', '#e0ac7e', '#c98d5f', '#b07448', '#8d5a3b', '#6e4429', '#4e3020'], HAIR = ['#141414', '#2e1d12', '#4f3220', '#7d5634', '#c8a35e', '#9c4524', '#8c8a86'];
+const STEP = [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1];
+// name, key, label, values
+const PARS = [['length', 'l', 'Μήκος', Head.LENGTHS], ['texture', 't', 'Υφή', Head.TEXTURES], ['volume', 'v', 'Όγκος', STEP], ['parting', 'p', 'Χωρίστρα', Head.PARTINGS], ['fringe', 'f', 'Φράντζα', STEP],
+  ['tied', 'k', 'Δεμένα', Head.TIED], ['hairline', 'h', 'Γραμμή μαλλιών', Head.HAIRLINES], ['shaved', 's', 'Ξυρισμένα πλάγια', [false, true]], ['beard', 'b', 'Μούσι', [0, 1, 2]], ['tache', 'm', 'Μουστάκι', [false, true]],
+  ['hair', 'c', 'Χρώμα μαλλιών', HAIR], ['skin', 'x', 'Δέρμα', SKIN], ['seed', 'd', 'Σπόρος', null]];
+const S = { p: Head.norm(Head.random(+QS.get('seed') || 3)), sel: 0, yaw: (+QS.get('yaw') || 30) * RAD, spin: false, grid: QS.has('grid'), game: QS.has('game'), page: +QS.get('page') || 0, cost: null };
+for (const [n, , , vals] of PARS) if (QS.has(n)) { const q = QS.get(n); S.p[n] = vals ? vals.find(v => String(v) === q) ?? S.p[n] : +q; }
+S.p = Head.norm(S.p);
+const B = Body.make(180, 75), Q = Body.sample(B, 'idle', 0, {}), SK = new Float64Array(Body.NP * 3), PT = new Float64Array(Body.NP * 3);
+const KIT = { shirt: '#c8242b', shorts: '#f2f2f2', socks: '#c8242b', boots: '#161616', num: 8, numCol: '#fff' };
+// a standing man at ppm px per metre, turned by yaw (0 = facing us)
+function man(c, par, x, y, ppm, yaw) {
+  const k = ppm / 20; Body.solve(B, Q, { x: 0, y: 0, yaw: Math.PI / 2 - yaw }, SK);
+  Body.project(SK, (X, Y, Z) => [x + X * k, y + Y * k * Head.tilt - Z * k, k * (1 + Y * 1e-4)], 20, PT);
+  Body.draw2d(c, PT, B, Object.assign({ head: par, skin: par.skin }, KIT), 20);
+}
+const head = (par, x, y, r, yaw) => Head.draw(ctx, Head.of(par), x, y, r, yaw, 0);
+const off = document.createElement('canvas'), oc = off.getContext('2d');
+// men at game size (24 px a metre) in a row of facings, and the same pixels four times bigger under them
+function gameRow(par, x, y, yaws, zoom) {
+  const w = yaws.length * 22, h = 50; off.width = w; off.height = h; oc.fillStyle = '#2f7d3a'; oc.fillRect(0, 0, w, h); Body.draw2d.shadow = false;
+  yaws.forEach((a, i) => man(oc, par, 11 + i * 22, 48, 24, a));
+  ctx.drawImage(off, x, y); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, x + (zoom > 0 ? w + 12 : 0), y + (zoom > 0 ? 0 : h + 6), w * Math.abs(zoom), h * Math.abs(zoom)); ctx.imageSmoothingEnabled = true;
+}
+const text = (s, x, y, c, f) => { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = c || '#dfe8df'; ctx.font = f || '14px Verdana,Tahoma,sans-serif'; ctx.fillText(s, x, y); };
+const YAWS = [0, 45, 90, 135, 180, 225, 270, 315].map(a => a * RAD);
+function frame() {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  const W = cv.width, H = cv.height; ctx.fillStyle = '#2f7d3a'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  if (S.grid) {
+    const cw = W / 6, ch = (H - 30) / 4;
+    for (let i = 0; i < 24; i++) {
+      const par = Head.random(1000 + S.page * 24 + i), x = (i % 6) * cw, y = Math.floor(i / 6) * ch;
+      if (S.game) gameRow(par, x + 14, y + 8, [0, 90, 180, 270], -2);
+      else { head(par, x + cw * .3, y + ch * .44, Math.min(cw, ch) * .21, 35 * RAD); head(par, x + cw * .72, y + ch * .3, Math.min(cw, ch) * .12, 200 * RAD); head(par, x + cw * .72, y + ch * .66, Math.min(cw, ch) * .12, 90 * RAD); }
+      text(Head.label(par) + (par.shaved ? ' · ξυρ.' : '') + (par.fringe ? ' · φρ.' : ''), x + 8, y + ch - 8, '#eaf3ea', '12px Verdana,Tahoma,sans-serif');
+    }
+    text('G: ένα κεφάλι · N: άλλα 24 · Z: ' + (S.game ? 'μεγάλα' : 'μέγεθος παιχνιδιού') + ' · σελίδα ' + S.page, 10, H - 9);
+    return;
+  }
+  const par = S.p, pw = 330, mw = W - pw;
+  head(par, 190, H * .4, Math.min(150, H * .2), S.yaw);
+  text('γυρίζει με Q / E · Space', 110, H * .4 + Math.min(150, H * .2) * 3.1, '#bcd0bc', '12px Verdana,Tahoma,sans-serif');
+  const x0 = 400, sp = (mw - x0) / 8;
+  text('Κοντινό (τρίχα τρίχα), 8 όψεις', x0, 24);
+  YAWS.forEach((a, i) => head(par, x0 + sp * (i + .5), 80, Math.min(30, sp * .3), a + S.yaw));
+  text('Παίκτης στα 84 px το μέτρο (σελίδα παίκτη, είσοδος στο γήπεδο)', x0, 196);
+  Body.draw2d.shadow = false; YAWS.forEach((a, i) => man(ctx, par, x0 + sp * (i + .5), 370, 84, a + S.yaw));
+  text('Μέγεθος παιχνιδιού (24 px το μέτρο) και τα ίδια εικονοστοιχεία ×4', x0, 410);
+  gameRow(par, x0, 424, YAWS.map(a => a + S.yaw), 4);
+  // the parameters
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(mw, 0, pw, H);
+  text(Head.label(par), mw + 14, 28, '#ffe14d', 'bold 15px Verdana,Tahoma,sans-serif');
+  PARS.forEach(([n, key, lab, vals], i) => {
+    const y = 60 + i * 26, v = par[n]; if (i === S.sel) { ctx.fillStyle = 'rgba(255,225,77,.22)'; ctx.fillRect(mw + 6, y - 17, pw - 12, 24); }
+    text(key.toUpperCase(), mw + 14, y, '#ffe14d'); text(lab, mw + 40, y); if (n === 'hair' || n === 'skin') { ctx.fillStyle = v; ctx.fillRect(mw + 200, y - 13, 60, 16); } else text(String(v), mw + 200, y, '#fff');
+  });
+  const bad = Head.valid(par), h = Head.of(par);
+  text(bad ? 'ΛΑΘΟΣ: ' + bad : 'τρίχες ' + h.all().length + ' · τούφες ' + h.locks.length + ' · κάτω άκρη z ' + h.low().toFixed(2), mw + 14, 60 + PARS.length * 26 + 8, bad ? '#ff8080' : '#bcd0bc', '12px Verdana,Tahoma,sans-serif');
+  ['↑ ↓ παράμετρος · ← → τιμή (ή το γράμμα της)', 'Q E γύρισμα · Space περιστροφή', 'R τυχαίο κεφάλι · G 24 τυχαία κεφάλια', 'B κόστος · Esc από την αρχή'].forEach((s, i) => text(s, mw + 14, H - 78 + i * 19, '#bcd0bc', '12px Verdana,Tahoma,sans-serif'));
+  if (S.cost) text('κόστος: ' + S.cost.game.toFixed(1) + ' µs το κεφάλι στο παιχνίδι, ' + S.cost.close.toFixed(1) + ' µs κοντινό', mw + 14, H - 100, '#fff', '12px Verdana,Tahoma,sans-serif');
+}
+// the cost of one head, µs: 25 different heads turning, at game size and close up
+function bench(frames) {
+  const c = document.createElement('canvas'); c.width = 960; c.height = 540; const c2 = c.getContext('2d'), hs = []; for (let i = 0; i < 25; i++) hs.push(Head.make(Head.random(500 + i)));
+  const run = r => { for (let w = 0; w < 2; w++) { var t0 = performance.now(); for (let f = 0; f < frames; f++) { for (let i = 0; i < 25; i++) Head.draw(c2, hs[i], 30 + i * 36, 200, r, (f + i) * .2, 0); c2.getImageData(0, 0, 1, 1); } } return (performance.now() - t0) / frames / 25 * 1000; };
+  return { game: run(4.5), close: run(13) };
+}
+function change(i, d) {
+  const [n, , , vals] = PARS[i]; S.p = Object.assign({}, S.p);
+  if (!vals) S.p.seed += d; else S.p[n] = vals[(vals.indexOf(S.p[n]) + d + vals.length) % vals.length];
+  if (n === 'tied' && S.p.tied !== 'none' && Head.LENGTHS.indexOf(S.p.length) < 3) S.p.length = 'medium';
+  S.p = Head.norm(S.p);
+}
+addEventListener('keydown', e => {
+  const k = e.key, l = k.toLowerCase();
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
+  const pi = PARS.findIndex(q => q[1] === l);
+  if (k === 'ArrowUp' || k === 'ArrowDown') S.sel = (S.sel + (k === 'ArrowDown' ? 1 : PARS.length - 1)) % PARS.length;
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') change(S.sel, k === 'ArrowRight' ? 1 : -1);
+  else if (l === 'q' || l === 'e') S.yaw += (l === 'e' ? 15 : -15) * RAD;
+  else if (k === ' ') S.spin = !S.spin;
+  else if (l === 'r') S.p = Head.norm(Head.random(Math.random() * 1e6 | 0));
+  else if (l === 'g') S.grid = !S.grid;
+  else if (l === 'n') S.page += e.shiftKey ? -1 : 1;
+  else if (l === 'z') S.game = !S.game;
+  else if (k === 'Escape') { S.p = Head.norm(Head.random(3)); S.yaw = 30 * RAD; S.spin = false; S.grid = false; S.page = 0; }
+  else if (pi >= 0 && !e.ctrlKey && !e.altKey) { S.sel = pi; change(pi, e.shiftKey ? -1 : 1); }
+  else return;
+  frame();
+});
+let last = null;
+function loop(ts) { if (S.spin && last != null) S.yaw += (ts - last) / 1000; last = ts; if (S.spin) frame(); requestAnimationFrame(loop); }
+for (const key of (QS.get('keys') || '').split(',').filter(Boolean)) dispatchEvent(new KeyboardEvent('keydown', { key }));
+if (QS.has('bench')) { S.cost = bench(300); document.getElementById('out').textContent = JSON.stringify(S.cost); }
+frame(); addEventListener('resize', frame); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
