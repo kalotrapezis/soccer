@@ -3074,10 +3074,13 @@ const camScr={el:$('camp'),from:null,sv:null,
   frame(){   // each frame: the loop steering and the small picture
     const g=G,p=g.all[0],b=g.ball,rx=380,ry=190,th=Math.atan2((p.y-CY)/ry,(p.x-CX)/rx)-.45,tx=b.owner===p?CX+rx*Math.cos(th):b.x,ty=b.owner===p?CY+ry*Math.sin(th):b.y,d=hyp(tx-p.x,ty-p.y)||1;
     INPUT[1]={x:(tx-p.x)/d*.8,y:(ty-p.y)/d*.8};g.clock=g.mins*30;   // a slow loop round the centre circle; a ball he lost, he fetches
-    const v=$('cpv');if(!v)return;const w=Math.round(v.clientWidth*(devicePixelRatio||1)),h=Math.round(v.clientHeight*(devicePixelRatio||1));if(!w||!h)return;
+    const v=$('cpv'),H=$('stage').clientHeight;if(!v||!H)return;const dpr=devicePixelRatio||1,w=Math.round(v.clientWidth*dpr),h=Math.round(v.clientHeight*dpr);if(!w||!h)return;
     if(v.width!==w)v.width=w;if(v.height!==h)v.height=h;
-    const s=Math.min(w/cv.width,h/cv.height),dw=cv.width*s,dh=cv.height*s,x=(w-dw)/2,y=(h-dh)/2,c=v.getContext('2d');
-    c.clearRect(0,0,w,h);c.drawImage(cv,x,y,dw,dh);c.strokeStyle='#7fae8a';c.lineWidth=2*(devicePixelRatio||1);c.strokeRect(x,y,dw,dh);
+    // a 1:1 piece of the match picture round the player: people and ball at their match size (the whole frame scaled down made them look tiny)
+    const f=cv.height/H,sw=Math.min(cv.width,w/dpr*f),sh=Math.min(cv.height,h/dpr*f),q=P(p.x,p.y,18),
+      sx=clamp(q[0]*SCALE-sw/2,0,cv.width-sw),sy=clamp(q[1]*SCALE-sh/2,0,cv.height-sh),dw=sw/f*dpr,dh=sh/f*dpr,x=(w-dw)/2,y=(h-dh)/2,c=v.getContext('2d');
+    c.clearRect(0,0,w,h);c.drawImage(cv,sx,sy,sw,sh,x,y,dw,dh);c.strokeStyle='#7fae8a';c.lineWidth=2*dpr;c.strokeRect(x,y,dw,dh);
+    this.k=SCALE/f;   // CSS px per world px at the camera's scale, as in a match (H/540)
   },
   back(){const s=this.sv;G=s.G;mode=s.mode;sd=s.sd;EF=s.EF;Object.assign(cam,s.cam);INPUT[1]=s.in1;
     if(cam.i===s.oc)cam.i=OPT.cam;if(G)updateCam(1);show(this.from);const b=this.from.el.querySelector('[data-id="camp"]');if(b)b.focus()}};
@@ -3821,8 +3824,9 @@ function testCam(seed,out,fails){
   camScr.open(optScr);let err='',run=0,on=true;const p=G.all[0];let px=p.x,py=p.y;
   try{for(let i=0;i<600;i++){simStep(1/60);updateCam(1/60);draw();camScr.frame();run+=hyp(p.x-px,p.y-py);px=p.x;py=p.y;on=on&&p.x>L&&p.x<R&&p.y>T&&p.y<B}}catch(e){err=e.message}
   const v=$('cpv'),d=v&&v.width?v.getContext('2d').getImageData(0,0,v.width,v.height).data:[],cols=new Set();for(let i=0;i<d.length;i+=397*4)cols.add(d[i]<<16|d[i+1]<<8|d[i+2]);
-  r.push('προεπισκόπηση 10 s: '+(err?'ΣΦΑΛΜΑ '+err:'χωρίς σφάλμα')+', ο παίκτης έτρεξε '+Math.round(run)+' px, '+(on?'μέσα στο γήπεδο':'ΒΓΗΚΕ')+', μπάλα '+(G.ball.owner===p?'στα πόδια του':'μακριά')+', '+G.all.length+' παίκτης, '+cols.size+' χρώματα στην εικόνα');
-  F(!err&&run>400&&on&&G.all.length===1&&cols.size>5,'η προεπισκόπηση δεν ζωγραφίζει σωστά ή ο παίκτης δεν κάνει τον κύκλο του');
+  const k1=camScr.k,km=$('stage').clientHeight/540;
+  r.push('προεπισκόπηση 10 s: '+(err?'ΣΦΑΛΜΑ '+err:'χωρίς σφάλμα')+', κλίμακα '+f2(k1||0)+' (στον αγώνα '+f2(km)+')'+', ο παίκτης έτρεξε '+Math.round(run)+' px, '+(on?'μέσα στο γήπεδο':'ΒΓΗΚΕ')+', μπάλα '+(G.ball.owner===p?'στα πόδια του':'μακριά')+', '+G.all.length+' παίκτης, '+cols.size+' χρώματα στην εικόνα');
+  F(!err&&run>400&&on&&G.all.length===1&&cols.size>5&&Math.abs(k1-km)<1e-6,'η προεπισκόπηση δεν ζωγραφίζει σωστά ή ο παίκτης δεν κάνει τον κύκλο του');
   camScr.back();show(null);
   OPT=o0;camSync();if(saved)store.set('soccer-options-v1',saved);else saveOpts();cam.i=1;
   out.push('    '+r.join('\n    '));
