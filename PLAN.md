@@ -1831,6 +1831,50 @@ The user: the way our ball rolls and bounces does not look good, and it may be t
 - **Rolling:** a constant rolling resistance of about 0.6 m/s² (× `EF.roll`) plus air drag k·v² (k ≈ 0.013 /m). Under 0.2 m/s the ball stops.
 - **Re-tune:** every pass, cross and shot speed was tuned on the old model, so this batch re-tunes the kick speeds and runs every test band again. No band is widened.
 
+### The officials' signals and the keeper's technique (video studies, the user, 2026-12-19)
+
+The user gave six videos: one on every referee and assistant signal, and five short ones on goalkeeping. The five cover a catch where the hands give with the ball, a one-hand push save, a top-hand save in slow motion, claiming crosses, and attackers pushing or blocking the keeper. Two helpers studied them frame by frame. Their full notes, with angles in the body model's terms and timings, are `docs/referee-signals.md` and `docs/keeper-technique.md`. Only motion and the Laws are taken from the videos, nothing of their look.
+
+**Officials. This is drawing work, done after graphics v2 is merged.** Each signal gets a new `ARMS` preset, plus three short time curves: the advantage sweep, the flag wave, and the offside raise-then-lower. What is wrong today:
+- **The free-kick point:** it always uses the right arm and goes diagonal to the body, and `ref.point`'s direction is never used. It also shows only while he paces the wall, not at the whistle.
+- **The indirect free kick:** no arm is raised for offside or time-wasting, and nothing holds the arm up until the next touch.
+- **The assistant's flag:** he has one pose for offside, throw-in, corner and goal kick. He shows no far / middle / near after offside, no throw-in direction and no wave, and he keeps running while he flags.
+- **Missing signals:** the throw-in, corner and goal-kick points, the penalty point with its long whistle, the point to the centre after a goal, the no-goal gesture, and the send-off point with the red card. The advantage pose is also wrongly used at kick-off.
+- **The camera:** an official turns side-on to signal, because from our camera a point to the side reads clearly and a forward point disappears.
+- **No fourth official:** nobody holds up the added-time board or signals a waiting substitution.
+
+**Keeper v2. This is an engine batch with a full re-tune of the save tests.**
+- **Speed.** Today the keeper is far too fast:
+  - `gkSpeed` is 340 px/s × (.8–1.2), so 13.6–20 m/s across, twice an outfield sprint;
+  - `stretch` reaches up to about 5.25 m;
+  - he reacts in .07–.26 s.
+
+  So he gets to almost every shot in the bottom corner.
+- **The proposed rule:** a save is possible only if reaction + move + a .10–.15 s load + distance ÷ 5–7 m/s of hand speed is shorter than the ball's flight. A full stretch is 2.0–3.0 m. The save-rate bands of the old tests are then kept; the reasons a shot goes in change.
+- **Which save when** (a table by height × distance × pace, in the note):
+  - a hard shot at his body is caught with the give, or spilled short; it is no longer punched;
+  - the punch is kept for crosses in traffic;
+  - a high ball is tipped over only when it is hard, dipping or at full stretch (today every rising shot is tipped);
+  - the one-hand push sends a low ball wide of the post, and parries go 65 % wide of the post instead of 70 % back into play.
+- **Crosses:**
+  - he judges a cross where it comes down through the reach of his jump, not where it lands;
+  - the claim: 2–3 steps, a one-leg take-off with the other knee up at 90–110°, the catch at the top of the jump at about 2.9–3.2 m, .30–.45 s after take-off;
+  - once he leaves the ground he is committed;
+  - attackers who screen him, push him or jump into him commit a foul on the keeper (Law 12). About 85 % of these are given; one that is not given makes him spill.
+- **Animation:**
+  - `gk-catch`: contact at .10 s, the hands meet the ball .35–.45 m in front of the chin and give 15–25 cm back to the chest; no kneeling for a chest-high ball;
+  - `gk-dive` is split into low, mid and high, each ending in a hold, a push or a tip, and time-warped so that full stretch lands on the touch;
+  - new clips `gk-claim`, `gk-punch`, `gk-scoop` and `gk-smother`;
+  - after a low dive he is up on one knee in 1.0–1.4 s.
+
+**Order (the coordinator's proposal):**
+1. Merge batch C and graphics v2, with the head and the ball's look.
+2. The end of the match.
+3. The officials' signals.
+4. Keeper v2 together with the soft-lock ball and its physics, because both re-tune shots and saves.
+5. Batch B styles.
+6. Set pieces v2.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
