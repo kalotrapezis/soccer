@@ -2261,7 +2261,7 @@ Seven short clips the user gave were studied frame by frame: slow-motion strikes
   - the ball stays at the foot for a .08–.14 s wind-up and leaves at the clip's contact; the backswing is .08 s;
   - the shadow parts from the ball, with a light motion blur and visible spin (our turning ball);
   - the keeper at full stretch.
-- **Open (the user decides):** whether penalties and free kicks also take the slower .6 s bar. Today they share the .36 s fill.
+- **Decided (the user, 2026-12-19):** penalties and free kicks take the same .6 s bar, with the same zones and the same «red only when held past full».
 - **Order:** the shots come with the realism batch, because the gravity, the drag, the goal size and the keeper all change together. Or as their own batch first, if the user wants them sooner.
 
 ## Future list
