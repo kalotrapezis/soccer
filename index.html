@@ -151,9 +151,9 @@ function emblem(i,size){
 }
 const GK_SHIRT=['#a3e635','#fb923c'];
 const LV={acc:[.85,1,1.15],spd:[.9,.97,1.03],err:[.15,.09,.05],react:[1,1,.75],dive:[1,1,1.1],tackle:[.25,.45,.6],press:[0,50,80],pass:[.5,.7,.85]};
-const LEVELS=['Εύκολο','Κανονικό','Δύσκολο'],MINS=[3,5,10],PERIODS=['1ο','2ο','Παρ. 1','Παρ. 2','Πέν.'];
+const LEVELS=['Εύκολο','Μέτριο','Δύσκολο'],RULES=['Με πλάγια, άουτ και φάουλ','Με μπάντες, χωρίς φάουλ'],MINS=[3,5,10],PERIODS=['1ο','2ο','Παρ. 1','Παρ. 2','Πέν.'];
 const TILT=.62,VD=560;   // TILT: the presets' tilt, how much of a ground depth shows on screen (≈ the sine of the camera's angle over the pitch, 38°)
-const CAMS=[{n:'Κοντινή',zoom:1.75,D:1100},{n:'Κανονική',zoom:1.4,D:1300},{n:'Μακρινή',zoom:.85,D:1700},
+const CAMS=[{n:'Κοντινή',zoom:1.75,D:1100},{n:'Μεσαία',zoom:1.4,D:1300},{n:'Μακρινή',zoom:.85,D:1700},
   {n:'Όλο το γήπεδο',zoom:.42,D:20000,fixed:B+300},{n:'Δική μου',zoom:1.4,D:1300,tl:TILT}];   // the last one: the sliders of «Κάμερα και εικόνα» (camSync)
 const camTl=()=>CAMS[cam.i].tl||TILT;
 const QS=new URLSearchParams(location.search),TEST=QS.has('test');
@@ -663,7 +663,7 @@ function ballStep(dt){
   if(b.z<=0){b.z=0;if(b.vz<-80&&EF.run!==1)envLand(b);b.vz=b.vz<-80?-b.vz*.5*EF.bounce:0}   // ENV: envLand, EF.bounce
   if(b.z===0&&!b.bend){const f=Math.exp(-1.15*EF.roll*dt);b.vx*=f;b.vy*=f;if(EF.pud)envPuddle(b,dt)}   // ENV: EF.roll, puddles
   b.x+=b.vx*dt;b.y+=b.vy*dt;
-  const lines=G.rules===0&&G.phase==='play';   // «Κανονικοί»: lines instead of boards
+  const lines=G.rules===0&&G.phase==='play';   // «Με πλάγια, άουτ και φάουλ»: lines instead of boards
   if(lines){if(b.y<T-BR||b.y>B+BR)return outOfPlay('touch',b.x,b.y)}
   else{if(b.y<T+BR){b.y=T+BR;b.vy=Math.abs(b.vy)*.7}
     if(b.y>B-BR){b.y=B-BR;b.vy=-Math.abs(b.vy)*.7}}
@@ -986,7 +986,7 @@ function applySubs(){
       ev('sub-on',t,{in:m.no,out:p.m.no});Object.assign(p,{x:CX+(t.i?40:-40),y:T+8,vx:0,vy:0})}});
     applyLineup(t)}
 }
-// ---------- out of play and restarts (version 4, «Κανονικοί» rules) ----------
+// ---------- out of play and restarts (version 4, «Με πλάγια, άουτ και φάουλ» rules) ----------
 const SET_N={throwin:'Πλάγιο',corner:'Κόρνερ',goalkick:'Άουτ',freekick:'Φάουλ',ifreekick:'Έμμεσο φάουλ',penalty:'Πέναλτι'};
 const rulesOn=()=>G.rules===0;
 // a set piece aimed at goal is a shot: penalty, or a direct free kick pointed at the goal within 700 px
@@ -1330,13 +1330,13 @@ function control(t,dt){
   if(hum)for(const k of ['shoot','pass','cross','through'])if(inp[k]&&!t.prev[k]&&(mine||ourBall(t)||k==='shoot'&&!b.owner))t[k+'At']=G.t;   // E without the ball is a chase, not a pass   // E without the ball is a chase, not a pass   // the timing window for one-touch moves   // the timing window for one-touch moves
   // F held without the ball: the second nearest teammate presses too
   let helper=null;
-  // F held (or the CPU near its box on Κανονικό/Δύσκολο): a double team — the controlled man blocks goal-side, a helper presses from the other side
+  // F held (or the CPU near its box on Μέτριο/Δύσκολο): a double team — the controlled man blocks goal-side, a helper presses from the other side
   const ow=b.owner,dbl=ow&&ow.team!==t&&(hum?inp.chase2:G.level>0&&hyp(ow.x-ownX(t),ow.y-CY)<300);
   if(dbl){const gx=ownX(t),og=hyp(ow.x-gx,ow.y-CY);
     const cand=t.players.filter(p=>!p.gk&&!p.off&&p!==t.sel&&p.stun<=0&&hyp(p.x-gx,p.y-CY)<og+80&&(p.x-b.x)*t.dir<=150).sort((a,c)=>dist(a,ow)/sp(a)-dist(c,ow)/sp(c)).slice(0,3);
     helper=cand[0]||null}
   else if(hum&&inp.chase2&&!mine){let bd=1e9;for(const p of t.players)if(!p.gk&&p!==t.sel&&p.stun<=0&&dist(p,b)<bd){bd=dist(p,b);helper=p}}
-  // CPU on Κανονικό/Δύσκολο: the defender nearest his goal stays goal-side of the carrier
+  // CPU on Μέτριο/Δύσκολο: the defender nearest his goal stays goal-side of the carrier
   t.anchor=null;
   if(!hum&&G.level>0&&b.owner&&!mine){let bd=1e9;const ox=ownX(t);
     for(const p of t.players)if(!p.gk&&p!==t.sel&&Math.abs(p.x-ox)<bd){bd=Math.abs(p.x-ox);t.anchor=p}}
@@ -1494,7 +1494,7 @@ function shotQual(p,ang,bp){
   const nd=Math.min(...opp(p.team).players.filter(q=>!q.gk&&!q.off&&!(q.stun>.5)).map(q=>dist(q,p)));   // a man lying on the ground does not press him
   if(nd<20){acc*=.6;pw*=.85}else if(nd<40)acc*=.8;
   {const gx=goalX(p.team),a1=Math.atan2(CY-GH-b.y,gx-b.x),a2=Math.atan2(CY+GH-b.y,gx-b.x),vis=Math.abs(angD(a1,a2));acc*=clamp(vis/(28*DEG),.2,1)}   // a tight angle: less of the goal to aim at
-  acc*=(p.bal<.7?p.bal+.3:1)*(.8+.2*p.energy)*(p.team.human==null?LV.acc[G.level]*(G.level===1?1.35:1):1);   // v5: the CPU's finishing on «Κανονικό» a little sharper (the scramble goals went with the flow fix)
+  acc*=(p.bal<.7?p.bal+.3:1)*(.8+.2*p.energy)*(p.team.human==null?LV.acc[G.level]*(G.level===1?1.35:1):1);   // v5: the CPU's finishing on «Μέτριο» a little sharper (the scramble goals went with the flow fix)
   return {pw:pw*(.9+.2*p.a.str)*(p.wk?WF_POW[p.a.wfa-1]:1),acc:clamp((p.dead?p.a[p.dead]:p.a.fin)*(p.wk?WF_ACC[p.a.wfa-1]:1)*acc,.03,1),turn:df};
 }
 const shotSpd=(p,c,fac)=>(360+460*c)*(.85+.25*p.a.pow)*(.75+.25*fac);
@@ -2075,8 +2075,8 @@ function updateCam(dt){
 }
 
 // ---------- stadiums, weather, day and night (the user, 2026-12-18) ----------
-// G.env = {stadium, weather, time, temp, st (the stadium), fx (= ENV_FX row), lights, sun, pud}; chosen before the match. The default (Καθαρός, Μέρα) is today's game: every multiplier 1.
-const WEATHERS=['Καθαρός','Συννεφιά','Βροχή','Δυνατή βροχή','Χιόνι'],TIMES=['Μέρα','Σούρουπο','Νύχτα'];
+// G.env = {stadium, weather, time, temp, st (the stadium), fx (= ENV_FX row), lights, sun, pud}; chosen before the match. The default (Καθαρός ουρανός, Μέρα) is today's game: every multiplier 1.
+const WEATHERS=['Καθαρός ουρανός','Συννεφιά','Βροχή','Δυνατή βροχή','Χιόνι'],TIMES=['Μέρα','Σούρουπο','Νύχτα'];
 // every number the weather changes in the simulation (1 = the dry pitch; the dry row must stay exactly 1 / 0 so the default changes nothing)
 //   roll   rolling friction of the ball on the ground (wet −10 %: it skids on; snow, a cold cleared pitch: +12 %)
 //   bounce height of a bounce (× the dry .5)        run  pace kept along the ground at a bounce        dev  random turn at a landing, ± degrees
@@ -2890,9 +2890,9 @@ function hintText(){   // one short line: the keys of the match (the pad's butto
 // ---------- options (saved) ----------
 // [key, label, values, locked during a match]
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
-  ['rules','Κανόνες',['Κανονικοί','Απλοί'],1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3','Χωρίς όριο'],1],
+  ['rules','Κανόνες',RULES,1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3 αλλαγές','Χωρίς όριο'],1],
   ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],
-  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['gfx','Γραφικά',['Νέα','Απλά'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
+  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['gfx','Γραφικά',['Λεπτομερή','Απλά'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
@@ -2947,7 +2947,7 @@ function nextTac(t){
   const c=t.tSlot==null?-1:t.tSlot;
   for(let i=1;i<=3;i++){const n=(c+i)%3;if(tacOf(t,n)){G.msg=useTac(t,n);G.msgT=2;return}}
 }
-const optSummary=()=>[LEVELS[OPT.level],MINS[OPT.mins]+' λεπτά',OPT.rules?'απλοί κανόνες':'κανονικοί κανόνες',OPT.subs?'αλλαγές χωρίς όριο':'3 αλλαγές'].join(' · ');
+const optSummary=()=>[LEVELS[OPT.level],MINS[OPT.mins]+' λεπτά',RULES[OPT.rules].toLowerCase(),OPT.subs?'αλλαγές χωρίς όριο':'3 αλλαγές'].join(' · ');
 function matchOpts(){return {rules:OPT.rules,offside:OPT.offside===0,offLine:OPT.offLine===0,cards:OPT.cards===0,level:OPT.level,mins:MINS[OPT.mins],
   subs:OPT.subs?Infinity:3,autoSubs:OPT.auto===1,team:[OPT.team,OPT.opp],kits:[OPT.kit,OPT.kitOpp],cam:OPT.cam,closeups:OPT.closeups===0,env:envOpts()}}
 
@@ -3110,7 +3110,7 @@ function layout(w,h,force){
   const dpr=devicePixelRatio||1,r=OPT.rpct>=50?dpr*OPT.rpct/100:Math.min(2,dpr);   // Ανάλυση: a share of the screen's real pixels, «Αυτόματη» up to 2 per CSS px
   VW=Math.round(540*a);SCALE=sh*r/540;if(window.Head)Head.dpr=SCALE;cv.width=Math.round(VW*SCALE);cv.height=Math.round(540*SCALE);
 }
-const fullLab=()=>document.fullscreenElement?'Κανονική οθόνη':'Πλήρης οθόνη';
+const fullLab=()=>document.fullscreenElement?'Έξοδος από πλήρη οθόνη':'Πλήρης οθόνη';
 function toggleFull(){
   const d=document,e=d.documentElement;if(d.fullscreenElement)return d.exitFullscreen&&d.exitFullscreen();
   if(e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>{});
@@ -3596,9 +3596,9 @@ const game={
     if(op===team)op=(team+1)%TEAMS.length;
     BOT=null;VPAD={};TAPS.length=0;
     startMatch({level:pickIx(o.level,LEVELS,1),mins:o.mins||3,team:[team,op],
-      subs:o.subs==='unlimited'||o.subs===Infinity?Infinity:3,autoSubs:!!o.autoSubs,assist:o.assist,rules:o.rules==='Απλοί'||o.rules===1?1:0,
+      subs:o.subs==='unlimited'||o.subs===Infinity?Infinity:3,autoSubs:!!o.autoSubs,assist:o.assist,rules:o.rules===RULES[1]||o.rules==='Απλοί'||o.rules===1?1:0,
       offside:o.offside!==false,cards:o.cards!==false,offLine:o.offLine!==false,
-      seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto,env:o.env});   // env: {stadium, weather, time} by index or name; none = Καθαρός, Μέρα
+      seed:o.seed!=null?o.seed:1,cam:pickIx(o.camera,CAMS.map(c=>c.n),1),auto:o.auto,env:o.env});   // env: {stadium, weather, time} by index or name; none = Καθαρός ουρανός, Μέρα
     if(o.closeups){G.closeups=true;walkOut()}   // the close-ups' own tests and frames
     return game.state();
   },
@@ -3736,7 +3736,7 @@ function runTest(){
     const lab=LEVELS[lv];line(lab,m);
   }
   {const P=pool(seed,'cpu'),dry=P.filter(m=>!m.shots[0]&&!m.shots[1]).length,g=P.reduce((a,m)=>a+m.sc[0]+m.sc[1],0);   // over 40 matches of their own
-   out.push('    40 αγώνες Κανονικό: χωρίς σουτ '+dry+', γκολ '+g+(goals?'':' (κανένα στους τρεις παραπάνω)'));
+   out.push('    40 αγώνες Μέτριο: χωρίς σουτ '+dry+', γκολ '+g+(goals?'':' (κανένα στους τρεις παραπάνω)'));
    if(dry)fails.push('αγώνας υπολογιστή-υπολογιστή χωρίς κανένα σουτ ('+dry+' στους 40)');if(!g)fails.push('κανένα γκολ σε κανέναν αγώνα υπολογιστή-υπολογιστή')}
   out.push('2. Ρομπότ-παιδί (αριστερά) εναντίον υπολογιστή');
   for(const bot of ['runner','passer','idle'])for(let lv=0;lv<3;lv++){
@@ -3769,7 +3769,7 @@ function runTest(){
     if(c===1&&!(pe&&!pe.scored&&pe.over))fails.push('πέναλτι c=1 δεν πήγε πάνω από το δοκάρι');
     game.input();
   }
-  out.push('4. Αίσθηση (Κανονικό)');
+  out.push('4. Αίσθηση (Μέτριο)');
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
@@ -3807,7 +3807,7 @@ function testCam(seed,out,fails){
   setCam(1);setSlider('rpct',45);OPT.aspect=0;OPT.gfx=0;game.start({level:1,mins:3,seed,auto:true});const g0=G,sk=(code,sh)=>dispatchEvent(new KeyboardEvent('keydown',{code,shiftKey:!!sh,bubbles:true,cancelable:true}));
   mode='menu';optScr.from=menuScr;show(optScr);for(let i=0;i<20&&document.activeElement.dataset.id!=='camp';i++)key('ArrowDown');const go=document.activeElement.dataset.id==='camp';key('Enter');const open=UI.cur===camScr&&G!==g0;
   const steps=[];
-  key('ArrowRight');steps.push(OPT.cam);                                 // Κάμερα: Κανονική → Μακρινή
+  key('ArrowRight');steps.push(OPT.cam);                                 // Κάμερα: Μεσαία → Μακρινή
   key('ArrowDown');sk('ArrowRight',true);steps.push(OPT.zoom);key('End');steps.push(OPT.zoom,OPT.cam);   // Ζουμ: + Shift step, End
   key('ArrowDown');key('ArrowLeft');steps.push(OPT.tilt);               // Κλίση: one step down
   key('ArrowDown');key('End');key('ArrowLeft');steps.push(OPT.rpct,OPT.res);key('Home');steps.push(OPT.rpct);   // Ανάλυση
@@ -3831,7 +3831,7 @@ function testCam(seed,out,fails){
 function testEnv(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},f0=x=>x.toFixed(0),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2),r=[];
   out.push('30. Γήπεδα, καιρός, μέρα και νύχτα');
-  const W={dry:'Καθαρός',wet:'Βροχή',heavy:'Δυνατή βροχή',snow:'Χιόνι'};
+  const W={dry:WEATHERS[0],wet:WEATHERS[2],heavy:WEATHERS[3],snow:WEATHERS[4]};
   const ballOnly=w=>{game.start({level:1,mins:5,seed,auto:true,env:{weather:W[w]}});G.phase='play';G.kickPending=null;G.ball.owner=null;G.rules=1;return G.ball};   // only the ball moves (boards, no lines)
   // the default env is today's game: every multiplier exactly 1
   game.start({seed,auto:true});const d0=G.env.fx;
@@ -3970,7 +3970,7 @@ function testGfx(seed,out,fails){
   const cost=g=>{OPT.gfx=g;const ts=[];calls=0;for(let i=0;i<90;i++){G.t+=1/60;const t0=performance.now();draw();ts.push(performance.now()-t0)}ts.sort((a,c)=>a-c);return {ms:ts[45],calls:calls/90}};
   cost(0);const cn=cost(0),co=cost(1);Body.draw2d=d2;
   r.push('draw(): Νέα '+f2(cn.ms)+' ms, Απλά '+f2(co.ms)+' ms ανά καρέ (διάμεσος, 90 καρέ, 22 παίκτες + 3 διαιτητές), σώματα ανά καρέ '+cn.calls+' / '+co.calls);
-  F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα «Νέα» γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
+  F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα «'+OPTS.find(o=>o[0]==='gfx')[2][0]+'» γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
   // a weak computer: 3 s over 14 ms a frame → «Απλά» once, with the message
   OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode;mode='match';for(let i=0;i<200;i++)gfxWatch(20,1/60);const sw=OPT.gfx===1&&G.msg==='Απλά γραφικά για πιο γρήγορο παιχνίδι';
   OPT.gfx=0;for(let i=0;i<200;i++)gfxWatch(20,1/60);const once=OPT.gfx===0;GW.done=false;mode=md;
@@ -4372,16 +4372,16 @@ function testV3(seed,out,fails){
 function testV3b(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},f1=x=>x.toFixed(1);
   out.push('11. Τερματοφύλακας και σχήμα ομάδας');
-  // CPU against CPU on Κανονικό, 4 seeds: goal rate and the kinds of saves
+  // CPU against CPU on Μέτριο, 4 seeds: goal rate and the kinds of saves
   let goals=0,time=0;const types={catch:0,parry:0,tip:0,block:0};
   let stepT=0,steps=0,fouls5=0;
   {game.start({level:1,mins:5,seed,auto:true});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);time=G.playT;G.ev.forEach(e=>{if(e.type==='save'&&e.kind in types)types[e.kind]++})}   // one match for the saves (shown only)
   {const P=pool(seed,'cpu');goals=avg(P,m=>m.gl)*5/3*4;fouls5=avg(P,m=>m.fouls)*5/3*4;stepT=avg(P,m=>m.stepMs);steps=1;time=goals?time*goals/4:0}   // rates from 40 three-minute matches, per 5 minutes (×4 for the old sums)
   const ns=Object.values(types).reduce((a,c)=>a+c,0)||1,rate=goals?time/goals:999;
-  out.push('    Κανονικό, υπολογιστής-υπολογιστής, ανά 5 λεπτά (40 αγώνες 3 λεπτών): '+(goals/4).toFixed(1)+' γκολ ανά αγώνα (ένα κάθε '+Math.round(rate)+' s) · βήμα με 22 παίκτες '+(stepT/steps).toFixed(3)+' ms · αποκρούσεις: '+
+  out.push('    Μέτριο, υπολογιστής-υπολογιστής, ανά 5 λεπτά (40 αγώνες 3 λεπτών): '+(goals/4).toFixed(1)+' γκολ ανά αγώνα (ένα κάθε '+Math.round(rate)+' s) · βήμα με 22 παίκτες '+(stepT/steps).toFixed(3)+' ms · αποκρούσεις: '+
     Object.entries(types).map(([k,v])=>({catch:'πιάσιμο',parry:'απόκρουση στο πλάι',tip:'πάνω από το δοκάρι',block:'μπλοκ'})[k]+' '+Math.round(100*v/ns)+'%').join(', '));
-  out.push('    Φάουλ σε αγώνα 5 λεπτών στο Κανονικό: '+(fouls5/4).toFixed(1)+' κατά μέσο όρο');F(fouls5/4<=14,'πάνω από 14 φάουλ σε αγώνα 5 λεπτών');
-  F(goals/4>=1&&goals/4<=9,'αγώνας 5 λεπτών στο Κανονικό: '+(goals/4).toFixed(1)+' γκολ κατά μέσο όρο (όριο 1–9)');
+  out.push('    Φάουλ σε αγώνα 5 λεπτών στο Μέτριο: '+(fouls5/4).toFixed(1)+' κατά μέσο όρο');F(fouls5/4<=14,'πάνω από 14 φάουλ σε αγώνα 5 λεπτών');
+  F(goals/4>=1&&goals/4<=9,'αγώνας 5 λεπτών στο Μέτριο: '+(goals/4).toFixed(1)+' γκολ κατά μέσο όρο (όριο 1–9)');
   F(stepT/steps<1.5,'το βήμα με 22 παίκτες παίρνει '+(stepT/steps).toFixed(2)+' ms (όριο 1.5)');
   // one against one: the keeper rushing out vs staying on his line
   // the attacker: against a keeper who comes out he chips (C) or goes round him; against one who stays he shoots for a corner
@@ -4516,15 +4516,15 @@ function testV4b(seed,out,fails){
   let got=false;for(let i=0;i<150;i++){simStep(1/60);if(G.ball.owner&&G.ball.owner.team===G.teams[0]){got=true;break}}
   out.push('    Πλάγιο με το βέλος, μέση του πράσινου: '+(got?'το πήρε συμπαίκτης':'ΔΕΝ το πήρε συμπαίκτης')+', ζώνη '+((G.ev.slice(e0).find(e=>e.type==='throwin-taken')||{}).zone));
   F(got,'πλάγιο στη μέση του πράσινου προς συμπαίκτη δεν έφτασε');
-  // restarts per CPU match by level, and «Απλοί» rules with none of them
+  // restarts per CPU match by level, and «Με μπάντες» rules with none of them
   const cnt=[];
   for(let lv=0;lv<3;lv++){game.start({level:lv,mins:3,seed,auto:true});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
     const n=k=>G.ev.filter(e=>e.type===k).length;cnt.push(LEVELS[lv]+': πλάγια '+n('throw-in')+', κόρνερ '+n('corner')+', άουτ '+n('goal-kick')+', γκολ '+(G.teams[0].score+G.teams[1].score))}
   out.push('    Ανά αγώνα 3 λεπτών υπολογιστή-υπολογιστή: '+cnt.join(' · '));
-  game.start({level:1,mins:3,seed,auto:true,rules:'Απλοί'});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
+  game.start({level:1,mins:3,seed,auto:true,rules:1});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
   const simple=G.ev.filter(e=>e.type==='throw-in'||e.type==='corner'||e.type==='goal-kick'||e.type==='out').length;
-  out.push('    «Απλοί» κανόνες: '+simple+' πλάγια, κόρνερ ή άουτ (τα ταμπλό γυρίζουν την μπάλα)');
-  F(simple===0,'οι «Απλοί» κανόνες έδωσαν πλάγιο, κόρνερ ή άουτ');
+  out.push('    «'+RULES[1]+'»: '+simple+' πλάγια, κόρνερ ή άουτ (τα ταμπλό γυρίζουν την μπάλα)');
+  F(simple===0,'οι κανόνες «'+RULES[1]+'» έδωσαν πλάγιο, κόρνερ ή άουτ');
   const fr=setFrameCheck(seed);
   out.push('    Στημένες φάσεις στην οθόνη (πλάγιο πάνω/κάτω, κόρνερ πάνω/κάτω, άουτ, 3 κάμερες): '+(fr.length?'ΕΞΩ: '+fr.join(' · '):'εκτελεστής, βέλος και κύκλος μέσα στο μεσαίο 70 %'));
   F(!fr.length,'σε στημένη φάση ο εκτελεστής, το βέλος ή ο κύκλος βγαίνουν από το μεσαίο 70 % της οθόνης');
@@ -4564,7 +4564,7 @@ function testV5a(seed,out,fails){
     F(lab2.includes(roleOf(t.form,k))&&lab2.includes(String(after))&&lab2.includes('▼'),'η ετικέτα δεν δείχνει τη θέση ή τη μειωμένη συνολική');
     F(prev&&want===after,'η προεπισκόπηση διαφέρει από την τιμή μετά την αλλαγή');show(null)}
   // E up close: the escalating challenge
-  const chLab=(ang,sd,pin)=>{labV2(sd??seed,{rules:'Κανονικοί'});G.adv=null;const c=G.teams[1].players[9],p=G.teams[0].players[4];
+  const chLab=(ang,sd,pin)=>{labV2(sd??seed,{rules:0});G.adv=null;const c=G.teams[1].players[9],p=G.teams[0].players[4];
     if(pin){pinA(p,{def:.72,str:.72});pinA(c,{tec:.72,str:.72})}   // a defined defender and carrier (whoever sits in those spots differs by team and seed)
     G.teams[1].human=1;INPUT[1]={x:0,y:0};Object.assign(c,{stun:0,x:CX,y:CY,vx:0,vy:0,bal:1});setFace(c,0);take(c);c.hold=9;ballStep(0);
     Object.assign(p,{x:CX+Math.cos(ang)*24,y:CY+Math.sin(ang)*24,vx:0,vy:0,energy:1,bal:1});G.teams[0].sel=p;return {c,p}};
@@ -4585,7 +4585,7 @@ function testV5a(seed,out,fails){
   {const {c}=chLab(Math.PI/2);c.bal=.2;unbalance(c,.1,'test');out.push('    Ισορροπία .10: '+(c.fallT>0?'πέφτει για '+c.fallT.toFixed(2)+' s, μπάλα '+(G.ball.owner?'ΤΗΝ ΚΡΑΤΑΕΙ':'ελεύθερη'):'ΜΕΝΕΙ ΟΡΘΙΟΣ'));
     F(c.fallT>0&&!G.ball.owner,'παίκτης με ισορροπία κάτω από .15 μένει όρθιος')}
   // bodies: team-mates only separate; opponents lose balance; running into the keeper holding the ball is a foul
-  {labV2(seed,{rules:'Κανονικοί'});const a=G.teams[0].players[5],b2=G.teams[0].players[6],o=G.teams[1].players[6];
+  {labV2(seed,{rules:0});const a=G.teams[0].players[5],b2=G.teams[0].players[6],o=G.teams[1].players[6];
     Object.assign(a,{x:CX,y:CY,vx:300,vy:0,bal:1,stun:0});Object.assign(b2,{x:CX+18,y:CY,vx:-300,vy:0,bal:1,stun:0});collide(a,b2,1,0,18);
     Object.assign(o,{x:CX+18,y:CY,vx:-300,vy:0,bal:1,stun:0});Object.assign(a,{x:CX,y:CY,vx:300,vy:0,bal:1});collide(a,o,1,0,18);
     out.push('    Σύγκρουση με 300 px/s: συμπαίκτες ισορροπία '+b2.bal.toFixed(2)+' · αντίπαλοι '+a.bal.toFixed(2)+' / '+o.bal.toFixed(2));
@@ -5049,7 +5049,7 @@ function testV5h(seed,out,fails){
    r.push('άουτ «όλοι μπροστά» (χαμένη κεφαλιά που φεύγει πίσω από τη γραμμή μας): ο τερματοφύλακας γνέφει με το πλήκτρο '+(u.waved?'ναι':'ΟΧΙ')+', στα 10 s '+(w.waved?'ναι':'ΟΧΙ')+', η ομάδα ανεβαίνει '+Math.round(u.dx)+' px, κοντά στην πτώση της μακριάς '+u.near+' (στα .5 s: '+n.near+') · σουτ αντιπάλου σε 10 s μετά από χαμένη μπάλα: '+shU+'/160 με τους παίκτες ψηλά, '+shN+'/160 χωρίς');
    F(u.waved&&u.dx>=250&&w.waved&&!n.waved,'στο άουτ με το πλήκτρο τρεξίματος (ή μετά από 10 s) ο τερματοφύλακας δεν γνέφει ή η ομάδα δεν ανεβαίνει 250 px');F(u.near>n.near,'η μακριά μπαλιά μετά το «όλοι μπροστά» δεν βρίσκει περισσότερους δικούς μας');
    F(shU>shN,'το «όλοι μπροστά» δεν αφήνει πιο επικίνδυνες αντεπιθέσεις')}
-  // 4: the CPU defends with the card in mind against a dribbler (the runner bot, «Κανονικό»): 80 five-minute matches of their own (30 spread 2.9–5.2 across seeds)
+  // 4: the CPU defends with the card in mind against a dribbler (the runner bot, «Μέτριο»): 80 five-minute matches of their own (30 spread 2.9–5.2 across seeds)
   {const P=pool(seed,'runnerN',80),k=1,fo=avg(P,m=>m.f1)*k,ye=avg(P,m=>m.y1)*k,re=P.reduce((a,m)=>a+m.r1,0);
    r.push('υπολογιστής απέναντι στο runner (80 αγώνες 5 λεπτών): φάουλ '+fo.toFixed(1)+' και κίτρινες '+ye.toFixed(1)+' ανά 5 λεπτά, κόκκινες '+re+' · σκορ '+avg(P,m=>m.sc[0]).toFixed(2)+' - '+avg(P,m=>m.sc[1]).toFixed(2)+', σουτ του runner '+avg(P,m=>m.sh0).toFixed(1));
    F(fo>=3&&fo<=5,'τα φάουλ του υπολογιστή απέναντι σε ντριμπλέρ εκτός 3–5 ανά 5 λεπτά');F(ye<=2,'πάνω από 2 κίτρινες ανά αγώνα απέναντι σε ντριμπλέρ');F(re*k<=P.length/10,'κόκκινες απέναντι σε ντριμπλέρ πάνω από 1 στους 10 αγώνες')}
@@ -5096,7 +5096,7 @@ function testV5g(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},r=[],prep0=PREP;PREP=null;
   out.push('22. Από το τέταρτο παιχνίδι-δοκιμή');
   // 1: a breakaway — the human runs in alone from 32 m and shoots (F) or chips (Q+F); only he and the keeper are on the pitch
-  {const brk=(sd,lvl,shootAt,lift,near)=>{game.start({level:lvl,mins:5,seed:sd,auto:true,rules:'Κανονικοί'});G.phase='play';G.kickPending=null;
+  {const brk=(sd,lvl,shootAt,lift,near)=>{game.start({level:lvl,mins:5,seed:sd,auto:true,rules:0});G.phase='play';G.kickPending=null;
       const t=G.teams[0],o=G.teams[1],p=striker(t.players[9]),gx=goalX(t),k=o.players[0];
       for(const q of G.all)if(!q.gk&&q!==p){q.off=true;Object.assign(q,{x:CX+260,y:T-50,vx:0,vy:0})}
       Object.assign(k,{x:gx-t.dir*20,y:CY,vx:0,vy:0,stun:0});Object.assign(p,{x:gx-t.dir*650,y:CY+(sd%5-2)*30,vx:0,vy:0,stun:0,bal:1,energy:1});setFace(p,t.dir>0?0:Math.PI);
@@ -5109,8 +5109,8 @@ function testV5g(seed,out,fails){
     const rate=(lvl,lift,N,near)=>{let g=0,n=0;for(let i=0;i<N;i++){const v=brk(seed*7919+i*31,lvl,[280,320,360][i%3],lift,near);if(v!=null){n++;g+=v}}return {g,n,pc:n?g/n:0}};
     const fk=rate(1,false,400),fe=rate(0,false,400),nk=rate(1,false,240,150),ck=rate(1,true,400);   // big samples: each try is one shot
     const P_=x=>Math.round(100*x.pc)+'% ('+x.g+'/'+x.n+')';
-    r.push('ξεμαρκάρισμα, F από 14–18 μ: Κανονικό '+P_(fk)+', Εύκολο '+P_(fe)+' · F κοντά στον τερματοφύλακα (κάτω από 7.5 μ) '+P_(nk)+' · Q+F από 14–18 μ '+P_(ck));
-    F(fk.n>=300&&fk.pc>=.35&&fk.pc<=.5,'ξεμαρκάρισμα στο Κανονικό: γκολ με F εκτός 35–50 %');F(fe.n>=300&&fe.pc>=.5&&fe.pc<=.65,'ξεμαρκάρισμα στο Εύκολο: γκολ με F εκτός 50–65 %');
+    r.push('ξεμαρκάρισμα, F από 14–18 μ: Μέτριο '+P_(fk)+', Εύκολο '+P_(fe)+' · F κοντά στον τερματοφύλακα (κάτω από 7.5 μ) '+P_(nk)+' · Q+F από 14–18 μ '+P_(ck));
+    F(fk.n>=300&&fk.pc>=.35&&fk.pc<=.5,'ξεμαρκάρισμα στο Μέτριο: γκολ με F εκτός 35–50 %');F(fe.n>=300&&fe.pc>=.5&&fe.pc<=.65,'ξεμαρκάρισμα στο Εύκολο: γκολ με F εκτός 50–65 %');
     F(nk.n>=180&&nk.pc>=.15&&nk.pc<=.3,'F κοντά στον τερματοφύλακα: γκολ εκτός 15–30 %');F(ck.n>=300&&ck.pc>=.35&&ck.pc<=.55,'κρεμαστό σε ξεμαρκάρισμα: γκολ εκτός 35–55 %')}
   // 2: E from the jockey starts the challenge, in midfield and near the box alike
   {const one=(sd,cx)=>{game.start({level:1,mins:5,seed:sd,auto:true,cards:false});G.phase='play';G.kickPending=null;const t0=G.teams[0],t1=G.teams[1],c=t1.players[9],d=t0.players[3],gx=ownX(t0);
@@ -5124,12 +5124,12 @@ function testV5g(seed,out,fails){
     const lab=cx=>{let s=0,n=0;for(let i=0;i<8;i++){const v=one(seed*100+i,cx);if(v!=null){n++;s+=v}}return {s,n}};
     const mid=lab(650),box=lab(370);r.push('E από το μαρκάρισμα: πόδι στη μέση '+mid.s+'/'+mid.n+', κοντά στην περιοχή '+box.s+'/'+box.n);
     F(mid.n>=6&&mid.s===mid.n&&box.n>=6&&box.s===box.n,'το E από το μαρκάρισμα δεν βάζει πόδι (στη μέση ή κοντά στην περιοχή)')}
-  // 3, 4: CPU against CPU on «Κανονικό», 30 matches on seeds of their own (6 on «Εύκολο» for the rest defence), corners too: where the completed passes go, switches of play, shots; rest defence after a turnover in midfield
+  // 3, 4: CPU against CPU on «Μέτριο», 30 matches on seeds of their own (6 on «Εύκολο» for the rest defence), corners too: where the completed passes go, switches of play, shots; rest defence after a turnover in midfield
   {const ok=kick,ot=take;let cur=null;const P=[];
    kick=function(p,dx,dy,spd,vz,kind){const ko=G.kickPending===p.team,v=ok.apply(this,arguments);cur=(kind==='pass'||kind==='cross')&&!G.restart&&!ko&&hyp(p.x-CX,p.y-CY)>30&&!p.gk&&G.level===1?{t:p.team,x0:p.x,y0:p.y,dir:p.team.dir}:null;return v};
    take=function(p){if(cur){cur.done=p.team===cur.t?[p.x,p.y]:null;P.push(cur);cur=null}return ot.apply(this,arguments)};
    const rest={1:[0,0],0:[0,0]};let mins=0,sh=0,cn=0;
-   try{for(const lvl of [1,0])for(let i=0;i<(lvl?30:6);i++){game.start({level:lvl,mins:3,seed:lvl?OS(seed,58,i):seed*10+i,auto:true,rules:'Κανονικοί'});G.teams[0].human=null;let last=null;const watch=[];
+   try{for(const lvl of [1,0])for(let i=0;i<(lvl?30:6);i++){game.start({level:lvl,mins:3,seed:lvl?OS(seed,58,i):seed*10+i,auto:true,rules:0});G.teams[0].human=null;let last=null;const watch=[];
      while(G.phase!=='end'){simStep(1/60);const b=G.ball,o=b.owner?b.owner.team:null;
        if(o&&last&&o!==last&&G.phase==='play'&&Math.abs(b.x-CX)<500)watch.push({t0:G.t,lost:last});if(o)last=o;
        for(const w of watch.slice())if(G.t-w.t0>=2){const gx=ownX(w.lost);rest[lvl][0]++;if(w.lost.players.filter(p=>!p.gk&&!p.off&&Math.abs(p.x-gx)<Math.abs(b.x-gx)).length>=3)rest[lvl][1]++;watch.splice(watch.indexOf(w),1)}}
@@ -5138,18 +5138,18 @@ function testV5g(seed,out,fails){
    const c=P.filter(q=>q.done),fw=c.filter(q=>(q.done[0]-q.x0)*q.dir>120).length,bk=c.filter(q=>(q.done[0]-q.x0)*q.dir<-120).length,sq=c.length-fw-bk,
      sw=c.filter(q=>Math.abs(q.done[1]-q.y0)>450&&Math.abs(q.done[0]-(q.dir>0?R:L))>PBD+60&&Math.abs(q.x0-(q.dir>0?R:L))>600).length,per=x=>x/(mins+1e-9)*5/2,pc=x=>Math.round(100*x/c.length);
    const rk=rest[1][1]/(rest[1][0]||1),re=rest[0][1]/(rest[0][0]||1);
-   r.push('πάσες που έφτασαν: μπροστά '+pc(fw)+'%, πλάγια '+pc(sq)+'%, πίσω '+pc(bk)+'% · αλλαγές πλευράς '+per(sw).toFixed(1)+' και σουτ '+per(sh).toFixed(1)+' ανά ομάδα ανά 5 λεπτά · μετά από χαμένη μπάλα στη μέση, 3+ πίσω από την μπάλα στα 2 s: Κανονικό '+Math.round(100*rk)+'% ('+rest[1][0]+'), Εύκολο '+Math.round(100*re)+'% ('+rest[0][0]+')');
+   r.push('πάσες που έφτασαν: μπροστά '+pc(fw)+'%, πλάγια '+pc(sq)+'%, πίσω '+pc(bk)+'% · αλλαγές πλευράς '+per(sw).toFixed(1)+' και σουτ '+per(sh).toFixed(1)+' ανά ομάδα ανά 5 λεπτά · μετά από χαμένη μπάλα στη μέση, 3+ πίσω από την μπάλα στα 2 s: Μέτριο '+Math.round(100*rk)+'% ('+rest[1][0]+'), Εύκολο '+Math.round(100*re)+'% ('+rest[0][0]+')');
    F(fw/c.length>=.3&&fw/c.length<=.4&&sq/c.length>=.4&&sq/c.length<=.5&&bk/c.length>=.1&&bk/c.length<=.2,'οι πάσες δεν πάνε μπροστά 30–40 %, πλάγια 40–50 %, πίσω 10–20 %');
    F(per(sw)>=1&&per(sw)<=3,'αλλαγές πλευράς εκτός 1–3 ανά ομάδα ανά 5 λεπτά');F(per(sh)>=4&&per(sh)<=8,'σουτ εκτός 4–8 ανά ομάδα ανά 5 λεπτά');
    F(rk>=.9&&re>=.8,'μετά από χαμένη μπάλα στη μέση δεν μένουν 3 πίσω από την μπάλα');
    const PC=pool(seed,'cpu'),c5=(cn+PC.reduce((a,m)=>a+m.cor,0))/(mins+PC.reduce((a,m)=>a+m.mn,0))*5;r.push('κόρνερ '+c5.toFixed(1)+' ανά αγώνα 5 λεπτών (υπολογιστής-υπολογιστής, 70 αγώνες: αυτοί οι 30 και οι 40 της κοινής δεξαμενής)');F(c5>=1&&c5<=3,'κόρνερ εκτός 1–3 ανά αγώνα 5 λεπτών')}
   // 5: the light throw-in never goes to an opponent
-  {let opp=0,n=0;for(let i=0;i<12;i++){game.start({level:1,mins:3,seed:seed*100+i,auto:true,rules:'Κανονικοί'});G.phase='play';G.kickPending=null;const t=G.teams[0];startRestart('throwin',t,CX+(i%3-1)*400,i%2?T:B);
+  {let opp=0,n=0;for(let i=0;i<12;i++){game.start({level:1,mins:3,seed:seed*100+i,auto:true,rules:0});G.phase='play';G.kickPending=null;const t=G.teams[0];startRestart('throwin',t,CX+(i%3-1)*400,i%2?T:B);
      for(let k=0;k<180;k++)simStep(1/60);game.input({pass:true});for(let k=0;k<3;k++)simStep(1/60);game.input();let first=null;
      for(let k=0;k<120&&!first;k++){simStep(1/60);if(G.ball.owner&&!G.restart)first=G.ball.owner}if(first){n++;if(first.team!==t)opp++}}
    r.push('ελαφρύ πλάγιο: σε αντίπαλο '+opp+'/'+n);F(n>=10&&opp===0,'το ελαφρύ πλάγιο πάει σε αντίπαλο')}
   // 6: the CPU fouls a simple human about once or twice in 5 minutes (from real challenges)
-  {let cf=0,mins=0;for(let i=0;i<20;i++){game.start({level:1,mins:3,seed:seed*100+50+i,auto:true,rules:'Κανονικοί'});game.bot('passer');while(G.phase!=='end')simStep(1/60);game.bot(null);mins+=G.t/60;cf+=G.ev.filter(e=>e.type==='foul'&&e.team===1).length}
+  {let cf=0,mins=0;for(let i=0;i<20;i++){game.start({level:1,mins:3,seed:seed*100+50+i,auto:true,rules:0});game.bot('passer');while(G.phase!=='end')simStep(1/60);game.bot(null);mins+=G.t/60;cf+=G.ev.filter(e=>e.type==='foul'&&e.team===1).length}
    const f5=cf/mins*5;r.push('φάουλ του υπολογιστή σε απλό παίκτη: '+f5.toFixed(1)+' ανά 5 λεπτά');F(f5>=.8&&f5<=3,'ο υπολογιστής κάνει φάουλ εκτός 1–2 (ανοχή .8–3) ανά 5 λεπτά σε απλό παίκτη')}
   // 7: the near-side corner keeps the taker on screen; nobody is lying down when a restart is taken
   {let ok=0;const bad=[];for(const [bx,by] of [[L+4,B-4],[R-4,B-4]]){game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams.find(q=>goalX(q)===(bx<CX?L:R));startRestart('corner',t,bx,by);
@@ -5171,16 +5171,16 @@ function testV5f(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},r=[];
   out.push('21. Από το τρίτο παιχνίδι-δοκιμή');
   const prep0=PREP;PREP=null;   // a plan saved by an earlier test would shape the human side's team
-  // 1: flow, CPU against CPU on «Κανονικό», 20 matches of 3 minutes on seeds of their own (was 8 on seed+i): possession spells, changes, pass completion
+  // 1: flow, CPU against CPU on «Μέτριο», 20 matches of 3 minutes on seeds of their own (was 8 on seed+i): possession spells, changes, pass completion
   {const sp=[];let ch=0,mins=0,pa=0,dn=0,gl=0,fo=0;
-   for(let i=0;i<20;i++){game.start({level:1,mins:3,seed:OS(seed,30,i),auto:true,rules:'Κανονικοί'});G.teams[0].human=null;let t0=0;
+   for(let i=0;i<20;i++){game.start({level:1,mins:3,seed:OS(seed,30,i),auto:true,rules:0});G.teams[0].human=null;let t0=0;
      while(G.phase!=='end'){const pt=G.possTeam;simStep(1/60);if(G.possTeam!==pt&&pt){sp.push(G.t-t0);t0=G.t;ch++}else if(!pt)t0=G.t}
      mins+=G.t/60;G.teams.forEach(t=>{pa+=t.st.passes;dn+=t.st.done});gl+=G.ev.filter(e=>e.type==='goal').length;fo+=G.ev.filter(e=>e.type==='foul').length}
    sp.sort((a,c)=>a-c);const med=sp[sp.length>>1],cpm=ch/mins,cmp=dn/(pa||1);
    r.push('ροή (20 αγώνες 3 λεπτών): διάμεση κατοχή '+med.toFixed(1)+' s, αλλαγές κατοχής '+cpm.toFixed(1)+'/λεπτό, πάσες '+Math.round(100*cmp)+'% · ανά 5 λεπτά γκολ '+(gl/20*5/3).toFixed(1)+', φάουλ '+(fo/20*5/3).toFixed(1));
    F(med>=4.5,'η κατοχή αλλάζει χέρια πολύ γρήγορα (διάμεση '+med.toFixed(1)+' s, όριο 4.5)');F(cpm<=12,'πάνω από 12 αλλαγές κατοχής το λεπτό');F(cmp>=.72&&cmp<=.9,'ποσοστό πάσας εκτός 72–90 %')}
   // 1b, 6: against a simple human (bot «passer»): both sides keep the ball similarly; the CPU commits some fouls
-  {let cf=0,mins=0;const pc=[[0,0],[0,0]];for(let i=0;i<20;i++){game.start({level:1,mins:3,seed:OS(seed,32,i),auto:true,rules:'Κανονικοί'});game.bot('passer');   // 20 matches of their own (was 3); the foul rule as a rate: at least one in 9 minutes
+  {let cf=0,mins=0;const pc=[[0,0],[0,0]];for(let i=0;i<20;i++){game.start({level:1,mins:3,seed:OS(seed,32,i),auto:true,rules:0});game.bot('passer');   // 20 matches of their own (was 3); the foul rule as a rate: at least one in 9 minutes
      while(G.phase!=='end')simStep(1/60);game.bot(null);mins+=G.t/60;cf+=G.ev.filter(e=>e.type==='foul'&&e.team===1).length;G.teams.forEach((t,k)=>{pc[k][0]+=t.st.passes;pc[k][1]+=t.st.done})}
    const c0=pc[0][1]/(pc[0][0]||1),c1=pc[1][1]/(pc[1][0]||1);
    r.push('με απλό παίκτη: πάσες '+Math.round(100*c0)+'% / υπολογιστής '+Math.round(100*c1)+'% · φάουλ του υπολογιστή '+(cf/mins*5).toFixed(1)+' ανά 5 λεπτά');
@@ -5208,7 +5208,7 @@ function testV5f(seed,out,fails){
      runFor(.35);game.input({x:t.dir,y:0});runFor(.8);game.input();if(G.ball.owner===c)kept++}
    r.push('πετυχημένη ποδιά κοντά στην περιοχή: κρατά την μπάλα '+kept+'/'+n);F(n>=30&&kept/n>=.6,'η πετυχημένη ποδιά δεν τον περνά από τον αμυντικό')}
   // 5: the E ladder against a strong carrier (Δύναμη, Τεχνική 90): the third quick press still comes as level 3
-  {let l3=0,el=0;for(let i=0;i<32;i++){labV2(seed*1000+i,{rules:'Κανονικοί'});G.adv=null;const c=G.teams[1].players[9],p=G.teams[0].players[4];
+  {let l3=0,el=0;for(let i=0;i<32;i++){labV2(seed*1000+i,{rules:0});G.adv=null;const c=G.teams[1].players[9],p=G.teams[0].players[4];
      G.teams[1].human=1;INPUT[1]={x:1,y:0};Object.assign(c,{stun:0,x:CX,y:CY,vx:0,vy:0,bal:1});pinA(c,{str:.9,tec:.9});setFace(c,0);take(c);c.hold=0;ballStep(0);
      Object.assign(p,{x:CX+10,y:CY+24,vx:0,vy:0,energy:1,bal:1});G.teams[0].sel=p;G.autoSwitch=false;const e0=G.ev.length;game.input({chase:true});
      let had=false;for(let k=0;k<4;k++){runFor(.12);if(k===2)had=G.ball.owner===c&&G.phase==='play';game.input({chase:false});simStep(1/60);simStep(1/60);game.input({chase:true});simStep(1/60)}
@@ -5470,12 +5470,12 @@ function testV4c(seed,out,fails){
     const n=k=>G.ev.filter(e=>e.type===k).length;
     rows.push(LEVELS[lv]+': φάουλ '+n('foul')+' (πλεονέκτημα '+n('advantage')+', πέναλτι '+G.ev.filter(e=>e.type==='penalty'&&e.inMatch).length+'), κάρτες '+n('card')+', οφσάιντ '+n('offside')+', πλάγια '+n('throw-in')+', κόρνερ '+n('corner')+', γκολ '+(G.teams[0].score+G.teams[1].score));
   }
-  {const P=pool(seed,'cpu'),fo=avg(P,m=>m.fouls),th=avg(P,m=>m.thr),co=avg(P,m=>m.cor);rows.push('Κανονικό σε 40 αγώνες: φάουλ '+fo.toFixed(1)+', πλάγια '+th.toFixed(1)+', κόρνερ '+co.toFixed(1)+' ανά αγώνα');
-   F(fo<=8,'πολλά φάουλ στο Κανονικό ('+fo.toFixed(1)+' σε 3 λεπτά)');F(th<=10&&co<=6,'πολλά πλάγια ή κόρνερ στο Κανονικό')}
+  {const P=pool(seed,'cpu'),fo=avg(P,m=>m.fouls),th=avg(P,m=>m.thr),co=avg(P,m=>m.cor);rows.push('Μέτριο σε 40 αγώνες: φάουλ '+fo.toFixed(1)+', πλάγια '+th.toFixed(1)+', κόρνερ '+co.toFixed(1)+' ανά αγώνα');
+   F(fo<=8,'πολλά φάουλ στο Μέτριο ('+fo.toFixed(1)+' σε 3 λεπτά)');F(th<=10&&co<=6,'πολλά πλάγια ή κόρνερ στο Μέτριο')}
   out.push('    Ανά αγώνα 3 λεπτών υπολογιστή-υπολογιστή: '+rows.join(' · '));
-  game.start({level:2,mins:3,seed,auto:true,rules:'Απλοί'});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
+  game.start({level:2,mins:3,seed,auto:true,rules:1});G.teams[0].human=null;while(G.phase!=='end')simStep(1/60);
   const sx=G.ev.filter(e=>e.type==='foul'||e.type==='offside'||e.type==='throw-in').length;
-  out.push('    «Απλοί» κανόνες στο Δύσκολο: '+sx+' φάουλ, οφσάιντ ή πλάγια');F(sx===0,'οι «Απλοί» κανόνες έδωσαν φάουλ, οφσάιντ ή πλάγιο');
+  out.push('    «'+RULES[1]+'» στο Δύσκολο: '+sx+' φάουλ, οφσάιντ ή πλάγια');F(sx===0,'οι κανόνες «'+RULES[1]+'» έδωσαν φάουλ, οφσάιντ ή πλάγιο');
 }
 function feel(seed){
   const res=[],b=()=>G.ball,f1=x=>x.toFixed(1),f2=x=>x.toFixed(2);
@@ -5524,7 +5524,7 @@ function feel(seed){
   const ek=G.ev.length,tk=G.t;
   const settle=until(()=>{const s=hyp(b().vx,b().vy),[tx,ty]=camTarget();return (b().owner||s<40)&&Math.abs(cam.x-tx)<8&&Math.abs(cam.yn-ty)<8},8);
   const pc=G.ev.slice(ek).find(e=>e.type==='pass-complete');
-  res.push('Κάμερα «Κανονική»: ησυχάζει '+f2(settle)+' s μετά από δυνατή πάσα 600 px (η μπάλα φτάνει στον συμπαίκτη σε '+(pc?f2(pc.t-tk):'-')+' s)');
+  res.push('Κάμερα «'+CAMS[1].n+'»: ησυχάζει '+f2(settle)+' s μετά από δυνατή πάσα 600 px (η μπάλα φτάνει στον συμπαίκτη σε '+(pc?f2(pc.t-tk):'-')+' s)');
   game.input();
   return res;
 }

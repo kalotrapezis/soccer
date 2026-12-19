@@ -1868,7 +1868,7 @@ The user's own refinement, which is the rule for this batch: in every football g
 
 - **The page «Κάμερα και εικόνα»**, a button in Ρυθμίσεις (so from the menu and from the pause). On top the real renderer on an empty pitch at the chosen stadium, weather and time (in a match: the match's): one player dribbles a slow loop round the centre circle, no officials, no other players. Under it one row each: Κάμερα, Ζουμ, Κλίση, Ανάλυση, Αναλογία, Γραφικά. While the page is open the match (or the menu's game) is put aside whole, and it comes back on close.
 - **Ζουμ** 0.70–2.20× (step .05, Shift .25). **Κλίση** .35–.95, shown as the camera's angle 20°–72° (step .01, Shift .05); the presets' .62 is 38°. **Ανάλυση** «Αυτόματη» (up to 2 backing pixels per CSS pixel, as before) or 50–100 % of the screen's real pixels (devicePixelRatio), step 5, Shift 25.
-- **Presets stay:** Κοντινή 1.75, Κανονική 1.4, Μακρινή .85 (each at 38°) and Όλο το γήπεδο set the sliders; a slider moved shows «Δική μου» (CAMS[4], its depth D interpolated between the presets), and back on a preset's values shows its name again. Όλο το γήπεδο keeps its own view.
+- **Presets stay:** Κοντινή 1.75, Μεσαία 1.4, Μακρινή .85 (each at 38°) and Όλο το γήπεδο set the sliders; a slider moved shows «Δική μου» (CAMS[4], its depth D interpolated between the presets), and back on a preset's values shows its name again. Όλο το γήπεδο keeps its own view.
 - **The effects keep their levels:** OPT.res is derived from the %: ≥ 90 high, ≥ 70 medium, else low (Αυτόματη = as before).
 - **Old saved options:** a `cam` index becomes that preset's zoom and 38°; a `res` level becomes Αυτόματη / 100 / 75 / 60 %.
 - **The follow keeps the ball at the same screen height at any tilt** (the depth ahead of the camera × .62 / tilt). The penalty view (PCAM) is untouched; it blends from the chosen tilt.
@@ -1921,7 +1921,7 @@ All randomness in the simulation goes through one seeded generator, so the same 
 
 ```
 game.start({level, mins, camera, powers, team, opponent, seed, auto, env})   start a match, skipping the menu.
-                       env: {stadium, weather, time} by index or name (none = Καθαρός, Μέρα); game.state().env gives them back with temp
+                       env: {stadium, weather, time} by index or name (none = Καθαρός ουρανός, Μέρα); game.state().env gives them back with temp
                        auto: true = the real-time loop does not advance the simulation; only game.run() does
 game.input({x, y, pass, shoot, cross, sprint, power})   virtual pad for the human; held until changed, merged with the keyboard
 game.tap(name, seconds)    hold one action for that long of game time, then release (e.g. game.tap('shoot', .5))
