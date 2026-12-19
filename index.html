@@ -2406,12 +2406,12 @@ function drawPanels(){
   ctx.closePath();ctx.stroke();ctx.restore()}
   if(G.msgT>0)bigText(G.msg,118,20,'#fff');
   const km=hum&&(KEYMAP[hum.human]||KEYMAP[0]),pad=padList().length>0,
-    kn=a=>{const l={pass:'e',cross:'c',through:'r'}[a];return !km?'':pad?PAD_N[km.pad[l]]||'':keyName(km.keys[l][0])};
+    kn=a=>{const l={pass:'e',shoot:'f',cross:'c',through:'r'}[a];return !km?'':pad?PAD_N[km.pad[l]]||'':keyName(km.keys[l][0])};
   if(hum&&!G.practice){const st=hum.stance,x0=18,sw=40.8,sy=497;   // the stance strip, inside the player panel at its top, right above the name, as wide and thick as its bars (the user): five segments, the current one bright
     for(let i=0;i<5;i++){ctx.globalAlpha=i===st?1:.35;ctx.fillStyle=STANCE[i][1];ctx.fillRect(x0+i*sw+1,sy,sw-2,5)}ctx.globalAlpha=1;   // flat 5 px strip
     if(hum.stanceT>0){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';
       ctx.strokeText(STANCE[st][0],x0+st*sw+sw/2,sy-6);ctx.fillStyle='#fff';ctx.fillText(STANCE[st][0],x0+st*sw+sw/2,sy-6);ctx.textAlign='left'}}
-  if(G.practice&&hum){const pn=G.practice.name,h=pn==='crosses'?'Η μπάλα έρχεται ψηλά: '+kn('pass')+' πάσα, F σουτ / κεφαλιά':
+  if(G.practice&&hum){const pn=G.practice.name,h=pn==='crosses'?'Η μπάλα έρχεται ψηλά: '+kn('pass')+' πάσα, '+kn('shoot')+' σουτ / κεφαλιά':
       '';   // set pieces already show their own key line
     if(h)bigText(h,400,20,'#fff');if(G.practice.goals)bigText('Γκολ στην προπόνηση: '+G.practice.goals,64,18,'#cfe3d2')}
   // hints for the two moments a child may not know what to press
@@ -2567,24 +2567,24 @@ function hud(){
 // ---------- input: actions -> keys / pad buttons -> per-player inputs named by job ----------
 // [action, name on the «Πλήκτρα» screen, short hint]
 const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['right','Δεξιά'],
-  ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με E, F, R)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με E, F, R (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / κυνήγι','πάσα / κυνήγι'],
+  ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / κυνήγι','πάσα / κυνήγι'],
   ['f','Σουτ / διπλό κυνήγι','σουτ / διπλό κυνήγι'],['c','Σέντρα / τάκλιν','σέντρα / τάκλιν'],
   ['r','Πάσα στον χώρο / έξοδος τερματοφύλακα','πάσα στον χώρο / έξοδος τερματοφύλακα'],['sprint','Τρέξιμο (με μπάλα: δύο γρήγορα πατήματα = πέταγμα)','τρέξιμο / πέταγμα'],
   ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)','τακτικές 1·2·3'],['pause','Παύση και ομάδα','παύση']];
-const DEF_KEYS={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],
-  q:['KeyQ'],lift:[],trick:['KeyG'],e:['KeyE'],f:['KeyF'],c:['KeyC'],r:['KeyR'],sprint:['Space','ShiftLeft','ShiftRight'],stance:['Digit1'],tactic:['Digit2'],pause:['Escape','KeyP']};
+const DEF_KEYS={up:['ArrowUp'],down:['ArrowDown'],left:['ArrowLeft'],right:['ArrowRight'],   // the user 2026-12-19: one player has the whole keyboard, the arrows move, the letters act
+  q:['KeyQ'],lift:[],trick:['KeyG'],e:['KeyS'],f:['KeyA'],c:['KeyD'],r:['KeyE'],sprint:['KeyW','Space','ShiftLeft','ShiftRight'],stance:['KeyR','Digit1'],tactic:['Digit2'],pause:['Escape','KeyP']};
 const DEF_PAD={up:12,down:13,left:14,right:15,q:4,lift:6,trick:11,e:0,f:2,c:1,r:3,sprint:5,stance:7,tactic:10,pause:9};   // no camera key: the camera is a choice in Ρυθμίσεις only
 const PAD_N={0:'Χ',1:'Κύκλος',2:'Τετράγωνο',3:'Τρίγωνο',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3',12:'Σταυρός πάνω',13:'Σταυρός κάτω',14:'Σταυρός αριστερά',15:'Σταυρός δεξιά'};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const KEYMAP=[];   // one entry per input index: {keys:{action:[codes]}, pad:{action:button}}
 function loadKeys(){
-  let s=store.get('soccer-keys-v1');const m={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};
+  let s=store.get('soccer-keys-v2');const m={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};
   if(s&&s.keys)for(const a in DEF_KEYS)if(Array.isArray(s.keys[a])&&s.keys[a].length)m.keys[a]=s.keys[a].map(String);
   if(s&&s.pad&&s.pad.lift==null&&s.pad.power===6)delete s.pad.power;   // an old map: L2 was the power key, it is the lift now
   if(s&&s.pad)for(const a in DEF_PAD)if(Number.isInteger(s.pad[a]))m.pad[a]=s.pad[a];
-  KEYMAP[0]=m;
+  KEYMAP[0]=m;   // v1 (the old W A S D layout) is ignored: every computer gets the new defaults once
 }
-const saveKeys=()=>store.set('soccer-keys-v1',KEYMAP[0]);
+const saveKeys=()=>store.set('soccer-keys-v2',KEYMAP[0]);
 function bindKey(a,code){   // a key already used by another action swaps with it
   const m=KEYMAP[0].keys,old=m[a][0];
   for(const b in m)if(b!==a){const i=m[b].indexOf(code);if(i>=0){if(old)m[b][i]=old;else m[b].splice(i,1)}}   // (an action with no key yet: the key just moves)
@@ -2674,8 +2674,8 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{down[e.code]=false;if(UI.cur&&e.code==='Space')e.preventDefault()});
 addEventListener('blur',()=>{for(const k in down)down[k]=false;for(const k in TOUCH)TOUCH[k]=false});
 function hintText(){   // one short line: the keys of the match (the pad's buttons when one is connected)
-  const m=KEYMAP[0],pad=padList().length>0,k=a=>pad?PAD_N[m.pad[a]]:keyName(m.keys[a][0]),S={e:'πάσα',f:'σουτ',c:'σέντρα',r:'κάθετη',q:'αλλαγή',sprint:'τρέξιμο',pause:'παύση'};
-  return (pad?'Μοχλός: κίνηση':'Κίνηση: '+['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join('')+' ή βελάκια')+Object.keys(S).map(a=>' · '+k(a)+' '+S[a]).join('');
+  const m=KEYMAP[0],pad=padList().length>0,k=a=>pad?PAD_N[m.pad[a]]:keyName(m.keys[a][0]),S={e:'πάσα',f:'σουτ',c:'σέντρα',r:'κάθετη',q:'αλλαγή',sprint:'τρέξιμο',stance:'στρατηγική',pause:'παύση'},mv=['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join('');
+  return (pad?'Μοχλός: κίνηση':'Κίνηση: '+(mv==='↑←↓→'?'βελάκια':mv+' ή βελάκια'))+Object.keys(S).map(a=>' · '+k(a)+' '+S[a]).join('');
 }
 
 // ---------- options (saved) ----------
@@ -3805,11 +3805,12 @@ function testV2(seed,out,fails){
   // keys by job: E with and without the ball, Q, R, C
   const keyJob=[];
   let p=labV2(seed);const mate=G.teams[0].players[5];Object.assign(mate,{stun:0,x:p.x+300,y:p.y});take(p);p.hold=0;ballStep(0);
-  let e0=G.ev.length;key('KeyE');runFor(.2);key('KeyE','keyup');runFor(.1);
-  const pE=G.ev.slice(e0).some(e=>e.type==='pass');keyJob.push('E με μπάλα: '+(pE?'πάσα':'ΤΙΠΟΤΑ'));F(pE,'το E με την μπάλα δεν έκανε πάσα');
+  const kE=KEYMAP[0].keys.e[0],kC=KEYMAP[0].keys.c[0],nE=keyName(kE),nC=keyName(kC);
+  let e0=G.ev.length;key(kE);runFor(.2);key(kE,'keyup');runFor(.1);
+  const pE=G.ev.slice(e0).some(e=>e.type==='pass');keyJob.push(nE+' με μπάλα: '+(pE?'πάσα':'ΤΙΠΟΤΑ'));F(pE,'το '+nE+' με την μπάλα δεν έκανε πάσα');
   p=labV2(seed);let q=G.teams[1].players[6];Object.assign(q,{stun:0,x:p.x+250,y:p.y,hold:9});take(q);ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};
-  let d0=dist(p,q);key('KeyE');runFor(.6);key('KeyE','keyup');let d1=dist(p,q);
-  keyJob.push('E χωρίς μπάλα: απόσταση '+Math.round(d0)+' → '+Math.round(d1));F(d1<d0-60,'το E χωρίς μπάλα δεν πλησίασε τον αντίπαλο');
+  let d0=dist(p,q);key(kE);runFor(.6);key(kE,'keyup');let d1=dist(p,q);
+  keyJob.push(nE+' χωρίς μπάλα: απόσταση '+Math.round(d0)+' → '+Math.round(d1));F(d1<d0-60,'το '+nE+' χωρίς μπάλα δεν πλησίασε τον αντίπαλο');
   p=labV2(seed);for(const x of G.teams[0].players)x.stun=0;Object.assign(G.ball,{owner:null,x:CX,y:T+20,vx:0,vy:0});runFor(.1);
   const s0=G.teams[0].sel;key('KeyQ');runFor(.05);key('KeyQ','keyup');const s1=G.teams[0].sel;
   keyJob.push('Q χωρίς μπάλα: '+(s0!==s1?'άλλος παίκτης':'ίδιος'));F(s0!==s1,'το Q χωρίς μπάλα δεν άλλαξε παίκτη');
@@ -3818,8 +3819,8 @@ function testV2(seed,out,fails){
    keyJob.push(nR+' χωρίς μπάλα: ο τερματοφύλακας βγαίνει μόνος του '+Math.round(k0)+' → '+Math.round(k1)+', αφού αφεθεί γυρίζει '+Math.round(k2)+', ο παίκτης σου '+(s1===s0&&!s1.gk?'ίδιος':'ΑΛΛΑΞΕ'));
    F(k1>k0+30&&s1===s0&&!s1.gk,'το '+nR+' χωρίς μπάλα δεν βγάζει τον τερματοφύλακα μόνο του (ή δίνει τον έλεγχό του)');F(k2<k1-20,'ο τερματοφύλακας δεν γυρίζει όταν αφεθεί το '+nR)}
   p=labV2(seed);q=G.teams[1].players[6];Object.assign(q,{stun:0,x:p.x+30,y:p.y,hold:9});take(q);ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};
-  e0=G.teams[0].st.tt;key('KeyC');runFor(.3);key('KeyC','keyup');   // v5: held C is the slide (a tap is the leg stretch)
-  keyJob.push('C κρατημένο χωρίς μπάλα: '+(G.teams[0].st.tt>e0?'τάκλιν':'ΤΙΠΟΤΑ'));F(G.teams[0].st.tt>e0,'το C χωρίς μπάλα δεν έκανε τάκλιν');
+  e0=G.teams[0].st.tt;key(kC);runFor(.3);key(kC,'keyup');   // v5: held C is the slide (a tap is the leg stretch)
+  keyJob.push(nC+' κρατημένο χωρίς μπάλα: '+(G.teams[0].st.tt>e0?'τάκλιν':'ΤΙΠΟΤΑ'));F(G.teams[0].st.tt>e0,'το '+nC+' χωρίς μπάλα δεν έκανε τάκλιν');
   out.push('    '+keyJob.join(' · '));
   // a fake controller: □ shoots, R1 sprints, the stick moves, Start pauses
   const orig=navigator.getGamepads,pad={connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[...Array(17)].map(()=>({pressed:false,value:0}))};
@@ -4043,7 +4044,7 @@ function testV4a(seed,out,fails){
   F(own&&moved<30&&!shot&&still&&passed,'η σέντρα παίζεται με ντρίμπλα ή σουτ πριν την πάσα');
   F(ko<=.5,'το πλήκτρο σουτ στη σέντρα δεν ξεκινά το παιχνίδι μέσα σε .5 s');F(!turned,'το βελάκι στη σέντρα γυρίζει τον παίκτη');
   // E pressed before the whistle (0.3 s): remembered, the pass goes the instant it blows; nobody moves until then
-  {game.start({level:1,mins:3,seed,auto:true});runFor(.3);key('KeyE');runFor(.05);key('KeyE','keyup');
+  {game.start({level:1,mins:3,seed,auto:true});runFor(.3);key(KEYMAP[0].keys.e[0]);runFor(.05);key(KEYMAP[0].keys.e[0],'keyup');
    let tw=null,tp=null,maxMove=0,pos=null;
    for(let i=0;i<120&&tp==null;i++){simStep(1/60);const w=G.ev.find(e=>e.type==='whistle'),pe=G.ev.find(e=>e.type==='pass');
      if(w&&tw==null){tw=w.t;pos=G.all.map(p=>[p.x,p.y])}if(pos&&!pe)maxMove=Math.max(maxMove,...G.all.map((p,j)=>hyp(p.x-pos[j][0],p.y-pos[j][1])));if(pe)tp=pe.t}
@@ -4396,8 +4397,8 @@ function testV5b(seed,out,fails){
   // tap C = leg stretch, hold C = slide
   {const lab=()=>{const p=labV2(seed);const q=G.teams[1].players[6];Object.assign(q,{stun:0,x:p.x+28,y:p.y,hold:9});setFace(p,0);take(q);ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};return p};
    const lunged=()=>G.teams[0].players.some(q=>q.lunge>0);   // a slide shows as a lunge
-   lab();let e0=G.ev.length,tapSlid=false;key('KeyC');for(let i=0;i<3;i++){simStep(1/60);tapSlid=tapSlid||lunged()}key('KeyC','keyup');for(let i=0;i<3;i++){simStep(1/60);tapSlid=tapSlid||lunged()}const tap=G.ev.slice(e0).some(e=>e.type==='leg-poke');
-   lab();e0=G.ev.length;let held=false;key('KeyC');for(let i=0;i<18;i++){simStep(1/60);held=held||lunged()}key('KeyC','keyup');runFor(.05);const heldLeg=G.ev.slice(e0).some(e=>e.type==='leg-poke');
+   lab();let e0=G.ev.length,tapSlid=false;key(KEYMAP[0].keys.c[0]);for(let i=0;i<3;i++){simStep(1/60);tapSlid=tapSlid||lunged()}key(KEYMAP[0].keys.c[0],'keyup');for(let i=0;i<3;i++){simStep(1/60);tapSlid=tapSlid||lunged()}const tap=G.ev.slice(e0).some(e=>e.type==='leg-poke');
+   lab();e0=G.ev.length;let held=false;key(KEYMAP[0].keys.c[0]);for(let i=0;i<18;i++){simStep(1/60);held=held||lunged()}key(KEYMAP[0].keys.c[0],'keyup');runFor(.05);const heldLeg=G.ev.slice(e0).some(e=>e.type==='leg-poke');
    out.push('    C: πάτημα '+(tap?'τέντωμα ποδιού':'—')+(tapSlid?' ΚΑΙ ΤΑΚΛΙΝ':'')+' · κράτημα '+(held?'τάκλιν':'—')+(heldLeg?' ΚΑΙ ΠΟΔΙ':''));
    F(tap&&!tapSlid&&held&&!heldLeg,'το πάτημα του C κάνει τάκλιν ή το κράτημα δεν κάνει')}
   // aerial duel: two players under a high ball
@@ -5142,6 +5143,17 @@ function testC(seed,out,fails){
    const Y=res.yellow,Rd=res.red,deg=x=>f1(x/N/DEG);
    r.push('κόκκινο και κίτρινο σουτ από τα ίδια σημεία 15–25 μ ('+N+'): πλάγιο λάθος κόκκινο '+deg(Rd.e)+'° / κίτρινο '+deg(Y.e)+'°, πάνω από το δοκάρι '+Rd.over+' / '+Y.over+', έξω στο πλάι (πλάγιο) '+Rd.side+' / '+Y.side+(Rd.bad||Y.bad?', άλλη ζώνη '+(Rd.bad||0)+' / '+(Y.bad||0):''));
    F(!Rd.bad&&!Y.bad,'το σουτ δεν βγήκε στη ζώνη που ζητήθηκε');F(Rd.e<=1.1*Y.e,'το κόκκινο σουτ πάει πιο πλάγια από το κίτρινο');F(Rd.over>Y.over,'το κόκκινο δεν πάει πιο συχνά πάνω από το δοκάρι');F(Rd.side===0,'κόκκινο σουτ μπροστά από την εστία βγήκε στο πλάγιο')}
+  // 4: the new default keys (the user, 2026-12-19): arrows move, S pass, A shoot, D cross, E through, W run, R stance; saved under soccer-keys-v2, an old v1 map ignored
+  {const k0=KEYMAP[0],v1=localStorage.getItem('soccer-keys-v1'),v2=localStorage.getItem('soccer-keys-v2');
+   const want={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',e:'KeyS',f:'KeyA',c:'KeyD',r:'KeyE',q:'KeyQ',sprint:'KeyW',stance:'KeyR'};
+   store.set('soccer-keys-v1',{keys:{e:['KeyJ'],up:['KeyW']},pad:{}});localStorage.removeItem('soccer-keys-v2');loadKeys();
+   const defOk=Object.keys(want).every(a=>KEYMAP[0].keys[a][0]===want[a]),noWasd=['up','down','left','right'].every(a=>KEYMAP[0].keys[a].length===1),extra=KEYMAP[0].keys.sprint.includes('Space')&&KEYMAP[0].keys.stance.includes('Digit1');
+   bindKey('c','KeyJ');const sv=store.get('soccer-keys-v2'),saved=!!(sv&&sv.keys.c[0]==='KeyJ');loadKeys();const back=KEYMAP[0].keys.c[0]==='KeyJ';
+   KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};const h=hintText();
+   const hOk=['S πάσα','A σουτ','D σέντρα','E κάθετη','Q αλλαγή','W τρέξιμο','R στρατηγική','βελάκια'].every(x=>h.includes(x));
+   r.push('πλήκτρα: νέα προεπιλογή '+(defOk?'ναι':'ΟΧΙ')+', W A S D δεν κινούν '+(noWasd?'ναι':'ΟΧΙ')+', Space και 1 μένουν '+(extra?'ναι':'ΟΧΙ')+', παλιός χάρτης v1 αγνοείται '+(defOk?'ναι':'ΟΧΙ')+', αποθήκευση στο v2 '+(saved&&back?'ναι':'ΟΧΙ')+' · γραμμή βοήθειας: «'+h+'»');
+   F(defOk&&noWasd&&extra,'τα νέα προεπιλεγμένα πλήκτρα δεν ισχύουν (ή ο παλιός χάρτης v1 διαβάστηκε)');F(saved&&back,'ο χάρτης πλήκτρων δεν αποθηκεύεται στο soccer-keys-v2');F(hOk,'η γραμμή βοήθειας δεν δείχνει τα νέα γράμματα');
+   KEYMAP[0]=k0;v1==null?localStorage.removeItem('soccer-keys-v1'):localStorage.setItem('soccer-keys-v1',v1);v2==null?localStorage.removeItem('soccer-keys-v2'):localStorage.setItem('soccer-keys-v2',v2)}
   out.push('    '+r.join('\n    '));
 }
 
