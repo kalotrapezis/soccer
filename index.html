@@ -128,8 +128,8 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script src="touch-controls.js"></script>
-<script src="body/skeleton.js"></script><script src="body/head.js"></script><script src="body/draw2d.js"></script>
+<script>const ASSET_V='20261223a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+for(const f of ['touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
 // Language: T(greek) returns the English text for a Greek key when Settings say English; the Greek stays in the code and in the tests.
@@ -2175,14 +2175,15 @@ const RANGES={pass:[[40,160],[160,320],[320,500]],long:[[500,700],[700,900],[900
 function pickBand(p,hx,hy,lob,band,kind){   // a person's pass (2026-12-22, «read the intent»): the mate nearest to the line he points at, never one somewhere else; nobody there = into the space he points at (null)
   const t=p.team,m=hyp(hx,hy)||1,ux=hx/m,uy=hy/m,b=G.ball,nearBox=(goalX(t)-b.x)*t.dir<PBD+200,box=kind==='cross'&&nearBox;
   const rg=kind==='pass'?RANGES.pass:kind==='cross'&&!nearBox?RANGES.long:null,cone=(box?63:kind==='pass'?32:40)*DEG;
-  const ol=G.offside&&rulesOn()?offLine(t):PL,bp=(b.x-ownX(t))*t.dir,offNow=q=>{const qp=(q.x-ownX(t))*t.dir;return qp>ol&&qp>bp&&qp>PL/2};
+  const ol=G.offside&&rulesOn()?offLine(t):PL,bp=(b.x-ownX(t))*t.dir,offNow=q=>{const qp=(q.x-ownX(t))*t.dir;return !onside(q,t,ol)&&qp>bp&&qp>PL/2};   // where he will be when the ball leaves the boot
   const off=q=>Math.abs(angD(Math.atan2(q.y-p.y,q.x-p.x),Math.atan2(uy,ux)));
-  let c=t.players.filter(q=>q!==p&&!q.off&&q.stun<=0&&dist(p,q)>(lob?120:40)&&off(q)<(q.gk?20*DEG:cone)&&!(q.gk&&(kind!=='pass'||dist(p,q)>700)));
+  const inCone=w=>t.players.filter(q=>q!==p&&!q.off&&q.stun<=0&&dist(p,q)>(lob?120:40)&&off(q)<(q.gk?20*DEG:w)&&!(q.gk&&(kind!=='pass'||dist(p,q)>700)));
+  let c=inCone(cone);if(kind==='pass')c=c.concat(inCone(62*DEG).filter(q=>!c.includes(q)&&!q.gk&&!offNow(q)&&dist(p,q)<500));   // up to 62° off, when nobody is onside on the line or the way to him is shut
   if(c.some(q=>!offNow(q)))c=c.filter(q=>!offNow(q));   // a mate offside only when he is the only one that way: the flag is the passer's own choice
   if(!c.length)return box?pickMate(p,hx,hy,lob):null;
   if(!rg&&kind!=='through'){c.sort((a,q)=>dist(p,a)-dist(p,q));return c[band===0?0:band===2?c.length-1:(c.length-1)>>1]}
   const o=opp(t),blocked=q=>(o.players.some(r=>!r.off&&segDist(r,p,q)<26)?1:0)+(o.players.some(r=>!r.off&&dist(r,q)<35)?.5:0),R3=rg?rg[band]:[[60,260],[200,450],[380,900]][band];
-  const sc=q=>{const d=dist(p,q);return off(q)/cone+Math.max(0,R3[0]-d,d-R3[1])/250+.45*blocked(q)+(q.gk?.6:0)};   // the line first, then the length of the press, then an open lane
+  const sc=q=>{const d=dist(p,q);return off(q)/cone+Math.max(0,R3[0]-d,d-R3[1])/250+blocked(q)+(q.gk?.6:0)};   // the line first, then the length of the press, then an open lane
   return c.reduce((a,q)=>sc(q)<sc(a)?q:a);
 }
 // ---------- the power bar (version 4): blue, green, yellow, red, worked out for this kick ----------
@@ -2210,7 +2211,7 @@ function kickTarget(p,kind,ang,band){
   if(kind==='shoot'){const gx=goalX(t);return {d:Math.max(60,hyp(gx-b.x,CY-b.y)),mate:null}}
   const mate=band!=null&&G.kickPending!==t?pickBand(p,Math.cos(ang),Math.sin(ang),kind==='cross',band,kind):pickMate(p,Math.cos(ang),Math.sin(ang),kind==='cross',G.kickPending===t);
   if(!mate)return {d:kind==='pass'&&band!=null?[100,240,410][band]:kind==='cross'?[420,560,740][band??0]:[220,320,460][band??1],mate:null,space:true};
-  const d0=dist(mate,b),ft=kind==='cross'?1.2:clamp(d0/520,.15,.9);   // where he will be when it arrives
+  const d0=dist(mate,b),ft=kind==='cross'?1.2:clamp(d0/400,.2,1.1);   // where he will be when it arrives
   let tx=mate.x+mate.vx*ft,ty=mate.y+mate.vy*ft;
   if(kind==='through'){const ah=band!=null?[80,140,220][band]:120;tx=clamp(mate.x+mate.vx*.6+t.dir*ah,L+30,R-30);ty=clamp(mate.y+mate.vy*.6,PT+30,B-30)}   // how far ahead of him: the length of the press
   return {d:hyp(tx-b.x,ty-b.y),mate,tx,ty};
@@ -3164,8 +3165,10 @@ function drawEdges(){
     if(n)pLabel(n,e.x-Math.cos(e.a)*22,e.y-Math.sin(e.a)*18+5)}
 }
 // ---------- graphics v2 (PLAN «Graphics v2»): the body model (body/) for every man, officials too; Ρυθμίσεις «Γραφικά: Απλά» = drawPlayer / drawPerson ----------
-const BODY=!!(window.Body&&Body.draw2d&&window.Head);if(BODY){Body.draw2d.shadow=false;Body.draw2d.LOD=12}   // LOD 12 px/m: the full drawing at every match camera; the simple one only for «Όλο το γήπεδο» (the user, 2026-12-20: it looked like the graphics dropped after a minute, when the camera pulled back below 40)   // the shadows: envShadowsAll / envShadow
+let BODY=!!(window.Body&&window.Head&&['make','Anim','draw2d','solve','project','sample','isCycle'].every(k=>typeof Body[k]==='function')&&Body.IX&&Body.PI&&Body.NP&&
+  ['make','draw','label','valid'].every(k=>typeof Head[k]==='function'));if(BODY){Body.draw2d.shadow=false;Body.draw2d.LOD=12}   // LOD 12 px/m: the full drawing at every match camera; the simple one only for «Όλο το γήπεδο» (the user, 2026-12-20: it looked like the graphics dropped after a minute, when the camera pulled back below 40)   // a missing or stale body/*.js: the «Απλά» drawing   // the shadows: envShadowsAll / envShadow
 const BSK=BODY&&new Float64Array(Body.NP*3),BPR=BODY&&new Float64Array(Body.NP*3),BI=BODY?Body.IX:{},BP=BODY?Body.PI:{};
+// the simple drawing (drawPlayer) is only the emergency one, for a missing or broken body/*.js; no setting leads to it (the user, 2026-12-19 and 22). OPT.gfx: the tests only
 const newGfx=()=>BODY&&!OPT.gfx&&!(G&&G.gfxLow);   // gfxLow: this match only (a slow computer), never saved
 const OLDP={dive:1,overhead:1};   // no clip yet (diving header, overhead kick) and the tricks: today's drawing for those frames
 const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,header:1,chest:.85,tackle:.8,'throw-in':1.25,'gk-roll':1.2,'gk-throw':1,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
@@ -3300,6 +3303,8 @@ function gfxWatch(ms,el){return;   // the user, 2026-12-20: never switch the gra
   if(GW.s/GW.n>14){G.gfxLow=true;GW.done=true;G.msg=T('Απλά γραφικά σε αυτόν τον αγώνα (ο υπολογιστής αργεί)');G.msgT=3}   // the user, 2026-12-19: never saved; the choice stays «Λεπτομερή»
   GW.t=GW.s=GW.n=0}
 // a man sent off walks to the tunnel: his own look
+// a body script that throws (an old cached copy, say) turns the body model off once: the next frames draw «Απλά», no error every frame
+const bodySafe=f=>function(...a){if(!BODY)return;try{return f.apply(this,a)}catch(e){BODY=false;console.error('Γραφικά: το μοντέλο σώματος απέτυχε, «Απλά» γραφικά',e)}};
 function drawLeaver(l){
   const m=l.m,t=l.team;
   if(!l.anim){l.anim=new Body.Anim(Body.make(m.h||182,m.w||75));l.anim.fresh=true;l.px=l.x;l.py=l.y;l.yaw0=Math.PI/2;l.lk=Object.assign({},m.look||{})}
@@ -3331,6 +3336,7 @@ function ballTurn(b){
   const c=Math.cos(th),sn=Math.sin(th),M=b.rot;
   for(let i=0;i<9;i+=3){const x=M[i],y=M[i+1],z=M[i+2],k=(ax*x+ay*y)*(1-c),nx=x*c+ay*z*sn+ax*k,ny=y*c-ax*z*sn+ay*k,nz=z*c+(ax*y-ay*x)*sn,l=hyp(nx,ny,nz)||1;M[i]=nx/l;M[i+1]=ny/l;M[i+2]=nz/l}
 }
+drawBody=bodySafe(drawBody);drawOfficial=bodySafe(drawOfficial);drawLeaver=bodySafe(drawLeaver);pageMan=bodySafe(pageMan);
 function drawBall(){
   const b=G.ball,air=!b.owner&&!(cam.pb>0)?clamp(b.z/60,0,1):0,fast=!b.owner&&!(cam.pb>0)&&hyp(b.vx,b.vy)>380,g=P(b.x,b.y,0),s=P(b.x,b.y,b.z),k=g[2],r=BD*k*(1+.25*air),cx=s[0],cy=s[1]-r,sun=G.env.sun,snow=G.env.weather===4;   // snow: the orange winter ball
   ballTurn(b);
@@ -3874,7 +3880,7 @@ function logSave(){   // download it (a Blob: no server needed) and keep the las
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',RULES,1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3 αλλαγές','Χωρίς όριο'],1],
   ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],['replay','Επαναλήψεις',['Ναι','Μόνο γκολ','Όχι'],0],
-  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['gfx','Γραφικά',['Λεπτομερή','Απλά'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
+  ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1],['log','Καταγραφή παιχνιδιού',['Όχι','Ναι'],1],['lang','Γλώσσα / Language',['Ελληνικά','English'],0]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
@@ -3884,7 +3890,6 @@ function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
   for(const [k,,vals] of OPTS)if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<vals.length)OPT[k]=s[k];
   LANG=OPT.lang===1?1:0;
-  if(s.gfxFix!==1){OPT.gfx=0;OPT.gfxFix=1}   // once: «Απλά» saved by the old automatic switch goes back to «Λεπτομερή» (the user, 2026-12-19)
   for(const k of ['team','opp'])if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<TEAMS.length)OPT[k]=s[k];
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
@@ -3895,7 +3900,7 @@ function loadOpts(){
 const saveOpts=()=>store.set('soccer-options-v1',OPT);
 // «Κάμερα και εικόνα» (the user, 2026-12-19): [key, label, min, max, step, Shift step]; rpct 45 = «Αυτόματη», else % of the screen's real pixels
 const SLIDERS=[['zoom','Ζουμ',.7,2.2,.05,.25],['tilt','Κλίση',.35,.95,.01,.05],['rpct','Ανάλυση',45,100,5,25]];
-const CAM_O=['cam','res','gfx','aspect'];   // on that page, not in the «Ρυθμίσεις» list
+const CAM_O=['cam','res','aspect'];   // on that page, not in the «Ρυθμίσεις» list
 function camD(z){const [p,q]=z<CAMS[1].zoom?[CAMS[2],CAMS[1]]:[CAMS[1],CAMS[0]],t=clamp((z-p.zoom)/(q.zoom-p.zoom),0,1);return p.D+(q.D-p.D)*t}   // the presets' perspective depth, linear in between
 function camSync(){   // the sliders into the «Δική μου» camera and the effect level
   const u=CAMS[4];u.zoom=OPT.zoom;u.tl=OPT.tilt;u.D=camD(OPT.zoom);
@@ -4033,7 +4038,7 @@ const camScr={el:$('camp'),from:null,sv:null,
     const cyc=(k,lab,v)=>btn('c:'+k,'<span>'+T(lab)+'</span><b>◄ '+esc(v)+' ►</b>','orow');
     this.el.innerHTML=T('<h2>Κάμερα και εικόνα</h2><canvas id="cpv" aria-hidden="true"></canvas>')+cyc('cam',T('Κάμερα'),'')+
       SLIDERS.map(([k,lab])=>btn('s:'+k,'<span>'+T(lab)+'</span><i class="trk"><u></u></i><b></b>','orow srow')).join('')+
-      ['aspect','gfx'].map(k=>{const o=OPTS.find(x=>x[0]===k);return cyc(k,o[1],T(o[2][OPT[k]]))}).join('')+'<div class="row">'+btn('back',T('Πίσω'))+'</div>';
+      ['aspect'].map(k=>{const o=OPTS.find(x=>x[0]===k);return cyc(k,o[1],T(o[2][OPT[k]]))}).join('')+'<div class="row">'+btn('back',T('Πίσω'))+'</div>';
     onClicks(this.el,{c:k=>this.step(k,1),back:()=>this.back()});
     this.el.querySelectorAll('.trk').forEach(tr=>{const k=tr.parentNode.dataset.id.slice(2),[,,a,b]=SLIDERS.find(x=>x[0]===k),
       at=e=>{const r=tr.getBoundingClientRect();setSlider(k,a+(b-a)*clamp((e.clientX-r.left-r.height/2)/(r.width-r.height),0,1));this.sync()};   // mouse and touch drag the knob
@@ -4921,12 +4926,12 @@ function testCam(seed,out,fails){
   key('ArrowDown');sk('ArrowRight',true);steps.push(OPT.zoom);key('End');steps.push(OPT.zoom,OPT.cam);   // Ζουμ: + Shift step, End
   key('ArrowDown');key('ArrowLeft');steps.push(OPT.tilt);               // Κλίση: one step down
   key('ArrowDown');key('End');key('ArrowLeft');steps.push(OPT.rpct,OPT.res);key('Home');steps.push(OPT.rpct);   // Ανάλυση
-  key('ArrowDown');key('ArrowRight');steps.push(OPT.aspect);key('ArrowLeft');key('ArrowDown');key('ArrowRight');steps.push(OPT.gfx);key('ArrowLeft');
+  key('ArrowDown');key('ArrowRight');steps.push(OPT.aspect);key('ArrowLeft');
   key('Escape');const back=UI.cur===optScr&&G===g0&&cam.i===OPT.cam;
   key('Enter');const re=UI.cur===camScr;key('Enter');const shut=UI.cur===optScr&&G===g0;
   r.push('μόνο με πλήκτρα: '+(go&&open?'άνοιξε':'ΔΕΝ άνοιξε')+', τιμές '+steps.join(' / ')+', Esc '+(back?'πίσω, ο αγώνας ίδιος':'ΛΑΘΟΣ')+', Enter '+(re&&shut?'κλείνει':'ΔΕΝ κλείνει'));
   F(go&&open&&back&&re&&shut,'η σελίδα «Κάμερα και εικόνα» δεν ανοίγει ή δεν κλείνει μόνο με πλήκτρα, ή δεν γύρισε ο αγώνας');
-  F(steps+''===[2,1.1,2.2,4,.61,95,1,45,1,1]+'','τα πλήκτρα δεν άλλαξαν σωστά τις γραμμές (Κάμερα, Ζουμ με Shift και End, Κλίση, Ανάλυση με End και Home, Αναλογία, Γραφικά)');
+  F(steps+''===[2,1.1,2.2,4,.61,95,1,45,1]+'','τα πλήκτρα δεν άλλαξαν σωστά τις γραμμές (Κάμερα, Ζουμ με Shift και End, Κλίση, Ανάλυση με End και Home, Αναλογία)');
   // the preview: one man dribbles a loop and the small picture is drawn, without errors
   camScr.open(optScr);let err='',run=0,on=true;const p=G.all[0];let px=p.x,py=p.y;
   try{for(let i=0;i<600;i++){simStep(1/60);updateCam(1/60);draw();camScr.frame();run+=hyp(p.x-px,p.y-py);px=p.x;py=p.y;on=on&&p.x>L&&p.x<R&&p.y>PT&&p.y<B}}catch(e){err=e.message}
@@ -4935,6 +4940,14 @@ function testCam(seed,out,fails){
   r.push('προεπισκόπηση 10 s: '+(err?'ΣΦΑΛΜΑ '+err:'χωρίς σφάλμα')+', κλίμακα '+f2(k1||0)+' (στον αγώνα '+f2(km)+')'+', ο παίκτης έτρεξε '+Math.round(run)+' px, '+(on?'μέσα στο γήπεδο':'ΒΓΗΚΕ')+', μπάλα '+(G.ball.owner===p?'στα πόδια του':'μακριά')+', '+G.all.length+' παίκτης, '+cols.size+' χρώματα στην εικόνα');
   F(!err&&run>400&&on&&G.all.length===1&&cols.size>5&&Math.abs(k1-km)<1e-6,'η προεπισκόπηση δεν ζωγραφίζει σωστά ή ο παίκτης δεν κάνει τον κύκλο του');
   camScr.back();show(null);
+  // every script file carries the release tag; a body script that throws turns into the «Απλά» drawing, once, and the match draws on
+  const srcs=[...document.querySelectorAll('script[src]')].map(e=>e.getAttribute('src')),tagged=srcs.length>=4&&srcs.every(x=>x.endsWith('?v='+ASSET_V));
+  let fb='';if(BODY){const d0=Body.draw2d,g0=OPT.gfx;OPT.gfx=0;game.start({level:1,mins:3,seed,auto:true});G.phase='play';
+    Body.draw2d=Object.assign(()=>{throw new Error('παλιό αντίγραφο')},d0);const ce=console.error;console.error=()=>{};
+    try{draw();const off=!BODY&&!newGfx();draw();draw();fb=off?'':'το μοντέλο σώματος δεν έκλεισε'}catch(e){fb='σφάλμα σε κάθε καρέ: '+e.message}
+    console.error=ce;Body.draw2d=d0;BODY=true;OPT.gfx=g0}else fb='το μοντέλο σώματος δεν φορτώθηκε';
+  r.push('αρχεία με την έκδοση '+ASSET_V+': '+(tagged?srcs.length+' όλα':'ΟΧΙ ('+srcs.join(', ')+')')+' · σώμα που σκάει: '+(fb||'«Απλά» γραφικά, χωρίς σφάλμα'));
+  F(tagged,'κάποιο αρχείο script φορτώνεται χωρίς ?v= (μένει παλιό στην προσωρινή μνήμη)');F(!fb,'όταν σκάει το μοντέλο σώματος: '+fb);
   OPT=o0;camSync();if(saved)store.set('soccer-options-v1',saved);else saveOpts();cam.i=1;
   out.push('    '+r.join('\n    '));
 }
@@ -5081,7 +5094,7 @@ function testGfx(seed,out,fails){
   const cost=g=>{OPT.gfx=g;const ts=[];calls=0;for(let i=0;i<90;i++){G.t+=1/60;const t0=performance.now();draw();ts.push(performance.now()-t0)}ts.sort((a,c)=>a-c);return {ms:ts[45],calls:calls/90}};
   cost(0);const cn=cost(0),co=cost(1);Body.draw2d=d2;
   r.push('draw(): Νέα '+f2(cn.ms)+' ms, Απλά '+f2(co.ms)+' ms ανά καρέ (διάμεσος, 90 καρέ, 22 παίκτες + 3 διαιτητές), σώματα ανά καρέ '+cn.calls+' / '+co.calls);
-  F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα «'+OPTS.find(o=>o[0]==='gfx')[2][0]+'» γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
+  F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
   // a weak computer: 3 s over 14 ms a frame → «Απλά» once, with the message
   OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode,gt=G.t;mode='match';G.t=10;for(let i=0;i<420;i++)gfxWatch(20,1/60);const sw=!G.gfxLow&&OPT.gfx===0;   // never switches by itself any more
   const once=OPT.gfx===0;G.gfxLow=false;G.t=gt;GW.done=false;mode=md;   // once: the saved choice is untouched
