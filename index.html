@@ -44,6 +44,12 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .orow{display:flex;justify-content:space-between;gap:1em;width:28em;font-size:1.05em}
 .orow[aria-disabled=true]{opacity:.55}
 .env{gap:.6em}.ecol{display:flex;flex-direction:column;gap:.3em}.scr .erow{width:17em;font-size:.85em;padding:.15em .5em}
+#camp{justify-content:flex-start;gap:.2em;padding-top:.2em}#camp h2{margin:0;font-size:1.3em}.scr#camp .orow{font-size:.88em;padding:.1em .6em}
+#cpv{flex:1 1 0;min-height:0;width:100%;background:none}
+.scr .srow{align-items:center}.scr button .trk{flex:1;position:relative;align-self:stretch;min-height:1.2em;background:none;padding:0;cursor:ew-resize;touch-action:none}
+.scr .trk u{position:absolute;left:.5em;right:.5em;top:50%;height:.3em;margin:-.15em 0 0}
+.scr .trk u::after{content:'';position:absolute;left:var(--f);top:50%;width:.9em;height:.9em;margin:-.45em 0 0 -.45em;border-radius:50%;background:#ffe14d;box-shadow:0 0 0 2px #000}
+.scr .srow b{min-width:5.5em;text-align:right}.scr .srow span{width:5em;text-align:left}
 #pvw{width:9.6em;height:5.4em;border:2px solid #7fae8a;border-radius:.3em;background:#1f3d24}
 .kgrid{display:grid;grid-template-columns:auto auto auto auto;gap:.3em .35em}
 .scr .krow{display:flex;justify-content:space-between;gap:.8em;width:19em;font-size:.8em;text-align:left}
@@ -116,7 +122,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
     <span class="tm"><b id="s1">0</b><span id="n1"></span><i id="c1"></i><span id="e1"></span></span>
   </div>
     <canvas id="cv" width="960" height="540"></canvas>
-    <div id="title" class="scr"></div><div id="menu" class="scr"></div><div id="pick" class="scr"></div><div id="grid" class="scr"></div><div id="confirm" class="scr"></div><div id="league" class="scr"></div><div id="cup" class="scr"></div><div id="opts" class="scr"></div><div id="keys" class="scr"></div><div id="plan" class="scr"></div><div id="ppage" class="scr"><canvas width="960" height="540"></canvas></div><div id="prac" class="scr"></div>
+    <div id="title" class="scr"></div><div id="menu" class="scr"></div><div id="pick" class="scr"></div><div id="grid" class="scr"></div><div id="confirm" class="scr"></div><div id="league" class="scr"></div><div id="cup" class="scr"></div><div id="opts" class="scr"></div><div id="camp" class="scr"></div><div id="keys" class="scr"></div><div id="plan" class="scr"></div><div id="ppage" class="scr"><canvas width="960" height="540"></canvas></div><div id="prac" class="scr"></div>
   <p id="hints"></p>
   </div>
 </div>
@@ -146,9 +152,10 @@ function emblem(i,size){
 const GK_SHIRT=['#a3e635','#fb923c'];
 const LV={acc:[.85,1,1.15],spd:[.9,.97,1.03],err:[.15,.09,.05],react:[1,1,.75],dive:[1,1,1.1],tackle:[.25,.45,.6],press:[0,50,80],pass:[.5,.7,.85]};
 const LEVELS=['Εύκολο','Κανονικό','Δύσκολο'],MINS=[3,5,10],PERIODS=['1ο','2ο','Παρ. 1','Παρ. 2','Πέν.'];
-const TILT=.62,VD=560;
-const CAMS=[{n:'Κοντινή',zoom:1.55,D:1100},{n:'Κανονική',zoom:1.2,D:1300},{n:'Μακρινή',zoom:.85,D:1700},
-  {n:'Όλο το γήπεδο',zoom:.42,D:20000,fixed:B+300}];
+const TILT=.62,VD=560;   // TILT: the presets' tilt, how much of a ground depth shows on screen (≈ the sine of the camera's angle over the pitch, 38°)
+const CAMS=[{n:'Κοντινή',zoom:1.75,D:1100},{n:'Κανονική',zoom:1.4,D:1300},{n:'Μακρινή',zoom:.85,D:1700},
+  {n:'Όλο το γήπεδο',zoom:.42,D:20000,fixed:B+300},{n:'Δική μου',zoom:1.4,D:1300,tl:TILT}];   // the last one: the sliders of «Κάμερα και εικόνα» (camSync)
+const camTl=()=>CAMS[cam.i].tl||TILT;
 const QS=new URLSearchParams(location.search),TEST=QS.has('test');
 
 let sd=1;   // one seeded generator for the whole simulation: same seed + same inputs = same match
@@ -2021,7 +2028,7 @@ let VW=960,SCALE=1;   // the logical width follows the window (540 × aspect, 4:
 function P(x,y,z){
   if(cam.pb>0){const q=cam.q,dx=x-q.ax,dy=y-q.ay,u=Math.max(-.5*q.D,dx*q.fx+dy*q.fy),k=q.Z*q.D/(q.D+u);return [VW/2+(dx*q.rx+dy*q.ry)*k,500-u*k*q.tl-(z||0)*k,k]}   // PENCAM (shortcut: a point behind the camera is clamped to a plane below the screen, not clipped; exact for lines along or across the view, slightly off for slanted ones, which only the diagonal mowing has)
   const c=CAMS[cam.i],u=cam.yn-y,k=c.zoom*(cam.zm||1)*c.D/(c.D+u);
-  return [VW/2+(x-cam.x)*k,500-u*k*TILT-(z||0)*k,k];
+  return [VW/2+(x-cam.x)*k,500-u*k*(c.tl||TILT)-(z||0)*k,k];
 }
 // ---------- the penalty camera (PENCAM, the user 2026-12-18): behind and a little above the taker, the goal at the top of the screen ----------
 const PENCAM=true;   // false: the old top view at penalties (and up / down picks the sides)
@@ -2036,31 +2043,33 @@ function penView(){   // the taker's attacking direction while a penalty is on (
 function penCam(dt){   // blends cam.q from the normal view (yaw −90°) to the penalty view and back; cam.pb = 0 … 1
   const pd=penView();if(pd)cam.pd=pd;cam.pb=clamp((cam.pb||0)+(pd?1:-1)*Math.min(dt,1)*2,0,1);if(!cam.pb)return;
   const e=cam.pb*cam.pb*(3-2*cam.pb),c=CAMS[cam.i],th=-Math.PI/2+((cam.pd>0?0:-Math.PI)+Math.PI/2)*e,lp=(a,b)=>a+(b-a)*e,fx=Math.cos(th),fy=Math.sin(th);
-  cam.q={fx,fy,rx:-fy,ry:fx,ax:lp(cam.x,(cam.pd>0?R:L)-cam.pd*(PEN+PCAM.back)),ay:lp(cam.yn,CY),Z:lp(c.zoom*(cam.zm||1),PCAM.zoom),D:lp(c.D,PCAM.D),tl:lp(TILT,PCAM.tilt)};
+  cam.q={fx,fy,rx:-fy,ry:fx,ax:lp(cam.x,(cam.pd>0?R:L)-cam.pd*(PEN+PCAM.back)),ay:lp(cam.yn,CY),Z:lp(c.zoom*(cam.zm||1),PCAM.zoom),D:lp(c.D,PCAM.D),tl:lp(c.tl||TILT,PCAM.tilt)};
 }
 const depth=(x,y)=>cam.pb>0?-((x-cam.q.ax)*cam.q.fx+(y-cam.q.ay)*cam.q.fy):y;   // the drawing order: far first
 function unP(sx,sy){   // screen point back to the ground (z = 0), for the mini-map outline
   if(cam.pb>0){const q=cam.q,a=500-sy,den=q.Z*q.D*q.tl-a,u=den>0?Math.min(4000,a*q.D/den):4000,k=q.Z*q.D/(q.D+u),X=(sx-VW/2)/k;return [q.ax+X*q.rx+u*q.fx,q.ay+X*q.ry+u*q.fy]}   // PENCAM
-  const c=CAMS[cam.i],Z=c.zoom*(cam.zm||1),a=500-sy,den=Z*c.D*TILT-a,u=den>0?Math.min(4000,a*c.D/den):4000,k=Z*c.D/(c.D+u);
+  const c=CAMS[cam.i],Z=c.zoom*(cam.zm||1),a=500-sy,den=Z*c.D*(c.tl||TILT)-a,u=den>0?Math.min(4000,a*c.D/den):4000,k=Z*c.D/(c.D+u);
   return [cam.x+(sx-VW/2)/k,cam.yn-u];
 }
 function camTarget(){
-  const c=CAMS[cam.i],r=G.restart,b=G.ball;
+  const c=CAMS[cam.i],r=G.restart,b=G.ball,tl=c.tl||TILT,ub=VD/2*TILT/tl;   // ub: the ball's depth ahead of the camera, so it sits at the same screen height at any tilt
   if(c.fixed)return [CX,c.fixed];
-  const hw=VW/2*(c.D+VD/2)/(c.zoom*c.D),lo=L-70+hw,hi=R+70-hw;
+  const hw=VW/2*(c.D+ub)/(c.zoom*c.D),lo=L-70+hw,hi=R+70-hw;
   if(r){   // set piece: the middle of taker and landing ring in the middle of the screen (SY 270), near side included
-    const z=setZones(r),d=setLand(r.kind,(z.g0+z.g1)/2,r.height).d,K=230/TILT,u=K*c.D/(c.zoom*c.D-K);
+    const z=setZones(r),d=setLand(r.kind,(z.g0+z.g1)/2,r.height).d,K=230/tl,u=K*c.D/(c.zoom*c.D-K);
     let mx=b.x+Math.cos(r.angle)*d/2,my=b.y+Math.sin(r.angle)*d/2;
-    if(r.kind==='corner'&&b.y<CY){const gx=b.x>CX?R:L;mx=(b.x+gx-Math.sign(gx-CX)*PEN)/2;my=CY-180}   // a far-side corner: the goal mouth and the penalty spot on screen, the taker at the top edge (the near side already shows both)
+    if(r.kind==='corner'&&b.y<CY){const gx=b.x>CX?R:L;mx=(b.x+gx-Math.sign(gx-CX)*PEN)/2;my=CY-185}   // a far-side corner: the goal mouth and the penalty spot on screen, the taker at the top edge (the near side already shows both)
     const ex=r.kind==='corner'?190:0;   // a corner: the camera may look past the goal line so the taker and his bar stay on screen
     return [lo>hi?CX:clamp(mx,lo-ex,hi+ex),clamp(my+u,T+200,B+(c.zoom<1?110:80))]}
   if(G.phase==='pens')return [hi,CY+VD/2];
-  return [lo>hi?CX:clamp(b.x+b.vx*.35,lo,hi),clamp(b.y+VD/2,T+200,B+60)];
+  return [lo>hi?CX:clamp(b.x+b.vx*.35,lo,hi),clamp(b.y+ub,T+200,B+60)];
 }
+const FARZ=1.65;
 function updateCam(dt){
   if(G){penCam(dt);if(cam.pb>=1)return}   // PENCAM: the penalty view is fixed
-  const f=G&&G.cfocus;cam.zm=(cam.zm||1)+((f?1.9:1)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
-  if(f){const c=CAMS[cam.i],Z=c.zoom*cam.zm,u=200*c.D/Math.max(50,Z*c.D*TILT-200),e=Math.min(1,dt*4);cam.x+=(f.x-cam.x)*e;cam.yn+=(f.y+u-cam.yn)*e;return}
+  const f=G&&G.cfocus,r=G&&G.restart,far=r&&r.kind==='corner'&&G.ball.y<CY?Math.min(1,FARZ/CAMS[cam.i].zoom):1;   // a far-side corner: the closest camera pulls back a little, so that the taker and the goal mouth both fit
+  cam.zm=(cam.zm||1)+((f?1.9:far)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
+  if(f){const c=CAMS[cam.i],Z=c.zoom*cam.zm,u=200*c.D/Math.max(50,Z*c.D*(c.tl||TILT)-200),e=Math.min(1,dt*4);cam.x+=(f.x-cam.x)*e;cam.yn+=(f.y+u-cam.yn)*e;return}
   const [tx,ty]=camTarget(),e=Math.min(1,dt*5);
   cam.x+=(tx-cam.x)*e;cam.yn+=(ty-cam.yn)*e;
 }
@@ -2519,9 +2528,9 @@ function drawBall(){
   ballTurn(b);
   for(const [dx,dy,a] of envShadows(b.x,b.y,b.z+BD)){const q=P(b.x+dx,b.y+dy,0);ctx.fillStyle='rgba(0,0,0,'+Math.min(.4,a*1.1).toFixed(3)+')';ctx.beginPath();ctx.ellipse(q[0],q[1],BD*k,BD*.44*k,0,0,7);ctx.fill()}
   // light on the sun's side (the shadow points away from it) and from above; at night from above only
-  let lx=0,ly=-.5;if(sun){const h=hyp(sun.dx,sun.dy*TILT)||1;lx=-sun.dx/h*.4;ly=-sun.dy*TILT/h*.4-.35}
+  let lx=0,ly=-.5;if(sun){const h=hyp(sun.dx,sun.dy*camTl())||1;lx=-sun.dx/h*.4;ly=-sun.dy*camTl()/h*.4-.35}
   const q=cam.pb>0?cam.q:null;   // the penalty camera looks along its own direction
-  ballPic(ctx,cx,cy,r,b.rot,ballKit(),q?q.rx:1,q?q.ry:0,q?-q.fx:0,q?-q.fy:1,q?Math.min(.95,q.tl):TILT,lx,ly);
+  ballPic(ctx,cx,cy,r,b.rot,ballKit(),q?q.rx:1,q?q.ry:0,q?-q.fx:0,q?-q.fy:1,q?Math.min(.95,q.tl):camTl(),lx,ly);
 }
 // ---------- the ball's design (the user's reference, 2026-12-19: flowing bands, teardrop panels, thin lines; this layout is our own) ----------
 // It lives on the ball: three wavy bands round one axis (at 54° south, the equator, 54° north), each swelling twice on its way round, a teardrop in every swelling,
@@ -2709,7 +2718,7 @@ function draw(){
   const nw=newGfx(),dp=nw?drawBody:drawPlayer;
   const ents=G.all.map(p=>[depth(p.x,p.y),()=>dp(p)]);
   ents.push([depth(G.ball.x,G.ball.y)+.5,drawBall]);
-  if(G.rules===0&&G.ref){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
+  if(G.rules===0&&G.ref&&!G.cprev){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
     G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
@@ -2887,7 +2896,7 @@ const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MIN
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,gfx:0,aspect:0,stadium:0,weather:0,time:0,team:0,opp:1};
+const OPT_DEF={level:1,mins:0,cam:1,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:0,gfx:0,aspect:0,zoom:CAMS[1].zoom,tilt:TILT,rpct:45,stadium:0,weather:0,time:0,team:0,opp:1};
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
@@ -2895,9 +2904,27 @@ function loadOpts(){
   for(const k of ['team','opp'])if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<TEAMS.length)OPT[k]=s[k];
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
+  for(const [k,,a,b] of SLIDERS)OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?s[k]:k==='rpct'?[45,100,75,60][OPT.res]:k==='zoom'?CAMS[OPT.cam].zoom:TILT,a,b);   // options saved before the sliders: the preset's camera, the Ανάλυση level as a %
+  camSync();
   const tc=store.get('soccer-tactics-v1');TACS=tc&&typeof tc==='object'&&!Array.isArray(tc)?tc:{};
 }
 const saveOpts=()=>store.set('soccer-options-v1',OPT);
+// «Κάμερα και εικόνα» (the user, 2026-12-19): [key, label, min, max, step, Shift step]; rpct 45 = «Αυτόματη», else % of the screen's real pixels
+const SLIDERS=[['zoom','Ζουμ',.7,2.2,.05,.25],['tilt','Κλίση',.35,.95,.01,.05],['rpct','Ανάλυση',45,100,5,25]];
+const CAM_O=['cam','res','gfx','aspect'];   // on that page, not in the «Ρυθμίσεις» list
+function camD(z){const [p,q]=z<CAMS[1].zoom?[CAMS[2],CAMS[1]]:[CAMS[1],CAMS[0]],t=clamp((z-p.zoom)/(q.zoom-p.zoom),0,1);return p.D+(q.D-p.D)*t}   // the presets' perspective depth, linear in between
+function camSync(){   // the sliders into the «Δική μου» camera and the effect level
+  const u=CAMS[4];u.zoom=OPT.zoom;u.tl=OPT.tilt;u.D=camD(OPT.zoom);
+  OPT.res=OPT.rpct<50?0:OPT.rpct>=90?1:OPT.rpct>=70?2:3;   // rain drops, floodlight shadows, night pools read OPT.res as before: high, medium, low
+}
+const slVal=(k,v)=>k==='zoom'?v.toFixed(2).replace('.',',')+'×':k==='tilt'?Math.round(Math.asin(v)*180/Math.PI)+'°':v<50?'Αυτόματη':v+' %';
+function setSlider(k,v){
+  const [,,a,b,st]=SLIDERS.find(x=>x[0]===k);v=clamp(Math.round(v/st)*st,a,b);OPT[k]=+v.toFixed(2);
+  if(k!=='rpct'){const i=CAMS.findIndex((c,j)=>j<3&&Math.abs(c.zoom-OPT.zoom)<1e-6&&Math.abs(OPT.tilt-TILT)<1e-6);OPT.cam=i<0?4:i}   // back on a preset's values: its name again
+  camSync();saveOpts();if(k==='rpct')layout();else if(G){cam.i=OPT.cam;updateCam(1)}
+}
+function setCam(i){OPT.cam=i;if(i<3){OPT.zoom=CAMS[i].zoom;OPT.tilt=TILT}camSync();saveOpts();if(G){cam.i=i;updateCam(1)}}
+const camName=i=>CAMS[i].n+(i===3?'':' '+slVal('zoom',CAMS[i].zoom));
 // ---------- saved tactics (L3 / 2): three slots per team (by team index), each formation, stance, marking and line-up ----------
 let TACS={};   // loaded with the options
 const saveTacs=()=>store.set('soccer-tactics-v1',TACS);
@@ -2983,9 +3010,9 @@ function pickTeam(key,i){const o=key==='team'?'opp':'team';if(OPT[o]===i)OPT[o]=
 const optScr={el:$('opts'),from:null,
   render(){
     const lock=mode==='match';
-    this.el.innerHTML='<h2>Ρυθμίσεις</h2><div class="ogrid">'+OPTS.map(([k,lab,vals,lk])=>btn('o:'+k,'<span>'+lab+'</span><b>'+(lock&&lk?esc(vals[OPT[k]])+' (κλειδωμένο)':'◄ '+esc(vals[OPT[k]])+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+'</div>'+
-      '<div class="row">'+btn('keys','Πλήκτρα')+btn('back','Πίσω')+'</div>';
-    onClicks(this.el,{o:k=>changeOpt(k,1),keys:()=>{keyScr.from=optScr;show(keyScr)},back:()=>this.back()});
+    this.el.innerHTML='<h2>Ρυθμίσεις</h2><div class="ogrid">'+OPTS.filter(o=>!CAM_O.includes(o[0])).map(([k,lab,vals,lk])=>btn('o:'+k,'<span>'+lab+'</span><b>'+(lock&&lk?esc(vals[OPT[k]])+' (κλειδωμένο)':'◄ '+esc(vals[OPT[k]])+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+'</div>'+
+      '<div class="row">'+btn('camp','Κάμερα και εικόνα')+btn('keys','Πλήκτρα')+btn('back','Πίσω')+'</div>';
+    onClicks(this.el,{o:k=>changeOpt(k,1),camp:()=>camScr.open(optScr),keys:()=>{keyScr.from=optScr;show(keyScr)},back:()=>this.back()});
   },
   onKey(e){const a=document.activeElement,id=a&&a.dataset.id;
     if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id&&id.startsWith('o:')){changeOpt(id.slice(2),e.code==='ArrowLeft'?-1:1);return true}
@@ -2998,9 +3025,62 @@ function changeOpt(k,d){
   if(k==='res'||k==='aspect')layout();
   if(ENV_O.includes(k)&&mode!=='match'&&G){G.env=envOf(envOpts(),G.teams[0].ti,Date.now()%1e9);EF=G.env.fx;G.splash=[]}   // the menu's match behind shows it at once
   if(mode==='match'){if(k==='auto')G.teams[0].auto=OPT.auto===1;if(k==='offLine')G.offLine=OPT.offLine===0;if(k==='assist')G.assist=OPT.assist===0?G.level===0:OPT.assist===1;if(k==='autoSwitch')G.autoSwitch=OPT.autoSwitch===0}
-  rerender(UI.cur===menuScr?menuScr:optScr);
+  rerender(UI.cur===menuScr?menuScr:UI.cur===camScr?camScr:optScr);
 }
 function openOpts(from){optScr.from=from;show(optScr)}
+
+// «Κάμερα και εικόνα»: on top the real renderer on an empty pitch, one player dribbling a slow loop; under it the camera, the sliders, Αναλογία, Γραφικά.
+// While it is open the match (or the menu's game) is put aside whole and comes back on close.
+const camScr={el:$('camp'),from:null,sv:null,
+  open(from){
+    this.from=from;this.sv={G,mode,sd,EF,cam:Object.assign({},cam),oc:OPT.cam,in1:INPUT[1]};
+    const e=G&&mode==='match'?{stadium:G.env.stadium,weather:G.env.weather,time:G.env.time}:envOpts();
+    newMatch({level:1,mins:3,team:[OPT.team,OPT.opp],seed:7,env:e},null);
+    const t=G.teams[0],p=t.players[NP-1];G.phase='play';G.kickPending=null;G.cprev=true;G.autoSwitch=false;
+    for(const q of t.players.concat(G.teams[1].players))if(q!==p)Object.assign(q,{off:true,stun:1e9,x:CX,y:T-400,vx:0,vy:0});
+    G.all=[p];t.human=1;t.sel=p;INPUT[1]={x:0,y:0};Object.assign(p,{x:CX,y:CY+200,vx:0,vy:0});take(p);p.hold=0;ballStep(0);
+    mode='menu';Object.assign(cam,{i:OPT.cam,pb:0,zm:1});updateCam(1);show(this);
+  },
+  render(){
+    const cyc=(k,lab,v)=>btn('c:'+k,'<span>'+lab+'</span><b>◄ '+esc(v)+' ►</b>','orow');
+    this.el.innerHTML='<h2>Κάμερα και εικόνα</h2><canvas id="cpv" aria-hidden="true"></canvas>'+cyc('cam','Κάμερα','')+
+      SLIDERS.map(([k,lab])=>btn('s:'+k,'<span>'+lab+'</span><i class="trk"><u></u></i><b></b>','orow srow')).join('')+
+      ['aspect','gfx'].map(k=>{const o=OPTS.find(x=>x[0]===k);return cyc(k,o[1],o[2][OPT[k]])}).join('')+'<div class="row">'+btn('back','Πίσω')+'</div>';
+    onClicks(this.el,{c:k=>this.step(k,1),back:()=>this.back()});
+    this.el.querySelectorAll('.trk').forEach(tr=>{const k=tr.parentNode.dataset.id.slice(2),[,,a,b]=SLIDERS.find(x=>x[0]===k),
+      at=e=>{const r=tr.getBoundingClientRect();setSlider(k,a+(b-a)*clamp((e.clientX-r.left-r.height/2)/(r.width-r.height),0,1));this.sync()};   // mouse and touch drag the knob
+      tr.onpointerdown=e=>{e.preventDefault();tr.parentNode.focus();tr.setPointerCapture(e.pointerId);at(e);tr.onpointermove=at};
+      tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null}});
+    this.sync();
+  },
+  sync(){   // the values into the rows, in place (a drag keeps its element)
+    const c=OPT.cam,q=s=>this.el.querySelector('[data-id="'+s+'"]');q('c:cam').querySelector('b').textContent='◄ '+camName(c)+' ►';
+    for(const [k,,a,b] of SLIDERS){const r=q('s:'+k);r.querySelector('u').style.setProperty('--f',((OPT[k]-a)/(b-a)*100).toFixed(1)+'%');r.querySelector('b').textContent=slVal(k,OPT[k]);
+      if(c===3&&k!=='rpct')r.setAttribute('aria-disabled','true');else r.removeAttribute('aria-disabled')}   // «Όλο το γήπεδο» has its own view; a slider moved goes to «Δική μου»
+  },
+  step(k,d,big,end){   // a cycling row or a slider by one step (Shift: a big one; end: Home / End)
+    const sl=SLIDERS.find(x=>x[0]===k);
+    if(sl){const [,,a,b,st,bg]=sl;setSlider(k,end?(end<0?a:b):OPT[k]+d*(big?bg:st))}
+    else if(k==='cam'){const c=OPT.cam;setCam(end?(end<0?0:3):c===4?(d>0?0:3):(c+d+4)%4)}
+    else return changeOpt(k,d);   // (it draws the page anew)
+    this.sync();
+  },
+  onKey(e){const a=document.activeElement,id=a&&a.dataset.id||'',k=id.slice(2),c=e.code;
+    if(c==='Enter'||c==='NumpadEnter'){this.back();return true}
+    if(!/^[cs]:/.test(id))return false;
+    if(c==='ArrowLeft'||c==='ArrowRight'){this.step(k,c==='ArrowLeft'?-1:1,e.shiftKey);return true}
+    if(c==='Home'||c==='End'){this.step(k,0,false,c==='Home'?-1:1);return true}
+    return false},
+  frame(){   // each frame: the loop steering and the small picture
+    const g=G,p=g.all[0],b=g.ball,rx=380,ry=190,th=Math.atan2((p.y-CY)/ry,(p.x-CX)/rx)-.45,tx=b.owner===p?CX+rx*Math.cos(th):b.x,ty=b.owner===p?CY+ry*Math.sin(th):b.y,d=hyp(tx-p.x,ty-p.y)||1;
+    INPUT[1]={x:(tx-p.x)/d*.8,y:(ty-p.y)/d*.8};g.clock=g.mins*30;   // a slow loop round the centre circle; a ball he lost, he fetches
+    const v=$('cpv');if(!v)return;const w=Math.round(v.clientWidth*(devicePixelRatio||1)),h=Math.round(v.clientHeight*(devicePixelRatio||1));if(!w||!h)return;
+    if(v.width!==w)v.width=w;if(v.height!==h)v.height=h;
+    const s=Math.min(w/cv.width,h/cv.height),dw=cv.width*s,dh=cv.height*s,x=(w-dw)/2,y=(h-dh)/2,c=v.getContext('2d');
+    c.clearRect(0,0,w,h);c.drawImage(cv,x,y,dw,dh);c.strokeStyle='#7fae8a';c.lineWidth=2*(devicePixelRatio||1);c.strokeRect(x,y,dw,dh);
+  },
+  back(){const s=this.sv;G=s.G;mode=s.mode;sd=s.sd;EF=s.EF;Object.assign(cam,s.cam);INPUT[1]=s.in1;
+    if(cam.i===s.oc)cam.i=OPT.cam;if(G)updateCam(1);show(this.from);const b=this.from.el.querySelector('[data-id="camp"]');if(b)b.focus()}};
 
 // «Πλήκτρα»: Enter on a row, then the next key (or pad button) becomes its key
 const keyScr={el:$('keys'),wait:null,
@@ -3027,7 +3107,7 @@ function layout(w,h,force){
   const a=TEST&&!force?16/9:[clamp(w/h,4/3,21/9),16/9,4/3][OPT.aspect|0],sw=Math.min(w,h*a),sh=sw/a,st=$('stage').style;
   st.setProperty('--sw',sw+'px');st.setProperty('--sh',sh+'px');
   if(TEST&&!force){VW=960;SCALE=1;cv.width=960;cv.height=540;return}   // the test suite keeps the 960 × 540 it was tuned on
-  const dpr=devicePixelRatio||1,r=[Math.min(2,dpr),Math.min(3,Math.max(2,dpr)),1,.6][OPT.res|0];
+  const dpr=devicePixelRatio||1,r=OPT.rpct>=50?dpr*OPT.rpct/100:Math.min(2,dpr);   // Ανάλυση: a share of the screen's real pixels, «Αυτόματη» up to 2 per CSS px
   VW=Math.round(540*a);SCALE=sh*r/540;if(window.Head)Head.dpr=SCALE;cv.width=Math.round(VW*SCALE);cv.height=Math.round(540*SCALE);
 }
 const fullLab=()=>document.fullscreenElement?'Κανονική οθόνη':'Πλήρης οθόνη';
@@ -3455,7 +3535,7 @@ function compTeam(c){
   t.roster.forEach(m=>{if(c.fit[m.no]!=null)m.fit=c.fit[m.no]});applyBan(t,c.ban);t.auto=OPT.auto===1;t.comp=c;return t;
 }
 
-const SCREENS=[titleScr,menuScr,gridScr,pickScr,confirmScr,leagueScr,cupScr,optScr,keyScr,planScr,pracScr,pageScr];
+const SCREENS=[titleScr,menuScr,gridScr,pickScr,confirmScr,leagueScr,cupScr,optScr,keyScr,planScr,pracScr,pageScr,camScr];
 function startMatch(o){
   mode='match';show(null);audio();
   if(document.activeElement)document.activeElement.blur();
@@ -3693,9 +3773,59 @@ function runTest(){
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testGfx].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testGfx,testCam].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
+}
+// ---------- «Κάμερα και εικόνα» (the user, 2026-12-19): sliders, saving, keys, the projection, framing, the preview ----------
+function testCam(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)},r=[],f2=x=>x.toFixed(2),saved=store.get('soccer-options-v1'),o0=Object.assign({},OPT);
+  out.push('33. Κάμερα και εικόνα: ζουμ, κλίση, ανάλυση');
+  // the sliders stay in their ranges
+  const ends=SLIDERS.map(([k,,a,b])=>{setSlider(k,-1e3);const lo=OPT[k];setSlider(k,1e3);return [k,lo,OPT[k],a,b]});
+  r.push('άκρα: '+ends.map(([k,lo,hi])=>k+' '+lo+'…'+hi).join(' · '));
+  F(ends.every(([,lo,hi,a,b])=>lo===a&&hi===b),'ένα ρυθμιστικό βγαίνει από τα όριά του');
+  // saved and loaded; old options (a preset index, an Ανάλυση level) become slider values
+  setSlider('zoom',1.85);setSlider('tilt',.5);setSlider('rpct',80);loadOpts();
+  const keep=OPT.zoom===1.85&&OPT.tilt===.5&&OPT.rpct===80&&OPT.cam===4&&OPT.res===2&&CAMS[4].zoom===1.85;
+  store.set('soccer-options-v1',{cam:0,res:3});loadOpts();const old1=[OPT.zoom,OPT.tilt,OPT.rpct,OPT.res,OPT.cam];
+  store.set('soccer-options-v1',{cam:3,res:1});loadOpts();const old2=[OPT.zoom,OPT.rpct,OPT.res,OPT.cam];
+  r.push('φόρτωση: '+(keep?'κρατήθηκαν':'ΧΑΘΗΚΑΝ')+' · παλιά «Κοντινή, Χαμηλή» → '+old1.join('/')+' · παλιά «Όλο το γήπεδο, Υψηλή» → '+old2.join('/'));
+  F(keep,'οι τιμές των ρυθμιστικών δεν κρατήθηκαν μετά από φόρτωση');
+  F(old1+''===[CAMS[0].zoom,TILT,60,3,0]+''&&old2+''===[.7,100,1,3]+'','οι παλιές ρυθμίσεις (κάμερα, ανάλυση) δεν έγιναν σωστές τιμές ρυθμιστικών');
+  // P() reads the zoom and the tilt: a point 100 px right of and 500 px ahead of the camera
+  const at=(z,t)=>{OPT.zoom=z;OPT.tilt=t;OPT.cam=4;camSync();Object.assign(cam,{i:4,x:CX,yn:CY+500,zm:1,pb:0});const c=CAMS[4],k=z*c.D/(c.D+500),q=P(CX+100,CY,0);return {q,k,ok:Math.abs(q[0]-VW/2-100*k)<1e-6&&Math.abs(q[1]-(500-500*k*t))<1e-6}};
+  const a=at(1.4,TILT),b=at(2,TILT),c=at(1.4,.8);
+  r.push('σημείο: x '+f2(a.q[0]-VW/2)+' → '+f2(b.q[0]-VW/2)+' με ζουμ 2 · ύψος '+f2(a.q[1])+' → '+f2(c.q[1])+' με κλίση .8');
+  F(a.ok&&b.ok&&c.ok&&b.q[0]>a.q[0]&&c.q[1]<a.q[1],'η προβολή P() δεν ακολουθεί το ζουμ και την κλίση');
+  // the presets through the sliders are the presets; the set pieces stay framed on each
+  const same=[0,1,2].every(i=>{setCam(i);const u=CAMS[4];return u.zoom===CAMS[i].zoom&&Math.abs(u.D-CAMS[i].D)<1e-9&&u.tl===TILT});
+  const fr=setFrameCheck(seed);
+  r.push('προεπιλογές μέσα από τα ρυθμιστικά: '+(same?'ίδιες':'ΔΙΑΦΟΡΕΤΙΚΕΣ')+' · στημένες φάσεις: '+(fr.length?'ΕΞΩ: '+fr.join(' · '):'μέσα στην οθόνη και στις τρεις'));
+  F(same,'μια προεπιλογή μέσα από τα ρυθμιστικά δεν δίνει την ίδια κάμερα');F(!fr.length,'στημένη φάση εκτός οθόνης σε προεπιλεγμένη κάμερα');
+  // only keys: Ρυθμίσεις → «Κάμερα και εικόνα», every row, Esc; the match behind comes back
+  setCam(1);setSlider('rpct',45);OPT.aspect=0;OPT.gfx=0;game.start({level:1,mins:3,seed,auto:true});const g0=G,sk=(code,sh)=>dispatchEvent(new KeyboardEvent('keydown',{code,shiftKey:!!sh,bubbles:true,cancelable:true}));
+  mode='menu';optScr.from=menuScr;show(optScr);for(let i=0;i<20&&document.activeElement.dataset.id!=='camp';i++)key('ArrowDown');const go=document.activeElement.dataset.id==='camp';key('Enter');const open=UI.cur===camScr&&G!==g0;
+  const steps=[];
+  key('ArrowRight');steps.push(OPT.cam);                                 // Κάμερα: Κανονική → Μακρινή
+  key('ArrowDown');sk('ArrowRight',true);steps.push(OPT.zoom);key('End');steps.push(OPT.zoom,OPT.cam);   // Ζουμ: + Shift step, End
+  key('ArrowDown');key('ArrowLeft');steps.push(OPT.tilt);               // Κλίση: one step down
+  key('ArrowDown');key('End');key('ArrowLeft');steps.push(OPT.rpct,OPT.res);key('Home');steps.push(OPT.rpct);   // Ανάλυση
+  key('ArrowDown');key('ArrowRight');steps.push(OPT.aspect);key('ArrowLeft');key('ArrowDown');key('ArrowRight');steps.push(OPT.gfx);key('ArrowLeft');
+  key('Escape');const back=UI.cur===optScr&&G===g0&&cam.i===OPT.cam;
+  key('Enter');const re=UI.cur===camScr;key('Enter');const shut=UI.cur===optScr&&G===g0;
+  r.push('μόνο με πλήκτρα: '+(go&&open?'άνοιξε':'ΔΕΝ άνοιξε')+', τιμές '+steps.join(' / ')+', Esc '+(back?'πίσω, ο αγώνας ίδιος':'ΛΑΘΟΣ')+', Enter '+(re&&shut?'κλείνει':'ΔΕΝ κλείνει'));
+  F(go&&open&&back&&re&&shut,'η σελίδα «Κάμερα και εικόνα» δεν ανοίγει ή δεν κλείνει μόνο με πλήκτρα, ή δεν γύρισε ο αγώνας');
+  F(steps+''===[2,1.1,2.2,4,.61,95,1,45,1,1]+'','τα πλήκτρα δεν άλλαξαν σωστά τις γραμμές (Κάμερα, Ζουμ με Shift και End, Κλίση, Ανάλυση με End και Home, Αναλογία, Γραφικά)');
+  // the preview: one man dribbles a loop and the small picture is drawn, without errors
+  camScr.open(optScr);let err='',run=0,on=true;const p=G.all[0];let px=p.x,py=p.y;
+  try{for(let i=0;i<600;i++){simStep(1/60);updateCam(1/60);draw();camScr.frame();run+=hyp(p.x-px,p.y-py);px=p.x;py=p.y;on=on&&p.x>L&&p.x<R&&p.y>T&&p.y<B}}catch(e){err=e.message}
+  const v=$('cpv'),d=v&&v.width?v.getContext('2d').getImageData(0,0,v.width,v.height).data:[],cols=new Set();for(let i=0;i<d.length;i+=397*4)cols.add(d[i]<<16|d[i+1]<<8|d[i+2]);
+  r.push('προεπισκόπηση 10 s: '+(err?'ΣΦΑΛΜΑ '+err:'χωρίς σφάλμα')+', ο παίκτης έτρεξε '+Math.round(run)+' px, '+(on?'μέσα στο γήπεδο':'ΒΓΗΚΕ')+', μπάλα '+(G.ball.owner===p?'στα πόδια του':'μακριά')+', '+G.all.length+' παίκτης, '+cols.size+' χρώματα στην εικόνα');
+  F(!err&&run>400&&on&&G.all.length===1&&cols.size>5,'η προεπισκόπηση δεν ζωγραφίζει σωστά ή ο παίκτης δεν κάνει τον κύκλο του');
+  camScr.back();show(null);
+  OPT=o0;camSync();if(saved)store.set('soccer-options-v1',saved);else saveOpts();cam.i=1;
+  out.push('    '+r.join('\n    '));
 }
 // ---------- stadiums, weather, day and night (the user, 2026-12-18): the hooks in fixed set-ups ----------
 function testEnv(seed,out,fails){
@@ -5412,6 +5542,7 @@ else{
     if(!(mode==='match'&&(G.auto||G.paused)))for(let r=el;r>1e-6;r-=1/30)simStep(Math.min(r,1/30));
     if(mode==='menu'&&G.phase==='end')demo();
     updateCam(el);draw();hud();updateTouch(el);gfxWatch(performance.now()-w0,el);
+    if(UI.cur===camScr)camScr.frame();
     if(UI.cur===menuScr){const c=$('pvw');if(c)c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}   // the friendly page: a small live preview of the ground, weather and time
     requestAnimationFrame(frame);
   };
