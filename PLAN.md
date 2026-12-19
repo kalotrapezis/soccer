@@ -1720,6 +1720,54 @@ The user changed their mind: **two players never share one keyboard.** One playe
 - In a league match, a team that is not one of the players' cannot take a human by default, but the sides screen may put any user on any side (the user asked for the freedom to switch). The result counts the same.
 
 **Tests.** Keys: the new defaults, the v2 storage key, an old v1 map is ignored, hint text uses the new letters. League: 2 players, each match of a human team is played (game.input driven), human vs human = home human + CPU away, table and per-team fit/prep kept, saving/loading an old one-player league. Sides: every combination left/middle/right switches control at once, the middle-middle match runs to the end with no human, keyboard-only use of the screen. Never widen any band.
+### The ball as a real body, with a soft lock (the user, 2026-12-18)
+The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
+- `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;
+- the dribble never leaves the foot;
+- game gravity is about 4.6× real, so lofted balls fall short and dry, and ground balls never hop.
+
+The user's own refinement, which is the rule for this batch: in every football game the ball is partly a magnet, because you don't have full control. It is very hard to control a player with arrows in a 3D-like space. So the ball locks onto the player until another player comes alongside and a duel unlocks it. It doesn't come loose by itself, except:
+- when the run key knocks it on;
+- after a very inaccurate pass;
+- at a cross.
+
+**So: look and behave like a real ball, possess like a game.**
+1. **A soft lock in possession.** The ball is always simulated as a free body and drawn where it really is. The carrier's touches are impulses with the foot surface from the reception lab, at the right moments:
+   - a touch every 2–3 strides when running;
+   - closer and more often for a good dribbler (dri, ctl);
+   - bigger at a sprint.
+
+   An invisible assist steers each touch so it lands where the carrier will be: he never loses it on his own. Only an opponent's challenge (a duel), the knock-on (which stays catchable, as already ruled), or leaving it on purpose ends possession.
+2. **Reception: physical and assisted.** The ball arrives with real speed, height, spin and bounce, and the receiver meets it with the technique and surface the reception lab chooses: inside, sole, thigh, chest, a stretch and so on. The lab's outcomes show in how the ball moves:
+   - a clean cushion;
+   - a heavy touch that runs 1.5–4 m but stays his ball unless an opponent is closer;
+   - a deflection or miss only when the pass was very bad, the ball very hard, he is pressed, or it was out of his reach.
+
+   A loose ball nobody is near is picked up by the intended receiver's next touch. Easy passes almost always end at his feet, as the user expects from football games.
+3. **Real ball physics:** real gravity, scaled with the pitch's px per metre (convert heights, not times); bounce restitution; rolling and sliding friction; spin, meaning curl from the foot surface and backspin on lofted balls; small hops on long ground passes; and the weather hooks (ENV_FX).
+4. **The body model** (body/skeleton.js) drives the contact: the touch happens at the clip's contact frame, with the foot on the ball.
+**The user's sharper rule** (2026-12-18, same evening): it is lock to lock in reality, even when a cross is off and the player strains to reach it, walks back, stretches a leg or chests it. Those are just many different ways the lock is shown, to look more real. So:
+- **The decision stays a lock.** The engine decides possession as games do: the intended or nearest receiver gets it, unless an opponent contests it (a duel), or the ball is truly out of anyone's reach (a very bad pass, a cross nobody can meet).
+- **The realism is the presentation of the lock.** The body model and the ball choose how the lock looks:
+  - the technique and surface (inside, sole, thigh, chest, header down, stretch, half-turn);
+  - the receiver's adjustment: walking back, a side step, a lunge, a jump;
+  - the ball's visible path into the chosen body part (cushion, small bounce, heavy-looking touch that he then gathers).
+
+  An invisible assist bends the ball's last part of the path and the timing slightly, so the contact always looks right.
+- **How it unlocks: the magnet has a reach** (the user, 2026-12-18). The lock is distance.
+  - When a pass or cross is played, the intended receiver (and any nearby player, of either side) runs to where he can meet the ball.
+  - If he gets within his reach envelope (from the body model: leg, steps by acc, chest and head height, jump) in time, it locks, in whatever way it looks.
+  - If he can't, for example a bad cross that runs ahead of him or behind him, the ball is free: it runs out for a throw-in or a goal kick, or whoever reaches first gets it, an opponent included. It is not given to the right player.
+  - So a pass's quality (the passer, distance, weather) decides where and when the ball arrives, and that alone decides who can lock it.
+  - Calibrate the reach and the share of bad crosses and passes that end loose from the late-90s gameplay video study (docs/video-lock-study.md).
+- **The reception lab's probabilities become presentation weights.** They choose which way the lock looks (a clean cushion or an awkward stretch that he still gets), and they set a small time cost: an awkward reception takes longer, so a nearby opponent can arrive. They do not decide a loss by themselves.
+
+5. **Targets:**
+   - a carrier dribbling alone for 10 s never loses the ball;
+   - an easy 15 m ground pass from a 75 passer to a 75 receiver ends at his feet in at least 95 % of the tries, with no opponent near;
+   - a hard, badly aimed or contested pass creates loose balls at a measurable rate;
+   - all existing flow bands (possession, completion, goals) still hold.
+6. **Order:** the batch comes right after engine batch A is merged (the user, 2026-12-18), before the play styles and set pieces v2.
 
 ## Controller (version 2)
 
