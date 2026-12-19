@@ -2164,6 +2164,39 @@ The user, about the seed-173 failure «a set piece is taken while a player is st
 
 **Order:** with the officials' signals and the end-of-match scene, because all three are scenes with the same camera and poses.
 
+### Seen while playing the new graphics (the user, 2026-12-19, evening)
+
+**1. A cut before every restart.**
+- **What the user saw:** at a corner, the keeper was still lying in his dive from the shot before. The picture went straight from play to the set-up, with no cut.
+- **The rule:** when the ball goes out, or play stops for a foul, a card or a goal, the next set piece starts after a short **cut**. The picture fades or the camera cuts for about .3 s. During the cut the players are put in sensible places and neutral poses: the keeper is up, nobody is mid-dive or mid-slide, a man who was down is up (unless he is being treated).
+- **No cut** for the quick free kick and the quick throw-in, by design (see «After a foul»).
+- **Test:** at the first frame of every set-up, nobody is in a dive, a slide or a fall pose, and the keeper stands.
+
+**2. Actions on screen are over too fast.**
+- **What the user saw:** running is fine, but first touches (control) and saves happen in an instant: «I see them but I can't catch them».
+- **The rule:** the picture must last as long as the real movement, even when the engine's decision takes less time. The drawn clip plays to its end after the engine's pose time has run out, unless a new action starts. Real durations:
+  - a first touch or control (chest, thigh, sole stop): .5–.7 s from the reach to the ball settled;
+  - a keeper's save: the dive takes .4–.6 s in the air, then he lies for about 1 s and is up in 1.2–1.4 s (see `docs/keeper-technique.md`, `docs/player-limits.md`);
+  - a catch at the chest: .3–.4 s with the give;
+  - a slide: .6–.8 s on the ground.
+
+  Graphics v2 speeds the dive ×1.7, the slide ×2.2 and the fall ×1.3 to keep pace with the engine. That goes; the engine's timings move toward the real ones in the realism batch.
+- **Test:** each of those clips is on screen at least its real minimum.
+
+**3. Replays of the good moments, in slow motion, with a closer camera.**
+- **What to keep:** a ring buffer of the last 8 s: every man's position, facing and pose, the ball, and the officials. It costs only memory.
+- **When:** after a goal, a big save, the woodwork, a near miss inside the box, or the keeper coming out for a one-on-one. The replay starts when play stops: the ball is out or there is a goal.
+- **How:**
+  - about 4–6 s around the moment, at ×.4–.5 speed;
+  - a closer, lower camera near the goal or on the keeper (zoom about 2.4, low tilt), moving with the ball;
+  - a small «ΕΠΑΝΑΛΗΨΗ» label;
+  - any key skips it;
+  - a goal replay can also show a second angle, from behind the goal like the penalty camera.
+- **Options:** Επαναλήψεις: Ναι / Μόνο γκολ / Όχι. They are off in tests, and the match clock never runs during one.
+- **Test:** a scripted goal makes a replay of the last seconds, the frames match the recorded states, the speed is ×.4–.5 and a key skips it.
+
+**Order:** items 1 and 3 go with the scene batch (the foul scene, the officials' signals, the end of the match), because they share the cut, the close camera and the poses. Item 2's drawing part also goes with the scenes; its engine timing goes with the realism batch.
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
