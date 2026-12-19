@@ -2449,6 +2449,12 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - the largest gap had a median of 5.1 m when lost (3.5–10.6 m) and 4.3 m when kept (3.0–5.2);
    - the ball ran 11–16 m before he reached it again.
 
+   **The user's measure (2026-12-19): «two knocks and he reached the goal».** The number that matters is not the largest gap but how far the ball travels per knock: 11–16 m. Two knocks are about 30 m, from the halfway line to the box, almost a whole penalty area each. A defender has all the time in the world. New targets:
+   - a run-key knock travels about 6–8 m, as a real knock at full sprint (a close dribble touch is 2–4 m);
+   - the largest gap is about 1.5–2.5 m for an average dribbler;
+   - two knocks cover about 15 m, not 30.
+
+   Check it on video against the penalty area (16.5 m deep).
    The approved targets were 2.5–3 m for a good dribbler and 3.5–4 m for an average one, and these men had Ντρίμπλα 59–73. In play the gaps are 1–2 m longer than in the lab, and up to 10.6 m (a chain or a stray knock). Check the lab against play on the replay video: the defenders' pressure, the knock at full sprint, the chain factor ×1.5, and the ball rolling on with low friction. Bring a match knock to about 3–4 m for these men, so he keeps it unless a defender is right there.
 6c. **Free kicks: the line says «over the wall», the ball never goes over** (the user, in practice). The drawn aim line shows a path over the wall, but the struck ball always hits it. The CPU did score from a free kick, and the tests pass, but the user could not. Likely causes:
    - the preview line and the real flight disagree (the shots batch's `flySim`, spin and lift, the height error in `strike()`);
