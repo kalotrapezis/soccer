@@ -1663,9 +1663,23 @@ The user: the penalty is shown from the player's side, not from above; and at a 
 - Remove manual keeper control: `inp.keeper`, `t.kctl`, its yellow ring, its hint line («Βουτιά / Έξοδος / Τερματοφ.»), its test lines. Key label for that action: «Πάσα στον χώρο / έξοδος τερματοφύλακα».
 - Test: an attacker dribbling at goal from 25–35 m, key held → the keeper is off his line within .3 s and closes him down; released → he goes back; the player never controls the keeper.
 
+**The shot key turns him and shoots, in one move (the user, 2026-12-19).** The user ran across the pitch shielding the ball, saw a window and pressed shoot meaning «turn your body and hit it». Steering him to face goal first is no option: that time loses the ball. Today, with the ball at his feet and goal 60–120° off his facing, he steers for up to .35 s and then shoots; only a first-time shot gets the swivel (`r.turn`).
+- With the ball at his feet, goal up to 120° off: the shot goes at once as a shot on the turn (`r.turn`, the pose 'turn', the same accuracy and power as the first-time turn shot: Σουτ × .6 at worst, power ≥ .6). No steering wind-up.
+- Goal more than 120° off (his back to goal): a quick pivot of at most .2 s, then the same shot on the turn.
+- Test: running across (90°) at sprint with a defender 2 m behind: the shot leaves within .1 s, at goal (direction error like today's turn shot), the defender does not get the ball first; back to goal: leaves within .25 s.
+
 **An overhit shot goes over the bar, not out to the touchline.** Measured on 2026-12-19 in a lab (30 shots each, 15–25 m, standing, running at goal, running to the touchline, facing away): a normal press always turns to goal (direction error 0–22°, no shot out for a throw-in). Held past .78 of the bar (red, about .28 s of holding) the sideways error is ×2.5 and shots go 45–66° off, out near the corner flag or the touchline. That is what the user saw.
 - Red keeps its height (over the bar) but its sideways error is the yellow one (×1.6), not ×2.5.
 - Test: red against yellow from the same spots: red is not wider than yellow (×1.1 at most, same seeds), more of red goes over the bar, none of 30 red shots from 15–25 m in front goes out over the touchline.
+
+### A play log inside the game (the user, 2026-12-19)
+
+To find mistakes from real play: the game writes down what the human did and what came of it.
+- Option in Ρυθμίσεις: «Καταγραφή παιχνιδιού: Όχι / Ναι» (default Όχι; on a file:// or localhost page default Ναι). It costs nothing when off.
+- One line per human action, in plain Greek-readable text with numbers: match clock, real time, our man (number, position, Ντρίμπλα, Κοντρόλ, Τελείωμα, Ταχύτητα, energy), what he did (pass/shot/cross/through/knock-on/tackle/trick/restart), the key hold time and the bar zone, the angle between his facing and the kick, the aimed direction and the actual one, ball speed, and the outcome when it is known: how far the ball went (m) until the next touch, who touched it next (ours/theirs), out (which restart), saved, goal, lost the ball within 2 s. Knock-ons: the gap at its largest (m) and the distance until he got it back or lost it.
+- At full time (and with Ctrl+Alt+L at any moment) the log is downloaded as a text file «podosfairo-log-YYYY-MM-DD-HHMM.txt» (a Blob download: works on GitHub Pages too, no server). The last 3 matches are also kept in localStorage (cap the size).
+- No names of real people, nothing sent anywhere.
+- Test: a short bot match with the log on: the file text has the header, at least one shot, one pass and one knock-on line with the outcome filled in; off = no lines, no download.
 
 ### New default keys, a league for many players, the sides screen (the user, 2026-12-19)
 
