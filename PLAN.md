@@ -1904,6 +1904,7 @@ The user's own refinement, which is the rule for this batch: in every football g
 - **Old saved options:** a `cam` index becomes that preset's zoom and 38°; a `res` level becomes Αυτόματη / 100 / 75 / 60 %.
 - **The follow keeps the ball at the same screen height at any tilt** (the depth ahead of the camera × .62 / tilt). The penalty view (PCAM) is untouched; it blends from the chosen tilt.
 - **Keys:** ↑ ↓ row, ← → step (Shift: big), Home / End the ends, Enter or Esc closes; the pad's d-pad the same; the mouse and touch drag the knob.
+- **Grass run-off round the pitch (the user, 2026-12-19):** the near boards stand 5 m past the touchline (runOff: Παλιό Δημοτικό 6 m, Νέα Αρένα 4.25 m), the end boards 0.5 m more, in one row behind each goal; the far side keeps its 4 m before the benches and the stand. The Πεδιάδα track runs outside the boards. A corner taker, a thrower and a goal-kick keeper stand on grass, clear of the boards. «Με μπάντες» keeps its boards at the pitch edge, where the ball bounces. Ball out, the camera limits, the minimap, the lights and the penalty camera's end stand (7.5 m) are unchanged.
 - **Test 33** (testCam): ranges clamp, save and load, old options convert, keys only, P() follows zoom and tilt, the set-piece framing at each preset, the preview draws.
 
 ## Controller (version 2)

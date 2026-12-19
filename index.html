@@ -2757,12 +2757,13 @@ const ENV_COLD=1.1;   // below 5 °C (not snow): energy drains 10 % faster
 const ENV_TEMP=[[18,14,10],[13,11,8],[9,8,6],[7,6,4],[2,0,-2]];   // °C by weather × time
 // five invented grounds (no real places). lights: 'corner' 4 towers · 'side4' 2 towers a side · 'side6' 3 short poles a side · 'roof6'/'roof8' along both roofs
 const STADIUMS=[
-  {n:'Παλιό Δημοτικό',rows:9,stand:'#3a4150',x0:-320,x1:320,mow:'v16',grass:['#3a913d','#33843a'],edge:'#2a672d',lights:'side4'},   // the look the game had until now
+  {n:'Παλιό Δημοτικό',ro:120,rows:9,stand:'#3a4150',x0:-320,x1:320,mow:'v16',grass:['#3a913d','#33843a'],edge:'#2a672d',lights:'side4'},   // the look the game had until now
   {n:'Στάδιο του Λιμανιού',rows:11,stand:'#28456f',x0:-320,x1:320,roof:'#c9ced6',mow:'v10',grass:['#3b9442','#337f3a'],edge:'#2d6a33',lights:'roof6'},
   {n:'Ορεινό Γήπεδο',rows:5,stand:'#6b5a48',x0:250,x1:-250,open:'hills',mow:'check',grass:['#3e8a38','#357a31'],edge:'#2f6630',lights:'side6'},
-  {n:'Νέα Αρένα',rows:14,stand:'#6e1f2a',x0:-320,x1:320,roof:'#2a2e36',mow:'diag',grass:['#35963f','#2e8538'],edge:'#296a2f',lights:'roof8'},
+  {n:'Νέα Αρένα',ro:85,rows:14,stand:'#6e1f2a',x0:-320,x1:320,roof:'#2a2e36',mow:'diag',grass:['#35963f','#2e8538'],edge:'#296a2f',lights:'roof8'},
   {n:'Γήπεδο της Πεδιάδας',rows:6,stand:'#7d838b',x0:350,x1:-350,open:'trees',track:1,mow:'h',grass:['#46983d','#3d8736'],edge:'#3b7a35',lights:'corner'}];
 const HOME=[3,3,1,0,0,1,4,2];   // each team's home ground, by TEAMS index (8 teams over 5 grounds)
+const runOff=st=>st.ro||100;   // grass between the touchline and the near boards (px; 20 = 1 m), the ends 10 more; the far side keeps its 4 m before the benches and the stand (the user, 2026-12-19)
 const standTop=st=>16+st.rows*15+12,roofZ=st=>standTop(st)+38;
 function envLights(st){
   const H=380,f=(xs,y,z)=>xs.map(x=>[x,y,z]),both=(xs,dy,z)=>f(xs,PT-dy,z).concat(f(xs,B+dy,z));
@@ -2957,9 +2958,10 @@ function drawStadium(){
   if(S.roof)envRoof(S,top);
   if(tm)quad([[sx0,PT-95,0],[sx1,PT-95,0],[sx1,back,top],[sx0,back,top]],'rgba(0,0,12,'+(tm===2?.62:.2)+')');   // dusk and night: the stands fall dark, the pitch is lit
   if(S.roof)envLamps(S,tm,true);
-  quad([[L-1200,PT-95,0],[R+1200,PT-95,0],[R+1200,B+120,0],[L-1200,B+120,0]],E.snowEdge||E.edge);   // wide, so no sky shows beside a far view; in snow it lies white off the pitch
-  if(S.track){quad([[L-125,PT-92,0],[R+125,PT-92,0],[R+125,B+110,0],[L-125,B+110,0]],w===4?'#e6e2e0':'#a4533f');quad([[L-70,PT-40,0],[R+70,PT-40,0],[R+70,B+58,0],[L-70,B+58,0]],E.snowEdge||E.edge);   // a running track
-    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;for(const d of [52,70,88])path([[L-70-(d-52),PT-40-d+52,0],[R+70+(d-52),PT-40-d+52,0],[R+70+(d-52),B+58+d-52,0],[L-70-(d-52),B+58+d-52,0]],true),ctx.stroke()}
+  quad([[L-1200,PT-95,0],[R+1200,PT-95,0],[R+1200,B+300,0],[L-1200,B+300,0]],E.snowEdge||E.edge);   // wide, so no sky shows beside a far view; in snow it lies white off the pitch
+  const ro=runOff(S),re=ro+10;
+  if(S.track){const e=re+12,n=ro+12;quad([[L-e-55,PT-92,0],[R+e+55,PT-92,0],[R+e+55,B+n+52,0],[L-e-55,B+n+52,0]],w===4?'#e6e2e0':'#a4533f');quad([[L-e,PT-40,0],[R+e,PT-40,0],[R+e,B+n,0],[L-e,B+n,0]],E.snowEdge||E.edge);   // a running track, outside the boards
+    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;for(const d of [0,18,36])path([[L-e-d,PT-40-d,0],[R+e+d,PT-40-d,0],[R+e+d,B+n+d,0],[L-e-d,B+n+d,0]],true),ctx.stroke()}
   if(w===4){quad([[L-24,PT-24,0],[R+24,PT-24,0],[R+24,B+24,0],[L-24,B+24,0]],E.edge);envBanks(-1)}   // snow: the pitch and a strip round it cleared, banks piled by the far touchline and behind the goals
   envMow(S,E);
   if(tm===2&&OPT.res!==3)envPools(E);
@@ -2976,12 +2978,13 @@ function drawStadium(){
   ctx.fillStyle='#fff';for(const x of [L+PEN,CX,R-PEN]){const s=P(x,CY,0);ctx.beginPath();ctx.ellipse(s[0],s[1],3*s[2],1.6*s[2],0,0,7);ctx.fill()}
   if(cam.pb>0)envEndStand(S,E,cam.pd);   // PENCAM: the stand behind the goal we look at
   // boards: plain colour panels, no text
-  const by=G.rules===0?PT-80:PT-12;   // with lines the boards stand back behind the benches
-  for(let x=L-60,i=0;x<R+60;x+=160,i++)vpanel(x,by,Math.min(x+160,R+60),by,24,PANELS[i%6]);
+  const by=G.rules===0?PT-80:PT-12,bx=G.rules===0?re:60;   // with lines the boards stand back (behind the benches; at the ends and the near side past a grass run-off); «Με μπάντες»: at the pitch edge, where the ball bounces
+  for(let x=L-bx,i=0;x<R+bx;x+=160,i++)vpanel(x,by,Math.min(x+160,R+bx),by,24,PANELS[i%6]);
   vpanel(CX-70,by,CX+70,by,24,'#f4f4f4');
   if(!hid(CX,by))G.teams.forEach((t,i)=>{const s=P(CX+(i?28:-28),by,22);drawEmblem(t.ti,s[0],s[1],20*s[2])});
   if(G.rules===0&&!hid(CX,PT-60))drawBenches();
   for(const s of [-1,1]){const x=s<0?L-8:R+8;
+    if(G.rules===0){const xe=s<0?L-re:R+re;vpanel(xe,PT-80,xe,CY,24,PANELS[s<0?0:2]);vpanel(xe,CY,xe,B+ro,24,PANELS[s<0?3:4]);continue}   // the ends: one row behind the goal, past the run-off
     vpanel(x,PT-12,x,CY-GH,24,PANELS[s<0?0:2]);vpanel(x,CY+GH,x,B+12,24,PANELS[s<0?3:4]);
     vpanel(x+s*(NET+12),CY-GH-6,x+s*(NET+12),CY+GH+6,24,PANELS[s<0?1:5])}
   for(const s of [-1,1])drawGoal(s);
@@ -3479,8 +3482,8 @@ function draw(){
     if(r.autoIn>0&&r.autoIn<=10)bigText((r.kind==='penalty'?T('Εκτέλεση σε '):T('Καθυστέρηση: '))+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
     if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?T(PAD_N[km.pad.sprint]):keyName(km.keys.sprint[0]))+T(': όλοι μπροστά'),r.autoIn>0&&r.autoIn<=10?112:86,17,'#cfe3d2')}}
   if(G.env.weather===4)envBanks(1);
-  for(let x=L-60,i=3;x<R+60;x+=160,i++)vpanel(x,B+12,Math.min(x+160,R+60),B+12,24,PANELS[i%6]);
-  if(G.restart&&G.restart.kind==='throwin'&&G.restart.taker&&G.restart.taker.y>CY)dp(G.restart.taker);   // a near-side thrower is drawn over the near board
+  {const ro=G.rules===0?runOff(G.env.st):12,e=G.rules===0?ro+10:60;for(let x=L-e,i=3;x<R+e;x+=160,i++)vpanel(x,B+ro,Math.min(x+160,R+e),B+ro,24,PANELS[i%6])}   // the near boards
+  if(G.restart&&(G.restart.kind==='throwin'||G.restart.kind==='corner')&&G.restart.taker&&G.restart.taker.y>CY)dp(G.restart.taker);   // a near-side thrower or corner taker is drawn over the near board
   drawWeather();
   {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?null:E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
   if(mode!=='match')return;
