@@ -1808,6 +1808,13 @@ The user: the way our ball rolls and bounces does not look good, and it may be t
 - **Not done:** the penalty camera sees the patches as the TV camera would (a small error in their place, not in their motion).
 - **Test 32:** the patches turn while it rolls and stand still when it stops; the drawn diameter .139 of a 180 cm man; `drawBall` about 45 µs (one ball a frame).
 
+**The ball's design (the user's reference picture, 2026-12-19; done on `graphics`).** A stock picture of three balls was the style reference only: bold flowing bands, teardrop panels, thin lines. The layout is our own.
+- `ballPic` and `BALLG` in `index.html`. The design lives on the ball: three wavy bands round one axis (54° south, the equator, 54° north), each swelling twice on its way round, a teardrop in every swelling (six), a thin line along each band's edges and inside each teardrop. The points are made once; each drawing turns them by `b.rot` and flattens them to the screen (a point on the far side goes to the rim). It replaces the six patches.
+- **Level of detail:** under 5 px of radius (every match camera) the two-tone bands only, 18 steps a band; from 5 px (close-ups, a big screen) the teardrops and the thin lines too, 64 steps.
+- **Colourways** (`BALLC`, `ballKit()`): white with black bands and blue lines in a friendly; black with yellow bands and blue teardrops in the league; black with white bands, blue teardrops and yellow lines in the cup; orange with dark brown bands in snow, whatever the match.
+- The shading is now a gradient over the design (a highlight on the light's side, darker toward the far rim); the penalty camera's own direction and tilt are used, so the design is right there too.
+- **Test 32:** the design turns while rolling and stands still when stopped (as before); the colourway follows the match kind; the snow ball is orange, the league's yellow, the friendly's white (pixels of a 24 px ball); `drawBall` about 50 µs, limit 80.
+
 ### The ball as a real body, with a soft lock (the user, 2026-12-18)
 The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
 - `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;

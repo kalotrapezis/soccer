@@ -2499,9 +2499,9 @@ function star(x,y,r,c){
   ctx.fill();
 }
 // the ball's look (PLAN «The ball: size, look and roll», part A): drawn BD px of radius (the physics keeps BR = 5, so nothing in play changes), shaded from the light's side,
-// six dark patches on it that turn with b.rot. shortcut: the patches assume the TV camera's tilt (the penalty camera sees them a little off); a curler has no side spin, the engine has none yet.
+// its design (ballPic) turns with b.rot. shortcut: a curler has no side spin, the engine has none yet.
 const BD=2.5;
-// b.rot = the ball's orientation: three axes (9 numbers), the patches sit on both ends of each. On the ground it rolls over what it travelled; in the air it keeps the spin it left with
+// b.rot = the ball's orientation: three axes (9 numbers). On the ground it rolls over what it travelled; in the air it keeps the spin it left with
 function ballTurn(b){
   const t=G.t;if(!b.rot){b.rot=[1,0,0,0,.8,.6,0,-.6,.8];b.rx=b.x;b.ry=b.y;b.rt=t;b.sp=null}
   const dt=clamp(t-b.rt,0,.1),dx=b.x-b.rx,dy=b.y-b.ry,d=hyp(dx,dy);b.rt=t;b.rx=b.x;b.ry=b.y;
@@ -2520,14 +2520,50 @@ function drawBall(){
   for(const [dx,dy,a] of envShadows(b.x,b.y,b.z+BD)){const q=P(b.x+dx,b.y+dy,0);ctx.fillStyle='rgba(0,0,0,'+Math.min(.4,a*1.1).toFixed(3)+')';ctx.beginPath();ctx.ellipse(q[0],q[1],BD*k,BD*.44*k,0,0,7);ctx.fill()}
   // light on the sun's side (the shadow points away from it) and from above; at night from above only
   let lx=0,ly=-.5;if(sun){const h=hyp(sun.dx,sun.dy*TILT)||1;lx=-sun.dx/h*.4;ly=-sun.dy*TILT/h*.4-.35}
-  const gr=ctx.createRadialGradient(cx+lx*r,cy+ly*r,r*.1,cx,cy,r*1.05);gr.addColorStop(0,snow?'#ffa35c':'#fff');gr.addColorStop(.55,snow?'#ff7417':'#eef0f2');gr.addColorStop(1,snow?'#a8430a':'#8f96a1');
-  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
-  // the patches: only those on our side, flattened toward the rim; a tiny ball shows one or two
-  const M=b.rot,C=Math.sqrt(1-TILT*TILT),n=r<3?3:6,pr=r*(r<3?.5:.42);ctx.fillStyle=snow?'#4a1c00':'#1d1d1f';ctx.beginPath();
-  for(let i=0;i<n;i++){const j=3*(i>>1),sg=i&1?-1:1,x=M[j]*sg,y=M[j+1]*sg,z=M[j+2]*sg,e=y*C+z*TILT;if(e<.12)continue;
-    const X=cx+x*r*.92,Y=cy+(y*TILT-z*C)*r*.92,a=Math.atan2(y*TILT-z*C,x);ctx.moveTo(X+Math.cos(a)*pr*e,Y+Math.sin(a)*pr*e);ctx.ellipse(X,Y,pr*e,pr,a,0,7)}
-  ctx.fill();
-  ctx.strokeStyle='#2a2a2a';ctx.lineWidth=.55;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();
+  const q=cam.pb>0?cam.q:null;   // the penalty camera looks along its own direction
+  ballPic(ctx,cx,cy,r,b.rot,ballKit(),q?q.rx:1,q?q.ry:0,q?-q.fx:0,q?-q.fy:1,q?Math.min(.95,q.tl):TILT,lx,ly);
+}
+// ---------- the ball's design (the user's reference, 2026-12-19: flowing bands, teardrop panels, thin lines; this layout is our own) ----------
+// It lives on the ball: three wavy bands round one axis (at 54° south, the equator, 54° north), each swelling twice on its way round, a teardrop in every swelling,
+// a thin line along each band's edges and inside each teardrop. Points are made once (BALLG); each drawing turns them by b.rot and flattens them to the screen.
+const BALLC=[['#f5f5f2','#16171a','#f5f5f2','#2f6fe0'],['#16171a','#f2d21f','#2f7df0','#f6e88a'],['#16171a','#f1f1ee','#2f7df0','#f2d21f'],['#ff7a1a','#3a1500','#ffd9a8','#fff1dd']];   // base, bands, teardrops, lines: white (friendly), yellow (league), black (cup), orange (snow)
+const ballKit=()=>G.env&&G.env.weather===4?3:G.comp&&COMP?(COMP.kind==='league'?1:2):0;
+const BALLG=(()=>{
+  const D=Math.PI/180,pt=(t,la)=>[Math.cos(la)*Math.cos(t),Math.cos(la)*Math.sin(t),Math.sin(la)];
+  const mk=N=>{const bands=[],lines=[],drops=[],inner=[];
+    for(let j=0;j<3;j++){const la0=(j-1)*54*D,A=(j===1?12:9)*D,w0=(j===1?5:4)*D,w1=(j===1?17:14)*D,ph=j*.9;
+      const lat=t=>la0+A*Math.sin(2*t+ph),wid=t=>w0+(w1-w0)*Math.pow(.5+.5*Math.cos(2*t+ph+1.2),1.5);
+      const lo=[],hi=[],l0=[],l1=[];for(let i=0;i<N;i++){const t=2*Math.PI*i/N;lo.push(pt(t,lat(t)-wid(t)));hi.push(pt(t,lat(t)+wid(t)));l0.push(pt(t,lat(t)-wid(t)-4*D));l1.push(pt(t,lat(t)+wid(t)+4*D))}
+      bands.push([lo,hi]);lines.push(l0,l1);
+      for(let k=0;k<2;k++){const t=(-ph-1.2)/2+k*Math.PI,c=pt(t,lat(t)),n=pt(t+.02,lat(t+.02)),e1=[n[0]-c[0],n[1]-c[1],n[2]-c[2]],l=hyp(e1[0],e1[1],e1[2]);e1.forEach((v,i)=>e1[i]=v/l);   // along the band
+        const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]],L=(j===1?.46:.4),W=w1;
+        for(const [sc,list] of [[1,drops],[.6,inner]]){const o=[];for(let i=0;i<20;i++){const th=2*Math.PI*i/20,u=L*Math.cos(th)*sc,v=(W*Math.sin(th)*Math.pow(Math.sin(th/2),1.5)*1.05+.4*u*u)*sc*(k?-1:1);   // pointed where it leads, round behind, bent a little
+          const x=c[0]+e1[0]*u+e2[0]*v,y=c[1]+e1[1]*u+e2[1]*v,z=c[2]+e1[2]*u+e2[2]*v,h=hyp(x,y,z);o.push([x/h,y/h,z/h])}list.push(o)}}}
+    return {bands,lines,drops,inner}};
+  return [mk(18),mk(64)]})();   // game size, close up
+// one ball: c = canvas context, M = its axes (b.rot), kit = a row of BALLC, (rx, ry) = the screen's right on the pitch, (tx, ty) = toward the camera, T = the camera's tilt, (lx, ly) = where the light sits
+const BXY=new Float64Array(2);
+function ballPic(c,cx,cy,r,M,kit,rx,ry,tx,ty,T,lx,ly){
+  const K=BALLC[kit],full=r>=5,G0=BALLG[full?1:0],C=Math.sqrt(1-T*T);
+  // a point of the ball on the screen; one on the far side goes to the rim, so that a shape passing behind is cut there. Returns its depth toward the camera
+  const pj=p=>{const x=p[0]*M[0]+p[1]*M[3]+p[2]*M[6],y=p[0]*M[1]+p[1]*M[4]+p[2]*M[7],z=p[0]*M[2]+p[1]*M[5]+p[2]*M[8],tw=x*tx+y*ty;let X=x*rx+y*ry,Y=tw*T-z*C;const e=tw*C+z*T;
+    if(e<0){const l=hyp(X,Y)||1;X/=l;Y/=l}BXY[0]=cx+X*r;BXY[1]=cy+Y*r;return e};
+  c.fillStyle=K[0];c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
+  c.fillStyle=K[1];c.beginPath();
+  for(const [lo,hi] of G0.bands){const N=lo.length;let e0=pj(lo[N-1]),x0=BXY[0],y0=BXY[1],e1=pj(hi[N-1]),x1=BXY[0],y1=BXY[1];
+    for(let i=0;i<N;i++){const e2=pj(lo[i]),x2=BXY[0],y2=BXY[1],e3=pj(hi[i]),x3=BXY[0],y3=BXY[1];
+      if(e0>0||e1>0||e2>0||e3>0){c.moveTo(x0,y0);c.lineTo(x2,y2);c.lineTo(x3,y3);c.lineTo(x1,y1);c.closePath()}
+      e0=e2;x0=x2;y0=y2;e1=e3;x1=x3;y1=y3}}
+  c.fill();
+  if(full){
+    const poly=(o,close)=>{let on=false,any=false;for(let i=0;i<=o.length;i++){if(i===o.length&&!close)break;const e=pj(o[i%o.length]);if(close===2){any=any||e>0;i?c.lineTo(BXY[0],BXY[1]):c.moveTo(BXY[0],BXY[1]);continue}
+      if(e>.03){on?c.lineTo(BXY[0],BXY[1]):c.moveTo(BXY[0],BXY[1]);on=true}else on=false}return any};
+    c.fillStyle=K[2];for(const o of G0.drops){c.beginPath();if(poly(o,2)){c.closePath();c.fill()}}
+    c.strokeStyle=K[3];c.lineWidth=Math.max(.4,r*.028);c.lineJoin='round';c.beginPath();for(const o of G0.lines)poly(o,1);for(const o of G0.inner)poly(o,1);for(const o of G0.drops)poly(o,1);c.stroke()}
+  // the shading over the design: a highlight where the light sits, darker toward the far rim
+  const gr=c.createRadialGradient(cx+lx*r,cy+ly*r,r*.1,cx,cy,r*1.05);gr.addColorStop(0,'rgba(255,255,255,.4)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(.62,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');
+  c.fillStyle=gr;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
+  c.strokeStyle='#26272b';c.lineWidth=full?Math.max(.6,r*.04):.55;c.beginPath();c.arc(cx,cy,r,0,7);c.stroke();
 }
 function rrect(x,y,w,h,r,fill){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.fillStyle=fill;ctx.fill()}
 function bar(x,y,w,v,col,label){
@@ -3790,7 +3826,14 @@ function testGfx(seed,out,fails){
    const roll=turn(160,20),still=turn(0,20),k=P(CX,CY,0)[2],man=P(CX,CY,0)[1]-P(CX,CY,36)[1],ratio=2*BD*k/man;
    const t0=performance.now();for(let i=0;i<2000;i++){b.x+=.5;G.t+=1/60;drawBall()}ctx.getImageData(0,0,1,1);const us=(performance.now()-t0)/2;
    r.push('μπάλα: διάμετρος '+f2(2*BD*k)+' px = '+ratio.toFixed(3)+' του ύψους παίκτη 180 εκ. ('+f2(man)+' px)· τα σημάδια γυρίζουν όταν κυλάει ('+f2(roll)+') και μένουν όταν σταματά ('+f2(still)+')· σχέδιο '+us.toFixed(1)+' µs');
-   F(roll>1,'τα σημάδια της μπάλας δεν γυρίζουν όταν κυλάει');F(still===0,'τα σημάδια της μπάλας κινούνται ενώ είναι σταματημένη');F(ratio>=.10&&ratio<=.14,'η μπάλα δεν είναι .10–.14 του ύψους του παίκτη ('+ratio.toFixed(3)+')')}
+   // the design: white in a friendly, yellow in the league, black in the cup, orange in snow (whatever the match)
+   const comp0=G.comp,C0=COMP,w0=G.env.weather,kits=[];kits.push(ballKit());G.comp=true;COMP={kind:'league'};kits.push(ballKit());COMP={kind:'cup'};kits.push(ballKit());G.env.weather=4;kits.push(ballKit());
+   const tone=()=>{ctx.fillStyle='#2f7d3a';ctx.fillRect(0,0,40,40);ballPic(ctx,20,20,12,b.rot,ballKit(),1,0,0,1,TILT,0,-.5);const d=ctx.getImageData(8,8,24,24).data,n=[0,0,0];   // orange, yellow, near-white pixels of a ball drawn 24 px across
+     for(let i=0;i<d.length;i+=4){const R=d[i],g=d[i+1],B=d[i+2];if(R>190&&g>70&&g<150&&B<90)n[0]++;else if(R>150&&g>130&&R-B>80)n[1]++;else if(R>200&&g>200&&B>200)n[2]++}return n};
+   const tSnow=tone();G.env.weather=w0;COMP={kind:'league'};const tLg=tone();G.comp=false;const tFr=tone();G.comp=comp0;COMP=C0;
+   r.push('σχέδιο μπάλας: φιλικό / πρωτάθλημα / κύπελλο / χιόνι = '+kits.map(i=>['άσπρη','κίτρινη','μαύρη','πορτοκαλί'][i]).join(' / ')+'· εικονοστοιχεία πορτοκαλί στο χιόνι '+tSnow[0]+', κίτρινα στο πρωτάθλημα '+tLg[1]+', άσπρα στο φιλικό '+tFr[2]);
+   F(kits.join()==='0,1,2,3','το σχέδιο της μπάλας δεν ακολουθεί το είδος του αγώνα ('+kits.join()+')');F(tSnow[0]>=60&&tFr[0]===0,'η μπάλα του χιονιού δεν είναι πορτοκαλί');F(tLg[1]>=30&&tFr[1]===0&&tFr[2]>=60,'η μπάλα του πρωταθλήματος δεν είναι κίτρινη ή του φιλικού άσπρη');
+   F(roll>1,'τα σημάδια της μπάλας δεν γυρίζουν όταν κυλάει');F(still===0,'τα σημάδια της μπάλας κινούνται ενώ είναι σταματημένη');F(ratio>=.10&&ratio<=.14,'η μπάλα δεν είναι .10–.14 του ύψους του παίκτη ('+ratio.toFixed(3)+')');F(us<80,'το σχέδιο της μπάλας κοστίζει '+us.toFixed(0)+' µs (όριο 80)')}
   // the cost of draw(): 22 players and 3 officials, Νέα against Απλά; Απλά never touches the body model
   game.start({level:1,mins:3,seed,auto:true});G.teams[0].human=null;G.rules=0;game.run(3);
   const d2=Body.draw2d;let calls=0;Body.draw2d=function(){calls++;return d2.apply(this,arguments)};Object.assign(Body.draw2d,d2);
