@@ -2395,6 +2395,13 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - score the candidates by the angle from the stick, by forward progress and by how open they are, so the diagonal from the wing picks the man a little inside, not the far centre;
    - the power picks near or far (see item 6 of the section above);
    - the controller's analog stick gives a finer direction.
+4b. **Keeper fouls are almost never given** (the user: «a foul by the keeper in the console games was once in a thousand years»). If the keeper gets the ball, it is never a foul, even when the attacker falls. If he takes only the legs, it is a foul. But his smother is timed to reach the ball first in nearly every case, so a keeper foul stays very rare (well under 1 in 50 one-on-ones).
+4c. **A back pass to the keeper:** with the ball at his feet he is controlled like any outfield player (move, dribble, pass, clear), not the hands mode. No hands from a deliberate back pass, as in Law 12.
+4d. **Esc must pause.** The user: when Esc is pressed, the match must stop behind the pause screen. The code stops simulating while `G.paused`, so find the case where it does not:
+   - Esc during a close-up scene only skips the scene;
+   - some screen opened from the pause (the sides or camera page) may resume play;
+   - the half-time or set-piece phases.
+   Make Esc always pause (a scene: skip it, then pause), and test it in each phase.
 5. **The log:** record the stick vector, the man he meant (the nearest to the stick line at the release), the man chosen, and why other candidates were refused (offside, keeper, blocked). Stop logging stretch presses during restarts.
 6. **Speeds:** cap passes and crosses at real values × 1.2, with the length set by the power, as in the realism batch. Find the 50 m/s set-piece value.
 
