@@ -2308,6 +2308,7 @@ The user gave three videos: a crossing tutorial, 23 dribbling skills, and 1v1 de
 
 ## Future list
 
+- **Next week, a video to study (the user, 2026-12-19):** «Goalkeeper Training Close shots drills tips.mp4» in the user's Λήψεις. It shows good camera framings for one-on-one close-ups, keeper against shooter. Use it for the replays and the one-on-one close-ups (the scene batch) and for keeper v2.
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
 - Two players on the same keyboard: P1 W A S D + F G H (+ sprint, power), P2 arrows + I O P (+ sprint, power); menu choice «1 παίκτης / 2 παίκτες»; two joysticks on tablets.
 - Two players in the same team against the computer.
