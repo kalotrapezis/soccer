@@ -1751,6 +1751,15 @@ The user: take the new player model (`body/`, the skeleton and `Body.draw2d`) an
 - `node body/test.js` passes.
 - Screenshots for the coordinator (day, night, rain, a close-up, the player page) under the scratchpad.
 
+**Done (2026-12-19, branch `graphics`).**
+- `index.html`: `drawBody` (players), `drawOfficial` (referee and assistants: card, point, advantage and flag as arm angles), `drawLeaver` (a man sent off), `pageMan` (the player page), `clipFor` (the README table), `bodyPose` (clip → `Anim.update` with the match time `G.t` → `solve` → `project` with `P()`). The `Anim` is made lazily at the first drawing and again when the man in the slot changes. An action clip's own travel is taken out: the engine moves him.
+- `lookOf` in `squad()`: 8 skin tones, 7 hair colours (grey only 33+, blond and red rarer on dark skin), 7 styles (receding only 29+), beard none / stubble / full (about a third), boots (70 % black, some white, a few bright), long sleeves (a keeper 60 %, others 12 %, +15 % under 14 °C, +45 % under 8 °C). Unique in each squad; made from the team and the shirt number only.
+- **Poses kept as today's drawing:** `dive` (diving header), `overhead`, `trick-*`. **Nearest clip or arm angles:** `fists`, `spread` (arms over `gk-ready`), `bend` (the crouch of `gk-catch`), overarm `throw` (`gk-roll`), `wave` (arm over `idle`), `smother` (`gk-dive` lying), `volley` and the turn-shot (`shot`).
+- `body/draw2d.js`: the hair styles and beard, long sleeves, gloves, `draw2d.bulk` 1.2 at game size (true widths read as a stick man), `draw2d.shadow` off in the game.
+- **Frame cost of `draw()`** (22 players + 3 officials, test 32, headless Chrome on the development laptop, Ryzen 7 7730U, median of 90 frames): **Νέα 1.2 ms, Απλά 0.8 ms**. A weak school laptop (about 4× slower): about 5 ms and 3 ms of the 16.7 ms frame. «Απλά» draws with `drawPlayer` / `drawPerson` as before and never calls the body model (the test counts it).
+- Ρυθμίσεις «Γραφικά: Νέα / Απλά» (Νέα by default); the frame's work over 14 ms on average for 3 s with Νέα switches to Απλά once, with «Απλά γραφικά για πιο γρήγορο παιχνίδι».
+- Test 32 (`testGfx`): every look present, unique and stable (two matches, a substitution, made again from nothing), at least 3 skin tones and 3 styles a team (on average 7.1 and 6.5), 192 cm higher than 170 cm on screen (3.9 px at «Κανονική»), 13 states → clips, 15 s of a match drawn with finite poses, the cost line, the switch to Απλά.
+
 ### The ball as a real body, with a soft lock (the user, 2026-12-18)
 The user's feedback after playing: the ball has no physical presence; it goes from player to player like the old spring-and-magnet table games, with no bounce, dry. The causes in the code:
 - `take()` snaps a ball within about 1 m to a fixed spot in front of the player, from any side and at any speed;

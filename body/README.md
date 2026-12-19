@@ -1,6 +1,6 @@
 # The body model (`body/`)
 
-A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for more realistic movement (hips, knees, shoulders, ankles), and later for a 3D renderer. Plain JavaScript, no libraries, no images. It is not yet used by `index.html`.
+A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for more realistic movement (hips, knees, shoulders, ankles), and later for a 3D renderer. Plain JavaScript, no libraries, no images. `index.html` draws every player and official with it (Ρυθμίσεις «Γραφικά: Νέα»; «Απλά» keeps the old flat figure).
 
 | File | What it is |
 |---|---|
@@ -164,7 +164,10 @@ Measured on the development laptop (Ryzen 7 7730U) in headless Chrome, as median
 - **25 people at game size:** about 1 ms per frame on this laptop. A weak school laptop is about 4× slower: about 4 ms of the 16.7 ms frame.
 - **Node, solve only:** about 5 µs per player (`node body/test.js` prints it).
 
-## Plugging it into the game later
+## Plugging it into the game (done: `drawBody`, `clipFor` and `bodyPose` in `index.html`)
+
+What the game does differs from the plan below in a few places: the `Anim` is made lazily on the first drawing (and again when the man in the slot changes), the time step is the match time `G.t`, an action clip's own travel is taken out (the engine moves him), and some poses are arm angles laid over a standing clip (`fists`, `spread`, the keeper's `throw` uses `gk-roll`, `wave`, the referee's card, point and advantage, the assistant's flag).
+
 
 Each player gets `p.anim = new Body.Anim(Body.make(p.m.h, p.m.w))` once, when the squad is built (attributes v2 has `h` in cm and `w` in kg).
 
@@ -214,7 +217,9 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 | `wave`, the scorer after a goal | `celebrate` |
 | `protest`, `plead`, `palms` | `protest` |
 
-**Not built yet** (the game's own drawing can stay for them): `dive` (diving header), `overhead`, `fists` (punch), `spread`, `bend`, `throw` (overarm) and the `trick-*` moves.
+**Not built yet** (the game's own drawing stays for those frames): `dive` (diving header), `overhead` and the `trick-*` moves. `fists` and `spread` are arm angles over `gk-ready`, `bend` the crouch of `gk-catch`, the overarm `throw` uses `gk-roll`.
+
+**The look** (`look` in `draw2d`): `style` short / buzz / curly / long / tied / bald / receding (the hair is the part of the head circle beyond a chord, toward the top and back; long hair and a knot hang behind), `beard` 0–2 with `beardCol`, `long` sleeves, `gloves`. At game size the widths are × `draw2d.bulk` (1.2) and the head a little larger, so the figure does not read as a stick man; `draw2d.shadow = false` in the game, which draws its own sun and floodlight shadows.
 
 ## Receiving the ball (`reception.js`, `reception.html`)
 
