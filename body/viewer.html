@@ -20,7 +20,7 @@ canvas{display:block}
 const QS = new URLSearchParams(location.search), RAD = Math.PI / 180, PPM = Body.PPM;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const GR = { idle: 'στάση στις μύτες', walk: 'περπάτημα', jog: 'τροχάδην', run: 'τρέξιμο', sprint: 'σπριντ', jockey: 'συνοδευτική άμυνα, πλάγια',
-  backpedal: 'πισωπατητό', turn: 'στροφή επί τόπου', dribble: 'τρέξιμο με την μπάλα', pass: 'πάσα με το εσωτερικό', shot: 'σουτ με το κουντεπιέ',
+  backpedal: 'πισωπατητό', turn: 'στροφή επί τόπου', dribble: 'τρέξιμο με την μπάλα', pass: 'πάσα με το εσωτερικό', shot: 'σουτ με το κουντεπιέ', curl: 'φάλτσο με το εσωτερικό', trivela: 'τριβέλα (με το εξωτερικό)', knuckle: 'κουνιστό σουτ', chip: 'σουτ-λόμπα',
   lofted: 'ψηλή μπαλιά', header: 'κεφαλιά με άλμα', chest: 'κοντρόλ με το στήθος', tackle: 'τσίμπημα (όρθιο τάκλιν)', slide: 'γλιστερό τάκλιν και σήκωμα',
   shoulder: 'ώμο με ώμο', fall: 'παραπάτημα, πτώση, σήκωμα', 'gk-ready': 'τερματοφύλακας έτοιμος', 'gk-dive': 'βουτιά τερματοφύλακα',
   'gk-catch': 'πιάσιμο στο στήθος', 'gk-roll': 'κύλισμα με το χέρι', 'throw-in': 'πλάγιο', celebrate: 'πανηγυρισμός', protest: 'διαμαρτυρία' };
