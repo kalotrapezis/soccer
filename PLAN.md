@@ -2201,7 +2201,18 @@ The user, about the seed-173 failure «a set piece is taken while a player is st
 
 The user: «it comes out really nice, very fun». What is left, in their words:
 
-**1. Shots: the weakest part.** The user will send shot videos, for the player's pose and the ball's path. Today, even for a poor shooter, shots look bad: the ball seems to teleport and has no path. This comes first in the next session, with the video study.
+**1. Shots: the weakest part.** The user will send shot videos, for the player's pose and the ball's path. Today, even for a poor shooter, shots look bad, and they are far too erratic:
+- the ball seems to teleport and has no path;
+- a light press barely reaches the goal (weak and slow);
+- a little more press sends it «to God».
+
+**The user's aim, not balance: «we want spectacular shots, even when they go out; to catch the magic of football, not reality».** Every shot should look like a real strike:
+- a clear path, with pace, curl, dip, or rise;
+- a miss should whistle past the post, hit the bar, or go just over, not dribble along or fly into the stands;
+- a light press makes a placed shot that still travels;
+- only a clearly held press goes high.
+
+The video study comes first in the next session.
 
 **2. Penalties.**
 - **The ball:** it gets the same path as the shots, so it is fixed with them.
