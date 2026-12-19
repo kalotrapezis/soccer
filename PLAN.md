@@ -2074,6 +2074,8 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 - seed 169: a chip over a keeper 6 m off his line scores 343/400, above the band (60–85 %);
 - seed 173: the median possession is 4.3 s (band ≥ 4.5), and a set piece is taken while a player is still on the ground.
 
+- **Seed 177 after the shots batch (2026-12-19):** a one-on-one after a run scores 54 % (band 35–50; seed 1 gives 45 %). The user's view: not necessarily a fault in the engine or the test, but something the game is missing. The keeper lacks the save movements the videos show (keeper v2), and attackers lack the tricks and ways to strike the ball when they turn (e.g. stepping on the ball, a drag on the turn). The band stays as it is. This is revisited with keeper v2 and the tricks.
+
 #### Tuning history
 
 | Date | Constant | From | To | Why | After playing |
