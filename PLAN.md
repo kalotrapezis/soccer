@@ -1721,6 +1721,31 @@ The user changed their mind: **two players never share one keyboard.** One playe
 
 **Tests.** Keys: the new defaults, the v2 storage key, an old v1 map is ignored, hint text uses the new letters. League: 2 players, each match of a human team is played (game.input driven), human vs human = home human + CPU away, table and per-team fit/prep kept, saving/loading an old one-player league. Sides: every combination left/middle/right switches control at once, the middle-middle match runs to the end with no human, keyboard-only use of the screen. Never widen any band.
 
+### Shorter knock-on (the user, 2026-12-19)
+
+The knock-on with the run key went too far. Measured on an empty pitch (sprinting at 250 px/s, two quick taps, the largest gap player → ball, 20 px = 1 m), first knock / chain knock:
+
+| Ντρίμπλα/Κοντρόλ | before (ab31d90) | after |
+|---|---|---|
+| 40 | 7.1 / 7.5 m | 5.1 / 4.5 m |
+| 60 | 6.2 / 6.3 m | 3.7 / 3.4 m |
+| 80 | 4.4 / 3.9 m | 2.9 / 2.7 m |
+| 95 | 3.1 / 2.2 m | 2.5 / 2.4 m |
+
+- In `touch()` the length factor is `.77 + .33·cl2 + 1.17·cl2²` with `cl2 = 1 − clamp((dri+ctl)/2, .4, 1)` for the first touch of the run key and × 1.5 for a chain touch (its base is half as long) (was `.85 + 2·cl` / `.85 + 5·cl` with the clamp at .5). Energy and speed still shape the base length; the stray angle keeps the old `cl`.
+- Only the run-key knock-on (`touch(…, key)`) is shorter. The CPU's own «knock it into open space and sprint» keeps the old length: making it shorter dropped the CPU one-on-one goals from 44 % to 25 % (band 30–50 %) and changed the «Εύκολο» shot count. A chain at the first's factor (1.5–2.9 m) kept the ball so close that a dri 60 man lost it less often than a dri 85 man against a defender coming across (section 25 rule); × 1.5 alone left the gap at 11–20 of 120 on fresh seeds (the old long knock gave about 40).
+- Skill decides the direction too: a good dribbler knocks it away from the nearest man in front (up to 100° off his line), up to .4 rad at Ντρίμπλα/Κοντρόλ 100, none at 50; the full bend inside 10 m, fading to none at 15 m (with the full bend out to 15 m the «Εύκολο» child's knocks went wide and the CPU's shots rose to 4.2 a match on seed 171, band 2–4; now 3.7, as before batch C). Dri 60 against dri 85, lost of 120 against a defender coming across: seeds 1 / 148 / 168 / 169 / 170 / 171 = 76/45, 75/45, 79/50, 77/46, 79/43, 79/43 (gap 29–36; the old long knock about 40). Tried and dropped: more random stray, length that varies per touch, a later re-take for the poor dribbler, a skill-scaled chain (the result swung with tiny changes), a wider re-take for the good one (he then lost it more often at his feet).
+- Test (section 32): bands 95 2–3 m, 80 2.6–3.3, 60 3.4–4.1, 40 4.5–5.5; the chain never longer than the first. The old section-10 check «first big knock > 70 px» encoded the old length; it is now > 40 px (2 m).
+
+### Numbers as built (batch C, 2026-12-19)
+
+- Keeper out on the through key: off his line about 2.7 m in .3 s at a carrier 25–35 m out; without the key he stays under 4 m. Manual keeper control is gone (the old keys test now checks the keeper comes out by himself and the player keeps his man).
+- Shot on the turn with the ball at his feet: 60–120° off goal it leaves at once (the human only; the CPU keeps its steering wind-up); back to goal it leaves in .12–.15 s. Weak-foot shift skipped on the turn. The back-to-goal pivot turns away from a man within 3 m at his side (seed 170: the ball swung into a defender's feet and was stolen in .08 s). Red shots: sideways error ×1.6 (as yellow), 9 of 30 over the bar from 15–25 m, none out at the side.
+- Keys: `soccer-keys-v2`; ACTS labels and the practice line name no letters; the plan screen keeps its own Q / E tab keys.
+- Sides: a team that loses its human gets `auto` subs on; a team that gains one takes `OPT.auto`. Extra controllers get `KEYMAP[i]` with no keys and DEF_PAD.
+- League: `c.teams`; `c.team` is the team whose turn it is, its fit / prep / hist / ban sit in `c.fit` etc., the other players' in `c.per[ti]`. A human away team against a human home team plays as a plain CPU team (its own fit and plan are not used for that match).
+- Play log: `G.log` only when the option is on (never in the test suite unless `game.start({log:true})`); lines are written when the outcome is known, sorted by time in the file.
+
 ## Controller (version 2)
 
 Game controllers work through the browser Gamepad API (`navigator.getGamepads()`, polled every frame, "standard" mapping). The first connected controller drives the human, together with the keyboard.
