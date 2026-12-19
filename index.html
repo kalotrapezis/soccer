@@ -1893,7 +1893,7 @@ const TAC_DEF={'Κόκκινοι Αθήνας':[0,2,6],'Μαύροι Θεσσα�
 function tacFrom(o,ti){o=o||{};const [st,ar,fr]=TAC_DEF[TEAMS[ti][0]],ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
   return {defence:o.defence===1?1:0,style:ok(o.style,5)?o.style:st,area:ok(o.area,3)?o.area:ar,free:Number.isInteger(o.free)&&o.free>=1&&o.free<=10?o.free:fr}}
 // the team stance (version 5): five stages, R2 / key 1 goes round them; one table read by the team-shape code (fractions of pitch from own goal)
-const STANCE=[['Πλήρως αμυντική','#14532d'],['Αμυντική','#22c55e'],['Κανονική','#3b82f6'],['Επιθετική','#f97316'],['Πλήρως επιθετική','#ef4444']];
+const STANCE=[['Πλήρως αμυντική','#14532d'],['Αμυντική','#22c55e'],['Ισορροπημένη','#3b82f6'],['Επιθετική','#f97316'],['Πλήρως επιθετική','#ef4444']];
 const ST={lineOff:[.14,.2,.27,.34,.42],lineOn:[.3,.38,.45,.5,.52],capF:[.45,.55,.7,.85,2],cap:[.4,.55,.7,.85,2],behind:[5,4,3,2,2],
   press:[.33,.4,.5,.62,.9],capOn:[.52,.75,2,2,2],up:[.02,.035,.05,.07,.1],width:[.8,.9,1,1.1,1.2],run:[.7,.55,.4,.2,0],tempo:[.7,.85,1,1.15,1.3],fit:[.85,.92,1,1.15,1.3]};
 function setStance(t,n){n=((n%5)+5)%5;if(t.stance===n)return;t.stance=n;t.stanceT=2;t.stanceAt=G?G.t:0;ev('stance',t,{stage:n+1})}
