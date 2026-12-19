@@ -2346,7 +2346,13 @@ Branch `shots`, 2026-12-19. The study's proposal, built; test section 32 «Σο�
 1. **The keeper cannot move with the ball in his hands.** He can only throw, kick or roll it; when an opponent comes close he is stuck. In real football he may carry it anywhere inside his own penalty area (6 s in all). So while he holds it, the arrows move him at a walk or jog inside the area, and opponents may not challenge him. He still bounces it after 2 s and kicks it long at 6 s when idle.
 2. **Shots still need work.** Most look too floaty (lofted) and lack power. Check the launch angle and the backspin lift (the stand-in for real gravity) and the speeds per zone. Green and yellow should be driven, flat or rising shots; only blue and the chip rise softly. Measure it in a lab against the video numbers in `docs/shots.md`.
 3. **The slide tackle must go whenever the key is pressed** (the user's choice), not only near the ball. The user later saw it does slide, but once it did not. Find out why from the play log: the log should record a refused or swallowed tackle press with its reason (stun, lunge cooldown, the D key used as a cross, a set piece). Anywhere on the pitch, a press slides in the stick's direction. If it reaches the ball it wins it; if it reaches the man first it is a foul, a card by the Laws, or a penalty in the box. Taking the legs is a choice the player makes.
-4. **The user saw more** but does not remember. Ask next time; the play log helps.
+4. **Players only run, they never walk.** With or without the run key they seem to move at the same speed; only the dribbling run looks a bit different. Needed:
+   - a clear difference in speed and in gait (the body model's walk → jog → run → sprint by speed);
+   - off the ball, men walk or jog back into shape when nothing urgent is on;
+   - the run key is a real sprint;
+   - check that the speeds the engine gives each state are distinct, and that `clipFor` picks walk and jog below their thresholds.
+5. **Free kicks seen up close, with the arrow (the user, again).** Promised in «Set pieces v2» and still not built: the free kick shown from behind the taker in a closer view, like the penalty camera, with the aim arrow and height. Today it is still the top view (the user's screenshot, extra time 112′).
+6. **The user saw more** but does not remember. Ask next time; the play log helps.
 
 **The play log:** on the GitHub page it is off by default. Turn on Ρυθμίσεις → «Καταγραφή παιχνιδιού: Ναι». The file «podosfairo-log-…txt» then downloads to the Downloads folder at full time (or any time with Ctrl+Alt+L), where the coordinator can read it.
 
