@@ -1947,6 +1947,14 @@ Old saved tactics convert:
 - Style: Κατοχή → Πάσα-πάσα; Σέντρες and Μακριές μπαλιές → Μακρινές μπαλιές; Κάθετες and Αντεπιθέσεις → Προωθημένες.
 - Θέσεις is dropped from the tab; the engine uses a fixed middle value.
 
+**Runs in the build-up: 8 arrows round each player (the user, 2026-12-19; the last part of batch B, or later if it risks the batch).**
+- **On the formation picture** (e.g. 4-4-2) in the game plan, you choose a player and 8 arrows appear round him: 4 straight and 4 diagonal. You pick where he moves when the team builds up. For example, a right-sided man moves inside to the centre, or drops back to receive.
+- **Keys:** the arrow keys pick the direction; Enter sets it; a key clears it (no arrow = his normal movement).
+- **The picture:** a small arrow beside each player who has a run set.
+- **The engine:** the formation already gives each man a home spot that shifts as the team moves up. A run is an extra offset to that spot (about 8–15 m) while his team has the ball in the build-up and attack. He goes back to his own spot when the ball is lost.
+- **Effects:** it works together with Τοποθέτηση and Ανάπτυξη. A run to the centre with Τοποθέτηση Πλάγια leaves the wing to the full-back. It is saved with the tactic.
+- **Test:** a man with a run set is on average clearly displaced that way in his team's possession, compared with the same match without the run. He is not displaced when the other team has the ball.
+
 **The engine must play them (batch B):**
 - **Κέντρο:** through the playmaker and the central midfielders, with one-twos and shots from the edge of the box. **Πλάγια:** the ball goes out to the full-backs and wingers, the full-backs overlap, and there are more crosses.
 - **Πάσα-πάσα:** short safe passes, and the lines move up together; the keeper rolls the ball out. **Μακρινές μπαλιές:** goal kicks and the back line go long to the striker, with crosses from deep; midfielders push up for the second ball. **Προωθημένες:** the first forward pass looks for a runner behind the defence, and the runners time their runs on the offside line.
