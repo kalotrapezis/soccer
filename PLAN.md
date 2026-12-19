@@ -2066,6 +2066,7 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 - **Times = real ÷ g:**
   - keeper reaction .17–.23 s (the best about .14), ×.85–.9 when his feet are set;
   - keeper up after a save in about 1.2 s, set in about 1.6 s.
+- **The goal at its real size comes first (the user, 2026-12-19, chose this batch):** today the bar is at `BAR` 34 px = 1.70 m, lower than the players (1.67–1.97 m, median 1.82 m, drawn at true size since graphics v2), and the goal is `GH` 80 → 8.0 m wide. It must be 2.44 m high (49 px) and 7.32 m wide (`GH` 73). The goal frame, the net, the keeper's reach and the header heights are all measured against it, so this is the first step of the batch and every shot and save band is re-tuned after it.
 - **Acceleration moves only part of the way:** the time constant goes from .1 s to .3 s first, not to the real ÷ g (.9 s). It is tried in play before going further.
 - **Every change goes into «Tuning history» below:** the constant, from, to, the date, the reason, and what the user said after playing. Values move in steps, not in one jump, and a step can be taken back.
 
