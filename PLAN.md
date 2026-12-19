@@ -2450,6 +2450,12 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - the ball ran 11–16 m before he reached it again.
 
    The approved targets were 2.5–3 m for a good dribbler and 3.5–4 m for an average one, and these men had Ντρίμπλα 59–73. In play the gaps are 1–2 m longer than in the lab, and up to 10.6 m (a chain or a stray knock). Check the lab against play on the replay video: the defenders' pressure, the knock at full sprint, the chain factor ×1.5, and the ball rolling on with low friction. Bring a match knock to about 3–4 m for these men, so he keeps it unless a defender is right there.
+6c. **Free kicks: the line says «over the wall», the ball never goes over** (the user, in practice). The drawn aim line shows a path over the wall, but the struck ball always hits it. The CPU did score from a free kick, and the tests pass, but the user could not. Likely causes:
+   - the preview line and the real flight disagree (the shots batch's `flySim`, spin and lift, the height error in `strike()`);
+   - the wall's jump;
+   - the shared .6 s bar mapping a normal hold to a low zone.
+
+   The rule: the line must show the path the ball really takes, for the hold he releases at, with the error drawn as a small spread. A well-struck free kick from a good taker clears a jumping wall and dips. Check it on video, and on the set-piece part of the practice video (7:04 to the end, not analysed yet). The tests must drive the human input (hold time and aim) the way a player does, not only the CPU's charge.
 6b. **An attacker cannot dribble the ball into the goal.** The user, in practice, could not walk the ball into the net: the player is kept out. The likely cause is the position clamp that keeps outfield men inside the lines. Let a man (and the ball at his feet) cross the goal line between the posts, into the net, so a goal can be walked in; the goal counts when the whole ball crosses the line. Keep the net and posts solid.
 7. **The sounds (some time).** The post sounds bad and the deflections sound bad. Redo the post hit (a metallic ring), the deflections off bodies (a dull thud, quieter), the kicks by strength, the bounce.
 8. **Deflections off bodies fly to the other end of the pitch, «as if it were five-a-side».** A rebound off a player keeps far too much speed. Real: a block takes most of the pace off (keeps about 20–40 %, more on a hard straight hit), and the ball drops near; a chest or leg in the way stops it dead. Fix the restitution and the direction spread of body deflections, and log them (speed in, speed out).
