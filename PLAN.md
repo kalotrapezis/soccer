@@ -1895,6 +1895,34 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 
 **Proposal:** one realism batch, together with Keeper v2 and the ball's physics. Lower the keeper and the shots in the same change: lowering only one makes keepers either useless or walls. Then re-tune every band on fresh seeds. The game will feel slower and heavier: runs build up, sprints are shorter, shots slower and saves rarer at full stretch. **The user decides first.** The sprint, the acceleration and the slide change the feel of every second of play.
 
+**The user's decision (2026-12-19): keep the limits, scaled to what we already have.** It is a game and must not become slow. The real values are not copied as they are. The ratios between them are kept at our own pace:
+- **The pace factor:** g = our sprint ÷ the real sprint ≈ 11.1 ÷ 9.3 ≈ **1.2**. The outfield sprint stays as it is; it defines the game's pace.
+- **Speeds = real × g:**
+  - keeper running about 8–11 m/s (today 17–20);
+  - keeper hands in a dive 6–11 m/s;
+  - full-power shot 31–36 m/s, the best about 42, never above about 44;
+  - header shot 14–19 m/s;
+  - bicycle-kick ball 24–28 m/s;
+  - the run burst at most × 1.08;
+  - a slide starts at his own speed × 1.0–1.1 and stops within 1.5–3 m.
+- **Heights and reaches stay real,** because the pitch is real size (20 px = 1 m):
+  - header contact at most about 2.4 m (2.7 for the best jumpers);
+  - bicycle-kick contact 1.9–2.2 m;
+  - keeper reach without a step 2.3–2.7 m (3.3 at the peak).
+- **Times = real ÷ g:**
+  - keeper reaction .17–.23 s (the best about .14), ×.85–.9 when his feet are set;
+  - keeper up after a save in about 1.2 s, set in about 1.6 s.
+- **Acceleration moves only part of the way:** the time constant goes from .1 s to .3 s first, not to the real ÷ g (.9 s). It is tried in play before going further.
+- **Every change goes into «Tuning history» below:** the constant, from, to, the date, the reason, and what the user said after playing. Values move in steps, not in one jump, and a step can be taken back.
+
+#### Tuning history
+
+| Date | Constant | From | To | Why | After playing |
+|---|---|---|---|---|---|
+| 2026-12-19 | FITK (fitness per px run) | 1/15000 | 1/21000 | the user remembers the best ending near ¾, the rest near 40 % | — |
+| 2026-12-19 | the run-key knock-on (touch) | 6.2 m gap at Ντρίμπλα 60 | 3.7 m (2.5–5.1 by skill) | the user: «it opens the ball far too much» | — |
+| 2026-12-19 | red shot sideways error | ×2.5 | ×1.6 | overhit shots went to the touchline | — |
+
 ## Future list
 
 - **Next, after graphics v2 and batch C are merged (the user, 2026-12-19): the end of the match is not «bang, over».** At the final whistle the game does not jump to the results screen. The players stop playing and walk toward the tunnel (handshakes optional, the winners a little livelier, heads down for the losers); the camera cuts to a close-up like the intro scene; then the result and the statistics panel come in gradually (fade/slide), not at once. Any key still skips to the panel. Same at the end of a shoot-out. Built on the new body model, so it waits for graphics v2 (the user: otherwise the close-up would be done twice).
