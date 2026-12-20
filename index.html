@@ -3395,7 +3395,9 @@ addEventListener('keydown',e=>{
   down[e.code]=true;
 });
 addEventListener('keyup',e=>{down[e.code]=false;if(UI.cur&&e.code==='Space')e.preventDefault()});
-addEventListener('blur',()=>{for(const k in down)down[k]=false;for(const k in TOUCH)TOUCH[k]=false});
+addEventListener('blur',()=>{for(const k in down)down[k]=false;for(const k in TOUCH)TOUCH[k]=false;autoPause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});
+function autoPause(){if(TEST||!G||mode!=='match'||G.paused||UI.cur||G.phase==='end'||G.practice)return;pauseGame(0)}   // the user, 2026-12-20: the match must never play on while he is away (another window, another tab)
 function hintText(){   // one short line: the keys of the match (the pad's buttons when one is connected)
   const m=KEYMAP[0],pad=padList().length>0,k=a=>pad?T(PAD_N[m.pad[a]]):keyName(m.keys[a][0]),S={e:'πάσα',f:'σουτ',c:'σέντρα',r:'κάθετη',q:'αλλαγή',sprint:'τρέξιμο',stance:'στρατηγική',pause:'παύση'},mv=['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join('');
   return (pad?T('Μοχλός: κίνηση'):T('Κίνηση: ')+(mv==='↑←↓→'?T('βελάκια'):mv+T(' ή βελάκια')))+Object.keys(S).map(a=>' · '+k(a)+' '+T(S[a])).join('');
