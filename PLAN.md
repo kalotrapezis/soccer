@@ -2482,6 +2482,17 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
 
    Target: a keeper's kick lands a little past halfway (55–65 m), bounces and rolls; it can never score directly. This goes with the ball's physics (real gravity and drag) or a cap on the keeper's kick before that.
 - **Same logs:** still no through ball at all («κάθετη» 0 in 3 more matches).
+6f. **Attackers stand right on the keeper who holds the ball** (the user, 2026-12-20). They come as close as if marking him, which in football would be a foul: an opponent may not impede a keeper releasing the ball (Law 12, an indirect free kick).
+   - The CPU attackers keep a distance from a keeper with the ball in his hands (about 2–3 m and out of his kicking line), and drop back into shape.
+   - Holding the ball, the keeper never throws it down because an opponent is near.
+   - A player who blocks him is penalised by the referee.
+
+6g. **Players and the pitch edges** (the user, «details to see»). The rules for where a man may go:
+   - in a goal (the carrier walking it in, item 6b);
+   - outside the lines: a man may step off the pitch to take a throw-in, retrieve the ball or run round, and the boards are further back now;
+   - the throw-in taker stands off the line.
+
+   Today outfield men are clamped inside the lines.
 6b. **An attacker cannot dribble the ball into the goal.** The user, in practice, could not walk the ball into the net: the player is kept out. The likely cause is the position clamp that keeps outfield men inside the lines. Let a man (and the ball at his feet) cross the goal line between the posts, into the net, so a goal can be walked in; the goal counts when the whole ball crosses the line. Keep the net and posts solid.
 7. **The sounds (some time).** The post sounds bad and the deflections sound bad. Redo the post hit (a metallic ring), the deflections off bodies (a dull thud, quieter), the kicks by strength, the bounce.
 8. **Deflections off bodies fly to the other end of the pitch, «as if it were five-a-side».** A rebound off a player keeps far too much speed. Real: a block takes most of the pace off (keeps about 20–40 %, more on a hard straight hit), and the ball drops near; a chest or leg in the way stops it dead. Fix the restitution and the direction spread of body deflections, and log them (speed in, speed out).
