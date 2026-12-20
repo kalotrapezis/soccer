@@ -2898,7 +2898,7 @@ function drawPlayer(p){
   }
 }
 // ---------- graphics v2 (PLAN «Graphics v2»): the body model (body/) for every man, officials too; Ρυθμίσεις «Γραφικά: Απλά» = drawPlayer / drawPerson ----------
-const BODY=!!(window.Body&&Body.draw2d&&window.Head);if(BODY)Body.draw2d.shadow=false;   // the shadows: envShadowsAll / envShadow
+const BODY=!!(window.Body&&Body.draw2d&&window.Head);if(BODY){Body.draw2d.shadow=false;Body.draw2d.LOD=12}   // LOD 12 px/m: the full drawing at every match camera; the simple one only for «Όλο το γήπεδο» (the user, 2026-12-20: it looked like the graphics dropped after a minute, when the camera pulled back below 40)   // the shadows: envShadowsAll / envShadow
 const BSK=BODY&&new Float64Array(Body.NP*3),BPR=BODY&&new Float64Array(Body.NP*3),BI=BODY?Body.IX:{},BP=BODY?Body.PI:{};
 const newGfx=()=>BODY&&!OPT.gfx&&!(G&&G.gfxLow);   // gfxLow: this match only (a slow computer), never saved
 const OLDP={dive:1,overhead:1};   // no clip yet (diving header, overhead kick) and the tricks: today's drawing for those frames
