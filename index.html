@@ -2999,7 +2999,7 @@ function pageMan(c,m,t,cx,cy){
 }
 // a weak computer: the frame's work over 14 ms on average for 3 s with the new graphics → «Απλά», once, with a short message
 const GW={t:0,s:0,n:0,done:false};
-function gfxWatch(ms,el){
+function gfxWatch(ms,el){return;   // the user, 2026-12-20: never switch the graphics down by itself
   if(GW.done||!newGfx()||mode!=='match'||!G||G.paused||document.hidden||G.t<8)return;   // not in the first seconds (the heads are painted then)
   GW.s+=ms;GW.n++;GW.t+=el;if(GW.t<6)return;
   if(GW.s/GW.n>14){G.gfxLow=true;GW.done=true;G.msg=T('Απλά γραφικά σε αυτόν τον αγώνα (ο υπολογιστής αργεί)');G.msgT=3}   // the user, 2026-12-19: never saved; the choice stays «Λεπτομερή»
@@ -4646,9 +4646,9 @@ function testGfx(seed,out,fails){
   r.push('draw(): Νέα '+f2(cn.ms)+' ms, Απλά '+f2(co.ms)+' ms ανά καρέ (διάμεσος, 90 καρέ, 22 παίκτες + 3 διαιτητές), σώματα ανά καρέ '+cn.calls+' / '+co.calls);
   F(co.calls===0,'τα «Απλά» γραφικά χρησιμοποιούν το μοντέλο σώματος');F(cn.calls>=25,'τα «'+OPTS.find(o=>o[0]==='gfx')[2][0]+'» γραφικά δεν σχεδιάζουν και τους 22 και τους 3 διαιτητές με το μοντέλο ('+cn.calls+')');
   // a weak computer: 3 s over 14 ms a frame → «Απλά» once, with the message
-  OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode,gt=G.t;mode='match';G.t=10;for(let i=0;i<420;i++)gfxWatch(20,1/60);const sw=G.gfxLow===true&&G.msg==='Απλά γραφικά σε αυτόν τον αγώνα (ο υπολογιστής αργεί)';
+  OPT.gfx=0;GW.done=false;GW.t=GW.s=GW.n=0;const md=mode,gt=G.t;mode='match';G.t=10;for(let i=0;i<420;i++)gfxWatch(20,1/60);const sw=!G.gfxLow&&OPT.gfx===0;   // never switches by itself any more
   const once=OPT.gfx===0;G.gfxLow=false;G.t=gt;GW.done=false;mode=md;   // once: the saved choice is untouched
-  r.push('αργός υπολογιστής (20 ms το καρέ): '+(sw?'γυρίζει σε «Απλά» με μήνυμα':'δεν γυρίζει')+(once?', χωρίς αποθήκευση':''));F(sw&&once,'δεν γυρίζει μόνο του σε «Απλά» για τον αγώνα (χωρίς να το αποθηκεύσει) όταν το καρέ ξεπερνά τα 14 ms για 6 s');
+  r.push('αργός υπολογιστής (20 ms το καρέ): '+(sw?'δεν γυρίζει ποτέ μόνο του':'ΓΥΡΙΖΕΙ')+(once?', χωρίς αποθήκευση':''));F(sw&&once,'τα γραφικά γύρισαν μόνα τους σε «Απλά»');
   OPT.gfx=opt0;
   out.push(...r.map(x=>'    '+x));
 }
