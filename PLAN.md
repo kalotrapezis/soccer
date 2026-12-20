@@ -2513,6 +2513,21 @@ The user recorded 12 minutes of Προπόνηση: many one-on-ones «to show h
 6. He smothers a loose touch: he attacks the ball when it leaves the attacker's foot.
 7. A dribbler can carry the ball into the net.
 
+### The three goals of the engine (the user, 2026-12-20). Every change is judged by these.
+
+1. **Romantic realism, not bare realism.** Distances, running, speeds and the ball's flight stay real at our pace. The spectacular things people carry in their heads about football are kept and made more common: the bicycle kick, the dribble past three men, the volley into the top corner, the rocket from 30 m. Real football has them once in a thousand; here about once in ten for the big teams, a little less for the middle ones (by the players' attributes). «A little inflated.»
+2. **Read the player's intent.** With these simple controls (8 directions, a few keys, a hold time), the engine's real quality is how well it guesses what the user wants to do: which man, which kind of pass or shot, where, how hard. Then the players' attributes decide how likely it is to come off, again a little inflated.
+3. **It feels good:** the romance of football, the fun with friends («What this game is for» below).
+
+**How to work toward them: test by seeing and by measuring at the same time.**
+- Tests run with the picture. Every lab and drill can be watched, recorded (the replay and video tools) and checked frame by frame, not only run as numbers.
+- **A measuring pitch («γήπεδο-χάρακας»)** for labs and drills:
+  - the pitch marked with a metre grid and numbered rulers along the lines;
+  - a height scale: a see-through 3D grid, «a cube», shown at the ball's position, with rings every metre in height;
+  - the ball's path drawn with time ticks (every .1 s) and its speed, height and spin printed;
+  - the players' run lines with their speed.
+  In the same run the lab writes the equations' numbers (positions, speeds, heights over time) to the log, so the video and the maths can be compared.
+
 ### What this game is for (the user, 2026-12-19)
 
 The user downloaded a current console football game, spent 20 minutes on questions, cards and menus, and never got to play a match: «they are casinos now, not football». This game is the opposite, like the old ones:
