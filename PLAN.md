@@ -2464,6 +2464,14 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - the shared .6 s bar mapping a normal hold to a low zone.
 
    The rule: the line must show the path the ball really takes, for the hold he releases at, with the error drawn as a small spread. A well-struck free kick from a good taker clears a jumping wall and dips. Check it on video, and on the set-piece part of the practice video (7:04 to the end, not analysed yet). The tests must drive the human input (hold time and aim) the way a player does, not only the CPU's charge.
+6d. **BUG: a substitute comes on as tired as the men already playing** (the user, 2026-12-20, a cup match; screenshot: on the bench every bar is full, but the man who came on shows the same half bar as the others). In `applyLineup` (about line 722) a new man in a slot gets `p.fit = m.fit` and `p.energy = min(m.energy, m.fit)`, so check whether the bench man's `m.fit` / `m.energy` are drained while he sits on the bench, or whether the slot's old values survive. That could come from:
+   - the plan screen's swap path;
+   - `autoSubs`;
+   - the half-time +.1;
+   - the competition's saved fitness (`c.fit`);
+   - the bar on the pitch showing the slot rather than the man.
+
+   A fresh substitute must come on at his own fitness: full, or ≥ .8 in a competition.
 6b. **An attacker cannot dribble the ball into the goal.** The user, in practice, could not walk the ball into the net: the player is kept out. The likely cause is the position clamp that keeps outfield men inside the lines. Let a man (and the ball at his feet) cross the goal line between the posts, into the net, so a goal can be walked in; the goal counts when the whole ball crosses the line. Keep the net and posts solid.
 7. **The sounds (some time).** The post sounds bad and the deflections sound bad. Redo the post hit (a metallic ring), the deflections off bodies (a dull thud, quieter), the kicks by strength, the bounce.
 8. **Deflections off bodies fly to the other end of the pitch, «as if it were five-a-side».** A rebound off a player keeps far too much speed. Real: a block takes most of the pace off (keeps about 20–40 %, more on a hard straight hit), and the ball drops near; a chest or leg in the way stops it dead. Fix the restitution and the direction spread of body deflections, and log them (speed in, speed out).
