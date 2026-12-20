@@ -2472,6 +2472,16 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - the bar on the pitch showing the slot rather than the man.
 
    A fresh substitute must come on at his own fitness: full, or ≥ .8 in a competition.
+6e. **BUG: the keeper holding the ball «puts it down» and a goal follows** (the user, 2026-12-20). He holds it, nothing is pressed, and after about 2 s it looks as if he drops it, and the other team scores. This is the idle bounce from 2 s (the ball drawn down to the grass). It reads as dropping it, and the frozen keeper cannot react. In the console games an idle keeper simply kicks it long upfield. So:
+   - no bounce that looks like a drop: a short hold, then the long kick (the user's way);
+   - the ball stays safe in his hands until the kick.
+
+   **His kick must never reach the other goal.** The logs of 2026-12-20 show:
+   - the idle 6 s volley («διώξιμο», 30.4 m/s) scored straight into the opponents' net (`podosfairo-log-2026-12-20-1848.txt`, 51′);
+   - goal kicks at 50 m/s land 99–101 m away, out at the far end, again.
+
+   Target: a keeper's kick lands a little past halfway (55–65 m), bounces and rolls; it can never score directly. This goes with the ball's physics (real gravity and drag) or a cap on the keeper's kick before that.
+- **Same logs:** still no through ball at all («κάθετη» 0 in 3 more matches).
 6b. **An attacker cannot dribble the ball into the goal.** The user, in practice, could not walk the ball into the net: the player is kept out. The likely cause is the position clamp that keeps outfield men inside the lines. Let a man (and the ball at his feet) cross the goal line between the posts, into the net, so a goal can be walked in; the goal counts when the whole ball crosses the line. Keep the net and posts solid.
 7. **The sounds (some time).** The post sounds bad and the deflections sound bad. Redo the post hit (a metallic ring), the deflections off bodies (a dull thud, quieter), the kicks by strength, the bounce.
 8. **Deflections off bodies fly to the other end of the pitch, «as if it were five-a-side».** A rebound off a player keeps far too much speed. Real: a block takes most of the pace off (keeps about 20–40 %, more on a hard straight hit), and the ball drops near; a chest or leg in the way stops it dead. Fix the restitution and the direction spread of body deflections, and log them (speed in, speed out).
