@@ -2493,6 +2493,10 @@ Logs: `~/Λήψεις/podosfairo-log-2026-12-19-1808.txt` and `…-1821.txt`, 19
    - the throw-in taker stands off the line.
 
    Today outfield men are clamped inside the lines.
+6h. **At a goal kick the opponents «run on the spot» at the edge of the penalty area** (the user, 2026-12-20). They are kept out of the area, and they keep running into the invisible wall instead of standing.
+   - At a restart, a man who has reached the limit (or his spot) stops, turns to the ball and stands or walks.
+   - Movement is decided by need: stand still when there is nothing to do, walk when there is little time pressure, jog or run only when needed. This is the same root as «players only run, never walk» (item 4 above): the engine always asks for speed.
+   - Test, also on video: at a goal kick nobody's legs move while his position stays still; the share of time men stand or walk in a match is clearly above zero.
 6b. **An attacker cannot dribble the ball into the goal.** The user, in practice, could not walk the ball into the net: the player is kept out. The likely cause is the position clamp that keeps outfield men inside the lines. Let a man (and the ball at his feet) cross the goal line between the posts, into the net, so a goal can be walked in; the goal counts when the whole ball crosses the line. Keep the net and posts solid.
 7. **The sounds (some time).** The post sounds bad and the deflections sound bad. Redo the post hit (a metallic ring), the deflections off bodies (a dull thud, quieter), the kicks by strength, the bounce.
 8. **Deflections off bodies fly to the other end of the pitch, «as if it were five-a-side».** A rebound off a player keeps far too much speed. Real: a block takes most of the pace off (keeps about 20–40 %, more on a hard straight hit), and the ball drops near; a chest or leg in the way stops it dead. Fix the restitution and the direction spread of body deflections, and log them (speed in, speed out).
