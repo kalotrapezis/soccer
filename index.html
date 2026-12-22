@@ -484,6 +484,13 @@ const EN={
 "Αυτόματη αλλαγή παίκτη":"Auto player switch",
 "Ήχος":"Sound",
 "Κοντινά πλάνα":"Close-ups",
+"Επαναλήψεις":"Replays",
+"Μόνο γκολ":"Goals only",
+"ΕΠΑΝΑΛΗΨΗ":"REPLAY",
+"αποθήκευση βίντεο":"save the video",
+"κάθε άλλο πλήκτρο: συνέχεια":"any other key: go on",
+"Ο browser δεν γράφει βίντεο":"This browser cannot record video",
+"Τελευταία φάση":"Last moments",
 "Ανάλυση":"Resolution",
 "Υψηλή":"High",
 "Μέση":"Medium",
@@ -667,7 +674,7 @@ function playAb(m,form,k){
 }
 const playOv=(m,form,k)=>Math.round(rateAt(m,roleOf(form,k)));
 const CARD_EF=330,CARD_RK=360;   // offender speed (px/s): a slide from behind faster = excessive force (30 % of those); a late lunge faster = reckless
-const SHOT_E=[.39,.5,1.15,1350,0];   // shot error (v6): base, slope on (1 − accuracy), extra slope past .15 (a poor finisher), a poor finisher's height error (px/s per point past .12) and everyone's (px/s) on a placed shot
+const SHOT_EZ=62,SHOT_E=[.39,.5,1.15,0,0];   // shot error (v6): base, slope on (1 − accuracy), extra slope past .15 (a poor finisher), a poor finisher's height error (px/s per point past .12) and everyone's (px/s) on a placed shot
 const shotErr=acc=>{const u=Math.max(0,1-acc);return SHOT_E[0]+SHOT_E[1]*u+SHOT_E[2]*Math.max(0,u-.15)};
 const BUDGET=20*72,SHOOT_R=460,SV1V1=[.05,.5,.3,.36,.15],CHIP1=[-.05,.3,.3],FWD=[.1,3,.08],BACK=.75;   // CPU: forward pass chance per look, opponents near for a crowded side, switch chance   // one-on-one save: base, and how much a keeper close to the shooter adds
 const FITK=1/21000;   // fitness lost per px run, per minute of match length: the user (2026-12-19) remembers the best ending near ¾, the rest near .4 (measured median .55)   // every squad: the same total overall, within 2 %
@@ -802,19 +809,36 @@ function blast(d,at){
 }
 const blasts=l=>{let at=0;for(const d of l){blast(d,at);at+=d+.12}};
 function crowd(v,d){noise(d,700,.7,v,0,'lowpass',d*.35)}
+// many people with one voice: rough tones spread over a man's and a woman's pitch, through the two resonances of the vowel (α: 750 and 1150 Hz, ο: 450 and 850, ου: 330 and 700), with breath under them
+const VOWEL={a:[750,1150],o:[450,850],u:[330,700]};
+function voices(vow,v,d,att,p0,p1){   // p0 → p1: how the pitch moves (1 = the same)
+  const A=audio();if(!A)return;SND_N++;const t=A.currentTime,out=A.createGain();
+  out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+att);out.gain.exponentialRampToValueAtTime(v*.55,t+att+(d-att)*.45);out.gain.exponentialRampToValueAtTime(.0001,t+d);out.connect(A.destination);
+  const F=VOWEL[vow].map((f,i)=>{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=3;const g=A.createGain();g.gain.value=i?.5:1;b.connect(g);g.connect(out);return b});
+  for(let i=0;i<14;i++){const o=A.createOscillator(),g=A.createGain(),f=(i%3?120:215)*(1+.5*Math.random()),at=t+Math.random()*att;o.type='sawtooth';g.gain.value=.11;
+    o.frequency.setValueAtTime(f*p0,at);for(let k=1;k<=6;k++)o.frequency.linearRampToValueAtTime(f*(p0+(p1-p0)*k/6)*(1+(Math.random()-.5)*.05),at+(d-att)*k/6);
+    o.connect(g);F.forEach(b=>g.connect(b));o.start(at);o.stop(t+d+.05)}
+  const n=A.createBufferSource(),ng=A.createGain();n.buffer=noiseBuf();n.loop=true;ng.gain.value=1.1;n.connect(ng);F.forEach(b=>ng.connect(b));n.start(t);n.stop(t+d+.05);
+}
+function claps(v,at){for(let i=0;i<7;i++)noise(.035,1100+Math.random()*900,1.2,v*(.5+.5*Math.random()),at+Math.random()*.05)}   // a hand-clap of a whole stand is never quite together
 const SFX={kick:a=>{beep(150-35*a,.08+.06*a,'sine',.12+.3*a,45);noise(.03+.04*a,1300+1500*a,1,.04+.14*a)},   // a: how hard, 0 … 1
   body:a=>{beep(92,.1,'sine',.1+.12*a,48);noise(.07,320,.8,.06+.08*a,0,'lowpass')},   // off a body: a dull thud
-  bounce:a=>{beep(125,.06,'sine',.03+.12*a,62);noise(.03,600,.8,.02+.04*a,0,'lowpass')},gloves:a=>{noise(.05,900,.9,.1+.15*a);beep(105,.08,'sine',.12,55)},tackle:()=>{beep(110,.18,'sawtooth',.15,45);noise(.12,900,1,.12)},
+  bounce:a=>{beep(125,.06,'sine',.03+.12*a,62);noise(.03,600,.8,.02+.04*a,0,'lowpass')},gloves:a=>{noise(.05,900,.9,.1+.15*a);beep(105,.08,'sine',.12,55)},tackle:()=>{noise(.2,650,.7,.13,0,'bandpass',.04);noise(.09,2600,.8,.04,.03);beep(85,.1,'sine',.16,45,.07)},   // boots and a body along the grass, then the contact
+  clash:a=>{beep(78,.14,'sine',.12+.3*a,38);noise(.06,240,.7,.1+.22*a,0,'lowpass');noise(.09,1500,.6,.02+.05*a,.012);if(a>.35){beep(150,.13,'sawtooth',.03+.04*a,95,.05);noise(.14,620,2.2,.03+.05*a,.05)}if(a>.6)voices('o',.2+.25*a,1.1,.12,1.05,.85)},   // two bodies: a deep thud, the shirts, the breath knocked out of them; a hard one makes the stand wince
   whistle:()=>blasts([.75]),whistleShort:()=>blasts([.28]),whistleHalf:()=>blasts([.2,.2,.75]),whistleFull:()=>blasts([.6,.6,.6]),
-  goal:()=>{crowd(.45,3);[523,659,784,1047].forEach((f,i)=>beep(f,.2,'square',.06,0,i*.12))},near:()=>crowd(.25,1.4),
-  post:()=>{[[612,.9,.13],[1407,.7,.1],[2390,.45,.06],[3710,.25,.035]].forEach(([f,d,v])=>{const A=audio();if(!A)return;SND_N++;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d)});noise(.03,2500,1,.2);crowd(.2,1.2)}};   // a metal tube rings: tones that are not in tune with each other, the high ones die first
+  goal:()=>{voices('a',1.1,4.6,.18,.92,1.12);crowd(.4,4.2);noise(3.6,1500,.6,.07,.1,'bandpass',.3);for(let i=0;i<9;i++)claps(.07,1.5+i*.3)},   // the roar, then the applause
+  near:()=>{voices('o',.75,1.7,.14,1.12,.72);crowd(.12,1.4)},boo:()=>{voices('u',.5,1.8,.3,.95,.82);for(let i=0;i<3;i++)beep(1900+400*Math.random(),.5,'sine',.012,2500+300*Math.random(),.15+.25*i)},
+  post:()=>{[[318,.5,.1],[612,1.3,.16],[866,.9,.07],[1407,.9,.11],[2390,.5,.06],[3710,.25,.035]].forEach(([f,d,v])=>{const A=audio();if(!A)return;SND_N++;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d)});beep(190,.09,'sine',.3,90);noise(.025,3200,.8,.22);SFX.near()}};   // a metal tube rings: tones that are not in tune with each other, the high ones die first
 function sfx(n,a){if(!TEST&&mode==='match'&&OPT.sound===0)SFX[n](a??.5)}
 // the soft crowd bed during play (off with the sound setting)
 function crowdBed(){
   if(TEST||!AC||AC.state!=='running')return;
   const on=mode==='match'&&OPT.sound===0&&G&&G.phase!=='end';
-  if(on&&!BED){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf();s.loop=true;f.type='lowpass';f.frequency.value=500;g.gain.value=.035;
-    s.connect(f);f.connect(g);g.connect(AC.destination);s.start();BED={s,g}}
+  if(on&&!BED){const mk=(type,f0,q,v)=>{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf();s.loop=true;s.loopStart=Math.random()*.3;f.type=type;f.frequency.value=f0;f.Q.value=q;g.gain.value=v;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();return {s,g}};
+    const a=mk('lowpass',420,.5,.035),e=mk('bandpass',720,1.4,.0001);BED={s:{stop(){a.s.stop();e.s.stop()}},g:a.g,e:e.g,cl:AC.currentTime+15}}
+  if(on&&BED&&G.ball){const b=G.ball,o=b.owner,d=hyp((b.x>CX?R:L)-b.x,CY-b.y),x=G.paused||typeof REP!=='undefined'&&REP?0:clamp(1-d/700,0,1)*(o&&goalX(o.team)!==(b.x>CX?R:L)?.3:1),t=AC.currentTime,sw=1+.25*Math.sin(t*.7)+.15*Math.sin(t*1.9);   // the noise grows as an attack nears the goal
+    BED.g.gain.setTargetAtTime((.032+.03*x)*sw,t,.5);BED.e.gain.setTargetAtTime(.012+.085*x*x,t,.45);
+    if(t>BED.cl){BED.cl=t+28+Math.random()*25;if(G.phase==='play'&&!G.paused)for(let k=0;k<3;k++)[0,.45,.9,1.13,1.35].forEach(q=>claps(.035,q+k*1.9))}}   // now and then the stand claps a rhythm
   else if(!on&&BED){BED.s.stop();BED=null}
 }
 
@@ -1197,10 +1221,10 @@ function flySim(o,gx){
 // ---------- the strike (the user 2026-12-19: spectacular shots, «the magic of football», even when they miss) ----------
 // the kinds (docs/shots.md §6.1): v launch px/s from the weakest to the strongest Δύναμη σουτ, z height at the goal line px, l lift px/s², w knuckle wobble px/s²
 // lc a steady lift px/s² (the backspin of a struck ball: it is what keeps a drive flat and lets a power shot still climb at the goal)
-const SK={placed:{v:[470,560],z:[4,14],l:0,lc:0},drive:{v:[620,720],z:[6,20],l:0,lc:60},power:{v:[780,900],z:[24,42],l:0,lc:110},red:{v:[800,920],z:null,l:0,lc:110},
-  curler:{v:[540,650],z:[8,34],l:0,lc:0},trivela:{v:[580,700],z:[8,34],l:0,lc:0},knuckle:{v:[670,770],z:[22,42],l:110,lc:30,w:1150},topfk:{v:[580,680],z:[22,40],l:-420,lc:0},
+const SK={placed:{v:[470,560],z:[4,14],l:0,lc:0},drive:{v:[620,720],z:[6,20],l:0,lc:60},power:{v:[780,900],z:[14,37],l:0,lc:110},red:{v:[800,920],z:null,l:0,lc:110},
+  curler:{v:[540,650],z:[8,34],l:0,lc:0},trivela:{v:[580,700],z:[8,34],l:0,lc:0},knuckle:{v:[670,770],z:[16,38],l:110,lc:30,w:1150},topfk:{v:[580,680],z:[22,40],l:-420,lc:0},
   volley:{v:[620,860],z:[6,24],l:-250,lc:0}};
-const DRAG=3e-4,KN_W=12,SH_EZ={blue:.5,green:.6,yellow:1.6,red:1.6},SH_EH=.3;   // the error's scale by zone (sideways), and of the height   // air drag (half the real value), the wobble's rad/s (about 3 turns over a 1 s flight)
+const DRAG=3e-4,KN_W=12,SH_EZ={blue:.5,green:.6,yellow:.85,red:1.6},SH_EH=.3;   // the error's scale by zone (sideways), and of the height   // air drag (half the real value), the wobble's rad/s (about 3 turns over a 1 s flight)
 // which strike (docs/shots.md §3): the bar's zone, curl held at a set piece (+ to his left), the far post for a fine curler, a long hard one from a strong shooter = the knuckleball
 function shotPlan(p,o){
   const t=p.team,b=G.ball,gx=o.gx!=null?o.gx:goalX(t),dx=gx-b.x,yA=b.y+Math.tan(o.ang)*dx,D=hyp(dx,yA-b.y),zone=o.zone;
@@ -1225,7 +1249,7 @@ function strike(p,o){
   const sp={s:curl*6*bend/(T*T),l:k.l,lc:k.lc,w:k.w||0,T,ux:Math.sign(dx),uy:0};
   // the point at the goal line, then the error in that plane (not on the angle): far misses fold into the near-miss band
   // the shooter's error (the v6 scale: Τελείωμα and the situation), laid out at the goal line: sideways by the zone, the height (the old vz error, which only a poor or hurried strike has) by the flight time
-  const pen=o.set==='pen',ey=D*Math.min(4,Math.max(1,.5*D/Math.max(1,Math.abs(dx))))*Math.tan(shotErr(o.acc)*.32*(pen?(zone==='yellow'?.28:.17):SH_EZ[zone])*(o.volley?1.3:1)),ez=SHOT_E[3]*Math.max(0,1-o.acc-.12)*T*SH_EH*(zone==='green'?1:zone==='blue'?.5:.6)*(pen?.3:1);
+  const pen=o.set==='pen',ey=D*Math.min(4,Math.max(1,.5*D/Math.max(1,Math.abs(dx))))*Math.tan(shotErr(o.acc)*.32*(pen?(zone==='yellow'?.28:.17):SH_EZ[zone])*(o.volley?1.3:1)),ez=SHOT_EZ*Math.max(0,1-o.acc-.05)*clamp(D/480,.5,1.35)*(zone==='blue'?.8:1)*(pen?.3:1);   // the height at the goal: a drive stays under the bar, a hard one from far goes over now and then (the user, 2026-12-22: half of the long shots went over)
   let y=yA+ey*rr(-1,1),z=zone==='red'?BAR+rr(8,40):Math.min(rr(k.z[0],k.z[1]),pen?BAR-10:99)+ez*rr(-1,1);
   if(Math.abs(y-CY)>GH+50)y=CY+Math.sign(y-CY)*(GH+rr(4,50));   // .2–2.5 m past the post
   if(z>BAR+50)z=BAR+rr(8,40);z=Math.max(2,z);
@@ -1384,6 +1408,7 @@ function collide(a,c,nx,ny,d){
   if(!a.gk&&!c.gk){   // a keeper only separates (he does not body-check); charging into him is still judged below
     const j=-rv;a.vx-=nx*j*mc/(ma+mc);a.vy-=ny*j*mc/(ma+mc);c.vx+=nx*j*ma/(ma+mc);c.vy+=ny*j*ma/(ma+mc);
     const why=-rv>320?'charge':'bump',hit=Math.min(-rv>380?.9:.45,-rv/(-rv>380?480:600));if(-rv>380)for(const p of [a,c])if(!(p.stumT>0)){p.stumT=.35;p.charging=null}   // two at full pace head-on: both stagger, the lighter one can go down
+    if(-rv>200)sfx('clash',clamp((-rv-150)/450,0,1));if(-rv>380&&!(a.clT>G.t)){a.clT=c.clT=G.t+2;ev('clash',a.team,{v:Math.round(-rv/20)})}
     unbalance(a,hit*mc/(ma+mc)*(1.2-.4*a.a.str),why);unbalance(c,hit*ma/(ma+mc)*(1.2-.4*c.a.str),why)}   // only a real charge at speed can floor anyone
   {const ow=G.ball.owner,d0=ow===a?c:ow===c?a:null;   // a carrier running straight into a man standing goal-side of him: the ball comes off him (more often against a stronger man)
    if(d0&&!d0.gk&&!(d0.lunge>0)&&d0.team!==ow.team&&G.phase==='play'&&-rv>60&&hyp(ow.vx,ow.vy)>100){const gx=ownX(d0.team),vv=hyp(ow.vx,ow.vy)||1,dx=d0.x-ow.x,dy=d0.y-ow.y,dd=hyp(dx,dy)||1;
@@ -1454,6 +1479,7 @@ function foul(off,vic,type){
   }
   ot.st.fouls=(ot.st.fouls||0)+1;g.added=(g.added||0)+6;ev('foul',ot,{kind:type,card,box:inBox});G.msg=card?(card==='red'?T('Κόκκινη κάρτα: '):T('Κίτρινη κάρτα: '))+off.m.no+' '+PN(off.m.name):T('Φάουλ');G.msgT=2;
   if(card==='red')sendOff(off);
+  if(ot.human==null&&(card||type==='behind'))sfx('boo');
   if(inBox)sfx('whistleShort');
   if(inBox)return startRestart('penalty',ft,goalX(ft)-ft.dir*PEN,CY);
   g.adv={team:ft,x:clamp(vic.x,L+20,R-20),y:clamp(vic.y,PT+20,B-20),t:0,p0:(G.ball.x-ownX(ft))*ft.dir,m:G.msg};
@@ -1581,7 +1607,7 @@ function outOfPlay(kind,x,y,side){
   else{const def=g.teams.find(t=>ownX(t)===(side<0?L:R));   // the team whose goal line it is
     if(last===def){team=opp(def);kind='corner';bx=side<0?L+4:R-4;by=y<CY?PT+4:B-4}
     else{team=def;kind='goalkick';bx=(side<0?L:R)-side*60;by=CY+(y<CY?-1:1)*90}}
-  ev('out',last);G.asst[x>=CX?0:1].flag=2;ev(kind==='throwin'?'throw-in':kind==='corner'?'corner':'goal-kick',team);
+  ev('out',last,{oy:Math.round(y-CY),oz:Math.round(b.z)});G.asst[x>=CX?0:1].flag=2;ev(kind==='throwin'?'throw-in':kind==='corner'?'corner':'goal-kick',team);
   startRestart(kind,team,bx,by);
 }
 function startRestart(kind,team,bx,by){
@@ -2414,13 +2440,14 @@ function keeper(p,t,dt){
   const tw=-b.vx*d;let threat=false;
   if(!ow&&!b.net&&tw>(b.kind==='shot'?40:150)&&b.lastTeam!==t){const tt=(b.x-lx)*d/tw,cy=b.y+b.vy*tt;   // a slow shot rolling in counts too
     if(tt<(b.kind==='shot'?1.8:1.2)&&Math.abs(cy-CY)<GH+40){threat=true;
-      if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24,tt2=Math.max(0,(b.x-p.x)*d/tw);p.need=out?Math.abs(b.y+b.vy*tt2-p.y):hyp(lx+d*12-p.x,clamp(cy,CY-GH,CY+GH)-p.y);p.gkT=rr(.85,1.2)*(.30-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
+      if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24&&dist(p,b)<300,tt2=Math.max(0,(b.x-p.x)*d/tw);p.need=out?Math.abs(b.y+b.vy*tt2-p.y):hyp(lx+d*12-p.x,clamp(cy,CY-GH,CY+GH)-p.y);p.gkT=rr(.85,1.2)*(.30-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
         // off his line (a one-on-one) the save is decided by the shot: time (pace against his reaction and dive), placement (wide, low), whether he was still moving, how close he is, his Αντανακλαστικά
         p.svDec=null;if(out&&!b.chip){const x=tt2/(p.gkT+p.need/(gkSpeed(p,t)*DIVEV)+.01),near=clamp((150-dist(p,b))/60,0,1),mid=clamp((dist(p,b)-125)/10,0,1)*clamp((165-dist(p,b))/10,0,1)*clamp((115-hyp(p.vx,p.vy))/30,0,1),far=clamp((dist(p,b)-170)/20,0,1);   // far: struck 9 m+ from him, a placed shot beats him more often   // mid: struck 6–9 m from a keeper who came out and has (nearly) set his feet from a keeper who came out, he has it covered more often
           p.svDec=rnd()<clamp(SV1V1[0]+.6*(Math.min(x,1.6)-1)-.7*(p.need/stretch(p)-.45)-(b.z<20?.06:0)-(hyp(p.vx,p.vy)>60?.1:0)+(p.a.out-.7)*.5+SV1V1[1]*near+SV1V1[2]*mid-SV1V1[4]*far-(G.level===0&&!hum?SV1V1[3]:0),.03,.95);b.blk=p.svDec;if(p.svDec)p.gkT=Math.min(p.gkT,tt2*.5)}}   // a keeper who had set his feet reacts faster
       if(p.gkT>0&&(p.gkT-=dt)<=0)ev('react',t);
       if(p.gkT<=0){const out=p.oneOut,tt2=out?Math.max(0,(b.x-p.x)*d/tw):tt,tx=out?p.x:lx+d*12,ty=out?b.y+b.vy*tt2:clamp(cy,CY-GH,CY+GH);   // off his line: where it passes him
         const dd=hyp(tx-p.x,ty-p.y);
+        if(!p.dived)p.need=Math.min(p.need,dd);   // he moved across while it was on its way: what is left counts, not where he stood when it was struck (a slow long shot went through his body)
         const z2=out?b.z+b.vz*tt2-GR/2*tt2*tt2:0;   // how high it passes him
         if(out&&!p.dived&&!b.chip&&z2>46){p.dived=true;p.svDec=false;p.oneOut=true;p.wx=p.wy=0;p.pose='tip';p.poseT=.35;return}   // over his reach: arms up, no dive under it
         if(out&&!p.dived){p.dived=true;   // off his line (a one-on-one): whether he gets there is reach and time — how wide it passes him, how hard, how low, whether he was still moving, his Αντανακλαστικά
@@ -2524,7 +2551,8 @@ function keeperTouch(p,b){
   if(b.chip&&b.z>6&&d<30&&!b.chipBeat&&(b.x-ownX(t))*t.dir>=(p.x-ownX(t))*t.dir-6&&(b.chDec||b.chDec==null&&rnd()<(Math.abs(p.x-ownX(t))<70?.3:.18)+.35*p.a.gpos||(b.chipBeat=true,false))){if(b.z>30){b.vz=260;b.z=Math.max(b.z,BAR);b.chip=false;b.vy*=.4;save('tip');p.noBall=.6;return true}return hold('catch')}   // over the bar it goes   // got back under the chip: over the bar, or held
   if(b.chip&&b.chipBeat)return false;   // he misjudged it: it drops behind him
   if(b.z>(b.kind==='cross'?26:32)&&b.z<BAR+12&&d<(p.diving?30:24)*g2){
-    if(shot&&!b.chip&&b.vz>-200*VF){b.vz=260*VF;b.vx*=.12;b.vy*=.4;b.z=Math.max(b.z,BAR);save('tip',p.diving?.7:0);return true}
+    if(shot&&!b.chip&&b.vz<=-200*VF&&spd<440&&b.z<BAR+6&&!p.diving)return hold('catch');   // a slow one dropping on him: arms up, his
+    if(shot&&!b.chip){b.vz=260*VF;b.vx*=.12;b.vy*=.4;b.z=Math.max(b.z,BAR);save('tip',p.diving?.7:0);return true}
     if(b.z>=zl)return false;
     if(opp(t).players.some(q=>dist(q,b)<30)){const a=Math.atan2(rr(-1,1),t.dir);const u=Math.max(260,spd*.5);b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u;b.vz=200*VF;ev('punch',t);save('punch');p.noBall=.4;return true}
     return hold('catch')}
@@ -3092,7 +3120,7 @@ function drawPlayer(p){
 const PCOL=['#3d8bff','#ff4a3d','#ffd400','#b05cff','#2ed573'],pNo=u=>{const l=users();return l.length>1?l.indexOf(u)+1:0},pCol=u=>{const n=pNo(u);return n?PCOL[n-1]:'#ffe14d'};
 function pLabel(n,x,y){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('P'+n,x,y);ctx.fillText('P'+n,x,y);ctx.textAlign='left'}
 function drawTag(p,sx,y){
-  const h=manOf(p);if(!h)return;const n=pNo(h.human);ctx.fillStyle=pCol(h.human);
+  const h=manOf(p);if(!h||mode==='replay')return;const n=pNo(h.human);ctx.fillStyle=pCol(h.human);
   if(n)pLabel(n,sx,y-12);
   ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke();
 }
@@ -3559,6 +3587,80 @@ function hud(){
   if(G.practice)G.teams.forEach(t=>$('s'+t.i).textContent='');
 }
 
+// ---------- replays (the user, 2026-12-22): the last seconds are kept as they were drawn (30 pictures a second); the match itself waits, nothing here reaches the simulation ----------
+const RECN=30*14,RANK={goal:5,post:4,bar:4,near:3,save:3,card:3,clash:2};
+let REC=[],REPM=[],REP=null,recG=null,recE=0,repAt=-99;
+const own1=o=>Object.assign({},o,{anim:null,grip:null,req:o.req?Object.assign({},o.req):null});
+function recStep(){   // called once per screen frame of a running match
+  const g=G;if(recG!==g){recG=g;REC=[];REPM=[];recE=g.ev.length;repAt=-99}
+  if(!REC.length||g.t-REC[REC.length-1].t>=1/31){
+    REC.push({t:g.t,b:Object.assign({},g.ball),p:g.all.map(p=>[p,own1(p)]),r:g.ref&&own1(g.ref),a:(g.asst||[]).map(own1),cheer:g.cheer,goal:g.phase==='goal',sc:g.scorer});if(REC.length>RECN)REC.shift()}
+  for(;recE<g.ev.length;recE++){const e=g.ev[recE],b=g.ball;let why=RANK[e.type]?e.type:null;
+    if(e.type==='save'&&e.kind==='catch')why=null;
+    if(e.type==='out'){const sh=g.ev.slice(-14).find(q=>q.type==='shot'&&g.t-q.t<2.2);why=sh&&e.oy!=null&&g.ev[recE+1]&&g.ev[recE+1].type!=='throw-in'&&Math.abs(e.oy)<GH+70&&e.oz<BAR+60?'near':null}
+    if(e.type==='card'){const fo=g.ev.slice(0,recE).reverse().find(q=>q.type==='foul');if(fo&&g.t-fo.t<9){REPM.push({t:fo.t,why,k:RANK[why]});}continue}
+    if(why)REPM.push({t:e.t,why,k:RANK[why]})}
+  while(REPM.length&&g.t-REPM[0].t>12)REPM.shift();
+}
+// when play stops after such a moment: after a goal always, after the rest at most once in 25 s
+function repWatch(){
+  const g=G;if(REP||!REPM.length||OPT.replay===2||g.scene||g.cfocus||g.showCard||g.practice)return;
+  const goal=g.phase==='goal';if(!(goal&&g.phaseT<.9||g.phase==='set'&&!(g.restart&&g.restart.charging)))return;
+  const m=REPM.slice().sort((a,b)=>b.k-a.k||b.t-a.t)[0];if(!goal&&(OPT.replay===1||g.t-repAt<25||g.t-m.t<.5)){if(!goal&&g.t-m.t>=.5)REPM=[];return}
+  if(goal&&m.why!=='goal')return;REPM=[];repAt=g.t;repStart(m);
+}
+function repStart(m,save){
+  if(!REC.length||!m)return;const g=G,first=REC[0].t,last=REC[REC.length-1].t,goal=m.why==='goal',sh=goal||m.why!=='clash'&&m.why!=='card'?g.ev.slice().reverse().find(e=>(e.type==='shot'||e.type==='penalty')&&e.t<=m.t&&m.t-e.t<3):null,k0=sh?sh.t:m.t;
+  const cuts=m.why==='all'?[{a:first,b:last,v:0}]:[{a:Math.max(first,k0-(goal?3.4:2.2)),b:Math.min(last,m.t+(goal?1.1:.9)),v:0}];
+  if(goal||m.why==='post'||m.why==='bar'||m.why==='near')cuts.push({a:Math.max(first,k0-.7),b:Math.min(last,m.t+.6),v:1});   // the second angle: from behind the shooter
+  REP={m,cuts,i:0,t:cuts[0].a,s0:k0-.25,s1:m.t+.25,age:0,cam:Object.assign({},cam),an:new Map(),f:null,down:padList().some(q=>q.buttons.some(b=>b.pressed)),rec:null};
+  if(save)repRecord();
+}
+function repEnd(){const R0=REP;if(!R0)return;REP=null;for(const k in cam)delete cam[k];Object.assign(cam,R0.cam);for(const k in down)down[k]=false;if(R0.rec)R0.rec.stop();if(G&&G.paused&&!UI.cur)show(planScr)}
+// the video: the replay once more from the start, into a file the user can keep or send
+function repRecord(){
+  const R0=REP;if(!R0||R0.rec)return;if(!window.MediaRecorder||!cv.captureStream){R0.no=true;return}
+  const mime=['video/mp4;codecs=avc1.640028','video/webm;codecs=vp9','video/webm'].find(q=>MediaRecorder.isTypeSupported(q));if(!mime){R0.no=true;return}
+  Object.assign(R0,{i:0,t:R0.cuts[0].a,f:null,age:0,an:new Map()});const parts=[],min=footMin(),rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:8e6});
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onstop=()=>{const n=new Date(),z=v=>String(v).padStart(2,'0'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:mime}));
+    a.download='podosfairo-fasi-'+n.getFullYear()+'-'+z(n.getMonth()+1)+'-'+z(n.getDate())+'-'+z(n.getHours())+z(n.getMinutes())+z(n.getSeconds())+'-lepto'+min+(mime.includes('mp4')?'.mp4':'.webm');document.body.appendChild(a);REPDL={name:a.download,size:parts.reduce((q,p)=>q+p.size,0),blob:new Blob(parts,{type:mime})};a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)};
+  rec.start();R0.rec=rec;
+}
+let REPDL=null;
+// one frame of the replay: the kept state goes in, the picture is drawn, the real state comes back
+function repFrame(el){
+  const R0=REP,c=R0.cuts[R0.i],g=G,pad=padList().some(q=>q.buttons.some(b=>b.pressed));R0.age+=el;
+  if(!pad)R0.down=false;else if(!R0.down&&R0.age>.4&&!R0.rec)return repEnd();
+  const slow=R0.m.why==='all'?.6:R0.t>R0.s0&&R0.t<R0.s1?(c.v?.3:R0.m.why==='clash'||R0.m.why==='card'?.28:.36):c.v?.55:.85;R0.t+=el*slow;
+  if(R0.t>=c.b){R0.i++;if(R0.i>=R0.cuts.length)return repEnd();R0.t=R0.cuts[R0.i].a;R0.f=null;R0.an=new Map();return repFrame(0)}
+  let i=REC.findIndex(q=>q.t>R0.t);if(i<1)i=i<0?REC.length-1:1;const A=REC[i-1]||REC[0],Z=REC[i]||A,f=clamp((R0.t-A.t)/((Z.t-A.t)||1),0,1),lp=(o,a,z)=>{for(const k of ['x','y','z','vx','vy'])if(typeof a[k]==='number'&&typeof z[k]==='number'&&Math.abs(z[k]-a[k])<(k[0]==='v'?1e9:70))o[k]=a[k]+(z[k]-a[k])*f};
+  const live=[],put=(o,a,z)=>{live.push([o,Object.assign({},o)]);Object.assign(o,a);lp(o,a,z);o.anim=R0.an.get(o)||null;if(!o.anim)o.lk=null},G0=Object.assign({},g),m0=mode;
+  live.push([g.ball,Object.assign({},g.ball)]);Object.assign(g.ball,A.b);lp(g.ball,A.b,Z.b);
+  A.p.forEach(([p,a],k)=>put(p,a,Z.p[k]&&Z.p[k][0]===p?Z.p[k][1]:a));if(g.ref&&A.r)put(g.ref,A.r,Z.r||A.r);(g.asst||[]).forEach((o,k)=>A.a[k]&&put(o,A.a[k],Z.a[k]||A.a[k]));
+  Object.assign(g,{t:R0.t,phase:A.goal?'goal':'play',scorer:A.sc,restart:null,scene:null,cfocus:null,leavers:[],pen:null,cheer:A.cheer,paused:null});
+  repCam(R0,c,g.ball,el);
+  try{mode='replay';draw();repLabel(R0)}
+  finally{mode=m0;for(const p of g.all.concat(g.ref||[],g.asst||[]))if(p.anim)R0.an.set(p,p.anim);for(const [o,l] of live)Object.assign(o,l);Object.assign(g,G0)}
+}
+function repCam(R0,c,b,el){   // low and close. v 0: from the side, turned a little toward the goal; v 1: from behind the shooter toward the goal
+  const side=R0.m.why==='clash'||R0.m.why==='card'||R0.m.why==='all'?0:(R0.gx=R0.gx||(REC[REC.length-1].b.x>CX?1:-1)),th=c.v?Math.atan2(CY-b.y,(side>0?R+60:L-60)-b.x):-Math.PI/2+side*.42;
+  if(c.v&&R0.th==null)R0.th=th;const t=c.v?R0.th:th,fx=Math.cos(t),fy=Math.sin(t),tx=b.x+b.vx*.12,ty=b.y+b.vy*.12,k=R0.f?Math.min(1,el*5):1;
+  R0.f=R0.f||{x:tx,y:ty};R0.f.x+=(tx-R0.f.x)*k;R0.f.y+=(ty-R0.f.y)*k;const back=c.v?120:215;
+  Object.assign(cam,{pb:1,co:false,nb:0,pd:fx>=0?1:-1,fk:null,q:{fx,fy,rx:-fy,ry:fx,ax:R0.f.x-fx*back,ay:R0.f.y-fy*back,Z:c.v?2.5:2.35,D:c.v?400:440,tl:c.v?.5:.6}});
+}
+function repLabel(R0){
+  ctx.fillStyle='rgba(8,18,12,.72)';ctx.fillRect(VW-196,14,182,34);ctx.fillStyle='#e8433a';if(R0.age%1<.6){ctx.beginPath();ctx.arc(VW-178,31,6,0,7);ctx.fill()}
+  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(T('ΕΠΑΝΑΛΗΨΗ')+' '+footMin()+'′',VW-164,37);ctx.textAlign='center';
+  if(!R0.rec)bigText(R0.no?T('Ο browser δεν γράφει βίντεο'):'V: '+T('αποθήκευση βίντεο')+' · '+T('κάθε άλλο πλήκτρο: συνέχεια'),522,16,'#cfe3d2');
+}
+// before the game's own keys: any key ends the replay, V saves it; V during the match (or in the pause) shows the last seconds
+addEventListener('keydown',e=>{
+  if(REP){e.preventDefault();e.stopImmediatePropagation();if(e.repeat||REP.rec)return;if(e.code==='KeyV')repRecord();else if(REP.age>.4)repEnd();return}
+  if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&mode==='match'&&!UI.cur&&G&&!G.scene&&G.phase!=='end'&&!KEYMAP.some(m=>Object.values(m.keys).some(l=>l.includes('KeyV')))){e.preventDefault();repStart({t:G.t,why:'all'})}
+},{capture:true});
+addEventListener('pointerdown',e=>{if(REP&&!REP.rec&&REP.age>.4){e.preventDefault();e.stopImmediatePropagation();repEnd()}},{capture:true});
+
 // ---------- input: actions -> keys / pad buttons -> per-player inputs named by job ----------
 // [action, name on the «Πλήκτρα» screen, short hint]
 const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['right','Δεξιά'],
@@ -3725,12 +3827,12 @@ function logSave(){   // download it (a Blob: no server needed) and keep the las
 // [key, label, values, locked during a match]
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',RULES,1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3 αλλαγές','Χωρίς όριο'],1],
-  ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],
+  ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],['replay','Επαναλήψεις',['Ναι','Μόνο γκολ','Όχι'],0],
   ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['gfx','Γραφικά',['Λεπτομερή','Απλά'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1],['log','Καταγραφή παιχνιδιού',['Όχι','Ναι'],1],['lang','Γλώσσα / Language',['Ελληνικά','English'],0]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
+const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
@@ -4055,8 +4157,8 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
       s.mk!=null?T('Διάλεξε δεξιά τον αντίπαλο που θα μαρκάρει ο ')+s.mk+' (Esc: άκυρο)':T('Enter σε δικό σου παίκτη, μετά στον αντίπαλο που θα μαρκάρει (ως 2)'),
       T('Enter αλλάζει την επιλογή · 1·2·3 οι αποθηκευμένες τακτικές')][s.tab];
     this.el.innerHTML='<div class="pv3">'+half(0)+half(1)+'</div><div class="ptabs">'+TABS.map((n,i)=>btn('tab:'+i,TICON[i]+T(n),'tab',i===s.tab?' aria-pressed="true"':'')).join('')+
-      '<span class="tsp"></span>'+btn('go',live?T('Συνέχεια'):T('Έτοιμο'))+(live?btn('sides',T('Πλευρές')):'')+btn('opts',T('Ρυθμίσεις'))+btn('full',fullLab())+(live?btn('quit',T('Έξοδος')):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
-    onClicks(this.el,{full:toggleFull,go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),sides:()=>openSides(planScr),quit:()=>G.comp?askConfirm(T('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;'),()=>compMatchOver(true),()=>show(planScr)):showMenu(),
+      '<span class="tsp"></span>'+btn('go',live?T('Συνέχεια'):T('Έτοιμο'))+(live?btn('sides',T('Πλευρές'))+btn('rep',T('Τελευταία φάση')):'')+btn('opts',T('Ρυθμίσεις'))+btn('full',fullLab())+(live?btn('quit',T('Έξοδος')):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
+    onClicks(this.el,{full:toggleFull,go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),sides:()=>openSides(planScr),rep:()=>{if(REC.length&&recG===G){show(null);repStart({t:G.t,why:'all'})}},quit:()=>G.comp?askConfirm(T('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;'),()=>compMatchOver(true),()=>show(planScr)):showMenu(),
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),l:no=>this.choose(+no),o:no=>this.target(+no),ol:no=>this.target(+no),
       page:()=>openPage(t,this.cur[0]),tab:i=>this.setTab(+i),mclr:()=>{t.marks=[];this.mk=null;rerender(this)},
       tac:k=>{t.tac[k]=(t.tac[k]+1)%TAC_N[k].length;t.man=null;t.tDirty=true;rerender(this)},st:()=>{if(G&&t.players.length)setStance(t,t.stance+1);else t.stance=(t.stance+1)%5;rerender(this)},
@@ -6635,8 +6737,10 @@ else{
   addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr)rerender(menuScr)});
   const frame=now=>{
     const el=Math.min(.1,Math.max(0,(now-last)/1000)),w0=performance.now();last=now;
+    if(REP){pollPad(el);repFrame(el);if(REP){requestAnimationFrame(frame);return}}   // the match waits
     pollPad(el);
     if(!(mode==='match'&&(G.auto||G.paused)))for(let r=el;r>1e-6;r-=1/30)simStep(Math.min(r,1/30));
+    if(mode==='match'&&!G.auto&&!G.paused){recStep();repWatch()}
     if(mode==='menu'&&G.phase==='end')demo();
     updateCam(el);draw();hud();updateTouch(el);gfxWatch(performance.now()-w0,el);
     if(UI.cur===camScr)camScr.frame();
