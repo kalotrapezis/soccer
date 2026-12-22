@@ -11,7 +11,7 @@ A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for mo
 | `viewer.html` | Inspects every pose by keyboard. It also measures the cost per player. |
 | `reception.js` | Receiving the ball: the technique, the contact surface, the reach, the chances, and the animation with the ball. Also the kick surfaces. |
 | `reception.html` | The lab for receptions and kicks, by keyboard. |
-| `test.js` | `node body/test.js`: 125 checks (`V=1` lists them all). Exit code 0 means all passed. |
+| `test.js` | `node body/test.js`: about 140 checks (`V=1` lists them all). Exit code 0 means all passed. |
 
 ## Units and frames
 
@@ -45,16 +45,17 @@ A pose is a `Float64Array(32)`; `Body.DOF` holds the names and `Body.LO` / `Body
 | 23 / 29 | `knee` L / R | 0…150 | Bends one way only. |
 | 24–25 / 30–31 | `ankle ankleRot` L / R | −50…30, ±30 | Ankle: plantar −, dorsi +. `ankleRot` is the foot's turn (subtalar plus tibial rotation). |
 
-**Output points (`Body.PTS`, 28):**
+**Output points (`Body.PTS`, 32):**
 - **Joints:** `pelvis spine neck head`, then `shL elL wrL` and `shR elR wrR`, then `hipL knL anL heL toL` and `hipR knR anR heR toR`.
   - `to*` is the ball of the foot; `he*` is the heel.
 - **Drawing helpers:** `chestF headF` (a point 10 cm in front of the chest and of the head, to tell facing), `waistL/R seatL/R` (corners of the shirt and the shorts), and `ground headGround` (for the shadow).
 
-**Forward kinematics:** `Body.solve(B, q, place, out)` returns the 28 points in the world, in metres. A pose that would sink into the grass (a fall, a slide) is lifted until nothing goes below it.
+**Forward kinematics:** `Body.solve(B, q, place, out)` returns the 32 points in the world, in metres. A pose that would sink into the grass (a fall, a slide) is lifted until nothing goes below it.
 
 ## Clips
 
-`Body.NAMES` lists 25 clips. `Body.sample(B, name, t, o, out)` gives the pose at time `t`. `o` = `{speed, side, acc, lat, w}`:
+`Body.NAMES` lists 27 clips. `Body.sample(B, name, t, o, out)` gives the pose at time `t`. `o` = `{speed, side, acc, lat, w, brake}`:
+- `brake` (0–1): the trunk back, the feet ahead of him, the arms out; in `idle` it is the moment after he has stopped.
 - `side: -1` mirrors the clip: a left-footed kick, a dive to the right, a turn to the right.
 - `acc` (m/s²) adds a forward lean.
 - `lat` (m/s²) and running on a curve add a sideways lean.
@@ -65,12 +66,12 @@ A pose is a `Float64Array(32)`; `Body.DOF` holds the names and `Body.LO` / `Body
   - **One generator** drives all of them. Its inputs are a velocity in the body frame and a turn rate.
   - **Each foot** lands on a fixed spot of the grass: where the body will be at the middle of that foot's stance. The leg reaches it by two-bone IK, so a planted foot never skates.
   - **Speed sets the stride:**
-    - Steps per second = `(1.55 + .35 v) / sqrt(h / 1.8)`. That is 2.0 walking, 3.4 running at 5.2 m/s and 4.3 sprinting at 7.8 m/s, so stride length and cadence both grow with speed.
-    - Ground contact: .6 of the stride walking, .34 jogging, .26 sprinting (contact .27 s → .12 s).
-    - Heel lift at toe-off: 25° to 70°. Swing height: 0.1 to 0.48 m.
+    - The table `PACE` in `skeleton.js` gives, for each speed, the steps per second, the ground contact, the swing height, the lean, the arm swing, the elbow and the heel lift; between its rows it is linear.
+    - Walking (to 2.2 m/s): 2 short steps a second, one foot always down. Jogging (to about 5.5 m/s, the game's speed without the run key): upright, low knees, short arms at the waist, 3.2 steps a second. From there to the sprint (11 m/s, 4.7 steps a second) the knees, the lean and the arms grow.
+    - Ground contact: .62 of the stride walking, .22 jogging at 5.4 m/s, .21 sprinting. Swing height: 0.09 to 0.5 m.
     - Pelvis: height 98 % of standing hip height walking, down to 85 % at mid-stance when running.
-    - Lean: 5° walking, 15° sprinting.
-    - Arm swing: ±20° walking, ±68° sprinting. Elbow: 40° walking, 100° sprinting.
+    - Lean: 2° walking, 5° jogging, 21° sprinting.
+    - Arm swing: ±15° walking, ±25° jogging, ±68° sprinting. Elbow: 14° walking, 80° jogging, 98° sprinting.
   - **The variants:**
     - `jockey`: side-on, low, on the balls of the feet. The left foot is forward and the feet never cross.
     - `turn`: a turn on the spot, the speed being rad/s, in pivot steps.
@@ -78,11 +79,11 @@ A pose is a `Float64Array(32)`; `Body.DOF` holds the names and `Body.LO` / `Body
     - `shoulder`: a lean and an arm bar to his left.
     - `celebrate`: arms up.
 - **Standing loops (`kind: 'stand'`):**
-  - `idle`: on the toes, a small bounce, a head check to each side.
+  - `idle`: the weight goes from one leg to the other, he breathes, a head check to each side. Every man starts at another point of the loop.
   - `gk-ready`: wide stance, low, hands up.
   - `protest`: arms spread, palms up.
 - **Actions (`kind: 'keys'`):**
-  - **The clips:** `pass shot lofted header chest tackle slide fall gk-dive gk-catch gk-roll throw-in`.
+  - **The clips:** `pass shot lofted header chest tackle slide fall gk-dive gk-catch gk-roll gk-throw place throw-in`.
   - **Key poses** blend with smoothstep.
   - **Authoring:** for a 1.80 m man kicking with the right foot and diving to his left.
   - **Ball paths:** `Body.ball(B, name, t, o, hands)` gives where the ball is, for the viewer.
@@ -223,7 +224,7 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 | Game state | Clip |
 |---|---|
 | speed < 0.3 m/s | `idle` (keeper: `gk-ready`) |
-| < 2.2 / < 4 / < 6.5 / faster | `walk` / `jog` / `run` / `sprint` (one clip with `speed` is enough: the gait changes smoothly) |
+| < 2.2 / < 5.9 / < 8.4 / faster | `walk` / `jog` / `run` / `sprint` (one clip with `speed` is enough: the gait changes smoothly) |
 | has the ball and moving | `dribble` |
 | moving against the facing | `backpedal` |
 | the E-jockey (`jockey()`) | `jockey` |
@@ -237,14 +238,18 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 | `lunge > 0` (the slide) | `slide` (`poseT` → `t`) |
 | `pullT`, `leanT` (push), close duels | `shoulder` |
 | `stumT`, `fallT`, `stun` lying, `ground` | `fall` (the first 0.5 s is the stumble; jump to `t = .75` when he is already down) |
-| keeper `diving`, `gkdive`, `fingertip`, `tip` | `gk-dive` (`side` from `p.dy` vs `p.y`) |
-| `catch`, `hug`, `hold`, `smother` | `gk-catch` |
-| `roll` | `gk-roll` |
+| keeper `diving`, `gkdive`, `fingertip`, `tip` | `gk-dive` (sideways along the dive, the chest to the field; `fingertip` and `tip` with one hand) |
+| `catch`, `hug`, `hold` | `gk-catch` |
+| `carry` | the gait, with the arms round the ball |
+| `roll` / `throw` | `gk-roll` / `gk-throw` |
+| `bend` (he puts the ball down) | `place` |
 | `throwUp` (throw-in) | `throw-in` |
 | `wave`, the scorer after a goal | `celebrate` |
 | `protest`, `plead`, `palms` | `protest` |
 
-**Not built yet** (the game's own drawing stays for those frames): `dive` (diving header), `overhead` and the `trick-*` moves. `fists` and `spread` are arm angles over `gk-ready`, `bend` the crouch of `gk-catch`, the overarm `throw` uses `gk-roll`.
+**Not built yet** (the game's own drawing stays for those frames): `dive` (diving header), `overhead` and the `trick-*` moves. `fists` and `spread` are arm angles over `gk-ready`.
+
+**Hands** (`look.hand`, a name in `HANDS` of `draw2d.js`): the turn of the forearm, the wrist, the spread and the closing of the fingers, for each hand. From `draw2d.FINGERS` px per metre they have a palm, a thumb and four fingers; below that a keeper's glove is a mitten with a thumb. `Body.draw2d.grip` draws the hands in front of a held ball, after the ball.
 
 **The look** (`look` in `draw2d`): `style` short / buzz / curly / long / tied / bald / receding (the hair is the part of the head circle beyond a chord, toward the top and back; long hair and a knot hang behind), `beard` 0–2 with `beardCol`, `long` sleeves, `gloves`. At game size the widths are × `draw2d.bulk` (1.2) and the head a little larger, so the figure does not read as a stick man; `draw2d.shadow = false` in the game, which draws its own sun and floodlight shadows.
 
