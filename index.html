@@ -1407,7 +1407,7 @@ function legPoke(p){
     const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG;
     if(rnd()<clamp(.45+.45*p.a.tck-.45*ow.a.dri,.12,.75)*(behind?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.5,.5);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;ow.noBall=.3;
       ev('leg-poke',t,{won:true});p.team.st.tw++;return}
-    if(rulesOn()&&dist(p,ow)<PR+14&&rnd()<(behind?.35:.25)*(t.human==null?.6:1)*aggF(p)){foul(p,ow,'trip');return}
+    if(rulesOn()&&dist(p,ow)<PR+14&&rnd()<(behind?.35:.25)*aggF(p)){foul(p,ow,'trip');return}
     ev('leg-poke',t,{won:false});return}
   if(!ow){const a=Math.atan2(p.fy,p.fx);b.vx=Math.cos(a)*220;b.vy=Math.sin(a)*220;b.lastTeam=t;b.kind=null;ev('leg-poke',t,{won:true})}
 }
@@ -1866,7 +1866,7 @@ function contact(){
       if(ow.dragT>0&&rnd()<.6+.3*ow.a.dri){p.tried=true;ev('drag-beat',ow.team);continue}   // he dragged it back: the slide goes past
       p.tried=true;unbalance(ow,.12,'slide');
       const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG,clean=db<reach&&(!behind||db<dm)&&rnd()<=.15+.9*p.a.tck;
-      if(!clean){if(rulesOn()&&(behind||db>=reach||rnd()<(p.team.human==null?.18:.4)))foul(p,ow,behind?'behind':'late');if(G.phase!=='play')return;continue}   // the man before the ball, or from behind
+      if(!clean){if(rulesOn()&&(behind||db>=reach||rnd()<(p.team.human==null?.36:.4)))foul(p,ow,behind?'behind':'late');if(G.phase!=='play')return;continue}   // the man before the ball, or from behind
       {const a=Math.atan2(p.fy,p.fx)+rr(-1,1)*.6,u=rr(150,240);ow.stun=.6;ow.charging=null;b.owner=null;b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u}   // the ball squirts off the tackle
       b.lastTeam=p.team;b.kickT=0;b.kind=null;
       p.won=true;p.team.st.tw++;ev('tackle',p.team,{won:true});sfx('tackle')}}
@@ -2475,7 +2475,7 @@ function carrier(p,t,dt){
     {const pressed=o.players.some(q=>!(q.stun>0)&&dist(q,p)<50),blocked=o.players.some(q=>!q.gk&&!(q.stun>0)&&dist(q,p)<100&&((q.x-p.x)*p.fx+(q.y-p.y)*p.fy)>0);
      if(pressed&&rnd()<LV.pass[lv]*ST.tempo[t.stance]||gd>sr+60&&(blocked&&rnd()<(A.style===0?.7:.5)||rnd()<(A.style===0?.12:.04))){const open=t.players.filter(m=>m!==p&&!m.gk&&!(m.stun>0)&&!m.off&&dist(m,p)>40&&dist(m,p)<((m.x-p.x)*t.dir>=120?640:480)&&Math.abs(m.y-p.y)<460&&(!(G.offside&&rulesOn())||onside(m,t,offLine(t))||(m.x-p.x)*t.dir<0)&&!laneCut(p,m)),g=m=>(m.x-p.x)*t.dir,
        best=a=>a.sort((u,v)=>dist(u,p)-bias(u)-dist(v,p)+bias(v))[0],fw=open.filter(m=>g(m)>=120),bk=open.filter(m=>g(m)<=-120),sq=open.filter(m=>Math.abs(g(m))<120);
-       const m=fw.length&&(rnd()<.65||!bk.length)?best(fw):bk.length&&(rnd()<BACK||!sq.length)?best(bk):sq.length&&(pressed||rnd()<.15)?best(sq):null;   // forward if it is on, else back to a free man, or square when he is pressed (else he carries it on)
+       const m=fw.length&&(rnd()<.65||!bk.length)?best(fw):bk.length&&(rnd()<BACK||!sq.length)?best(bk):sq.length&&(pressed||rnd()<.1)?best(sq):null;   // forward if it is on, else back to a free man, or square when he is pressed (else he carries it on)
        if(m){request(p,'pass',.4,m.x-p.x,m.y-p.y,0);return}
        if(pressed&&pass(p,t.dir,0,rr(.2,.6),false))return}}   // nothing safe and a man on him: the old quick pass forward
     let ux=(gx-p.x)/gd,uy=(CY-p.y)/gd;if((A.area===0||A.style===2)&&ay>200&&(gx-p.x)*t.dir>230){ux=t.dir;uy=0}   // wing play: down the line, not inside
@@ -6280,7 +6280,7 @@ function testV5h(seed,out,fails){
      let near=0;if(long){G.restart.angle=t.dir>0?0:Math.PI;game.input({cross:true});runFor(.35);game.input();let up=false;   // a long kick (the longest tap): how many of ours are within 300 px (15 m) where it comes down: for the header and the second ball (200 before the hanging kick of 2026-12-22, under which both teams put a man anyway)
        for(let i=0;i<300;i++){simStep(1/60);if(G.ball.z>20)up=true;if(up&&G.ball.z<=1||G.ball.owner){near=t.players.filter(p=>!p.gk&&dist(p,G.ball)<300).length;break}}}
      return {waved,dx:x1-x0,near}};
-   const u=gk(4.5,true,true),w=gk(10.5,false),n=gk(.5,true);u.near=n.near=0;for(let i=0;i<30;i++){u.near+=gk(4.5,true,true,OS(seed,28,i)).near/30;n.near+=gk(.5,true,false,OS(seed,28,i)).near/30}   // the mean of 30 kicks: the ball hangs, so also a team that did not wait gets men under it   // by the run key at once, by waiting 10 s, and not at all
+   const u=gk(4.5,true,true),w=gk(10.5,false),n=gk(.5,true);u.near=n.near=0;for(let i=0;i<100;i++){u.near+=gk(4.5,true,true,OS(seed,28,i)).near/100;n.near+=gk(.5,true,false,OS(seed,28,i)).near/100}   // the mean of 100 kicks: the ball hangs, so also a team that did not wait gets men under it   // by the run key at once, by waiting 10 s, and not at all
    let shU=0,shN=0;for(let i=0;i<160;i++)for(const up of [true,false]){game.start({level:1,mins:3,seed:seed*1000+i,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0],o=G.teams[1];
      startRestart('goalkick',t,ownX(t)+t.dir*60,CY+90);G.restart.angle=t.dir>0?0:Math.PI;if(!up)G.restart.cpuUp=false;else{game.input({sprint:true});simStep(1/60);game.input()}for(let k=0;k<(up?270:30);k++)simStep(1/60);   // the same long kick, 4.5 s after the run key pushed them up, or at once
      if(G.restart){G.restart.angle=t.dir>0?rr(-.3,.3):Math.PI+rr(-.3,.3);setKick(1,0,2)}t.human=null;
