@@ -313,7 +313,7 @@ const EN={
 "Τρέξιμο":"Sprint",
 "Υπάρχει αποθηκευμένο ":"There is a saved ",
 "Υπολογιστής":"Computer",
-"Φάουλ":"Foul",
+"Πλεονέκτημα":"Advantage","Φάουλ":"Foul",
 "Φιλικός αγώνας":"Friendly match",
 "Χάθηκε!":"Missed!",
 "Χειριστήριο ":"Controller ",
@@ -1408,10 +1408,10 @@ function challenge(p,c,lvl){
   if(lvl===1){p.pose='leg';p.poseT=.3;
     if(dist(p,b)<PR+24&&rnd()<.28+.27*p.a.tck-.1*c.a.dri){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
     p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
-    if(rulesOn()&&rnd()<(behind?.1:.08)*aggF(p)){foul(p,c,'trip');return}
+    if(rulesOn()&&rnd()<(behind?.4:.08)*aggF(p)){foul(p,c,'trip');return}
     unbalance(c,.15,'poke');return}
   if(lvl===2){ev('challenge',t,{level:2});ev('push',t,{fair:true});
-    if(rulesOn()&&rnd()<(behind?.45:.2)*aggF(p)){foul(p,c,'push');return}
+    if(rulesOn()&&rnd()<(behind?.8:.2)*aggF(p)){foul(p,c,'push');return}
     unbalance(c,.35+.35*Math.max(0,p.a.str-c.a.str+(p.a.w-c.a.w)*.004),'push');return}
   // mashing: he loses control, the attacker goes down, always a foul (a card for five or more, or for stopping a clear run)
   p.pullT=.6;ev('challenge',t,{level:lvl});ev('push',t,{fair:false,pulled:true});
@@ -1422,18 +1422,18 @@ function challenge(p,c,lvl){
 // the Laws: what a foul earns (the same for the CPU and the human). try = a genuine try for the ball (a tackle, a poke, a stretch)
 function cardFor(off,vic,type,inBox,dry){   // dry: only what it would earn (the CPU weighs the risk before it goes in)
   const g=G,ft=vic.team,ot=off.team,gd=hyp(goalX(ft)-vic.x,CY-vic.y),ahead=q=>!q.gk&&!q.off&&q!==off&&(q.x-vic.x)*ft.dir>0&&hyp(goalX(ft)-q.x,CY-q.y)<gd+40;
-  const ux=(goalX(ft)-vic.x)/(gd||1),uy=(CY-vic.y)/(gd||1),going=vic.vx*ux+vic.vy*uy>40,hasIt=g.ball.owner===vic||dist(g.ball,vic)<45,cover=ot.players.filter(ahead).length;
+  const ux=(goalX(ft)-vic.x)/(gd||1),uy=(CY-vic.y)/(gd||1),going=vic.vx*ux+vic.vy*uy>40,hasIt=g.ball.owner===vic||dist(g.ball,vic)<45,dl=q=>Math.abs((q.x-vic.x)*uy-(q.y-vic.y)*ux),cover=ot.players.filter(q=>ahead(q)&&dl(q)<Math.max(140,((q.x-vic.x)*ux+(q.y-vic.y)*uy)*.7)).length;   // cover: goal-side and close enough to his way to goal to get there; a man on the far wing is not cover
   const tryBall=type==='trip'||type==='late'||type==='behind',beaten=hyp(goalX(ft)-off.x,CY-off.y)>gd,spd=hyp(off.vx,off.vy);
   const nf=(off.nf||0)+1;if(!dry)off.nf=nf;
   // denying an obvious goal-scoring chance: within about 35 m, going at goal, keeping the ball, nobody but the keeper to cover
-  if((dry?gd<800&&cover<=1:gd<700&&cover===0)&&going&&hasIt)return inBox&&tryBall?{c:'yellow',why:'dogso-try'}:{c:'red',why:'dogso'};   // the CPU weighing it keeps a margin (the run goes on while the slide is on its way)
+  if((dry?gd<900&&cover<=1:gd<800&&cover===0)&&going&&hasIt)return inBox&&tryBall?{c:'yellow',why:'dogso-try'}:{c:'red',why:'dogso'};   // the CPU weighing it keeps a margin (the run goes on while the slide is on its way)
   // excessive force: a slide from behind at full sprint into the man (rare)
   if(type==='behind'&&spd>CARD_EF&&(dry||rnd()<.3))return {c:'red',why:'force'};
   // stopping a promising attack: pulling back a man who has beaten him, a trip on a counter (inside the box with a try for the ball: no card)
-  const spa=going&&hasIt&&(type==='barge'&&beaten||cover<=2&&(vic.x-ownX(ft))*ft.dir>PL*.4);
+  const spa=going&&hasIt&&(type==='barge'&&beaten||cover<=2&&(vic.x-ownX(ft))*ft.dir>PL*.4||type==='push'&&beaten&&cover<=2);
   if(spa&&!(inBox&&tryBall))return {c:'yellow',why:'spa'};
   // reckless: from behind, or a late lunge at speed
-  if(type==='behind'||type==='late'&&spd>CARD_RK||type==='barge5')return {c:'yellow',why:'reckless'};
+  if(type==='behind'||type==='late'&&spd>CARD_RK||type==='barge5'||type==='trip'&&spd>CARD_RK&&beaten)return {c:'yellow',why:'reckless'};
   if(nf>=3&&!off.pf){if(!dry)off.pf=1;return {c:'yellow',why:'persistent'}}   // persistent fouling: his third foul
   return null}
 // the card a foul here would earn the CPU defender (no card rules: none); a booked man counts a yellow as a red
@@ -1448,16 +1448,23 @@ function foul(off,vic,type){
     if(card==='yellow')off.yc=1;
     if(card){g.added=(g.added||0)+20;g.cardsGiven.push({team:ot.i,no:off.m.no,card,why,t:+g.t.toFixed(1)});ev('card',ot,{card,why,no:off.m.no,kind:type});g.showCard={off,vic,card,t:g.t}}   // shown at the stoppage (after advantage too)
   }
-  ot.st.fouls=(ot.st.fouls||0)+1;g.added=(g.added||0)+6;ev('foul',ot,{kind:type,card,box:inBox});G.msg=card?(card==='red'?T('Κόκκινη κάρτα: '):T('Κίτρινη κάρτα: '))+off.m.no+' '+PN(off.m.name):T('Φάουλ');G.msgT=2;sfx('whistleShort');
+  ot.st.fouls=(ot.st.fouls||0)+1;g.added=(g.added||0)+6;ev('foul',ot,{kind:type,card,box:inBox});G.msg=card?(card==='red'?T('Κόκκινη κάρτα: '):T('Κίτρινη κάρτα: '))+off.m.no+' '+PN(off.m.name):T('Φάουλ');G.msgT=2;
   if(card==='red')sendOff(off);
+  if(inBox)sfx('whistleShort');
   if(inBox)return startRestart('penalty',ft,goalX(ft)-ft.dir*PEN,CY);
-  g.adv={team:ft,x:clamp(vic.x,L+20,R-20),y:clamp(vic.y,PT+20,B-20),t:0,p0:(G.ball.x-ownX(ft))*ft.dir};   // advantage: let it run 1.2 s
+  g.adv={team:ft,x:clamp(vic.x,L+20,R-20),y:clamp(vic.y,PT+20,B-20),t:0,p0:(G.ball.x-ownX(ft))*ft.dir,m:G.msg};
 }
-// every step: advantage is played if the fouled side keeps the ball going forward for 1.2 s, otherwise the free kick
+// advantage (Law 5; the user, 2026-12-22): play goes on while the fouled side keeps the ball; if it loses it, or it goes out, inside ADVT seconds, the whistle brings the free kick back. A shot of theirs uses it up. The card is shown at the next stoppage either way
+const ADVT=2.5;
+const advBack=()=>{const a=G.adv;G.adv=null;G.ref.arms=0;G.msg=a.m;G.msgT=2;sfx('whistleShort');ev('advantage-back',a.team);startRestart('freekick',a.team,a.x,a.y)};
 function advStep(dt){
-  const a=G.adv;if(!a)return;a.t+=dt;
-  if(!ourBall(a.team))return (G.adv=null,startRestart('freekick',a.team,a.x,a.y));
-  if(a.t>=1.2){G.adv=null;if((G.ball.x-ownX(a.team))*a.team.dir>a.p0+30){ev('advantage',a.team);G.ref.arms=1.5}else startRestart('freekick',a.team,a.x,a.y)}
+  const a=G.adv;if(!a)return;a.t+=dt;const b=G.ball,t=a.team;
+  if(b.kind==='shot'&&b.lastTeam===t&&!b.owner){G.adv=null;ev('advantage',t);return}
+  if(!ourBall(t))return advBack();
+  if(!a.on&&a.t>=.5){const p=b.owner,free=!p||!opp(t).players.some(q=>!q.gk&&!(q.stun>0)&&dist(q,p)<34);   // is there anything in it? the ball is with them, moving on or with room
+    if((b.x-ownX(t))*t.dir<a.p0-20&&!free||p&&p.stun>0)return advBack();
+    a.on=true;G.ref.arms=1.5;G.msg=T('Πλεονέκτημα');G.msgT=1.2}
+  if(a.t>=ADVT){G.adv=null;ev('advantage',t)}
 }
 function sendOff(p){
   const t=p.team;p.off=true;p.stun=0;p.lunge=0;if(G.ball.owner===p)loose();
@@ -1562,6 +1569,7 @@ const shotLike=r=>{if(r.kind==='penalty')return true;if(r.kind!=='freekick')retu
   return hyp(gx-b.x,CY-b.y)<700&&Math.abs(angD(r.angle,Math.atan2(CY-b.y,gx-b.x)))<25*DEG};
 // the ball fully over a line: throw-in, corner or goal kick
 function outOfPlay(kind,x,y,side){
+  if(G.adv&&!(G.practice))return advBack();   // out of play before the advantage came to anything: the free kick
   const g=G,b=g.ball,last=b.lastTeam||g.teams[0];
   if(g.practice&&(g.practice.name!=='free'||!opp(last).players.some(p=>!p.gk&&!p.off))){Object.assign(b,{vx:0,vy:0,vz:0});if(g.practice.resetT<=0){ev('out',last,{practice:true});g.practice.resetT=.8}return}   // practice: out of play only sets the drill up again (once)
   let team,bx,by;
@@ -2295,7 +2303,7 @@ function cpu(p,t,dt){
   chase(p,p.energy>.35);
   if((p.think-=dt)<=0){p.think=.2;
     const gx0=ownX(t),lm=ow&&ow.team!==t&&hyp(ow.x-gx0,ow.y-CY)<520&&hyp(p.x-gx0,p.y-CY)>hyp(ow.x-gx0,ow.y-CY)&&!t.players.some(q=>!q.gk&&q!==p&&hyp(q.x-gx0,q.y-CY)<hyp(ow.x-gx0,ow.y-CY));   // beaten and the last man: he does not risk a red, he chases
-    const risk=ow&&ow.team!==t?k=>cardRisk(p,ow,k):()=>null,ok=k=>{const c=risk(k);return !c||c==='yellow'&&!p.yc&&rnd()<.17};   // the card in mind: never a red, a booked man nothing that is a card, a yellow only now and then
+    const risk=ow&&ow.team!==t?k=>cardRisk(p,ow,k):()=>null,ok=k=>{const c=risk(k);return !c||c==='yellow'&&!p.yc&&rnd()<.4};   // the card in mind: never a red, a booked man nothing that is a card, a yellow only now and then
     if(ow&&ow.team!==t&&!lm&&dist(ow,p)<30&&hyp(p.x-gx0,p.y-CY)>hyp(ow.x-gx0,ow.y-CY)&&(ow.vx*(gx0-ow.x)+ow.vy*(CY-ow.y))/(hyp(gx0-ow.x,CY-ow.y)||1)>80&&rnd()<[.01,.02,.04][G.level]&&ok('barge'))challenge(p,ow,3);   // beaten by a runner: he pulls him back (a foul)
     else if(ow&&ow.team!==t&&!lm&&dist(G.ball,p)<=32&&rnd()<[.06,.14,.2][G.level]&&ok('trip')&&!(p.yc&&risk('push'))){   // the CPU: mostly a poke, sometimes a push (from the side), a barge only on «Δύσκολο» when beaten
       const beaten=hyp(p.x-ownX(t),p.y-CY)>hyp(ow.x-ownX(t),ow.y-CY),side=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))<=130*DEG;
