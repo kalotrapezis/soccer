@@ -85,9 +85,42 @@ for (const [n, o] of [['walk', {}], ['jog', {}], ['run', {}], ['sprint', {}], ['
   ok(s.knee > j.knee + 15 && s.lean > j.lean + 12, 'the sprint has higher knees and more lean than the jog (' + s.knee.toFixed(0) + ' / ' + j.knee.toFixed(0) + ' deg, ' + s.lean.toFixed(0) + ' / ' + j.lean.toFixed(0) + ' deg)');
   ok(b.lean < 0, 'braking he leans back (' + b.lean.toFixed(0) + ' deg)');
 }
+// his own proportions: as tall as before, the sums right, the same from the same stream; feet planted, nothing under the grass, the kicking boot on the ball
+const VMAX = s => Object.fromEntries(Object.entries(Body.VARY).map(([k, v]) => [k, s * v]));
+{
+  const stream = s => () => { s = Math.imul(s ^ s >>> 15, 2246822507) + 1 | 0; return (s >>> 0) / 4294967296; };
+  let out = null, sum = 0; for (let i = 0; i < 500; i++) { const v = Body.vary(stream(i + 1), 165 + i % 33); for (const k in Body.VARY) if (!(Math.abs(v[k]) <= Body.VARY[k])) out = out || k + ' ' + v[k]; sum += v.calf; }
+  ok(!out && Math.abs(sum / 500) < .02, 'proportions: inside their limits and round the average: ' + out);
+  ok(JSON.stringify(Body.vary(stream(9), 180)) === JSON.stringify(Body.vary(stream(9), 180)), 'proportions: the same from the same stream');
+  let tall = 0, sink = 0, rise = 0, slip = 0, reach = 0, lim = null; const q = new Float64Array(Body.N), sk = new Float64Array(Body.NP * 3);
+  for (const [h, w] of [[165, 60], [180, 75], [197, 92]]) for (const s of [-1, 1]) {
+    const b = Body.make(h, w, 1, VMAX(s)), b0 = Body.make(h, w);
+    Body.solve(b, Body.neutral(b), null, sk); tall = Math.max(tall, Math.abs(sk[3 * P.head + 2] - .933 * h / 100), Math.abs(sk[3 * P.toL + 2]), Math.abs(sk[3 * P.heR + 2]));
+    ok((b.thigh > b0.thigh) === (s > 0) && (b.forearm > b0.forearm) === (s > 0) && (b.footX > b0.footX) === (s > 0) && (b.dr.shin[0] > b0.dr.shin[0]) === (s > 0) && b.thigh / b0.thigh < 1.04 && b.thigh / b0.thigh > .96, 'proportions: ' + h + ' cm ' + (s > 0 ? 'long' : 'short') + ' limbs');
+    for (const n of ['idle', 'walk', 'jog', 'sprint', 'jockey']) { if (n !== 'idle') slip = Math.max(slip, drift(n, {}, b)[0]);
+      const T = Body.period(b, n, {}); for (let i = 0; i < 60; i++) { Body.sample(b, n, T * i / 60, {}, q); lim = lim || Body.within(q) && n; Body.solve(b, q, null, sk); sink = Math.min(sink, sk[3 * P.toL + 2], sk[3 * P.toR + 2]); if (Body.LAST[5] === 1) rise = Math.max(rise, sk[3 * P.toL + 2]); } }
+    for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted']) for (const t of [n === 'pass' ? .36 : n === 'lofted' ? .4 : .38]) {   // at the contact the boot is where the average man's is
+      Body.solve(b, Body.sample(b, n, t, {}, q), null, sk); const p = pt(sk, P.toR); Body.solve(b0, Body.sample(b0, n, t, {}, q), null, sk); reach = Math.max(reach, dist(p, pt(sk, P.toR))); }
+  }
+  ok(tall < 1e-9, 'proportions: every man stands as tall as his height, his feet on the grass (' + tall + ')');
+  ok(slip < .01 && sink > -1e-6 && rise < .003 && !lim, 'proportions: planted feet stay put (' + (slip * 100).toFixed(2) + ' cm), on the grass (' + (sink * 1000).toFixed(1) + ' … ' + (rise * 1000).toFixed(1) + ' mm), joints inside the limits ' + lim);
+  ok(reach < .02, 'proportions: at the contact the kicking boot is within 2 cm of the average man\'s (' + (reach * 100).toFixed(2) + ' cm)');
+}
 for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   const [w] = drift('sprint', {}, body);
   ok(w < .01, 'planted foot sprint, ' + body.hcm + ' cm: drift ' + (w * 100).toFixed(2) + ' cm');
+}
+
+// the leg reads as thigh, knee, shin and foot: standing the knees give, jogging they bend; pushing off, the toes stay flat on the grass while the heel is up; the shoulders turn against the hips
+{
+  const q = new Float64Array(Body.N), sk = new Float64Array(Body.NP * 3); let kn = 180, el = 180, kj = 0, tw = 0, off = 0, tip = 0;
+  for (let i = 0; i < 200; i++) { Body.sample(B, 'idle', 4.8 * i / 200, {}, q); kn = Math.min(kn, q[Body.IX.kneeL], q[Body.IX.kneeR]); el = Math.min(el, q[Body.IX.elbowL], q[Body.IX.elbowR]); }
+  const T = Body.period(B, 'jog', {});
+  for (let i = 0; i < 200; i++) { Body.sample(B, 'jog', T * i / 200, {}, q); kj = Math.max(kj, q[Body.IX.kneeL]); tw = Math.max(tw, -q[Body.IX.yaw] * (q[Body.IX.yaw] + q[Body.IX.spTwist]));
+    const c = Body.LAST[5] === 1; Body.solve(B, q, null, sk); if (c && sk[3 * P.heL + 2] > .06) { off++; tip = Math.max(tip, Math.abs(sk[3 * P.tipL + 2] - sk[3 * P.toL + 2])); } }
+  ok(kn > 8 && el > 20, 'standing, the knees and the elbows are never straight (' + kn.toFixed(0) + ', ' + el.toFixed(0) + ' deg)');
+  ok(kj > 60 && tw > 20, 'jogging, the knee bends ' + kj.toFixed(0) + ' deg and the shoulders turn against the hips');
+  ok(off > 5 && tip < .005, 'pushing off, the toes stay flat on the grass (' + (tip * 1000).toFixed(1) + ' mm over ' + off + ' frames)');
 }
 
 // 5 cycles loop without a jump

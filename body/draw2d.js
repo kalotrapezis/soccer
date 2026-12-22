@@ -46,24 +46,79 @@ function cloth(ctx, p, a, b, u1, ra, rb) {
   const ax = p[3 * a], ay = p[3 * a + 1], vx = p[3 * b] - ax, vy = p[3 * b + 1] - ay, bx = ax + vx * u1, by = ay + vy * u1, g = Math.atan2(vy, vx), c = Math.cos(g) * rb, s = Math.sin(g) * rb;
   ctx.moveTo(bx + s, by - c); ctx.lineTo(bx - s, by + c); ctx.arc(ax, ay, ra, g + PI2, g + 3 * PI2); ctx.closePath();
 }
+// ---------- limbs ----------
+// a limb's outline as half widths (metres on a 1.80 m, 75 kg man) down the bone: [share of the bone, front, from the front (each side), back] …
+const THIGH = [.42, .092, .086, .088, .62, .087, .078, .08, .8, .072, .064, .061, .93, .057, .053, .047, 1.03, .05, .049, .046],   // the quadriceps in front, narrow above the knee
+  KNEE = [-.03, .05, .049, .046, .08, .049, .047, .048, .16, .044, .05, .056],
+  SOCK = [.12, .047, .05, .054, .22, .043, .064, .082, .34, .04, .066, .088, .52, .036, .052, .064, .74, .032, .034, .036, .92, .03, .03, .031, 1.03, .032, .032, .034],   // the shin is straight in front, the calf highest a third of the way down
+  UPPER = [.5, .05, .046, .046, .75, .046, .043, .043, 1, .037, .038, .04], FORE = [0, .037, .038, .04, .14, .046, .046, .042, .34, .045, .044, .038, .62, .036, .035, .031, .88, .027, .027, .025, 1.02, .025, .027, .024],   // the forearm is thickest just under the elbow
+  MITT = [.96, .025, .027, .024, 1.1, .031, .034, .031, 1.26, .034, .037, .034, 1.38, .024, .027, .024, 1.44, .01, .012, .01],   // a hand at match size
+  FOREHAND = [0, .037, .038, .04, .2, .046, .046, .042, .55, .039, .038, .034, .95, .026, .028, .025, 1.2, .034, .038, .035, 1.36, .027, .03, .027, 1.43, .01, .012, .01],   // forearm and hand in one, at match size
+  THIGH_ = [.5, .09, .083, .085, .75, .077, .068, .067, 1.03, .05, .049, .046], KNEE_ = [-.03, .05, .049, .046, .16, .044, .05, .056],
+  SOCK_ = [.12, .047, .05, .054, .3, .041, .067, .088, .5, .037, .053, .066, .74, .032, .034, .036, 1.03, .031, .031, .033], UPPER_ = [.55, .05, .046, .046, 1, .037, .038, .04],   // fewer points for match size
+  SLEEVE = [0, .058, .06, .058, .14, .066, .066, .064, .32, .068, .068, .066, .6, .067, .066, .066];   // the round of the shoulder, then the loose hem
+// adds an outline to the path. fs (−1…1) = where his front is on screen: at one edge of the limb (seen from the side) or toward us (0); k = px per metre × his build; soft = curves
+function limb(ctx, p, a, b, t, fs, k, soft) {
+  const ax = p[3 * a], ay = p[3 * a + 1], vx = p[3 * b] - ax, vy = p[3 * b + 1] - ay, l = Math.sqrt(vx * vx + vy * vy) || 1, nx = -vy / l * k, ny = vx / l * k, A = Math.abs(fs), n = t.length;
+  let px = 0, py = 0;
+  for (let side = -1; side <= 1; side += 2) {
+    const e = side * fs > 0 ? 1 : 3;
+    for (let j = 0; j < n; j += 4) {
+      const i = side < 0 ? j : n - 4 - j, w = side * (t[i + 2] * (1 - A) + t[i + e] * A), x = ax + vx * t[i] + nx * w, y = ay + vy * t[i] + ny * w;
+      if (j === 0) { if (side < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } else if (soft && j < n - 4) ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); else { if (soft) ctx.quadraticCurveTo(px, py, x, y); else ctx.lineTo(x, y); }
+      px = x; py = y;
+    }
+  }
+  ctx.closePath();
+}
+const dot = (ctx, p, j, r) => { const x = p[3 * j], y = p[3 * j + 1]; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); };
+// where the front of the bone a → b points on screen, across it: (dx, dy) = something that points to his front, 1 = square to the limb
+const front = (p, a, b, dx, dy) => { const vx = p[3 * b] - p[3 * a], vy = p[3 * b + 1] - p[3 * a + 1], f = (vx * dy - vy * dx) / (Math.sqrt(vx * vx + vy * vy) || 1); return f < -1 ? -1 : f > 1 ? 1 : f; };
+// the boot from the side: [forward, up] from the sole under the ankle (metres, a foot of 27 cm); the last flag 1 = on the toes, which bend at the ball of the foot (forward from there)
+const BOOT = [-.062, .03, 0, -.05, .002, 0, -.01, 0, 0, .135, 0, 0, 0, 0, 1, .068, .004, 1, .092, .022, 1, .08, .046, 1, .036, .062, 1, .1, .086, 0, .058, .116, 0, .046, .15, 0, -.04, .15, 0, -.046, .1, 0, -.062, .062, 0];
+const SOLES = new Map();   // the sole: darker than the boot, or lighter under a black one
+function sole(c) { let d = SOLES.get(c); if (!d) { const n = /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0, dark = (n >> 16) + (n >> 8 & 255) + (n & 255) < 200, f = v => Math.round(dark ? v + 95 : v * .5); SOLES.set(c, d = 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'); } return d; }
+const BX = new Float64Array(BOOT.length), PV = new Float64Array(4);
+function boot(ctx, p, B, he, m, col, big) {
+  const an = he - 1, to = he + 1, tp = he === I.heL ? I.tipL : I.tipR, len = B.footX + B.heelX, x0 = p[3 * he], y0 = p[3 * he + 1], fx = (p[3 * to] - x0) / len, fy = (p[3 * to + 1] - y0) / len;   // px per metre along the foot
+  const ox = x0 + fx * B.heelX, oy = y0 + fy * B.heelX, ux = (p[3 * an] - ox) / B.ankleH, uy = (p[3 * an + 1] - oy) / B.ankleH, K = B.footX / .144;   // … and up through the ankle
+  const gx = (p[3 * tp] - p[3 * to]) / B.toeTip, gy = (p[3 * tp + 1] - p[3 * to + 1]) / B.toeTip, bx = p[3 * to], by = p[3 * to + 1];   // along the toes
+  const side = Math.min(1, Math.abs(fx * uy - fy * ux) / (m * m)), e = 1 - side;   // 1 = seen from the side, 0 = from in front or behind
+  const at = (f, u, t) => { PV[0] = (t ? bx + gx * f * K : ox + fx * f * K) + ux * u * K; PV[1] = (t ? by + gy * f * K : oy + fy * f * K) + uy * u * K; };
+  ctx.fillStyle = col; ctx.beginPath();
+  if (side < .62) {   // short and round: narrow at the ankle, widest at the ball of the foot
+    const r = m * K, r0 = .037 * r, r1 = (.034 + .02 * e) * r;
+    at(0, .085, 0); T[0] = PV[0]; T[1] = PV[1]; at(.012, .034, 1); T[3] = PV[0]; T[4] = PV[1]; cap(ctx, T, 0, r0, 1, r1);
+    at(-.02, .036, 0); T[3] = PV[0]; T[4] = PV[1]; cap(ctx, T, 0, r0, 1, r0);
+    if (side > .25) { at(-.02, .034, 0); T[0] = PV[0]; T[1] = PV[1]; at(.05, .028, 1); T[3] = PV[0]; T[4] = PV[1]; cap(ctx, T, 0, .034 * r, 1, .03 * r); }
+    return ctx.fill();
+  }
+  const n = BOOT.length;
+  for (let i = 0; i < n; i += 3) { at(BOOT[i], BOOT[i + 1], BOOT[i + 2]); BX[i] = PV[0]; BX[i + 1] = PV[1]; }
+  if (big) { let a = n - 3; ctx.moveTo((BX[a] + BX[0]) / 2, (BX[a + 1] + BX[1]) / 2); for (let i = 0; i < n; i += 3) { const j = (i + 3) % n; ctx.quadraticCurveTo(BX[i], BX[i + 1], (BX[i] + BX[j]) / 2, (BX[i + 1] + BX[j + 1]) / 2); } }
+  else for (let i = 0; i < n; i += 3) i ? ctx.lineTo(BX[i], BX[i + 1]) : ctx.moveTo(BX[0], BX[1]);
+  ctx.fill();
+  ctx.beginPath(); ctx.moveTo(BX[3], BX[4]); ctx.lineTo(BX[9], BX[10]); ctx.lineTo(BX[15], BX[16]); ctx.strokeStyle = sole(col); ctx.lineWidth = Math.max(.6, .016 * m); ctx.stroke();
+}
 function leg(ctx, p, B, L, s, m, far) {
-  const hip = s > 0 ? I.hipL : I.hipR, kn = hip + 1, an = hip + 2, he = hip + 3, to = hip + 4, d = B.dr, C = far ? shade : same;
-  ctx.beginPath(); capPart(ctx, p, hip, kn, .3, 1, W(d.thigh[0] * .92, m), W(d.thigh[1] * .95, m)); fill(ctx, C(L.skin));
-  // the sock: the calf is widest a third of the way down (from close up)
-  const big = m >= draw2d.FINGERS; ctx.beginPath();
-  if (big) capPart(ctx, p, kn, an, .1, .36, W(d.shin[0] * .95, m), W(d.shin[0] * 1.12, m));
-  capPart(ctx, p, kn, an, big ? .36 : .16, 1, W(d.shin[0] * 1.1, m), W(d.shin[1] * .95, m)); fill(ctx, C(L.socks));
+  const hip = s > 0 ? I.hipL : I.hipR, kn = hip + 1, an = hip + 2, he = hip + 3, to = hip + 4, d = B.dr, C = far ? shade : same, big = m >= draw2d.FINGERS;
+  // his front: where the toes point and where a bent knee sticks out
+  const g = 1 / (.1 * B.h * m), q = 1 / (.22 * B.h * m), X = i => (p[3 * to + i] - p[3 * he + i]) * g + (2 * p[3 * kn + i] - p[3 * hip + i] - p[3 * an + i]) * q, dx = X(0), dy = X(1);
+  const kt = d.thigh[0] / .085 * m, ks = d.shin[0] / .056 * m, ft = front(p, hip, kn, dx, dy), fs = front(p, kn, an, dx, dy);
+  ctx.beginPath(); limb(ctx, p, hip, kn, big ? THIGH : THIGH_, ft, kt, big); dot(ctx, p, kn, .05 * kt); if (big) { fill(ctx, C(L.skin)); ctx.beginPath(); }   // from close up a seam would show inside one path
+  limb(ctx, p, kn, an, big ? KNEE : KNEE_, fs, kt, false); fill(ctx, C(L.skin));
+  if (Math.abs(ft) < .85 && p[3 * to + 2] > p[3 * he + 2]) {   // the kneecap, when it faces us: the shade under it
+    const wx = p[3 * an] - p[3 * kn], wy = p[3 * an + 1] - p[3 * kn + 1], n = 1 / (Math.sqrt(wx * wx + wy * wy) || 1), vx = wx * n, vy = wy * n, x = p[3 * kn] - vy * ft * -.018 * kt, y = p[3 * kn + 1] - vx * ft * .018 * kt, r = .03 * kt, a = Math.atan2(vy, vx);
+    ctx.beginPath(); ctx.arc(x, y, r, a - 1.05, a + 1.05); ctx.strokeStyle = shade(C(L.skin)); ctx.lineWidth = Math.max(.7, .014 * m); ctx.stroke();
+  }
+  ctx.beginPath(); limb(ctx, p, kn, an, big ? SOCK : SOCK_, fs, ks, big); fill(ctx, C(L.socks));
+  boot(ctx, p, B, he, m, L.boots || '#1b1b1b', big);
   ctx.beginPath(); cloth(ctx, p, hip, kn, .56, W(d.thigh[0] * 1.08, m), W(d.thigh[0] * 1.2, m)); fill(ctx, C(L.shorts));
-  // the boot: heel to the tip of the toes, and the instep up to the ankle
-  T[0] = p[3 * he]; T[1] = p[3 * he + 1];
-  T[3] = p[3 * to] + (p[3 * to] - p[3 * an]) * .35; T[4] = p[3 * to + 1] + (p[3 * to + 1] - p[3 * an + 1]) * .35;
-  const w = d.boot * (1.3 - .35 * Math.min(1, Math.abs(T[3] - T[0]) / (.2 * m)));   // a foot seen from in front is wider than it is high
-  ctx.beginPath(); cap(ctx, T, 0, W(w * 1.18, m), 1, W(w * .95, m)); if (big) capPart(ctx, p, an, to, .1, .8, W(d.boot * 1.2, m), W(d.boot, m)); fill(ctx, L.boots || '#1b1b1b');
 }
 const same = c => c;
 // ---------- hands ----------
 // [turn of the forearm (0 = palm to his body, 90 = palm down / forward), wrist bent back, how far the fingers spread, how far they close], degrees; the left hand, then the right one if it differs
-const REST = [25, 0, 8, 92], OPEN = [85, 50, 34, 14], WIDE = [80, 30, 48, 4], FIST = [60, 0, 0, 150], WRAP = [10, 2, 26, 26], FLAT = [90, 0, 6, 8], POINT = [70, 0, 0, 151];   // 151: closed, the first finger straight
+const REST = [25, 0, 8, 36], OPEN = [85, 50, 34, 14], WIDE = [80, 30, 48, 4], FIST = [60, 0, 0, 150], WRAP = [10, 2, 26, 26], FLAT = [90, 0, 6, 8], POINT = [70, 0, 0, 151];   // 151: closed, the first finger straight
 const HANDS = {
   'gk-ready': [OPEN], 'gk-catch': [WRAP], carry: [WRAP], hold: [WRAP], fists: [FIST], spread: [WIDE], 'gk-dive': [OPEN], push: [WIDE], 'gk-roll': [[30, 0, 14, 30]], 'throw-in': [OPEN],
   point: [REST, POINT], pointL: [POINT, REST], raise: [REST, FLAT], arms: [[-80, 10, 10, 12]], card: [REST, FIST], red: [POINT, FIST], flag: [FIST], place: [WRAP], 'gk-throw': [[60, 20, 20, 20]],
@@ -72,7 +127,7 @@ const HD = new Float64Array(8);
 // the palm as one wide stroke, the thumb and four fingers as short ones; every direction is turned in space first, so a hand seen from its edge is thin.
 // big: fingers; otherwise a mitten and a thumb
 function hand(ctx, p, B, col, edge, H, s, m, k, big) {
-  const wr = s > 0 ? I.wrL : I.wrR, hx = s > 0 ? I.hxL : I.hxR, S = B.h / 1.8 * k, x0 = p[3 * wr], y0 = p[3 * wr + 1];
+  const wr = s > 0 ? I.wrL : I.wrR, hx = s > 0 ? I.hxL : I.hxR, S = B.h / 1.8 * k * B.handK, x0 = p[3 * wr], y0 = p[3 * wr + 1];
   const f = H[0] / 57.3, w = H[1] / 57.3, cf = Math.cos(f), sf = Math.sin(f), cw = Math.cos(w), sw = Math.sin(w), cl = Math.min(H[3], 110) / 57.3;
   for (let i = 0; i < 2; i++) {   // screen px per metre along the hand (0, 1), toward the thumb (2, 3), out of the palm (4, 5)
     const o = i ? y0 : x0, D = (o - p[3 * (wr - 1) + i]) / B.forearm, X = (p[3 * hx + i] - o) * 10, Y = (p[3 * hx + 3 + i] - o) * 10, n = cf * Y - sf * X;
@@ -103,17 +158,19 @@ function hand(ctx, p, B, col, edge, H, s, m, k, big) {
 }
 function arm(ctx, p, B, L, s, m, far, edge) {
   const sh = s > 0 ? I.shL : I.shR, el = sh + 1, wr = sh + 2, d = B.dr, C = far ? shade : same, big = m >= draw2d.FINGERS, HN = HANDS[L.hand], H = HN ? HN[s > 0 ? 0 : HN.length - 1] : REST;
+  // the front of his arm: where the hand's thumb side points, and the inside of a bent elbow
+  const hx = s > 0 ? I.hxL : I.hxR, g = 7 / m, q = 1 / (.13 * B.h * m), X = i => (p[3 * hx + i] - p[3 * wr + i]) * g - (2 * p[3 * el + i] - p[3 * sh + i] - p[3 * wr + i]) * q, dx = X(0), dy = X(1);
+  const k = d.uarm[0] / .05 * m, fu = front(p, sh, el, dx, dy), ff = front(p, el, wr, dx, dy);
   if (!L.long) {
-    ctx.beginPath(); capPart(ctx, p, sh, el, .3, 1, W(d.uarm[0] * .95, m), W(d.uarm[1], m)); cap(ctx, p, el, W(d.farm[0] * 1.06, m), wr, W(d.farm[1] * .92, m));
-    if (!L.gloves && !big) capPart(ctx, p, el, wr, 1.05, 1.36, W(d.hand * .85, m), W(d.hand * .8, m));   // a small bare hand: on from the forearm
+    ctx.beginPath(); limb(ctx, p, sh, el, big ? UPPER : UPPER_, fu, k, false); dot(ctx, p, el, .037 * k); limb(ctx, p, el, wr, big || L.gloves ? FORE : FOREHAND, ff, k, big);
     fill(ctx, C(L.skin));
   }
   if (L.gloves) hand(ctx, p, B, far ? shade(L.gloves) : L.gloves, big ? '#20242b' : null, H, s, m, 1.28, big);
   else if (big) hand(ctx, p, B, C(L.skin), null, H, s, m, 1.06, true);
-  else if (L.long) { ctx.beginPath(); capPart(ctx, p, el, wr, .95, 1.34, W(d.hand * .85, m), W(d.hand * .8, m)); fill(ctx, C(L.skin)); }
+  else if (L.long) { ctx.beginPath(); limb(ctx, p, el, wr, MITT, ff, m * B.handK * B.h / 1.8, false); fill(ctx, C(L.skin)); }
   ctx.beginPath();
   if (L.long) { cap(ctx, p, sh, W(d.uarm[0] * 1.2, m), el, W(d.uarm[1] * 1.15, m)); capPart(ctx, p, el, wr, 0, .92, W(d.farm[0] * 1.15, m), W(d.farm[1] * 1.15, m)); }
-  else cloth(ctx, p, sh, el, .6, W(d.uarm[0] * 1.2, m), W(d.uarm[0] * 1.38, m));
+  else { dot(ctx, p, sh, .058 * k); limb(ctx, p, sh, el, SLEEVE, fu, k, false); }
   if (edge) { ctx.strokeStyle = shade(L.shirt); ctx.lineWidth = Math.max(1, .026 * m); ctx.stroke(); }   // a sleeve in front of a shirt of its own colour gets a darker rim (the fill covers its inner half)
   fill(ctx, C(L.shirt));
 }
@@ -123,6 +180,11 @@ function torso(ctx, p, B, L, m) {
   const front = Math.min(1, Math.hypot(p[3 * I.shL] - p[3 * I.shR], p[3 * I.shL + 1] - p[3 * I.shR + 1]) / (2 * B.shHalf * m)), e = B.dr.chestD * m * (1.12 - .5 * front);
   poly(ctx, p, SHORTS, L.shorts, e * .9);
   poly(ctx, p, TORSO, L.shirt, e);
+  // the light comes from the upper left: the right side of the shirt and the shorts a tone darker, down the shoulders, the waist and the hips, each turned its own way
+  const l = p[3 * I.shL] > p[3 * I.shR] ? 0 : 1, sh = l ? I.shR : I.shL, wa = l ? I.waistR : I.waistL, se = l ? I.seatR : I.seatL, so = l ? I.shL : I.shR, wo = l ? I.waistL : I.waistR, h = e * .5;
+  const X = (a, b, u) => p[3 * a] + (p[3 * b] - p[3 * a]) * u, Y = (a, b, u) => p[3 * a + 1] + (p[3 * b + 1] - p[3 * a + 1]) * u;
+  ctx.beginPath(); ctx.moveTo(p[3 * sh] + h, p[3 * sh + 1]); ctx.lineTo(p[3 * wa] + h, p[3 * wa + 1]); ctx.lineTo(p[3 * se] + h, p[3 * se + 1]); ctx.lineTo(p[3 * se] - h * .1, p[3 * se + 1]); ctx.lineTo(X(wa, wo, .16), Y(wa, wo, .16)); ctx.lineTo(X(sh, so, .12), Y(sh, so, .12)); ctx.closePath();
+  ctx.fillStyle = 'rgba(0,0,0,.11)'; ctx.fill();
   // the number on the back, when the chest faces away from the camera
   const kc = (p[3 * I.spine + 2] + p[3 * I.neck + 2]) / 2;
   // the chest's forward point is farther than the chest and, on screen, short (he faces away, not side-on)

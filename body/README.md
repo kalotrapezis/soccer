@@ -18,9 +18,10 @@ A 3D skeleton for the footballers of Ποδόσφαιρο. It is the base for mo
 - **Units:** metres and seconds. Angles inside a pose are in degrees.
 - **Body frame:** x forward, y to the player's own left, z up. The origin is the spot on the grass under him.
 - **Game world:** x to the right, y down the screen (toward the TV camera), z up, 20 px = 1 m (`Body.PPM`). A placement is `place = {x, y, yaw}`, in metres, with `yaw` the game's facing angle `atan2(fy, fx)`.
-- **The body object:** `B = Body.make(h_cm, w_kg, build = 1)`.
+- **The body object:** `B = Body.make(h_cm, w_kg, build = 1, v)`.
   - **Lengths** come from the height, using Drillis & Contini (1966) as drawn in Winter, *Biomechanics and Motor Control of Human Movement*, 4th ed., fig. 4.1. Fractions of the height H: thigh .245, shin .246, ankle height .039, hip height .530, lumbar .10, chest .188, neck to head centre .115, upper arm .186, forearm .146, shoulder half-width .115 (biacromial .259), hip-joint half-spacing .052.
   - **Widths** (shoulders, waist, limbs) grow with `bulk = sqrt(BMI / 23) × build`.
+  - **His own proportions** (`v`, optional; none = the average man): `{leg, arm, hand, foot, calf}`, each a share more or less than the average, at most `Body.VARY` (leg 1.6 %, arm 2.5 %, hand 8 %, foot 6 %, calf 14 %). `Body.vary(r, h_cm)` draws them from a random stream `r`; tall men lean to longer legs. Longer legs shorten the trunk by as much, so he stands as tall as before. The game keeps them in `look.body`. Drawing only: the simulation never reads them.
 
 ## Joints and limits
 
@@ -275,6 +276,10 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 **Not built yet** (the game's own drawing stays for those frames): `dive` (diving header), `overhead` and the `trick-*` moves. `fists` and `spread` are arm angles over `gk-ready`.
 
 **Hands** (`look.hand`, a name in `HANDS` of `draw2d.js`): the turn of the forearm, the wrist, the spread and the closing of the fingers, for each hand. From `draw2d.FINGERS` px per metre they have a palm, a thumb and four fingers; below that a keeper's glove is a mitten with a thumb. `Body.draw2d.grip` draws the hands in front of a held ball, after the ball.
+
+**Limbs** (`draw2d.js`): a limb is an outline, not a line: tables of half widths (`THIGH`, `KNEE`, `SOCK`, `UPPER`, `FORE`, `SLEEVE`) as `[along, front, side, back]` for a man of 1.80 m and 75 kg, blended by how far his front is turned to a side of the screen. So the thigh is wider than the knee, and the calf bulges at the back, through the sock. The tables ending in `_` (and `FOREHAND`) have fewer points, for match size.
+
+**Boots:** `BOOT` is the outline from the side (heel, ankle opening, instep, toe) with a sole line; from in front or behind it is short and round. The toes (`tipL` / `tipR`) stay flat on the grass while he pushes off.
 
 **The look** (`look` in `draw2d`): `style` short / buzz / curly / long / tied / bald / receding (the hair is the part of the head circle beyond a chord, toward the top and back; long hair and a knot hang behind), `beard` 0–2 with `beardCol`, `long` sleeves, `gloves`. At game size the widths are × `draw2d.bulk` (1.2) and the head a little larger, so the figure does not read as a stick man; `draw2d.shadow = false` in the game, which draws its own sun and floodlight shadows.
 

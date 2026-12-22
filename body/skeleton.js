@@ -36,26 +36,34 @@ DOF.forEach((n, i) => { const l = LIMITS[n] || LIMITS[n.slice(0, -1)]; LO[i] = l
 const PTS = ['pelvis', 'spine', 'neck', 'head', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR',
   'hipL', 'knL', 'anL', 'heL', 'toL', 'hipR', 'knR', 'anR', 'heR', 'toR',
   'chestF', 'headF', 'waistL', 'waistR', 'seatL', 'seatR', 'ground', 'headGround',
-  'hxL', 'hyL', 'hxR', 'hyR'];   // the last 12 are helpers for drawing (hx / hy: 10 cm from the wrist, forward and inward of the forearm: which way a hand is turned)
+  'hxL', 'hyL', 'hxR', 'hyR', 'tipL', 'tipR'];   // the last 14 are helpers for drawing (tip: the end of the toes; hx / hy: 10 cm from the wrist, forward and inward of the forearm: which way a hand is turned)
 const NP = PTS.length, PI_ = {};
 PTS.forEach((n, i) => { PI_[n] = i; });
 const NJ = 20;   // real joints (the floor test uses these)
 
 // ---------- the body: lengths from height, widths from weight ----------
-function make(hcm, wkg, build) {
+// vary = his own proportions, all 0 when missing: { leg: longer (+) or shorter legs, as a share of his height (the trunk gives it back: he stays as tall),
+//   arm, hand, foot: longer or shorter, calf: thicker or thinner, each as a share of its size }
+const VARY = { leg: .016, arm: .025, hand: .08, foot: .06, calf: .14 };   // the most a man differs from the average
+function vary(r, hcm) {   // r = a random stream (0–1), two draws a part: mostly near the average. A tall man's legs are a little longer for his height
+  const o = {}; for (const k in VARY) o[k] = Math.round((r() + r() - 1) * VARY[k] * 1e4) / 1e4;
+  o.leg = Math.round(clamp(o.leg + ((hcm || 180) - 180) * .0003, -VARY.leg, VARY.leg) * 1e4) / 1e4; return o;
+}
+function make(hcm, wkg, build, v) {
   hcm = hcm || 180; wkg = wkg || 75; build = build || 1;
   const h = hcm / 100, bulk = Math.sqrt(wkg / (h * h) / 23) * build, sc = h / 1.8;   // bulk 1 = BMI 23, a typical footballer
+  v = v || {}; const lg = 1 + (v.leg || 0) / .491, tr = 1 - (v.leg || 0) / .288, am = 1 + (v.arm || 0), ft = 1 + (v.foot || 0), cf = 1 + (v.calf || 0);
   const B = {
-    hcm, wkg, h, bulk,
-    thigh: .245 * h, shin: .246 * h, ankleH: .039 * h, footX: .08 * h, heelX: .03 * h, toeTip: .045 * h,
-    hipHalf: .052 * h, lumbar: .10 * h, chest: .188 * h, neck: .115 * h, headR: .065 * h,
-    shHalf: .115 * h * (.94 + .06 * bulk), shDrop: .025 * h, upperArm: .186 * h, forearm: .146 * h, hand: .108 * h,
+    hcm, wkg, h, bulk, handK: 1 + (v.hand || 0),
+    thigh: .245 * h * lg, shin: .246 * h * lg, ankleH: .039 * h, footX: .08 * h * ft, heelX: .03 * h * ft, toeTip: .045 * h * ft,
+    hipHalf: .052 * h, lumbar: .10 * h * tr, chest: .188 * h * tr, neck: .115 * h, headR: .065 * h,
+    shHalf: .115 * h * (.94 + .06 * bulk), shDrop: .025 * h, upperArm: .186 * h * am, forearm: .146 * h * am, hand: .108 * h,
     waist: .085 * h * (.75 + .25 * bulk), waistZ: .06 * h, seat: .085 * h * (.8 + .2 * bulk), seatZ: .025 * h,
   };
   B.hipH = B.thigh + B.shin + B.ankleH;   // .530 H: standing hip height with straight knees
   B.footL = Math.hypot(B.footX, B.ankleH); B.footB = Math.atan2(B.ankleH, B.footX);
   const w = sc * bulk;   // drawing half-widths in metres (end near the body, far end)
-  B.dr = { thigh: [.085 * w, .062 * w], shin: [.056 * w, .04 * sc], uarm: [.05 * w, .042 * w], farm: [.042 * w, .032 * sc],
+  B.dr = { thigh: [.085 * w, .062 * w], shin: [.056 * w * cf, .04 * sc], uarm: [.05 * w, .042 * w], farm: [.042 * w, .032 * sc],
     hand: .038 * sc, chestD: .2 * w, boot: .034 * sc, neck: .045 * w };
   const r = [.09, .1, .07, B.headR, .06, .045, .035, .06, .045, .035, .08, .05, .035, 0, 0, .08, .05, .035, 0, 0];
   B.rad = new Float64Array(NJ);
@@ -127,6 +135,9 @@ function fk(B, q, L) {
     zy(Rl, q[b + 5] * s * RAD, -q[b + 4] * RAD); mul(Rk, Rl, Ra);
     put(L, j + 3, j + 2, Ra, -B.heelX, 0, -B.ankleH);
     put(L, j + 4, j + 2, Ra, B.footX, 0, -B.ankleH);
+    // the toes: on from the sole, but flat on the grass while he pushes off over them (the foot bends at the ball)
+    const o = 3 * (s > 0 ? 32 : 33), t = 3 * (j + 4), flat = Ra[6] < 0 ? 1 - smooth(L[t + 2] / (.06 * B.h)) : 0, hl = Math.hypot(Ra[0], Ra[3]) || 1, fz = Ra[6] * (1 - flat), fh = Math.sqrt(1 - fz * fz) / hl;
+    L[o] = L[t] + Ra[0] * fh * B.toeTip; L[o + 1] = L[t + 1] + Ra[3] * fh * B.toeTip; L[o + 2] = L[t + 2] + fz * B.toeTip;
   }
 }
 
@@ -359,7 +370,7 @@ function gaitSample(B, c, t, o, q) {
   for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
   // trunk, head, arms
   q[6] = g.spine; q[7] = c.spLat || 0;
-  q[8] = -1.8 * q[5];
+  q[8] = -2.3 * q[5];
   const nk = c.neck || [0, 0, 0];
   q[9] = clamp(nk[0] - .6 * (q[3] + q[6]), -55, 45); q[10] = nk[1] - .5 * (q[4] + q[7]); q[11] = nk[2] - (q[5] + q[8]);
   for (let i = 0; i < 2; i++) {
@@ -378,8 +389,8 @@ function gaitSample(B, c, t, o, q) {
 // ---------- standing cycles: idle on the toes, keeper ready, protest ----------
 const STANDS = {
   // waiting: the weight goes slowly from one leg to the other (the free knee gives), he breathes, he looks about; the arms hang
-  idle: { period: 4.8, crouch: .985, width: .105, stagger: .06, ahead: .1, heel: 0, bounce: .004, nb: 2, lean: 1, spine: 2, shift: .045,
-    arms: (ph, s) => [1 + 3 * Math.sin(TAU * ph + s), 9 + 1.5 * Math.sin(TAU * 2 * ph), -8, 16 + 3 * Math.sin(TAU * ph)], scan: 32 },
+  idle: { period: 4.8, crouch: .974, width: .105, stagger: .06, ahead: .1, heel: 0, bounce: .004, nb: 2, lean: 1, spine: 2, shift: .045,
+    arms: (ph, s) => [-5 + 3 * Math.sin(TAU * ph + s), 11 + 1.5 * Math.sin(TAU * 2 * ph), -8, 34 + 4 * Math.sin(TAU * ph + s)], scan: 32 },
   'gk-ready': { period: 1.818, crouch: .8, width: .25, heel: 12, bounce: .008, nb: 4, lean: 14, spine: 18, neck: -28,
     arms: () => [45, 32, -10, 85] },
   protest: { period: 1.6, crouch: 1, width: .13, stagger: .08, heel: 0, bounce: 0, nb: 1, lean: 0, spine: -8, neck: -10, lat: 10,
@@ -391,7 +402,7 @@ function standSample(B, c, t, o, q) {
   const sw = Math.sin(TAU * ph), sf = c.shift ? 1.35 * sw - .35 * sw * sw * sw : sw, br = (o && o.brake) || 0;   // the weight stays on a leg for a while; br 1 → 0: just stopped, he settles
   q[1] = (c.shift || .02) * sc * sf;
   q[2] = B.hipH * (c.crouch - (c.shift ? .012 * sf * sf + .07 * br : 0)) + c.bounce * sc * Math.sin(TAU * c.nb * ph);
-  q[3] = c.lean - 9 * br; q[6] = c.spine + 3 * br; if (c.shift) { q[4] = -2.5 * sf; q[7] = 3.5 * sf; }
+  q[3] = c.lean - 9 * br; q[6] = c.spine + 3 * br; if (c.shift) { q[4] = -2.5 * sf; q[7] = 3.5 * sf; q[5] = 5 * sf; q[8] = -11 * sf; }   // the hips turn with the leg that carries him, the shoulders the other way
   q[9] = (c.neck || 0) - .3 * (c.lean + c.spine); q[10] = c.lat || 0;
   q[11] = (c.scan || 0) * Math.sin(TAU * ph) * Math.abs(Math.sin(TAU * ph));   // a head check to each side
   for (let i = 0; i < 2; i++) {
@@ -691,7 +702,7 @@ Anim.prototype.update = function (dt, place) {
 
 const Body = {
   PPM, DOF, N, IX, LIMITS, LO, HI, PTS, NP, NJ, PI: PI_, NAMES, CLIPS, GAITS, STANDS, ACTIONS,
-  make, fk, solve, project, legIK, plant, neutral, clampPose, blend, mirror, within,
+  make, vary, VARY, fk, solve, project, legIK, plant, neutral, clampPose, blend, mirror, within,
   sample, period, travel, ball, isCycle, speedOf, toWorld, toBody, Anim, LAST,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Body;
