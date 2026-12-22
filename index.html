@@ -1812,6 +1812,7 @@ function setStep(dt){
   if(hum){const inp=INPUT[t.human],pr=t.prev;
     if(r.kind==='penalty'){r.side=penLatch(r.side??0,inp,t.dir);r.angle=Math.atan2(CY+r.side*(GH-18)-b.y,gx-b.x)}   // a side and the power, nothing else (the user, 2026-12-22): left, right, or up for the middle
     else{r.angle+=(inp.x||0)*1.6*dt*(r.charging?.0:1);if(isGk(r)){const f=t.dir>0?0:Math.PI;r.angle=f+clamp(angD(r.angle,f),-1,1)}   // the keeper looks up the pitch, at most 57° to a side
+      else if(inp.x&&(r.kind==='corner'||r.kind==='throwin')){const f=Math.atan2(Math.sign(CY-b.y),r.kind==='corner'?-t.dir:0),m=r.kind==='corner'?.82:1.5;r.angle=f+clamp(angD(r.angle,f),-m,m)}   // the aim stays inside the pitch, not in the stand
       r.height=clamp(r.height-(inp.y||0)*dt,0,1);
       if(isFk(r)&&inp.change&&!pr.change){const n=((r.taker.a.foot==='Α')?-1:1);r.sw=!r.sw?n:r.sw===n?-n:0}}   // Q: straight → bent with the inside of his foot → with the outside → straight
     const k=inp.pass||inp.shoot||inp.cross||inp.through;
