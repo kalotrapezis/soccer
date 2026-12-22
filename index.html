@@ -1408,7 +1408,7 @@ function collide(a,c,nx,ny,d){
   if(!a.gk&&!c.gk){   // a keeper only separates (he does not body-check); charging into him is still judged below
     const j=-rv;a.vx-=nx*j*mc/(ma+mc);a.vy-=ny*j*mc/(ma+mc);c.vx+=nx*j*ma/(ma+mc);c.vy+=ny*j*ma/(ma+mc);
     const why=-rv>320?'charge':'bump',hit=Math.min(-rv>380?.9:.45,-rv/(-rv>380?480:600));if(-rv>380)for(const p of [a,c])if(!(p.stumT>0)){p.stumT=.35;p.charging=null}   // two at full pace head-on: both stagger, the lighter one can go down
-    if(-rv>200)sfx('clash',clamp((-rv-150)/450,0,1));if(-rv>380&&!(a.clT>G.t)){a.clT=c.clT=G.t+2;ev('clash',a.team,{v:Math.round(-rv/20)})}
+    if(-rv>200)sfx('clash',clamp((-rv-150)/450,0,1));if(-rv>380&&!(a.clT>G.t)){a.clT=c.clT=G.t+2;ev('clash',a.team,{v:Math.round(-rv/20),x:Math.round(a.x),y:Math.round(a.y)})}
     unbalance(a,hit*mc/(ma+mc)*(1.2-.4*a.a.str),why);unbalance(c,hit*ma/(ma+mc)*(1.2-.4*c.a.str),why)}   // only a real charge at speed can floor anyone
   {const ow=G.ball.owner,d0=ow===a?c:ow===c?a:null;   // a carrier running straight into a man standing goal-side of him: the ball comes off him (more often against a stronger man)
    if(d0&&!d0.gk&&!(d0.lunge>0)&&d0.team!==ow.team&&G.phase==='play'&&-rv>60&&hyp(ow.vx,ow.vy)>100){const gx=ownX(d0.team),vv=hyp(ow.vx,ow.vy)||1,dx=d0.x-ow.x,dy=d0.y-ow.y,dd=hyp(dx,dy)||1;
@@ -3599,8 +3599,8 @@ function recStep(){   // called once per screen frame of a running match
   for(;recE<g.ev.length;recE++){const e=g.ev[recE],b=g.ball;let why=RANK[e.type]?e.type:null;
     if(e.type==='save'&&e.kind==='catch')why=null;
     if(e.type==='out'){const sh=g.ev.slice(-14).find(q=>q.type==='shot'&&g.t-q.t<2.2);why=sh&&e.oy!=null&&g.ev[recE+1]&&g.ev[recE+1].type!=='throw-in'&&Math.abs(e.oy)<GH+70&&e.oz<BAR+60?'near':null}
-    if(e.type==='card'){const fo=g.ev.slice(0,recE).reverse().find(q=>q.type==='foul');if(fo&&g.t-fo.t<9){REPM.push({t:fo.t,why,k:RANK[why]});}continue}
-    if(why)REPM.push({t:e.t,why,k:RANK[why]})}
+    if(e.type==='card'){const fo=g.ev.slice(0,recE).reverse().find(q=>q.type==='foul');if(fo&&g.t-fo.t<9){{const at=REC.find(q=>q.t>=fo.t);REPM.push({t:fo.t,why,k:RANK[why],x:at&&at.b.x,y:at&&at.b.y})}}continue}
+    if(why)REPM.push({t:e.t,why,k:RANK[why],x:e.x,y:e.y})}
   while(REPM.length&&g.t-REPM[0].t>12)REPM.shift();
 }
 // when play stops after such a moment: after a goal always, after the rest at most once in 25 s
@@ -3646,9 +3646,9 @@ function repFrame(el){
 }
 function repCam(R0,c,b,el){   // low and close. v 0: from the side, turned a little toward the goal; v 1: from behind the shooter toward the goal
   const side=R0.m.why==='clash'||R0.m.why==='card'||R0.m.why==='all'?0:(R0.gx=R0.gx||(REC[REC.length-1].b.x>CX?1:-1)),th=c.v?Math.atan2(CY-b.y,(side>0?R+60:L-60)-b.x):-Math.PI/2+side*.42;
-  if(c.v&&R0.th==null)R0.th=th;const t=c.v?R0.th:th,fx=Math.cos(t),fy=Math.sin(t),tx=b.x+b.vx*.12,ty=b.y+b.vy*.12,k=R0.f?Math.min(1,el*5):1;
-  R0.f=R0.f||{x:tx,y:ty};R0.f.x+=(tx-R0.f.x)*k;R0.f.y+=(ty-R0.f.y)*k;const back=c.v?120:215;
-  Object.assign(cam,{pb:1,co:false,nb:0,pd:fx>=0?1:-1,fk:null,q:{fx,fy,rx:-fy,ry:fx,ax:R0.f.x-fx*back,ay:R0.f.y-fy*back,Z:c.v?2.5:2.35,D:c.v?400:440,tl:c.v?.5:.6}});
+  if(c.v&&R0.th==null)R0.th=th;const t=c.v?R0.th:th,fx=Math.cos(t),fy=Math.sin(t),at=R0.m.x!=null,tx=at?R0.m.x:b.x+b.vx*.12,ty=at?R0.m.y:b.y+b.vy*.12,k=R0.f?Math.min(1,el*5):1;
+  R0.f=R0.f||{x:tx,y:ty};R0.f.x+=(tx-R0.f.x)*k;R0.f.y+=(ty-R0.f.y)*k;const back=c.v?120:at?130:215;
+  Object.assign(cam,{pb:1,co:false,nb:0,pd:fx>=0?1:-1,fk:null,q:{fx,fy,rx:-fy,ry:fx,ax:R0.f.x-fx*back,ay:R0.f.y-fy*back,Z:c.v?2.5:at?3.3:2.35,D:c.v?400:440,tl:c.v?.5:.6}});
 }
 function repLabel(R0){
   ctx.fillStyle='rgba(8,18,12,.72)';ctx.fillRect(VW-196,14,182,34);ctx.fillStyle='#e8433a';if(R0.age%1<.6){ctx.beginPath();ctx.arc(VW-178,31,6,0,7);ctx.fill()}
