@@ -166,16 +166,41 @@ A head is parameters, not a picture. `draw2d` draws it for `look.head` (the para
 | `volume` | 0–1: how far the hair stands off the scalp |
 | `parting` | `none` `left` `right` `centre` |
 | `fringe` | 0–1: 0 = swept off the forehead, more = a longer fringe |
-| `tied` | `none` `ponytail` `bun` (medium hair and longer) |
+| `tied` | `none` `ponytail` `bun` `topknot` (medium hair and longer; not cornrows) |
+| `pattern` | how the hair is worn: `loose` `slick` (combed back) `quiff` (the front up) `crop` (combed forward, with a fringe) `twists` (from `medium` on: dreads) `cornrows` (rows; long ones hang on as braids) |
 | `hairline` | `normal` `receding` `bald` (bald on top, hair at the sides and back) |
-| `shaved` | the sides shaved |
-| `beard`, `tache` | 0 none, 1 stubble, 2 full; a moustache |
+| `shaved`, `fade` | the sides shaved; the sides fade into the skin in three steps |
+| `band` | a headband's colour `#rrggbb`, or `null` |
+| `beard`, `tache` | 0 none, 1 stubble, 2 full, 3 short, 4 goatee (the numbers 0–2 are the old ones); a moustache |
+
+**The face** (`Head.FACE`, the first option is the default; `Head.face(r)` draws a random face from a random stream). A head without these keys is valid and gets the defaults, so older heads keep working.
+
+| Part | Options |
+|---|---|
+| `face` | `oval` `round` `square` `long` |
+| `jaw` | `normal` `pointed` `strong` `cleft` |
+| `eyes`, `eyeSize`, `eyeGap` | `almond` `round` `narrow` `droopy`; `normal` `small` `large`; `normal` `close` `wide` |
+| `eyeCol` | `brown` `dark` `hazel` `green` `blue` `grey` |
+| `brows`, `browLine` | `medium` `thin` `thick`; `straight` `arched` `slanted` |
+| `nose` | `medium` `small` `wide` `long` `hooked` |
+| `mouth` | `medium` `small` `wide` `full` |
+| `ears` | `medium` `small` `large` |
+| `cheeks` | `none` `high` `hollow` |
+| `lines` | 0, 1 (beside the mouth), 2 (also the forehead and the eyes) |
+| `freckles` | `true` / `false` |
+
+Any part goes with any other. Some common styles: skin fade with a longer top = `short` + `fade`; crop = `crop` + `fringe` .35 + `fade`; side part = `parting` left or right; curly top = `short` + `curly` + `fade`; afro = `medium` + `coily` + volume .9; dreads = `shoulder` + `twists`.
+
+**To add an option:** a word in `FACE` and its numbers in the table under it (`SKULL`, `JAW`, `EYE`, `BROW`, `NOSE`, `MOUTH`, `EARS`). The viewer, `valid`, `random` and the test read the lists.
+
+**In the game** `lookOf` in `index.html` gives skin, hair colour, length and texture as before, and `faceOf` the new parts from a random stream of its own: of 16 random faces a man gets the one least like his mates'. Age gives the lines, freckles only on light skin.
 
 - **Units:** the head is a ball of radius 1; x forward (the face), y his left, z up. The shoulders are at `Head.SHOULDER` (−1.47).
+- **The skull:** `H.warp(x, y, z)` turns the ball into his own head: the width, the length below the eyes, the jaw's corners, the chin forward. The scalp, the strands, the beard and the face are all placed on the ball and pass through it when drawn, so every hair fits every skull. The skull is painted as the outline round its projected points.
 - **Strands:** roots spread evenly over the scalp inside the hairline. Each strand follows the scalp's flow (down, away from the crown, away from the parting; the front falls as a fringe or is swept back), is pulled down by its weight, stays outside the skull, the neck and the face, and is waved by the texture. A haircut line stops it: the jaw for `medium`, just above the shoulders for `shoulder`, below them for `long`. Tied hair runs sleek to a knot at the back; a ponytail hangs from it, a bun is rings round it.
-- **Two levels of detail.** Below `Head.LOD` (6.5 px of radius; the game's cameras give 4.5–6) the *silhouette*: the scalp's cap and about 20 fat locks made by the same rule, the far side in the dark tone, the near side in the hair colour, one highlight stroke. Above it every strand is stroked over that mass (about 200 strands; `H.all()` makes them when first needed), with ears, and eyes and brows as a hint.
-- **Facing:** `yaw` 0 = he faces the camera; the camera looks down at `Head.tilt` (.62, the game's `TILT`). `roll` leans the head on screen; `draw2d` takes it from the neck, and the yaw from `headF`.
-- **Cost.** Filling these paths costs far more than the whole old head (about 90 µs a head at game size, 700 µs close up), so each facing is painted once into a small picture and copied from there: at game size a sheet of 16 facings per head (10 px of radius, 20 on a dense screen: `Head.dpr`, the game's `SCALE`), close up one picture per facing of 32, for the last close-up size used. Above `Head.BIG` (56 backing px: the viewer's big head) the paths are drawn as they are. A copy costs what the old head's three fills did: 25 heads about 0.18 ms with the rasterising, the old head the same; the neck is one fill more. Painting a facing the first time costs about 0.4 ms (game size), making a head about 0.3 ms.
+- **Two levels of detail.** Below `Head.LOD` (6.5 px of radius; the game's cameras give 4.5–6) the *silhouette*: the scalp's cap and about 20 fat locks made by the same rule, the far side in the dark tone, the near side in the hair colour, one highlight stroke, plus the skull's shape, the beard, the fade, the ears, a dot for each eye and a faint brow. Above it every strand is stroked over that mass (about 200 strands; `H.all()` makes them when first needed), with the whole face. Tight curls are small open rings on the mass. From the front, hair that hangs down his back stops at the neck (his body hides it).
+- **Facing:** `yaw` 0 = he faces the camera; the camera looks down at `Head.tilt` (.62, the game's `TILT`); close up `Head.tiltClose` (.35, the player page's), or his face would be a brow and a chin. `roll` leans the head on screen; `draw2d` takes it from the neck, and the yaw from `headF`.
+- **Cost.** Filling these paths costs far more than the whole old head (about 90 µs a head at game size, 700 µs close up), so each facing is painted once into a small picture and copied from there: at game size a sheet of 16 facings per head (10 px of radius, 20 on a dense screen: `Head.dpr`, the game's `SCALE`), close up one picture per facing of 32, for the last close-up size used. Above `Head.BIG` (56 backing px: the viewer's big head) the paths are drawn as they are. A copy costs what the old head's three fills did: 25 heads about 0.18 ms with the rasterising, the old head the same; the neck is one fill more. Painting a facing the first time costs about 0.5 ms (game size; 0.36 before the face parts, measured interleaved), making a head about 0.3 ms. The copies cost the same as before, so `draw()` does too (1.3 ms, old and new).
 - **The viewer** `head.html`: ↑ ↓ choose a parameter, ← → change it (or its letter; Shift = back), Q E turn, Space spins, R a random head, G the grid of 24 random heads (N the next 24, Z the grid at game size), B the cost, Esc starts again. URL: `?seed=N&grid=1&game=1&yaw=deg&keys=…&bench=1` and any parameter (`?length=long&texture=wavy`).
 
 ## Cost

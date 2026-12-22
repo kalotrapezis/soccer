@@ -322,7 +322,7 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
     for (const s of H.all().concat(H.locks, H.beard)) if (!s.pts.every(Number.isFinite)) nan++;
     if (i < 40) { if (flat(H) !== flat(Head.make(p))) moved++; if (H.all().length && flat(H) === flat(Head.make(Object.assign({}, p, { seed: p.seed + 1 })))) same++; }
     if (p.length !== 'long' && z < Head.SHOULDER) low = low || Head.label(p) + ' ' + z.toFixed(2);
-    if (p.length === 'long' && p.tied !== 'bun' && p.hairline !== 'bald' && p.texture !== 'coily') { nLong++; if (z > Head.SHOULDER) short++; }
+    if (p.length === 'long' && !['bun', 'topknot'].includes(p.tied) && p.hairline !== 'bald' && p.texture !== 'coily') { nLong++; if (z > Head.SHOULDER) short++; }
     if (p.length === 'none' && H.all().length) low = low || 'a bald head with strands';
   }
   ok(!invalid, 'head: 300 random heads have valid parameters: ' + invalid);
@@ -332,6 +332,21 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   ok(nLong > 5 && !short, 'head: long hair hangs below the shoulders (' + (nLong - short) + ' of ' + nLong + ')');
   ok(Head.valid({ seed: 1, skin: '#e0ac7e', hair: '#2e1d12', length: 'huge', texture: 'straight', volume: 2, fringe: 0, parting: 'none', tied: 'none', hairline: 'normal', beard: 0 }) !== null
     && Head.valid({ seed: 1, skin: '#e0ac7e', hair: '#2e1d12', length: 'short', texture: 'straight', volume: .5, fringe: 0, parting: 'none', tied: 'bun', hairline: 'normal', beard: 0 }) !== null, 'head: wrong parameters are refused');
+  // the face parts: a head saved before them is still valid and gets the defaults; each option is valid and unknown ones are refused; the skull stays finite and keeps the hair at the sides in place
+  const old = { seed: 5, skin: '#e0ac7e', hair: '#2e1d12', length: 'long', texture: 'wavy', volume: .5, fringe: 0, parting: 'none', tied: 'none', hairline: 'normal', shaved: false, beard: 2, tache: false }, h0 = Head.make(old).p;
+  ok(!Head.valid(old) && Object.keys(Head.FACE).every(k => h0[k] === Head.FACE[k][0]) && h0.pattern === 'loose' && !h0.fade && h0.band === null, 'head: an old head without face parts is valid and takes the defaults');
+  let badPart = '', skulls = new Set(), wild = 0;
+  for (const [k, list] of Object.entries(Object.assign({ pattern: Head.PATTERNS, beard: [0, 1, 2, 3, 4], tied: Head.TIED }, Head.FACE))) {
+    for (const v of list) if (Head.valid(Object.assign({}, old, { [k]: v }))) badPart = badPart || k + '=' + v;
+    if (!Head.valid(Object.assign({}, old, { [k]: 'x' }))) badPart = badPart || k + ' accepts x';
+  }
+  for (const face of Head.FACE.face) for (const jaw of Head.FACE.jaw) {
+    const H = Head.make(Object.assign({}, old, { face, jaw })), P = [[1, 0, 0], [.8, .1, -.59], [.4, .3, -.86], [0, 0, -1], [0, 0, 1]].map(v => H.warp(...v)), far = H.warp(.2, .9, -1.6);
+    if (!P.flat().every(Number.isFinite) || P[3][2] > -.95 || P[3][2] < -1.45 || P[4][2] !== 1 || Math.abs(far[1]) > .95) wild++; skulls.add(P.flat().map(x => x.toFixed(2)).join());
+  }
+  ok(!badPart, 'head: every option of every part is valid, unknown ones are refused: ' + badPart);
+  ok(!wild && skulls.size === Head.FACE.face.length * Head.FACE.jaw.length, 'head: every face shape with every jaw is another skull, its chin above the shoulders (' + skulls.size + ')');
+  ok(JSON.stringify(Head.random(77)) === JSON.stringify(Head.random(77)), 'head: a random head comes from its seed alone');
   for (const st of ['short', 'buzz', 'curly', 'long', 'tied', 'bald', 'receding']) ok(!Head.valid(Head.legacy({ style: st, skin: '#e0ac7e', hair: '#2e1d12', beard: 1 }).p), 'head: the named style ' + st + ' is a valid head');
 }
 
