@@ -3308,6 +3308,9 @@ const OFF_LOOK=[{skin:'#e0ac7e',hair:'#2e1d12',style:'receding',beard:0},{skin:'
 function aimArm(o,th,el){
   const az=-angD(th,o.yaw0),left=az>.35,e=el*DEG,y=Math.abs(Math.sin(az))*Math.cos(e)*(left||az<0?1:-1),x=Math.cos(az)*Math.cos(e),back=x<0,ab=Math.asin(clamp(y,-.5,1)),c=Math.max(.02,Math.cos(ab));
   const f=Math.atan2(back?-x/c:x/c,-Math.sin(e)/c*(back?-1:1))/DEG,arm=[clamp(f,-60,180),(back?Math.PI-ab:ab)/DEG,0,3],no=[null,null,null,null];return [left?arm.concat(no):no.concat(arm),left]}
+// the officials wear black, unless a team or a keeper is close to it: then the first other colour that nobody wears
+const rgbD=(a,b)=>{const p=c=>{const n=parseInt(c.slice(1),16);return [n>>16,n>>8&255,n&255]},x=p(a),y=p(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+const refShirt=()=>{const on=[...G.teams.map(t=>t.color),...GK_SHIRT];return ['#151515','#ffd400','#19b7c9','#e11d74'].find(c=>on.every(k=>rgbD(c,k)>=90))||'#151515'};
 // the signals (docs/referee-signals.md) from what the engine already says: r.arms advantage, r.point free kick, r.raise / r.card card, a.flag assistant (which one: the restart that is on)
 function drawOfficial(o,i,flag){
   if(!o.anim){o.anim=new Body.Anim(Body.make([181,177,184][i],[76,72,79][i]));o.anim.fresh=true;o.yaw0=Math.PI/2}
@@ -3332,7 +3335,7 @@ function drawOfficial(o,i,flag){
   const clip=vm<.35?['idle',1,0,9,arms]:c!=null&&c<-.35?['backpedal',1,0,9,arms]:c!=null&&Math.abs(c)<.5?['jockey',1,0,9,arms]:[vm<2.2?'walk':vm<5.9?'jog':vm<8.4?'run':'sprint',1,0,9,arms];
   const pts=bodyPose(o,o.anim.B,clip,{x:o.x/20,y:o.y/20,yaw:o.yaw0},o.yaw0),k=P(o.x,o.y,0)[2];
   envShadow(o.x,o.y,34,7.5);
-  const L_=o.lk||(o.lk=Object.assign({shirt:'#151515',shorts:'#151515',socks:'#151515',boots:'#161616'},OFF_LOOK[i]));L_.hand=hand;
+  const L_=o.lk||(o.lk=Object.assign({shirt:refShirt(),shorts:'#151515',socks:'#151515',boots:'#161616'},OFF_LOOK[i]));L_.hand=hand;
   Body.draw2d(ctx,pts,o.anim.B,L_,20);
   const w=3*(left?BP.wrL:BP.wrR),e=w-3;let ux=pts[w]-pts[e],uy=pts[w+1]-pts[e+1];const hx=pts[w]+ux*.25,hy=pts[w+1]+uy*.25;ux/=5.4;uy/=5.4;   // 1 px of the world (5 cm) along the forearm
   if(i){const wv=Math.sin(G.t*9+i)*1.2,cl=(Math.abs(ux)>.25*Math.abs(uy)?ux>0:o.still?i===1:o.vx>0)?1:-1,l=hyp(ux,uy)||1,X=(u,c)=>[hx+ux*u-cl*c*uy/l*7*k,hy+uy*u+(cl*c*ux/l*7+(c?2+wv:0))*k],q=(u0,u1,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(...X(u0,0));ctx.lineTo(...X(u1,0));ctx.lineTo(...X(u1,1));ctx.lineTo(...X(u0,1));ctx.fill()};   // the flag: a stick on from the forearm, the cloth in two colours
