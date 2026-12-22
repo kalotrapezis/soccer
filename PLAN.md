@@ -2085,6 +2085,15 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 | 2026-12-19 | FITK (fitness per px run) | 1/15000 | 1/21000 | the user remembers the best ending near ¾, the rest near 40 % | — |
 | 2026-12-19 | the run-key knock-on (touch) | 6.2 m gap at Ντρίμπλα 60 | 3.7 m (2.5–5.1 by skill) | the user: «it opens the ball far too much» | — |
 | 2026-12-19 | red shot sideways error | ×2.5 | ×1.6 | overhit shots went to the touchline | — |
+| 2026-12-22 | grass RK, RC, bounce BNC | .5, 30, .5 | .75, 4, .6 | FIFA's pitch rating (roll 4–10 m, rebound .6–1 m); the user: «the ball runs too freely» | — |
+| 2026-12-22 | arrival speed of a pass ARR | 320 | 250 + .12·D | a pass came in too hard on the new grass; 170 was tried first, but a man 5 m off the line cut out a third of the good passes | — |
+| 2026-12-22 | shot error SHOT_E, SHOT_EZ | .39/.5/1, — | .29/.45/3.4, 62 | long shots always went over; the shooter's own skill counts more | — |
+| 2026-12-22 | shot speeds, drive / power (px/s) | 620–720 / 780–900 | 530–790 / 640–980 | the user: each player shoots from his own distance | — |
+| 2026-12-22 | the press of a pass (first / second / third man) | .09 / .18 s | .15 / .3 s | the user: the power picks the man | — |
+| 2026-12-22 | goal kick lands at (longest) | 55 m, flat | 47 m ± 8 %, hanging 2.5 s | it went from end to end every time | — |
+| 2026-12-22 | COVER (defenders who track back), Εύκολο / Μέτριο / Δύσκολο | — | 1 / 1 / 2 | weak CPU defenders, but goals must still come | — |
+| 2026-12-22 | foul odds, poke / push from behind | .4 / .8 | .23 / .72 | too many whistles in a fair fight | — |
+| 2026-12-22 | one-on-one save base (SV1V1) | .05 | −.02 | the better keeper stopped too many (26 % goals, band 30–50 %) | — |
 
 ### Simple team strategies that the engine really plays (the user, 2026-12-19)
 
@@ -2592,6 +2601,13 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Travelling squad.** The eleven and 7 substitutes (`BENCHN`) go to the match. Below the white line of the plan are the men who stay at home: they cannot come on, and they are back to full fitness for the next league or cup match (an unused substitute gains .1, a man who played recovers to .8). Automatic choice: banned, then most tired and weakest; one keeper always travels.
 - **The grass, measured.** Sources: FIFA's natural pitch rating (a ball leaving the 1 m ramp at 3.2 m/s rolls 4–10 m; a ball dropped from 2 m comes back up .6–1.0 m), the ISSS ball-roll report 2004 (the deceleration grows with the speed, about a + b·v), and Mjällby's tracking data in arXiv 2210.16474 (passes start at 16.2 m/s on average and slow by 7.9 m/s²; one club only). Our clock runs × 1.2, so speeds × 1.2 and accelerations × 1.44. Before: a fast ball kept its pace too long, a slow one stopped too soon (2 m instead of 4) and a drop from 2 m came back only .47 m.
 - **The measuring pitch.** Key M in practice and in a replay: 1 m squares on the ground and in height behind the goal, the path of the ball with metres, an X at every bounce, speed, time, height and roll.
+
+- **The pass goes where he points, and the press picks the man** (the user, the same night). In the cone round the held direction (38° to a side) the men are ranked by distance: a tap (< .15 s) is the first, a longer press (< .3 s) the second, held (it goes by itself at .42 s) the third. The same for the pass, the through ball and their lofted versions. One well off the line or behind an opponent counts as further away; a man offside only when nobody else is there. **Nobody in the cone = the ball goes into the empty space** (a throw-in, or the opponent has it): never to somebody on the other side. The men it passes on the way let it run.
+- **The keeper is a player.** A back-pass puts the ball at his feet: he walks, runs and passes like the others. In his hands he can be moved inside the box; S throws, D or the shot key kicks long, Q puts it down, but **never with an opponent within 10 m**: Q is also «change player», pressed just as he caught it, and the ball fell at the striker's feet.
+- **Goal kick.** From just inside the corner of the small box, seen from behind the keeper. No line and no power bar: only where he looks. S = a pass along the ground (first / second / third man), D = long: high, hanging about 2.5 s, landing round the halfway line (real: the longest kicker of the Premier League 2024-25 averaged 53 m), never exact, at times out for a throw-in. The best placed man of each team goes under it by himself (`G.hang`) and they fight for the header.
+- **Shots follow the shooter.** The speed of every kind of shot now spreads more with Δύναμη σουτ (a hard shot 105 km/h for 64, 125 km/h for 95), and a poor finisher misses more.
+- **Bodies.** Faces from parts (shape, eyes, brows, nose, beard, hair, headband), and limbs with knees, calves, real boots and hands; each man has small proportions of his own. «Απλά» graphics are out of the settings; that drawing stays only for a missing or broken `body/*.js`.
+- **Two more leagues** (Spain, England), modelled like the Greek one: see their own section.
 
 ## Future list
 
