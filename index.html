@@ -108,7 +108,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .card .cb{display:grid;grid-template-columns:4.6em 1fr 1.6em;align-items:center;gap:.25em;width:100%;font-size:.85em}.card .cb i{font-style:normal;background:none;color:#cfe3d2;padding:0}
 .card .cb u{height:.45em;margin:0;background:linear-gradient(90deg,#3c3 var(--f),#333 var(--f))}.card .cb b{float:none;margin:0}
 .card .ck{display:flex;gap:.3em}.friendly{display:flex;align-items:center;gap:1.5em}.fside{display:flex;flex-direction:column;align-items:center;gap:.3em}
-.scr button.card.big{font-size:1em;width:13em}.kits{display:flex;gap:.3em}.scr button.kitb{display:flex;align-items:center;gap:.3em;font-size:.85em;padding:.15em .4em}
+.scr button.card.big{font-size:1em;width:14.5em}.kits{display:flex;gap:.3em}.scr button.kitb{display:flex;align-items:center;gap:.3em;font-size:.85em;padding:.15em .4em}
 .vs{font-size:2em;color:#ffe14d}
 .pmsg{margin:0;color:#ffe14d;min-height:1.2em;font-size:.75em}
 .phint{margin:0;font-size:.62em;color:#cfe3d2;text-align:center}
@@ -129,7 +129,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   </div>
 </div>
 <script>const ASSET_V='20261223a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
-for(const f of ['touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
+for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
 // Language: T(greek) returns the English text for a Greek key when Settings say English; the Greek stays in the code and in the tests.
@@ -334,6 +334,9 @@ const EN={
 "πρωτάθλημα":"league",
 "σταθερές":"fixed",
 "τέλος":"end",
+"Ελλάδα":"Greece",
+"Ισπανία":"Spain",
+"Αγγλία":"England",
 "Πράσινοι Αθήνας":"Athens Greens",
 "Κίτρινοι Αθήνας":"Athens Yellows",
 "Κόκκινοι Αθήνας":"Athens Reds",
@@ -567,6 +570,7 @@ function T(s){return LANG===1&&EN[s]!==undefined?EN[s]:s}
 // player first names in English: a simple Greek → Latin map (Νίκος → Nikos); shown only in English, the name itself stays Greek
 const TLM={α:'a',β:'v',γ:'g',δ:'d',ε:'e',ζ:'z',η:'i',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'y',φ:'f',χ:'ch',ψ:'ps',ω:'o'};
 function PN(s){if(LANG!==1)return s;
+  if(EN[s])return EN[s];   // the names of the foreign leagues have their own spelling
   const w=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();let o='';
   for(let i=0;i<w.length;i++){const c=w[i],n=w[i+1]||'',n2=w[i+2]||'';
     if(c==='ο'&&n==='υ'){o+='ou';i++}
@@ -588,6 +592,10 @@ const TEAMS=[['Πράσινοι Αθήνας','#1f9d55','#ffffff',1,'#ffffff'],[
   ['Κόκκινοι Αθήνας','#d92d2d','#ffffff',3,'#ffffff'],['Μαύροι Θεσσαλονίκης','#1c1c1c','#ffffff',2,'#ffffff'],
   ['Κίτρινοι Θεσσαλονίκης','#e8a800','#1b2a6b',3,'#1b2a6b'],['Μπλε Πάτρας','#2563eb','#ffffff',1,'#ffffff'],
   ['Βυσσινί Λάρισας','#7b1e3a','#ffffff',2,'#ffffff'],['Λευκοί Κρήτης','#f4f4f4','#1b2a6b',3,'#1b2a6b']];
+// the leagues, 8 teams each in TEAMS order: 0–7 here, 8–23 (teams, squads, tactics, English) from leagues.js, made by tools/leagues.py
+const LG2=window.LEAGUES2||{teams:[],squads:[],tac:{},en:{}};   // the file is missing: the Greek league alone
+TEAMS.push(...LG2.teams);Object.assign(EN,LG2.en);
+const LG_N=['Ελλάδα','Ισπανία','Αγγλία'].slice(0,TEAMS.length/8),lgOf=ti=>ti>>3,lgTeams=l=>[0,1,2,3,4,5,6,7].map(i=>i+8*l);
 // emblem: plain shield with vertical stripes, no letters or symbols; same path as SVG and on the canvas
 const SHIELD_D='M5 5H95V55Q95 95 50 117Q5 95 5 55Z';
 let eid=0;
@@ -628,6 +636,7 @@ const SQUADS=[
 [["ΤΦ","48 53 50 59 57 61 45 54 51 56 49 49 49 61 53 48 51 56 49 53 55 59 77 76 67 69 61 60",190,83,"Δ",0,"Τερματοφύλακας γραμμής",30,3,2],["ΤΦ","54 51 56 51 49 52 57 51 45 46 48 58 50 51 50 52 53 59 64 57 50 52 69 69 59 61 53 50",192,88,"Δ",0,"Τερματοφύλακας γραμμής",36,3,3],["ΔΑΜ","73 73 70 60 58 58 61 60 60 62 70 58 50 63 51 56 56 50 58 58 60 62 38 39 38 40 41 38",182,71,"Δ",0,"Επιθετικό μπακ",29,3,2],["ΚΑΜ","60 63 58 65 57 63 68 60 74 70 61 59 55 59 52 56 56 57 75 71 72 64 42 42 39 40 39 38",192,81,"Α",0,"Στόπερ με πάσα",22,2,2],["ΚΑΜ","58 55 59 75 60 68 59 53 59 61 58 68 51 61 50 56 56 51 68 65 69 74 42 42 41 39 38 41",190,83,"Δ",0,"Σκληρός στόπερ",28,4,3],["ΑΑΜ","67 59 73 63 62 60 60 58 58 61 59 58 50 59 50 56 56 50 69 58 74 63 38 38 41 42 41 42",179,74,"Α",0,"Αμυντικό μπακ",22,3,3],["ΚΑΜ","58 52 58 71 60 63 59 51 58 60 52 64 50 60 50 56 56 50 62 59 70 62 42 38 39 42 39 38",187,80,"Δ",0,"Σκληρός στόπερ",24,2,2],["ΔΑΜ","61 58 68 58 59 58 60 53 58 59 52 58 50 60 50 56 56 50 69 58 62 58 40 41 40 38 42 41",183,70,"Δ",0,"Αμυντικό μπακ",20,3,2],["ΚΑΜ","60 60 60 60 60 59 59 54 64 62 58 58 50 58 50 56 56 50 67 68 60 53 40 38 40 40 38 42",182,71,"Δ",0,"Στόπερ με πάσα",20,1,1],["ΚΜΕ","59 62 72 69 64 58 58 60 73 66 58 59 59 59 58 56 57 60 74 72 73 60 42 38 39 42 42 42",186,80,"Δ",0,"Κόφτης",28,2,2],["ΚΜΕ","59 63 77 63 63 58 61 61 75 59 58 65 63 72 64 58 66 72 61 63 69 59 42 40 42 41 40 42",186,76,"Δ",0,"Παντού",25,3,2],["ΚΜΕ","62 63 64 65 63 61 75 71 78 75 73 61 59 66 76 73 62 60 55 53 60 61 42 40 40 38 39 42",172,61,"Δ",0,"Δημιουργός",27,2,2],["ΔΜΕ","74 74 58 57 68 58 58 72 58 58 73 55 58 60 63 56 60 58 45 44 55 44 39 41 40 40 40 38",168,60,"Δ",0,"Εξτρέμ",24,2,1],["ΚΜΕ","58 58 69 58 58 59 59 58 70 60 59 57 59 65 56 56 59 62 60 58 61 58 41 39 41 41 38 41",176,67,"Α",0,"Παντού",26,2,2],["ΑΜΕ","68 69 58 50 59 59 58 62 58 59 60 50 59 59 58 56 56 59 44 44 46 44 40 41 41 42 42 41",177,71,"Α",0,"Εξτρέμ",23,2,2],["ΚΜΕ","58 51 66 62 58 58 60 51 62 58 58 58 50 58 60 56 56 58 67 62 64 58 39 41 41 42 39 38",188,78,"Δ",0,"Κόφτης",30,2,1],["ΚΕΠ","63 72 60 60 58 59 71 64 61 61 61 61 76 61 58 65 76 73 47 50 54 50 42 39 41 42 42 42",176,65,"Δ",0,"Φορ της περιοχής",25,1,1],["ΑΕΠ","72 73 59 57 69 58 58 69 59 59 59 53 67 60 59 63 64 58 50 44 45 46 39 42 41 42 42 41",176,69,"Δ",0,"Επιθετικό εξτρέμ",22,2,2],["ΚΕΠ","56 52 58 70 60 70 58 57 58 59 60 69 65 68 59 51 68 60 45 44 44 45 40 38 38 38 42 39",188,81,"Δ",0,"Φορ-κολόνα",26,1,1],["ΔΕΠ","70 61 59 50 54 60 60 69 58 58 58 50 59 58 60 56 56 58 44 44 44 44 41 38 39 38 39 41",170,59,"Α",0,"Επιθετικό εξτρέμ",26,2,1]],
 [["ΤΦ","47 53 62 58 58 58 46 48 53 54 65 60 62 64 46 57 54 46 50 60 47 59 77 76 66 69 58 59",187,82,"Δ",0,"Τερματοφύλακας γραμμής",27,2,3],["ΤΦ","48 50 53 51 49 51 51 59 42 45 51 61 47 52 46 54 46 47 45 46 53 51 69 69 60 62 52 50",192,89,"Δ",0,"Τερματοφύλακας γραμμής",34,1,1],["ΔΑΜ","66 60 71 58 58 59 54 55 58 59 57 58 50 59 50 56 56 51 72 58 68 58 40 42 39 40 40 42",184,76,"Δ",0,"Αμυντικό μπακ",25,2,3],["ΚΑΜ","58 58 60 69 58 67 58 51 60 58 58 75 53 58 50 56 56 50 67 65 74 69 40 40 38 41 42 42",189,80,"Δ",0,"Σκληρός στόπερ",21,2,1],["ΚΑΜ","58 54 59 74 59 69 58 51 58 58 56 74 50 58 50 56 56 51 65 63 68 67 41 40 41 40 41 39",186,76,"Δ",0,"Σκληρός στόπερ",23,3,2],["ΑΑΜ","65 59 72 58 58 58 60 56 59 60 58 59 50 60 50 56 56 50 64 58 72 58 39 38 38 41 41 38",184,72,"Α",0,"Αμυντικό μπακ",26,1,1],["ΚΑΜ","58 50 58 68 58 68 58 50 58 58 50 61 50 60 50 56 56 50 58 58 62 58 39 39 38 41 38 39",195,82,"Δ",0,"Σκληρός στόπερ",20,2,1],["ΑΑΜ","58 58 58 50 58 58 58 58 66 58 59 50 50 58 50 56 56 50 58 65 58 58 42 40 38 40 39 40",180,74,"Α",0,"Επιθετικό μπακ",27,2,2],["ΚΑΜ","59 59 58 60 58 58 58 50 61 60 58 59 50 58 50 56 56 50 66 66 58 50 42 42 39 38 39 40",182,69,"Α",0,"Στόπερ με πάσα",19,2,3],["ΚΜΕ","63 63 70 70 58 60 62 60 69 64 60 58 60 59 60 56 56 64 73 73 70 63 42 39 41 41 39 42",190,76,"Δ",0,"Κόφτης",32,3,2],["ΚΜΕ","59 59 72 58 58 59 61 60 67 60 59 63 58 67 59 56 64 72 59 58 66 60 41 38 42 40 42 40",181,68,"Δ",0,"Παντού",21,2,2],["ΚΜΕ","58 60 64 59 58 62 72 68 75 71 73 61 59 59 70 73 56 58 44 50 57 58 40 40 40 38 42 38",181,74,"Α",0,"Δημιουργός",28,2,3],["ΔΜΕ","67 72 58 52 66 58 59 71 58 58 66 51 58 58 58 57 56 58 44 44 48 44 41 38 41 39 42 40",175,66,"Α",0,"Εξτρέμ",25,3,2],["ΚΜΕ","59 58 66 58 58 60 58 59 61 60 58 60 58 68 55 56 61 60 58 60 59 58 42 42 39 39 41 42",187,74,"Δ",0,"Παντού",30,1,1],["ΔΜΕ","67 68 60 50 58 58 60 59 59 58 58 50 59 58 58 56 60 58 44 44 44 44 39 42 39 42 40 42",167,60,"Δ",0,"Εξτρέμ",19,2,1],["ΚΜΕ","66 50 58 58 59 59 58 50 60 60 60 60 50 58 58 56 56 60 60 60 66 58 42 40 39 40 41 39",183,72,"Α",0,"Κόφτης",24,2,1],["ΚΕΠ","62 59 59 74 61 72 61 63 58 58 62 77 72 70 61 66 73 60 47 50 50 55 39 40 41 39 41 39",195,87,"Δ",0,"Φορ-κολόνα",22,2,1],["ΑΕΠ","64 71 59 50 65 59 60 71 60 59 59 50 61 60 58 58 56 58 44 44 44 44 39 42 38 40 41 40",169,63,"Α",0,"Επιθετικό εξτρέμ",19,2,1],["ΚΕΠ","58 69 56 52 60 59 63 58 58 58 58 57 69 58 58 60 58 65 44 45 44 44 40 38 41 41 40 41",182,70,"Δ",0,"Φορ της περιοχής",29,1,2],["ΑΕΠ","58 58 58 50 58 65 58 59 65 59 58 50 58 58 58 58 59 58 44 44 44 44 39 41 40 40 40 39",180,74,"Α",0,"Επιθετικό εξτρέμ",28,3,3]],
 [["ΤΦ","55 47 65 58 55 60 63 55 51 51 56 59 59 75 75 75 75 55 58 56 56 58 75 75 65 68 56 56",196,86,"Δ",0,"Τερματοφύλακας γραμμής",29,2,1],["ΤΦ","50 53 44 50 50 50 60 63 45 46 56 52 54 60 54 51 57 54 60 45 58 58 68 68 62 62 50 50",187,78,"Δ",0,"Τερματοφύλακας γραμμής",23,2,2],["ΔΑΜ","75 70 76 61 65 63 58 61 59 60 73 60 54 64 50 56 56 51 59 58 58 58 38 41 39 39 42 39",183,75,"Δ",0,"Επιθετικό μπακ",32,1,1],["ΚΑΜ","62 58 62 60 64 61 70 61 70 71 60 59 50 60 51 56 56 54 75 75 69 63 39 38 38 38 41 38",183,74,"Δ",0,"Στόπερ με πάσα",30,2,2],["ΚΑΜ","58 53 58 68 58 66 57 51 58 60 53 74 50 58 50 56 56 50 66 63 72 65 42 41 38 40 38 39",196,84,"Δ",0,"Σκληρός στόπερ",26,3,3],["ΑΑΜ","74 70 71 61 59 60 63 59 60 62 74 58 53 62 53 56 58 51 60 60 61 58 38 39 40 42 40 38",182,75,"Α",0,"Επιθετικό μπακ",26,3,3],["ΚΑΜ","58 51 60 69 59 60 58 50 60 60 50 69 50 58 50 56 56 50 59 58 62 62 38 38 39 40 41 42",192,82,"Δ",0,"Σκληρός στόπερ",28,4,4],["ΔΑΜ","61 59 68 59 59 59 58 52 58 59 52 60 50 58 50 56 56 50 67 58 62 52 39 38 38 42 39 39",185,75,"Δ",0,"Αμυντικό μπακ",32,1,1],["ΚΑΜ","60 58 58 59 58 60 63 52 63 62 58 59 50 58 50 54 56 50 69 69 61 54 39 40 40 42 42 42",192,81,"Δ",0,"Στόπερ με πάσα",24,3,3],["ΚΜΕ","62 66 74 58 60 62 61 66 74 61 62 58 58 70 64 56 61 69 59 58 70 64 41 40 38 38 42 39",180,74,"Α",0,"Παντού",33,4,3],["ΚΜΕ","70 66 68 63 67 69 76 77 80 78 75 70 64 66 79 75 61 64 48 58 59 67 40 42 41 38 39 41",172,62,"Δ",0,"Δημιουργός",22,4,4],["ΚΜΕ","65 66 66 62 61 65 75 75 76 78 68 61 60 65 79 64 64 66 48 52 60 66 38 41 39 42 42 40",170,64,"Δ",0,"Δημιουργός",19,3,3],["ΚΜΕ","58 55 69 63 58 58 59 54 65 59 58 59 55 59 58 56 56 58 69 67 68 58 40 38 42 40 39 42",188,78,"Δ",0,"Κόφτης",30,3,4],["ΚΜΕ","59 58 71 58 58 60 58 58 64 58 58 58 60 69 57 58 58 65 58 59 64 60 39 41 42 40 42 38",180,73,"Δ",0,"Παντού",24,3,4],["ΑΜΕ","70 70 58 50 62 58 60 64 59 58 61 50 58 58 58 56 56 60 44 44 48 44 42 41 39 41 39 41",176,65,"Α",0,"Εξτρέμ",22,2,1],["ΔΕΠ","74 77 63 60 70 65 61 77 67 61 58 57 72 64 59 66 67 58 49 48 46 48 41 40 41 42 38 41",177,68,"Δ",0,"Επιθετικό εξτρέμ",32,2,3],["ΚΕΠ","62 74 64 63 66 60 71 69 63 63 66 66 79 59 67 67 64 80 47 54 53 48 40 41 40 38 39 39",174,69,"Δ",0,"Φορ της περιοχής",32,2,3],["ΑΕΠ","74 70 58 56 68 59 60 75 62 62 62 54 69 58 60 62 64 63 49 44 48 44 38 42 41 41 38 39",179,68,"Α",0,"Επιθετικό εξτρέμ",22,2,2],["ΚΕΠ","55 55 59 72 58 66 60 53 58 59 58 69 65 68 60 60 62 58 49 47 44 44 42 39 39 42 39 42",195,81,"Α",0,"Φορ-κολόνα",29,2,1],["ΔΕΠ","70 62 58 50 58 59 58 70 60 58 59 50 61 60 58 56 56 59 44 44 44 44 39 39 42 38 38 38",168,61,"Α",0,"Επιθετικό εξτρέμ",22,2,3]]];
+SQUADS.push(...LG2.squads);
 const AB=['spd','sht','pas','def','sta','ref','str','tec'];
 const AT_N={spd:'Ταχύτητα',acc:'Επιτάχυνση',sta:'Αντοχή',str:'Δύναμη',bal:'Ισορροπία',jmp:'Άλμα',ctl:'Κοντρόλ',dri:'Ντρίμπλα',lps:'Χαμηλή πάσα',
   hps:'Ψηλή πάσα',crs:'Σέντρα',hdr:'Κεφαλιά',fin:'Τελείωμα',pow:'Δύναμη σουτ',cur:'Φάλτσο',fk:'Φάουλ',pen:'Πέναλτι',mov:'Επιθ. αντίληψη',
@@ -692,9 +701,9 @@ function squad(ti){
   if(SQ[ti])return SQ[ti];
   const r=lrng(9001+ti*7919),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
   const names=shuf(NAMES.slice()),nos=shuf([2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20]);   // the same streams as before: names and numbers stay
-  return SQ[ti]=SQUADS[ti].map(([pos,s,h,w,foot,star,style,age,wfu,wfa],i)=>{
+  return SQ[ti]=SQUADS[ti].map(([pos,s,h,w,foot,star,style,age,wfu,wfa,nm,no],i)=>{
     const at={};s.split(' ').forEach((v,j)=>at[ATTR[j]]=+v);
-    const m={no:i===0?1:i===1?12:nos.pop(),name:names[i],pos,zone:pos==='ΤΦ'?pos:pos.slice(1),role:ROLE[pos]||pos,at,ab:oldAb(at),h,w,foot,star:!!star,style,age,wfu,wfa};
+    const m={no:no||(i===0?1:i===1?12:nos.pop()),name:nm||names[i],pos,zone:pos==='ΤΦ'?pos:pos.slice(1),role:ROLE[pos]||pos,at,ab:oldAb(at),h,w,foot,star:!!star,style,age,wfu,wfa};
     m.ov=Math.round(rateAt(m,m.role));return m;
   }).map((m,i,a)=>(m.look=lookOf(ti,m,a),m));
 }
@@ -2635,6 +2644,7 @@ const TAC_L={defence:'Άμυνα',style:'Ανάπτυξη',area:'Επίθεση 
 // each club's own way of playing (style, area, Θέσεις 1-10), by name; the engine plays them (spot, planShape, carrier)
 const TAC_DEF={'Κόκκινοι Αθήνας':[0,2,6],'Μαύροι Θεσσαλονίκης':[3,1,6],'Κίτρινοι Αθήνας':[0,1,5],'Πράσινοι Αθήνας':[2,0,5],
   'Κίτρινοι Θεσσαλονίκης':[1,0,4],'Λευκοί Κρήτης':[3,2,5],'Μπλε Πάτρας':[1,1,3],'Βυσσινί Λάρισας':[4,2,3]};
+Object.assign(TAC_DEF,LG2.tac);
 // a valid tactic for team ti from anything saved (an old save, a missing key): what is missing comes from the club's default
 function tacFrom(o,ti){o=o||{};const [st,ar,fr]=TAC_DEF[TEAMS[ti][0]],ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
   return {defence:ok(o.defence,4)?o.defence:0,style:ok(o.style,5)?o.style:st,area:ok(o.area,3)?o.area:ar,free:Number.isInteger(o.free)&&o.free>=1&&o.free<=10?o.free:fr}}
@@ -2865,7 +2875,7 @@ const STADIUMS=[
   {n:'Ορεινό Γήπεδο',rows:5,stand:'#6b5a48',x0:250,x1:-250,open:'hills',mow:'check',grass:['#3e8a38','#357a31'],edge:'#2f6630',lights:'side6'},
   {n:'Νέα Αρένα',ro:85,rows:14,stand:'#6e1f2a',x0:-320,x1:320,roof:'#2a2e36',mow:'diag',grass:['#35963f','#2e8538'],edge:'#296a2f',lights:'roof8'},
   {n:'Γήπεδο της Πεδιάδας',rows:6,stand:'#7d838b',x0:350,x1:-350,open:'trees',track:1,mow:'h',grass:['#46983d','#3d8736'],edge:'#3b7a35',lights:'corner'}];
-const HOME=[3,3,1,0,0,1,4,2];   // each team's home ground, by TEAMS index (8 teams over 5 grounds)
+const HOME=[3,3,1,0,0,1,4,2, 3,3,0,2,4,1,1,0, 3,3,1,0,3,3,2,4];   // each team's home ground, by TEAMS index (5 grounds)
 const runOff=st=>st.ro||100;   // grass between the touchline and the near boards (px; 20 = 1 m), the ends 10 more; the far side keeps its 4 m before the benches and the stand (the user, 2026-12-19)
 const standTop=st=>16+st.rows*15+12,roofZ=st=>standTop(st)+38;
 function envLights(st){
@@ -3905,13 +3915,14 @@ const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MIN
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1],['log','Καταγραφή παιχνιδιού',['Όχι','Ναι'],1],['lang','Γλώσσα / Language',['Ελληνικά','English'],0]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
+const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,lg:0,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
   for(const [k,,vals] of OPTS)if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<vals.length)OPT[k]=s[k];
   LANG=OPT.lang===1?1:0;
   for(const k of ['team','opp'])if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<TEAMS.length)OPT[k]=s[k];
+  if(LG_N[s.lg])OPT.lg=s.lg;   // the league last chosen for a league or cup
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
   for(const [k,,a,b] of SLIDERS)OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?s[k]:k==='rpct'?[45,100,75,60][OPT.res]:k==='zoom'?CAMS[OPT.cam].zoom:TILT,a,b);   // options saved before the sliders: the preset's camera, the Ανάλυση level as a %
@@ -4382,7 +4393,7 @@ const winner=m=>m.ga>m.gb||m.ga===m.gb&&m.pa>m.pb?m.a:m.b;
 const scoreTxt=m=>m.ga+'-'+m.gb+(m.pa!=null?T(', πέν. ')+m.pa+'-'+m.pb:'');
 function shuffled(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newComp(kind,team,seed){
-  const r=lrng(seed*31+(kind==='cup'?5:7)),ids=shuffled(r,[0,1,2,3,4,5,6,7]);
+  const r=lrng(seed*31+(kind==='cup'?5:7)),ids=shuffled(r,lgTeams(lgOf([].concat(team)[0])));   // the eight of his league
   const teams=[].concat(team);team=teams[0];   // a league for many players (hot seat): one human team each; the cup stays one player
   const c={kind,team,teams,per:{},seed,level:OPT.level,mins:MINS[OPT.mins],weather:OPT.weather,time:OPT.time,fit:{},prep:null,stage:0,done:false};
   if(kind==='league'){   // round robin, circle method, days shuffled
@@ -4419,9 +4430,9 @@ function advance(c){
   }
 }
 function table(c){
-  const rows=[0,1,2,3,4,5,6,7].map(ti=>({ti,name:TEAMS[ti][0],p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
+  const l=lgTeams(lgOf(c.team)),rows=l.map(ti=>({ti,name:TEAMS[ti][0],p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
   for(const day of c.res)for(const m of day)if(m){
-    const A=rows[m.a],B=rows[m.b];A.p++;B.p++;A.gf+=m.ga;A.ga+=m.gb;B.gf+=m.gb;B.ga+=m.ga;
+    const A=rows[m.a-l[0]],B=rows[m.b-l[0]];A.p++;B.p++;A.gf+=m.ga;A.ga+=m.gb;B.gf+=m.gb;B.ga+=m.ga;
     if(m.ga>m.gb){A.w++;B.l++;A.pts+=3}else if(m.ga<m.gb){B.w++;A.l++;B.pts+=3}else{A.d++;B.d++;A.pts++;B.pts++}}
   return rows.sort((x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.ti-y.ti);
 }
@@ -4477,7 +4488,7 @@ const pracScr={el:$('prac'),focus:'[data-id="d:throwin"]',
   },back(){show(titleScr)}};
 // pick your team for a new league or cup
 // ---------- team cards (version 4): overall, three bars, the two kits ----------
-const KIT2=ti=>ti===7?['#1b2a6b','#ffffff']:ti===3?['#f4f4f4','#1c1c1c']:['#f4f4f4',TEAMS[ti][1]];   // second kit
+const KIT2=ti=>TEAMS[ti][5]||(ti===7?['#1b2a6b','#ffffff']:ti===3?['#f4f4f4','#1c1c1c']:['#f4f4f4',TEAMS[ti][1]]);   // second kit
 const kitOf=(ti,k)=>k?KIT2(ti):[TEAMS[ti][1],TEAMS[ti][2]];
 // the opponent's kit: his first unless it clashes with ours
 const oppKit=(t0,k0,t1,k1)=>rgbNear(kitOf(t0,k0)[0],kitOf(t1,k1)[0])?1-k1:k1;
@@ -4495,32 +4506,44 @@ function cardHTML(ti,kit){
   return emblem(ti,34)+'<span class="cn">'+esc(T(TEAMS[ti][0]))+'</span><span class="co"><b>'+r.ov+'</b></span>'+
     b(T('Επίθεση'),r.att)+b(T('Κέντρο'),r.mid)+b(T('Άμυνα'),r.def)+(kit!=null?'<span class="ck">'+kitSVG(ti,0,kit===0,22)+kitSVG(ti,1,kit===1,22)+'</span>':'');
 }
-// a page with the eight cards, 4 × 2
+// the row of leagues over the cards: ← → on it, or Q / E (L1 / R1) from anywhere, changes the league
+const lgTabs=l=>LG_N.map((n,i)=>btn('lg:'+i,T(n),'sw',i===l?' aria-pressed="true"':'')).join('');
+function setLg(sc,l){
+  if(!LG_N[l])return false;
+  const on=/^lg/.test(document.activeElement&&document.activeElement.dataset.id);sc.lg=l;if(sc===pickScr){OPT.lg=l;saveOpts()}
+  rerender(sc);if(on)sc.el.querySelector('[data-id="lg:'+l+'"]').focus();return true}
+function lgKey(sc,e){
+  const id=document.activeElement&&document.activeElement.dataset.id||'',d={KeyQ:-1,KeyE:1}[e.code]||id.startsWith('lg:')&&{ArrowLeft:-1,ArrowRight:1}[e.code];
+  if(id.startsWith('lg:')&&e.code==='ArrowDown'){sc.el.querySelector('.card:not(:disabled)').focus();return true}   // between two cards navMove would jump over them to «Πίσω»
+  return !!d&&!!sc.el.querySelector('[data-id^="lg:"]')&&setLg(sc,sc.lg+d)}
+// a page with the eight cards of a league, 4 × 2
 const gridScr={el:$('grid'),title:'',pick:null,back(){show(this.from)},
   render(){
-    this.el.innerHTML='<h2>'+esc(this.title)+'</h2><div class="cgrid">'+TEAMS.map((x,i)=>btn('g:'+i,cardHTML(i,i===this.cur&&this.kit!=null?this.kit:0),'card'+(i===this.cur?' sel':''))).join('')+'</div>'+
+    this.el.innerHTML='<h2>'+esc(this.title)+'</h2><div class="row">'+lgTabs(this.lg)+'</div><div class="cgrid">'+lgTeams(this.lg).map(i=>btn('g:'+i,cardHTML(i,i===this.cur&&this.kit!=null?this.kit:0),'card'+(i===this.cur?' sel':''))).join('')+'</div>'+
       (this.note?'<p class="sum">'+esc(this.note)+'</p>':'')+'<div class="row">'+btn('back',T('Πίσω'))+'</div>';
-    this.focus='[data-id="g:'+(this.cur||0)+'"]';
-    onClicks(this.el,{g:i=>this.pick(+i),back:()=>this.back()});
-  }};
-function openGrid(o){Object.assign(gridScr,{note:''},o);show(gridScr)}
+    this.focus='[data-id="g:'+(lgOf(this.cur)===this.lg?this.cur:8*this.lg)+'"]';
+    onClicks(this.el,{lg:l=>setLg(this,+l),g:i=>this.pick(+i),back:()=>this.back()});
+  },
+  onKey(e){return lgKey(this,e)}};
+function openGrid(o){Object.assign(gridScr,{note:'',lg:lgOf(o.cur)},o);show(gridScr)}
 const pickScr={el:$('pick'),kind:'league',np:1,picked:[],
   render(){
-    const lg=this.kind==='league',np=lg?this.np:1,pk=this.picked,who=np>1?T('Παίκτης ')+(pk.length+1)+', ':'';
-    this.el.innerHTML='<h2>'+(lg?T('Πρωτάθλημα'):T('Κύπελλο'))+': '+who+T('διάλεξε ομάδα</h2>')+(lg&&!pk.length?'<div class="row">'+btn('np',T('<span>Παίκτες</span><b>◄ ')+np+' ►</b>','orow')+'</div>':'')+'<div class="cgrid">'+
-      TEAMS.map((x,i)=>btn('t:'+i,cardHTML(i,0)+(pk.includes(i)?T('<span class="co">Παίκτης ')+(pk.indexOf(i)+1)+'</span>':''),'card',pk.includes(i)?' disabled':'')).join('')+
+    const lg=this.kind==='league',np=lg?this.np:1,pk=this.picked,ids=lgTeams(this.lg),who=np>1?T('Παίκτης ')+(pk.length+1)+', ':'';
+    this.el.innerHTML='<h2>'+(lg?T('Πρωτάθλημα'):T('Κύπελλο'))+': '+who+T('διάλεξε ομάδα</h2>')+(pk.length?'':'<div class="row">'+lgTabs(this.lg)+(lg?btn('np',T('<span>Παίκτες</span><b>◄ ')+np+' ►</b>','orow',' style="width:12em"'):'')+'</div>')+'<div class="cgrid">'+
+      ids.map(i=>btn('t:'+i,cardHTML(i,0)+(pk.includes(i)?T('<span class="co">Παίκτης ')+(pk.indexOf(i)+1)+'</span>':''),'card',pk.includes(i)?' disabled':'')).join('')+
       '</div><p class="sum">'+esc(T(LEVELS[OPT.level])+' · '+MINS[OPT.mins]+T(' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)')+(np>1?T(' · ένας-ένας με τη σειρά στο ίδιο πληκτρολόγιο'):''))+'</p><div class="row">'+btn('back',T('Πίσω'))+'</div>';
-    const f=pk.includes(OPT.team)?TEAMS.findIndex((x,i)=>!pk.includes(i)):OPT.team;this.focus='[data-id="t:'+f+'"]';
-    onClicks(this.el,{np:()=>this.players(1),t:i=>{pk.push(+i);if(pk.length<np)return show(this);
+    const f=ids.includes(OPT.team)&&!pk.includes(OPT.team)?OPT.team:ids.find(i=>!pk.includes(i));this.focus='[data-id="t:'+f+'"]';
+    onClicks(this.el,{lg:l=>setLg(this,+l),np:()=>this.players(1),t:i=>{pk.push(+i);if(pk.length<np)return show(this);
       const go=()=>{const c=newComp(this.kind,pk.slice(),Date.now()%1e6);this.picked=[];saveComp(c);showComp(c)};
       if(loadComp(this.kind))askConfirm(T('Υπάρχει αποθηκευμένο ')+(lg?T('πρωτάθλημα'):T('κύπελλο'))+T('. Να σβηστεί και να αρχίσει νέο;'),go,()=>{this.picked=[];show(this)});else go()},
       back:()=>this.back()});
   },
   players(d){this.np=(this.np-1+d+8)%8+1;rerender(this)},
-  onKey(e){const id=document.activeElement&&document.activeElement.dataset.id;if(id==='np'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){this.players(e.code==='ArrowLeft'?-1:1);return true}
+  onKey(e){if(lgKey(this,e))return true;
+    const id=document.activeElement&&document.activeElement.dataset.id;if(id==='np'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){this.players(e.code==='ArrowLeft'?-1:1);return true}
     if(id==='np'&&e.code==='ArrowDown'){const b=this.el.querySelector(this.focus);if(b)b.focus();return true}return false},   // down from «Παίκτες»: back to the cards
   back(){if(this.picked.length){this.picked.pop();show(this)}else show(titleScr)}};   // Esc takes back the last pick first
-function openPick(kind){Object.assign(pickScr,{kind,picked:[]});show(pickScr)}
+function openPick(kind){Object.assign(pickScr,{kind,picked:[],lg:OPT.lg});show(pickScr)}
 const confirmScr={el:$('confirm'),focus:'[data-id="no"]',
   render(){this.el.innerHTML='<h2>'+esc(this.text)+'</h2><div class="row">'+btn('yes',T('Ναι'))+btn('no',T('Όχι'))+'</div>';
     onClicks(this.el,{yes:()=>this.yes(),no:()=>this.no()})},back(){this.no()}};
@@ -4837,7 +4860,7 @@ function runTest(){OPT.lang=LANG=0;   // the suite reads Greek, whatever the lan
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testC,testGfx,testCam,testShots].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testLeagues,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testC,testGfx,testCam,testShots].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
@@ -5468,6 +5491,46 @@ function testComp(seed,out,fails){
   out.push('    Σελίδες με πλήκτρα: '+walk.join(' · '));
   F(ok,'δεν περπατιούνται όλες οι σελίδες με πλήκτρα από την αρχική και πίσω');
   show(null);
+}
+// ---------- the Spanish and the English league (leagues.js) ----------
+function testLeagues(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push(msg)},r=[],bad=[],keepC=COMP,keepO=Object.assign({},OPT),kept=['league','cup'].map(k=>store.get(COMP_KEY[k])),ATT=['Δημιουργός','Εξτρέμ','Επιθετικό εξτρέμ','Φορ-κολόνα','Φορ της περιοχής'];
+  out.push('9β. Πρωταθλήματα Ισπανίας και Αγγλίας');
+  F(TEAMS.length===24&&SQUADS.length===24&&HOME.length===24&&LG_N.length===3,'δεν είναι 8 ομάδες σε κάθε πρωτάθλημα');
+  // the squads: 20 men, two keepers, known positions, one number each, floor 50 (an attacker's defending 44), nothing above 96, nobody flat
+  let top=0;const c=document.createElement('canvas').getContext('2d');let wide=0;
+  for(let ti=8;ti<24;ti++){const sq=squad(ti),n=TEAMS[ti][0],zone=z=>sq.filter(m=>m.zone===z).length;
+    if(sq.length!==20||zone('ΤΦ')!==2||zone('ΑΜ')<6||zone('ΜΕ')<5||zone('ΕΠ')<4||sq.some(m=>!POS.includes(m.role))||sq[0].no!==1||sq[1].no!==12)bad.push(n+' σύνθεση');
+    if(new Set(sq.map(m=>m.no)).size!==20||new Set(sq.map(m=>m.name)).size!==20)bad.push(n+' νούμερο ή όνομα δύο φορές');
+    if(!TAC_DEF[n]||!EN[n]||sq.some(m=>!EN[m.name]))bad.push(n+' τακτική ή αγγλικά');
+    for(const m of sq){const gk=m.zone==='ΤΦ',own=ATTR.filter(k=>GKA_K.includes(k)===gk);
+      for(const k of ATTR){const v=m.at[k],mine=own.includes(k),lo=mine?['rd','int','tck','agg'].includes(k)&&ATT.includes(m.style)?44:50:gk?40:35;top=Math.max(top,v);if(!(v>=lo&&v<=(mine||gk?96:45)))bad.push(n+' '+m.no+' '+k+' '+v)}
+      if(own.filter(k=>m.at[k]>=m.ov+4).length<2)bad.push(n+' '+m.no+' επίπεδος');
+      c.font='bold 24px Verdana,Tahoma,sans-serif';const w=c.measureText(m.name).width;c.font='15px Verdana,Tahoma,sans-serif';wide=Math.max(wide,86+w+c.measureText(m.role+' · '+m.style+' · '+n).width)}
+    // nobody is a copy of a mate: over the ten attributes where two outfield men differ most, at least 5 points on average
+    const of=sq.filter(m=>m.zone!=='ΤΦ');of.forEach((a,i)=>of.slice(i+1).forEach(b=>{const d=ATTR.filter(k=>!GKA_K.includes(k)).map(k=>Math.abs(a.at[k]-b.at[k])).sort((x,y)=>y-x).slice(0,10).reduce((s,v)=>s+v,0)/10;if(d<5)bad.push(n+' '+a.no+' = '+b.no)}))}
+  r.push('ρόστερ: '+(bad.length?'ΛΑΘΟΣ '+bad.slice(0,6).join(', '):'σωστά')+', καλύτερη ιδιότητα '+top+', επικεφαλίδα σελίδας ως '+Math.round(wide)+' px');F(!bad.length,'ρόστερ νέων πρωταθλημάτων: '+bad.slice(0,6).join(', '));F(wide<PBTN[0][1]-8,'η επικεφαλίδα της σελίδας φτάνει στα κουμπιά (νέες ομάδες)');
+  // the elevens in the intended order (PLAN «Two more leagues»); teams within a point of each other may swap
+  const XI=[86,86.5,83.5,81,79.5,80,79.5,77,86,85.5,84.5,83,82.5,80.5,78.5,79],ov=ti=>strength(ti),wrong=[];
+  for(const l of [0,8])for(let a=0;a<8;a++)for(let b=0;b<8;b++)if(XI[l+a]>XI[l+b]+1&&ov(8+l+a)<=ov(8+l+b))wrong.push(TEAMS[8+l+a][0]+' ≤ '+TEAMS[8+l+b][0]);
+  r.push('μέσος όρος ενδεκάδας '+lgTeams(1).concat(lgTeams(2)).map(ti=>TEAMS[ti][0]+' '+ov(ti).toFixed(1)).join(', '));F(!wrong.length,'η σειρά των νέων ομάδων: '+wrong.join(', '));
+  F([1,2].every(l=>{const o=lgTeams(l).map(ov);return Math.max(...o)<=88&&Math.max(...o)>=84&&Math.min(...o)>=76&&Math.min(...o)<=79}),'οι νέες ομάδες είναι έξω από το 76–88');
+  // any two teams, in any kit of ours: the shirts on the pitch are told apart
+  const same=[];for(let a=0;a<24;a++)for(let b=0;b<24;b++)for(const k of [0,1])if(a!==b&&rgbNear(kitOf(a,k)[0],kitOf(b,oppKit(a,k,b,0))[0]))same.push(TEAMS[a][0]+' – '+TEAMS[b][0]+' '+k);
+  r.push('ίδιες φανέλες στο γήπεδο: '+(same.length?same.slice(0,5).join(', '):'καμία'));F(!same.length,'δύο ομάδες με ίδια φανέλα: '+same.slice(0,5).join(', '));
+  // a league and a cup to the end in every league, only with its own teams
+  const own=(l,x)=>x.every(ti=>lgOf(ti)===l),playAll=()=>{let n=0;while(!COMP.done&&n++<20)game.next({sim:true})};
+  for(const l of [0,1,2]){game.league({team:8*l+3,seed});playAll();const res=COMP.res.flat().filter(Boolean),tb=game.table(),okL=COMP.done&&res.length===28&&tb.length===8&&tb.every(q=>q.p===7)&&own(l,tb.map(q=>q.ti))&&own(l,COMP.rounds.flat(2));
+    game.cup({team:8*l+3,seed});playAll();const cr=COMP.res.flat().filter(Boolean),okC=COMP.done&&cr.length===7&&winner(cr[6])===COMP.champion&&own(l,COMP.rounds.flat(2));
+    r.push(LG_N[l]+': πρωταθλητής '+tb[0].name+' '+tb[0].pts+' β., κυπελλούχος '+TEAMS[COMP.champion][0]);F(okL,'πρωτάθλημα '+LG_N[l]+' δεν τελειώνει σωστά');F(okC,'κύπελλο '+LG_N[l]+' δεν τελειώνει σωστά')}
+  // the league row by keys: Up and → on it, Q / E from the cards; the choice is remembered; the friendly's opponent from another league
+  {OPT.lg=0;OPT.team=0;OPT.opp=1;mode='menu';show(titleScr);goTo('[data-id="cup"]');key('Enter');const n0=pickScr.el.querySelectorAll('.card').length;goTo('[data-id="lg:0"]');key('ArrowRight');const a=!!pickScr.el.querySelector('[data-id="t:8"]')&&document.activeElement.dataset.id==='lg:1';
+   key('ArrowDown');const down=/^t:/.test(document.activeElement.dataset.id);key('KeyE');const b=!!pickScr.el.querySelector('[data-id="t:16"]');goTo('[data-id="t:18"]');key('Enter');if(UI.cur===confirmScr){goTo('[data-id="yes"]');key('Enter')}
+   const cupOk=COMP&&COMP.team===18&&UI.cur===cupScr,sv=store.get('soccer-options-v1');loadOpts();const mem=OPT.lg===2||!sv;
+   show(menuScr);goTo('[data-id="opp"]');key('Enter');key('KeyE');goTo('[data-id="g:9"]');key('Enter');const fr=UI.cur===menuScr&&OPT.opp===9&&OPT.team===0;
+   r.push('επιλογή με πλήκτρα: '+[n0===8,a,down,b,cupOk,mem,fr].map(x=>x?'ναι':'ΟΧΙ').join('/'));F(n0===8&&a&&down&&b&&cupOk&&mem&&fr,'η επιλογή πρωταθλήματος δεν δουλεύει με πλήκτρα')}
+  show(null);COMP=keepC;Object.assign(OPT,keepO);saveOpts();['league','cup'].forEach((k,i)=>{if(kept[i])store.set(COMP_KEY[k],kept[i])});
+  r.forEach(l=>out.push('    '+l));
 }
 // ---------- version 3 feel: body, kicks, knock-on, the power key ----------
 function testV3(seed,out,fails){
