@@ -1048,6 +1048,17 @@ const angD=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.
 function setFace(p,a){p.face=a;p.fx=Math.cos(a);p.fy=Math.sin(a)}
 // turn rate (rad/s): slower with the ball and when sprinting
 const turnRate=(p,own)=>(own?(p.sprint?220:420):(p.sprint?300:720))*DEG*(.85+.15*p.a.bal+.15*(own?p.a.dri:p.a.acc))*(1.05-(p.a.h-170)*.0035)*spdF(p.energy);   // a heavy stopper turns like a ship, a small winger like a cat
+// a runner the CPU drives looks ahead (.7 s) and goes round a body in his way; two meeting head-on both turn to the same hand (the user, 2026-12-22: collisions). Never round the carrier he presses or the man he marks
+function dodge(p){
+  const b=G.ball,w=hyp(p.wx,p.wy);if(w<60||p.gk||manOf(p)||b.owner===p||!b.owner&&dist(p,b)<70)return;
+  let bt=.7,turn=0;
+  for(const q of G.all){if(q===p||q.off||q===b.owner&&q.team!==p.team||p.job&&p.job.man===q)continue;
+    const dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>150||Math.abs(dy)>150||dx*p.wx+dy*p.wy<=0)continue;
+    const rx=p.wx-q.vx,ry=p.wy-q.vy,v2=rx*rx+ry*ry;if(v2<900)continue;
+    const t=(dx*rx+dy*ry)/v2;if(t<=0||t>bt||hyp(dx-rx*t,dy-ry*t)>2*PR+2)continue;
+    const s=(rx*dy-ry*dx)/Math.sqrt(v2);bt=t;turn=(s>3?-1:1)*(.85-.6*t)}
+  if(turn){const c=Math.cos(turn),n=Math.sin(turn),x=p.wx;p.wx=x*c-p.wy*n;p.wy=x*n+p.wy*c}
+}
 function move(dt){
   const all=G.all,e=Math.min(1,10*EF.acc*dt),b=G.ball;   // ENV: EF.acc
   for(const p of all){
@@ -1057,7 +1068,7 @@ function move(dt){
     else if(p.gk||G.phase==='pens'){p.vx+=(p.wx-p.vx)*e;p.vy+=(p.wy-p.vy)*e}   // keepers shuffle sideways
     else if(p.jock>0){p.jock-=dt;p.vx+=(p.wx-p.vx)*e;p.vy+=(p.wy-p.vy)*e;const st=clamp(angD(p.jockA,p.face),-turnRate(p,false)*dt,turnRate(p,false)*dt);setFace(p,p.face+st)}   // jockeying: side-steps and backs off facing the carrier
     else{   // the body turns at a limited rate and runs along where it faces
-      const w=hyp(p.wx,p.wy);let tx=0,ty=0;
+      dodge(p);const w=hyp(p.wx,p.wy);let tx=0,ty=0;
       if(w>5){const want=Math.atan2(p.wy,p.wx),own=b.owner===p,r=turnRate(p,own)*EF.turn*dt,st=clamp(angD(want,p.face),-r,r);
         setFace(p,p.face+st);
         if(p.sprint)p.bal-=Math.abs(st)*.04;
@@ -1070,7 +1081,9 @@ function move(dt){
     }
     p.x+=p.vx*dt;p.y+=p.vy*dt;
     const v=hyp(p.vx,p.vy);
-    if(v>20&&p.lunge<=0&&(p.gk||G.phase==='pens'))setFace(p,Math.atan2(p.vy,p.vx));
+    if(p.gk&&G.phase!=='pens'&&b.owner!==p&&!p.diving&&!(p.stun>0)){   // his eyes stay on the ball (the user, 2026-12-22: he looked anywhere, 56 % of the time not at it); he steps sideways and backwards, only a long run turns him
+      const a=v>230&&hyp(b.x-p.x,b.y-p.y)>260?Math.atan2(p.vy,p.vx):Math.atan2(b.y-p.y,b.x-p.x),q=10*dt;setFace(p,p.face+clamp(angD(a,p.face),-q,q))}
+    else if(v>20&&p.lunge<=0&&(p.gk||G.phase==='pens'))setFace(p,Math.atan2(p.vy,p.vx));
     p.run+=v*dt*.09;
     if(G.phase==='play')p.fit=Math.max(.15,p.fit-v*dt*(p.sprint?2:1)*FITK/G.mins*(1.3-.6*p.a.sta)*ST.fit[p.team.stance]*(1+.02*Math.max(0,p.a.age-30))*EF.cold);   // −2 % a year over 30   // ENV: EF.cold
     if(p.sprint&&v>20){if((p.energy-=dt/(2+8*p.a.sta)*(G.ball.owner===p?.5:1)*(1+.02*Math.max(0,p.a.age-30))*EF.cold)<=0){p.energy=0;p.tired=true;ev('sprint-empty',p.team)}}
@@ -1093,8 +1106,13 @@ function move(dt){
     if(ko){if(p.team!==ko){const dx=p.x-CX,dy=p.y-CY,d=hyp(dx,dy)||1;if(d<CC+PR){p.x=CX+dx/d*(CC+PR);p.y=CY+dy/d*(CC+PR)}}   // outside the circle until the kick-off
       else if(b.owner===p){p.x-=p.vx*dt;p.y-=p.vy*dt}}
     if(kh&&p.team!==kh.team){const dx=p.x-kh.x,dy=p.y-kh.y,d=hyp(dx,dy)||1;if(d<70){p.x=kh.x+dx/d*70;p.y=kh.y+dy/d*70;p.vx=p.vy=0}}   // nobody crowds a keeper holding the ball
-    const inG=b.owner===p&&Math.abs(p.y-CY)<GH-PR&&(p.x-CX)*p.team.dir>0;   // he may walk it into their net
-    {const x=clamp(p.x,L+4-(inG?NET:0),R-4+(inG?NET:0)),y=clamp(p.y,PT+4,B-4);if(x!==p.x){p.x=x;p.vx=0}if(y!==p.y){p.y=y;p.vy=0}}   // at the edge he stops: no running on the spot
+    // he may run into a goal, with the ball or without (the user, 2026-12-22); its net and posts are solid. Without the ball he may also step off the pitch (1.4 m)
+    {const ay=Math.abs(p.y-CY),sg=p.x<CX?-1:1,line=sg<0?L:R,past=(p.x-line)*sg;
+     if(past<=0)p.inNet=false;else if(!p.wasOut&&ay<GH-7)p.inNet=true;
+     const of=G.rules===0&&b.owner!==p&&!p.gk?28:-4,mx=p.inNet?NET-5:ay<GH+9&&!p.wasOut?-4:of;p.wasOut=past>0;
+     let x=clamp(p.x,L-(sg<0?mx:0),R+(sg>0?mx:0)),y=p.inNet?clamp(p.y,CY-GH+8,CY+GH-8):clamp(p.y,PT-of,B+of);
+     if(past>0&&!p.inNet&&ay<GH+9&&mx>0)y=CY+(p.y<CY?-1:1)*(GH+9);
+     if(x!==p.x){p.x=x;p.vx=0}if(y!==p.y){p.y=y;p.vy=0}}   // at the edge he stops: no running on the spot
     if(p.gk&&!p.feet&&G.phase!=='pens'){const lx=ownX(p.team);p.x=clamp(p.x,Math.min(lx,lx+p.team.dir*PBD)+4,Math.max(lx,lx+p.team.dir*PBD)-4);p.y=clamp(p.y,CY-PBH,CY+PBH)}
   }
 }
@@ -1349,12 +1367,20 @@ function unbalance(p,v,why){
 // two players meeting: an impulse along the line between them; the lighter / slower one gives way and loses balance
 function collide(a,c,nx,ny,d){
   if(a.past>G.t||c.past>G.t)return;   // a beaten keeper on the ground: the attacker hops over him
-  const ov=2*PR-2-d,ma=mass(a),mc=mass(c),rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;   // rv < 0: closing
+  if(a.fallT>0||c.fallT>0){const p=a.fallT>0?c:a,v=hyp(p.vx,p.vy);   // a man on the ground is not pushed along the grass: the other steps over him, slower, and may trip
+    if(!(p.fallT>0)&&!(p.overT>G.t)&&v>60){p.overT=G.t+.7;p.vx*=.65;p.vy*=.65;if(a.team!==c.team&&v>220)unbalance(p,.35,'over')}
+    return}
+  const still=p=>hyp(p.wx||0,p.wy||0)<40&&hyp(p.vx,p.vy)<60?3:1;   // a man standing has his feet planted: he is not pushed like a box
+  const ov=2*PR-2-d,ma=mass(a)*still(a),mc=mass(c)*still(c),rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;   // rv < 0: closing
   a.x-=nx*ov*mc/(ma+mc);a.y-=ny*ov*mc/(ma+mc);c.x+=nx*ov*ma/(ma+mc);c.y+=ny*ov*ma/(ma+mc);
-  if(a.team===c.team||rv>=0)return;   // team-mates only separate
+  if(G.ball.owner!==a&&G.ball.owner!==c)for(const [p,x,y] of [[a,nx,ny],[c,-nx,-ny]]){const w=(p.wx||0)*x+(p.wy||0)*y;   // still wanting to go through him: he rolls round the body
+    if(w>40){const s=(p.wx*y-p.wy*x)>0?1:-1;p.vx+=y*s*12;p.vy-=x*s*12}}
+  if(rv>=0)return;
+  if(a.team===c.team){a.vx+=nx*rv*mc/(ma+mc);a.vy+=ny*rv*mc/(ma+mc);c.vx-=nx*rv*ma/(ma+mc);c.vy-=ny*rv*ma/(ma+mc);return}   // team-mates stop each other, nobody is knocked over
   if(!a.gk&&!c.gk){   // a keeper only separates (he does not body-check); charging into him is still judged below
-    const j=-rv*.6;a.vx-=nx*j*mc/(ma+mc);a.vy-=ny*j*mc/(ma+mc);c.vx+=nx*j*ma/(ma+mc);c.vy+=ny*j*ma/(ma+mc);
-    const hit=Math.min(.45,-rv/600),why=-rv>320?'charge':'bump';unbalance(a,hit*mc/(ma+mc)*(1.2-.4*a.a.str),why);unbalance(c,hit*ma/(ma+mc)*(1.2-.4*c.a.str),why)}   // only a real charge at speed can floor anyone
+    const j=-rv;a.vx-=nx*j*mc/(ma+mc);a.vy-=ny*j*mc/(ma+mc);c.vx+=nx*j*ma/(ma+mc);c.vy+=ny*j*ma/(ma+mc);
+    const why=-rv>320?'charge':'bump',hit=Math.min(-rv>380?.9:.45,-rv/(-rv>380?480:600));if(-rv>380)for(const p of [a,c])if(!(p.stumT>0)){p.stumT=.35;p.charging=null}   // two at full pace head-on: both stagger, the lighter one can go down
+    unbalance(a,hit*mc/(ma+mc)*(1.2-.4*a.a.str),why);unbalance(c,hit*ma/(ma+mc)*(1.2-.4*c.a.str),why)}   // only a real charge at speed can floor anyone
   {const ow=G.ball.owner,d0=ow===a?c:ow===c?a:null;   // a carrier running straight into a man standing goal-side of him: the ball comes off him (more often against a stronger man)
    if(d0&&!d0.gk&&!(d0.lunge>0)&&d0.team!==ow.team&&G.phase==='play'&&-rv>60&&hyp(ow.vx,ow.vy)>100){const gx=ownX(d0.team),vv=hyp(ow.vx,ow.vy)||1,dx=d0.x-ow.x,dy=d0.y-ow.y,dd=hyp(dx,dy)||1;
      if(hyp(d0.x-gx,d0.y-CY)<hyp(ow.x-gx,ow.y-CY)&&(ow.vx*dx+ow.vy*dy)/(vv*dd)>.7&&rnd()<.6*(1+d0.a.str-ow.a.str)*(1.2-.4*ow.a.bal)){loose();const b=G.ball;b.vx=ow.vx*.3+rr(-90,90);b.vy=ow.vy*.3+rr(-90,90);b.lastTeam=d0.team;b.kind=null;ow.noBall=.4;ev('block-carrier',d0.team)}}}
@@ -1513,6 +1539,7 @@ function officials(dt){
   const g=G,b=g.ball,r=g.ref,dir=Math.sign(b.vx)||1,side=b.y<CY?1:-1;
   const mv=(o,tx,ty,s)=>{const dx=tx-o.x,dy=ty-o.y,d=hyp(dx,dy),k=Math.min(d,s*dt);if(d>1){o.x+=dx/d*k;o.y+=dy/d*k;o.vx=dx/d*s;o.vy=dy/d*s}else o.vx=o.vy=0};
   mv(r,clamp(b.x-dir*180,L+40,R-40),clamp(b.y+side*160,PT+40,B-40),210);
+  for(const q of g.all){const dx=r.x-q.x,dy=r.y-q.y,d=hyp(dx,dy)||1;if(d<26&&!q.off){r.x=q.x+dx/d*26;r.y=q.y+dy/d*26}}   // he steps out of the players' way
   if(r.card&&(r.card.t-=dt)<=0)r.card=null;r.arms-=dt;
   g.asst.forEach((a,i)=>{const t=g.teams.find(u=>ownX(u)===(i?L:R)),xs=t.players.filter(q=>!q.off).map(q=>q.x).sort((p,q)=>i?p-q:q-p);
     mv(a,i?clamp(xs[1],L,CX):clamp(xs[1],CX,R),a.y,230);a.flag-=dt});
@@ -1749,6 +1776,11 @@ function contact(){
   if(!b.owner){
     for(const p of g.all)if(p.gk&&keeperTouch(p,b))return;
     if(airTouch())return;
+    if(b.z>=16&&b.z<34)for(const p of g.all){if(p.gk||p.off||p.stun>0||p.noBall>0||b.by===p&&b.kickT<.5||dist(p,b)>=PR)continue;   // belly to chest: it does not go through him (it did, 20 times in 20)
+      const u=hyp(b.vx,b.vy);
+      if(b.kind==='shot'||u>480){const a=Math.atan2(b.vy,b.vx)+(rnd()<.5?-1:1)*rr(.5,1.6),k=u*rr(.2,.4);b.vx=Math.cos(a)*k;b.vy=Math.sin(a)*k;b.vz=rr(0,120)*VF;p.noBall=.25;ev('deflect',p.team)}
+      else{b.vx=b.vx*.12+p.vx*.7;b.vy=b.vy*.12+p.vy*.7;b.vz=Math.min(0,b.vz);p.noBall=.12;p.pose='chest';p.poseT=.35;ev('chest',p.team)}   // taken on the chest, it drops at his feet
+      sfx('body',clamp(u/900,0,1));Object.assign(b,{lastTeam:p.team,kind:null,svd:null,spin:null,bend:null,kickT:0});return}
     let best=null,bd=1e9;const near=[];
     for(const p of g.all){if(p.gk||p.stun>0||p.noBall>0)continue;const d=dist(p,b);
       const g2=1;
@@ -2525,6 +2557,7 @@ function spot(p,t){
   return {x:ownX(t)+t.dir*hx*PL,y:clamp(CY+p.hy*(has?ST.width[s]:1)*(B-PT)/2*.85+(b.y-CY)*.45,PT+30,B-30)};
 }
 // once a step: a job (target point) for every player the human or the AI is not driving
+const COVER=[1,2,2];   // how many of the CPU's men close the carrier's way, by level
 function planShape(t,free){
   const b=G.ball,o=opp(t),has=ourBall(t),gx=ownX(t),goal={x:gx,y:CY},jobs=new Map();
   if(t.pushUp&&G.t<=t.pushUp.until){for(const p of free)jobs.set(p,Object.assign(spot(p,t),{spr:true}));if(t.pushUp)return jobs}   // «everybody up»: the high shape holds (the risk is real)
@@ -2551,8 +2584,11 @@ function planShape(t,free){
     const danger=foes.find(q=>!marked.has(q));
     if(danger&&ow)for(const p of free)if(!jobs.get(p).man){const mx=ow.x+(danger.x-ow.x)*.55,my=ow.y+(danger.y-ow.y)*.55,d=hyp(gx-mx,CY-my)||1;
       jobs.set(p,{x:mx+(gx-mx)/d*20,y:my+(CY-my)/d*20,spr:false});break}
+    // a carrier running at us with nobody in his way: the nearest man goal-side stands in it, a second covers behind him (the user, 2026-12-22: one man could run through a whole team)
+    if(ow&&!ow.gk&&(ow.x-gx)*t.dir<PL*.62){const od=dist(ow,goal)||1,ux=(gx-ow.x)/od,uy=(CY-ow.y)/od,gs=free.filter(p=>!(p.stun>0)&&!jobs.get(p).fix&&p.zone!=='ΕΠ'&&(p.x-ow.x)*ux+(p.y-ow.y)*uy>-10).sort((a,c)=>dist(a,ow)-dist(c,ow)),n=t.human!=null?1:COVER[G.level];
+      gs.slice(0,n).forEach((p,i)=>{const k=Math.min(od-60,[70,190][i]);if(k<20)return;jobs.set(p,{x:ow.x+ow.vx*.35+ux*k,y:ow.y+ow.vy*.35+uy*k,spr:true,cov:true})})}
     // the last line stays 180–260 px from goal unless marking
-    for(const p of free){const j=jobs.get(p);if(p.zone==='ΑΜ'&&!j.man){const dx=(j.x-gx)*t.dir;j.x=gx+t.dir*clamp(dx,180,Math.max(260,dx))}}
+    for(const p of free){const j=jobs.get(p);if(p.zone==='ΑΜ'&&!j.man&&!j.cov){const dx=(j.x-gx)*t.dir;j.x=gx+t.dir*clamp(dx,180,Math.max(260,dx))}}
   }else{
     const c=ow||t.passTo||t.sel;if(!c)return jobs;
     const prog=q=>(q.x-gx)*t.dir,fwd=c.fx*t.dir>.5;
@@ -3257,8 +3293,9 @@ function drawPanels(){
     const o=G.ball.owner&&G.ball.owner.team===t?G.ball.owner:G.restart&&G.restart.team===t?G.restart.taker:null,h=o&&manOf(o);if(h)t.boxQ=h;
     const q=o?h||{sel:o}:t.human!=null?(t.ppl.includes(t.boxQ)?t.boxQ:t.ppl[0]):t.boxP||{sel:t.players[9]};t.boxP=q;
     ctx.save();ctx.translate(i?VW-240:0,0);playerPanel(t,q,t.human!=null);ctx.restore()});
-  // mini-map of the whole pitch (hidden at set pieces: it would cover the box)
-  if(!G.restart&&!G.scene&&G.phase!=='end'&&G.phase!=='half'&&!(cam.pb>0)){const mx=VW/2-75,my=440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-PT);
+  // mini-map of the whole pitch; at a set piece too (the user, 2026-12-22: to see your team-mates), but not at a penalty. There it goes to the side away from the ball
+  {const rs=G.restart,sp=rs&&rs.kind!=='penalty',two=users().length>1;
+  if((!rs||sp)&&!G.scene&&G.phase!=='end'&&G.phase!=='half'&&G.phase!=='pens'&&(!(cam.pb>0)||sp)){const lf=sp&&P(G.ball.x,G.ball.y,0)[0]>VW*.6,mx=sp?lf?10:VW-160:VW/2-75,my=sp&&(lf||two)?392:440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-PT);
   const M=(x,y)=>[mx+6+(x-L+NET)*sx,my+5+(y-PT)*sy];
   rrect(mx,my,mw,mh,6,'rgba(20,70,30,.42)');
   ctx.save();ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
@@ -3270,9 +3307,9 @@ function drawPanels(){
   for(const p of G.all){a=M(p.x,p.y);ctx.fillStyle=p.gk?GK_SHIRT[p.team.i]:p.team.color;ctx.beginPath();ctx.arc(a[0],a[1],3.2,0,7);ctx.fill();
     const h=manOf(p);if(h){ctx.strokeStyle=pNo(h.human)?pCol(h.human):'#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],5.2,0,7);ctx.stroke()}}
   a=M(G.ball.x,G.ball.y);ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.arc(a[0],a[1],2.6,0,7);ctx.fill();ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,140,.9)';ctx.beginPath();
+  if(!(cam.pb>0)){ctx.strokeStyle='rgba(255,255,140,.9)';ctx.beginPath();
   [[0,540],[VW,540],[VW,0],[0,0]].forEach((q,i)=>{const w=unP(q[0],q[1]),m=M(w[0],w[1]);i?ctx.lineTo(m[0],m[1]):ctx.moveTo(m[0],m[1])});
-  ctx.closePath();ctx.stroke();ctx.restore()}
+  ctx.closePath();ctx.stroke()}ctx.restore()}}
   if(G.msgT>0)bigText(G.msg,118,20,'#fff');
   const km=hum&&KEYMAP[0],pad=hum&&(hum.human>0||users().length===1&&padList().length>0),
     kn=a=>{const l={pass:'e',shoot:'f',cross:'c',through:'r',change:'q'}[a];return !km?'':pad?T(PAD_N[km.pad[l]])||'':keyName(km.keys[l][0])};
