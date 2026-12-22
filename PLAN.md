@@ -2087,13 +2087,17 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 | 2026-12-19 | red shot sideways error | ×2.5 | ×1.6 | overhit shots went to the touchline | — |
 | 2026-12-22 | grass RK, RC, bounce BNC | .5, 30, .5 | .75, 4, .6 | FIFA's pitch rating (roll 4–10 m, rebound .6–1 m); the user: «the ball runs too freely» | — |
 | 2026-12-22 | arrival speed of a pass ARR | 320 | 250 + .12·D | a pass came in too hard on the new grass; 170 was tried first, but a man 5 m off the line cut out a third of the good passes | — |
-| 2026-12-22 | shot error SHOT_E, SHOT_EZ | .39/.5/1, — | .29/.45/3.4, 62 | long shots always went over; the shooter's own skill counts more | — |
+| 2026-12-23 | shot error SHOT_E, SHOT_EZ | .39/.5/1, — | .36/.45/3.4, 62, and inside 18 m +30 × (.74 − Τελείωμα) for a weak finisher | long shots always went over; the shooter's own skill counts more | — |
 | 2026-12-22 | shot speeds, drive / power (px/s) | 620–720 / 780–900 | 530–790 / 640–980 | the user: each player shoots from his own distance | — |
 | 2026-12-22 | the press of a pass (first / second / third man) | .09 / .18 s | .15 / .3 s | the user: the power picks the man | — |
 | 2026-12-22 | goal kick lands at (longest) | 55 m, flat | 47 m ± 8 %, hanging 2.5 s | it went from end to end every time | — |
 | 2026-12-22 | COVER (defenders who track back), Εύκολο / Μέτριο / Δύσκολο | — | 1 / 1 / 2 | weak CPU defenders, but goals must still come | — |
 | 2026-12-22 | foul odds, poke / push from behind | .4 / .8 | .23 / .72 | too many whistles in a fair fight | — |
-| 2026-12-22 | one-on-one save base (SV1V1) | .05 | −.02 | the better keeper stopped too many (26 % goals, band 30–50 %) | — |
+| 2026-12-23 | one-on-one save SV1V1, chip CHIP1 | base .05 | [−.05, 1.18, .22, .36, .3], [.05, .42, .42]; the keeper comes only about half way while the man is 10–16 m out | the better keeper stopped too many (18–26 % goals, band 30–50 %; now about 34 %) | — |
+| 2026-12-23 | FWD (the CPU looks for a forward pass) | .2 | .36, on «Εύκολο» × .55 | it played sideways and back; now 33 / 48 / 19 % forward / square / back | — |
+| 2026-12-23 | SHOOT_R (the CPU shoots from) | 460 | 520, on «Εύκολο» 460 | few shots, few corners | — |
+| 2026-12-23 | fouls by the CPU: late slide / trip / pulling back | .4 / .25–.35 / .01–.04 | .2 / × .6 / half | 6–7 fouls and 3 yellows a match against a man who dribbles | — |
+| 2026-12-23 | run-key knock-on: stray of the ball, turn away from the man | .9, .4 rad | 1.2, .55 rad | a good dribbler must keep it clearly more often than a poor one | — |
 
 ### Simple team strategies that the engine really plays (the user, 2026-12-19)
 
