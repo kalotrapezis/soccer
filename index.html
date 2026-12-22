@@ -2902,11 +2902,12 @@ for(let j=0;j<14;j++)for(let x=L-280;x<R+280;x+=13)
   CROWD.push({j,x:x+Math.random()*8,y:PT-110-j*15,z:16+j*15,c:['#e33','#fd3','#39f','#fff','#f80','#c6f','#3c6','#f6a'][Math.random()*8|0],ph:Math.random()*7});
 
 let NEARU=-45;
-const uOf=(x,y)=>(x-cam.q.ax)*cam.q.fx+(y-cam.q.ay)*cam.q.fy,hid=(x,y)=>cam.pb>0&&uOf(x,y)<NEARU;   // the close view: how far ahead of the camera; hid: behind it
+const uOf=(x,y)=>cam.pb>0?(x-cam.q.ax)*cam.q.fx+(y-cam.q.ay)*cam.q.fy:cam.yn-y,hid=(x,y)=>cam.pb>0&&uOf(x,y)<NEARU;   // the close view: how far ahead of the camera; hid: behind it
 function path(pts,close){
-  if(cam.pb>0&&pts.some(q=>hid(q[0],q[1]))){   // cut at the plane just behind the screen's bottom edge
-    const out=[],n=pts.length;for(let i=0;i<(close?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n],ua=uOf(a[0],a[1]),ub=uOf(b[0],b[1]),A=ua>=NEARU,B1=ub>=NEARU;
-      if(A)out.push(a);if(A!==B1){const f=(NEARU-ua)/(ub-ua);out.push([0,1,2].map(k=>(a[k]||0)+((b[k]||0)-(a[k]||0))*f))}
+  const NU=cam.pb>0?NEARU:-.5*CAMS[cam.i].D;   // the match camera too: with the ball at the far line the near side of the ground lies behind it, and the picture turned over (sky beside the pitch)
+  if(pts.some(q=>uOf(q[0],q[1])<NU)){   // cut at the plane just behind the screen's bottom edge
+    const out=[],n=pts.length;for(let i=0;i<(close?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n],ua=uOf(a[0],a[1]),ub=uOf(b[0],b[1]),A=ua>=NU,B1=ub>=NU;
+      if(A)out.push(a);if(A!==B1){const f=(NU-ua)/(ub-ua);out.push([0,1,2].map(k=>(a[k]||0)+((b[k]||0)-(a[k]||0))*f))}
       if(!close&&i===n-2&&B1)out.push(b)}
     pts=out}
   ctx.beginPath();if(!pts.length)return;
@@ -3016,7 +3017,7 @@ function drawStadium(){
   if(S.roof)envRoof(S,top);
   if(tm)quad([[sx0,PT-95,0],[sx1,PT-95,0],[sx1,back,top],[sx0,back,top]],'rgba(0,0,12,'+(tm===2?.62:.2)+')');   // dusk and night: the stands fall dark, the pitch is lit
   if(S.roof)envLamps(S,tm,true);
-  quad([[L-1200,PT-95,0],[R+1200,PT-95,0],[R+1200,B+300,0],[L-1200,B+300,0]],E.snowEdge||E.edge);   // wide, so no sky shows beside a far view; in snow it lies white off the pitch
+  quad([[L-1200,PT-95,0],[R+1200,PT-95,0],[R+1200,B+900,0],[L-1200,B+900,0]],E.snowEdge||E.edge);   // wide, so no sky shows beside a far view; in snow it lies white off the pitch
   if(cam.pb>0&&cam.q.fy>.2)quad([[L-1200,PT-500,0],[R+1200,PT-500,0],[R+1200,PT-90,0],[L-1200,PT-90,0]],E.snowEdge||E.edge);   // seen from the far corner: ground behind the taker, not sky
   const ro=runOff(S),re=ro+10;
   if(S.track){const e=re+12,n=ro+12;quad([[L-e-55,PT-92,0],[R+e+55,PT-92,0],[R+e+55,B+n+52,0],[L-e-55,B+n+52,0]],w===4?'#e6e2e0':'#a4533f');quad([[L-e,PT-40,0],[R+e,PT-40,0],[R+e,B+n,0],[L-e,B+n,0]],E.snowEdge||E.edge);   // a running track, outside the boards
