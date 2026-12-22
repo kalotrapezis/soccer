@@ -57,7 +57,8 @@ function leg(ctx, p, B, L, s, m, far) {
   // the boot: heel to the tip of the toes, and the instep up to the ankle
   T[0] = p[3 * he]; T[1] = p[3 * he + 1];
   T[3] = p[3 * to] + (p[3 * to] - p[3 * an]) * .35; T[4] = p[3 * to + 1] + (p[3 * to + 1] - p[3 * an + 1]) * .35;
-  ctx.beginPath(); cap(ctx, T, 0, W(d.boot * 1.15, m), 1, W(d.boot * .85, m)); if (big) capPart(ctx, p, an, to, .1, .8, W(d.boot * 1.2, m), W(d.boot, m)); fill(ctx, L.boots || '#1b1b1b');
+  const w = d.boot * (1.3 - .35 * Math.min(1, Math.abs(T[3] - T[0]) / (.2 * m)));   // a foot seen from in front is wider than it is high
+  ctx.beginPath(); cap(ctx, T, 0, W(w * 1.18, m), 1, W(w * .95, m)); if (big) capPart(ctx, p, an, to, .1, .8, W(d.boot * 1.2, m), W(d.boot, m)); fill(ctx, L.boots || '#1b1b1b');
 }
 const same = c => c;
 // ---------- hands ----------

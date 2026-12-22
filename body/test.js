@@ -69,9 +69,21 @@ function drift(name, o, body) {
   }
   return [worst, stances];
 }
-for (const [n, o] of [['walk', {}], ['jog', {}], ['run', {}], ['sprint', {}], ['turn', {}], ['turn', { side: -1 }], ['backpedal', {}], ['jockey', {}], ['dribble', {}], ['run', { speed: 6.5 }], ['run', { acc: 3 }], ['walk', { speed: 1 }]]) {
+for (const [n, o] of [['walk', {}], ['jog', {}], ['run', {}], ['sprint', {}], ['turn', {}], ['turn', { side: -1 }], ['backpedal', {}], ['jockey', {}], ['dribble', {}], ['run', { speed: 6.5 }], ['run', { acc: 3 }], ['walk', { speed: 1 }], ['walk', { speed: 2.1 }], ['jog', { speed: 5.3 }], ['sprint', { speed: 11 }], ['jog', { speed: 4, brake: 1 }]]) {
   const [w, st] = drift(n, o);
   ok(st >= 2 && w < .01, 'planted foot ' + n + ' ' + JSON.stringify(o) + ': drift ' + (w * 100).toFixed(2) + ' cm over ' + st + ' stances');
+}
+// the four gaits differ: walking one foot is always down, jogging not; from the jog to the sprint the knees and the lean grow; braking leans him back
+{
+  const look = (n, speed, brake) => {
+    const o = { speed, brake }, T = Body.period(B, n, o), q = new Float64Array(Body.N); let air = 0, knee = 0;
+    for (let i = 0; i < 200; i++) { Body.sample(B, n, T * i / 200, o, q); if (Body.LAST[5] !== 1 && Body.LAST[11] !== 1) air++; knee = Math.max(knee, q[Body.IX.hipFlexL]); }
+    return { air: air / 200, knee, lean: q[Body.IX.pitch] + q[Body.IX.spFlex] };
+  };
+  const w = look('walk', 1.4), j = look('jog', 5.3), s = look('sprint', 11), b = look('jog', 4, 1);
+  ok(w.air === 0 && j.air > .2, 'walking one foot is always on the grass, jogging not (' + j.air.toFixed(2) + ' of the stride in the air)');
+  ok(s.knee > j.knee + 15 && s.lean > j.lean + 12, 'the sprint has higher knees and more lean than the jog (' + s.knee.toFixed(0) + ' / ' + j.knee.toFixed(0) + ' deg, ' + s.lean.toFixed(0) + ' / ' + j.lean.toFixed(0) + ' deg)');
+  ok(b.lean < 0, 'braking he leans back (' + b.lean.toFixed(0) + ' deg)');
 }
 for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   const [w] = drift('sprint', {}, body);
