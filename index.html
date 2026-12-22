@@ -1407,7 +1407,7 @@ function legPoke(p){
     const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG;
     if(rnd()<clamp(.45+.45*p.a.tck-.45*ow.a.dri,.12,.75)*(behind?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.5,.5);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;ow.noBall=.3;
       ev('leg-poke',t,{won:true});p.team.st.tw++;return}
-    if(rulesOn()&&dist(p,ow)<PR+14&&rnd()<(behind?.35:.25)*aggF(p)){foul(p,ow,'trip');return}
+    if(rulesOn()&&dist(p,ow)<PR+14&&rnd()<(behind?.35:.25)*(t.human==null?.85:1)*aggF(p)){foul(p,ow,'trip');return}
     ev('leg-poke',t,{won:false});return}
   if(!ow){const a=Math.atan2(p.fy,p.fx);b.vx=Math.cos(a)*220;b.vy=Math.sin(a)*220;b.lastTeam=t;b.kind=null;ev('leg-poke',t,{won:true})}
 }
@@ -1866,7 +1866,7 @@ function contact(){
       if(ow.dragT>0&&rnd()<.6+.3*ow.a.dri){p.tried=true;ev('drag-beat',ow.team);continue}   // he dragged it back: the slide goes past
       p.tried=true;unbalance(ow,.12,'slide');
       const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG,clean=db<reach&&(!behind||db<dm)&&rnd()<=.15+.9*p.a.tck;
-      if(!clean){if(rulesOn()&&(behind||db>=reach||rnd()<(p.team.human==null?.36:.4)))foul(p,ow,behind?'behind':'late');if(G.phase!=='play')return;continue}   // the man before the ball, or from behind
+      if(!clean){if(rulesOn()&&(behind||db>=reach||rnd()<(p.team.human==null?.28:.4)))foul(p,ow,behind?'behind':'late');if(G.phase!=='play')return;continue}   // the man before the ball, or from behind
       {const a=Math.atan2(p.fy,p.fx)+rr(-1,1)*.6,u=rr(150,240);ow.stun=.6;ow.charging=null;b.owner=null;b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u}   // the ball squirts off the tackle
       b.lastTeam=p.team;b.kickT=0;b.kind=null;
       p.won=true;p.team.st.tw++;ev('tackle',p.team,{won:true});sfx('tackle')}}
@@ -1891,9 +1891,9 @@ function contact(){
      if(o){const w=.5+.3*(best.a.str-o.a.str)+.2*(best.a.acc-o.a.acc);if(rnd()>w)best=o;ev('fifty',best.team)}}
     if(!best){const h=G.teams.flatMap(t=>t.ppl.map(q=>q.sel)).filter(Boolean);for(const p of h.concat(g.all))if(!p.gk&&toePoke(p))return}
     const bs=hyp(b.vx,b.vy);
-    if(best&&best.team!==b.lastTeam&&bs>380&&((b.kind==='shot'||b.kind==='cross'||b.kind==='clear')&&rnd()<.55||b.kind==='pass'&&best.a.int<.8&&rnd()<.15)){   // blocked, or a pass off his shins   // blocked: it flies off him, often out of play
-      const deep=Math.abs(best.x-ownX(best.team))<PBD+100&&rnd()<.6,   // near his own goal it often flies off him over his goal line: a corner
-        a=deep?Math.atan2((Math.sign(b.y-CY)||1)*rr(.3,1),-best.team.dir):Math.atan2(b.vy,b.vx)+(rnd()<.5?-1:1)*rr(.5,1.5),u=bs*rr(.35,.65);
+    if(best&&best.team!==b.lastTeam&&bs>380&&((b.kind==='shot'||b.kind==='cross'||b.kind==='clear')&&rnd()<.65||b.kind==='pass'&&best.a.int<.8&&rnd()<.15)){   // blocked, or a pass off his shins   // blocked: it flies off him, often out of play
+      const deep=Math.abs(best.x-ownX(best.team))<PBD+100&&rnd()<.7,   // near his own goal it often flies off him over his goal line: a corner
+        a=deep?Math.atan2((Math.sign(b.y-CY)||1)*rr(.3,1),-best.team.dir):Math.atan2(b.vy,b.vx)+(rnd()<.5?-1:1)*rr(.5,1.5),u=bs*(deep?rr(.55,.9):rr(.35,.65));
       b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u;b.vz=rr(60,220)*VF;b.lastTeam=best.team;b.kind=null;b.svd=null;best.noBall=.25;sfx('body',clamp(bs/700,0,1));ev('deflect',best.team)}
     else if(best&&!best.gk&&(b.kind==='pass'||b.kind==='cross')&&rnd()<touchMiss(best,bs)){   // a firm pass bounces off a poor first touch (Κοντρόλ)
       const a=rr(0,2*Math.PI),u=rr(16,35);b.vx=Math.cos(a)*u+b.vx*.04;b.vy=Math.sin(a)*u+b.vy*.04;b.vz=0;best.noBall=.25;ev('first-touch',best.team)}

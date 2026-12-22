@@ -2096,7 +2096,8 @@ The user gave a 12-minute compilation of real match footage, «superhuman» atta
 | 2026-12-23 | one-on-one save SV1V1, chip CHIP1 | base .05 | [−.15, 1.32, .12, .36, .3], [.05, .42, .2]; the keeper comes only about half way while the man is 10–16 m out | the better keeper stopped too many (18–26 % goals, band 30–50 %; now about 33 %; after a 32 m run about 40 %) | — |
 | 2026-12-23 | FWD (the CPU looks for a forward pass) | .2 | .38, on «Εύκολο» × .45 | it played sideways and back; now 33 / 48 / 19 % forward / square / back | — |
 | 2026-12-23 | SHOOT_R (the CPU shoots from) | 460 | 520, on «Εύκολο» 430 | few shots, few corners | — |
-| 2026-12-23 | fouls by the CPU: late slide / trip / pulling back | .4 / .25–.35 / .01–.04 | .36 / same / .004–.02 | 6–7 fouls and 3 yellows a match against a man who dribbles | — |
+| 2026-12-23 | fouls by the CPU: late slide / trip / pulling back | .4 / .25–.35 / .01–.04 | .28 / × .85 / .004–.02 | 6–7 fouls and 3 yellows a match against a man who dribbles | — |
+| 2026-12-23 | a block near his own goal: how often it goes back over the line, how fast | 60 %, × .35–.65 | 70 %, × .55–.9 | on the measured grass the ball stopped before the line: .9 corners a match, now about 1.6 | — |
 | 2026-12-23 | run-key knock-on: stray of the ball, turn away from the man | .9, .4 rad | 1.2, .55 rad | a good dribbler must keep it clearly more often than a poor one | — |
 
 ### Simple team strategies that the engine really plays (the user, 2026-12-19)
