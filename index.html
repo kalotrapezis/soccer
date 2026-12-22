@@ -181,8 +181,7 @@ const EN={
 "<h2>Πρωτάθλημα · ":"<h2>League · ",
 "<h2>Ρυθμίσεις</h2><div class=\"ogrid\">":"<h2>Settings</h2><div class=\"ogrid\">",
 "<h2>Φιλικός αγώνας</h2><div class=\"friendly\">":"<h2>Friendly match</h2><div class=\"friendly\">",
-"<p class=\"sum\">Χειριστήριο συνδεδεμένο</p>":"<p class=\"sum\">Controller connected</p>",
-"<p class=\"sum\">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή</p>":"<p class=\"sum\">↑ ↓ choose a row · ← → move · Enter or Esc: done · each controller moves its own row</p>",
+"<p class=\"sum\">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή<br>Στην ίδια ομάδα χωράνε πολλοί. Ένας μόνος του παίζει με πληκτρολόγιο ή χειριστήριο.</p>":"<p class=\"sum\">↑ ↓ choose a row · ← → move · Enter or Esc: done · each controller moves its own row<br>Many can share a team. One person alone plays with the keyboard or a controller.</p>",
 "<p>Δεν έχει παιχτεί ακόμα αγώνας.</p>":"<p>No match has been played yet.</p>",
 "<s>βγήκε</s>":"<s>off</s>",
 "<span class=\"co\">Παίκτης ":"<span class=\"co\">Player ",
@@ -318,6 +317,8 @@ const EN={
 "Φιλικός αγώνας":"Friendly match",
 "Χάθηκε!":"Missed!",
 "Χειριστήριο ":"Controller ",
+" · «Πλευρές»: παίξτε μαζί ή αντίπαλοι":" · “Sides”: play together or against each other",
+"<p class=\"sum\">🎮 Παίζεις με πληκτρολόγιο ή χειριστήριο · «Πλευρές» για δύο</p>":"<p class=\"sum\">🎮 Play with the keyboard or the controller · “Sides” for two</p>",
 "Ψηλά":"Lob",
 "Ως 2 μαρκαρίσματα: βγάλε πρώτα ένα.":"As 2 markings: remove one first.",
 "αγωνιστική ":"matchday ",
@@ -810,6 +811,12 @@ function crowdBed(){
 }
 
 // ---------- match setup ----------
+// the people of a team (the user, 2026-12-20: 2–4 with controllers, also in the same team): one record each, t.cur = the one the code is about; t.human, t.sel, t.prev… read and write t.cur, so one person plays exactly as before
+const PF=['human','sel','prev','lock','airKey','aerial','cAt','chaseRel','runTap','lastKnock','qList','qI','qAt','shootAt','passAt','crossAt','throughAt','stPrev','koPress','flash'];
+function mkPeople(t){t.ppl=[t.cur={}];for(const k of PF)Object.defineProperty(t,k,{get(){return this.cur[k]},set(v){this.cur[k]=v},enumerable:true,configurable:true})}
+const manOf=p=>p.team.human==null?null:p.team.ppl.find(q=>q.sel===p)||null;   // the person who has this man (null: nobody)
+const users=()=>G?G.teams.flatMap(t=>t.ppl.map(q=>q.human)).filter(u=>u!=null).sort((a,b)=>a-b):[];
+const teamOf=u=>G.teams.find(t=>t.ppl.some(q=>q.human===u));
 function rgbNear(a,b){const h=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),x=h(a),y=h(b);return hyp(x[0]-y[0],x[1]-y[1],x[2]-y[2])<60}
 // o: {level, mins, team:[left, right] indices into TEAMS, seed}
 function newMatch(o,human){
@@ -822,7 +829,7 @@ function newMatch(o,human){
     if(hum!=null&&o.fit)t.roster.forEach(m=>{if(o.fit[m.no]!=null)m.fit=m.energy=o.fit[m.no]});
     if(hum!=null&&o.hist)t.roster.forEach(m=>{m.fm=formOf(o.hist[m.no]);m.ab=formAb(m,m.fm)});   // league and cup: form from playing time
     if(hum!=null&&o.ban)applyBan(t,o.ban);
-    Object.assign(t,{i,dir:i?-1:1,name,color:shirt,shorts,human:hum,
+    mkPeople(t);Object.assign(t,{i,dir:i?-1:1,name,color:shirt,shorts,human:hum,
       auto:hum==null?true:pre?pre.auto:!!o.autoSubs,limit:lim!==Infinity,subsLeft:lim,live:true,
       score:0,sel:null,passTo:null,passT:0,think:0,tacT:0,lock:0,prev:{},
       st:{poss:0,nposs:0,passes:0,done:0,shots:0,onT:0,saves:0,tw:0,tt:0,run:0}});
@@ -845,12 +852,12 @@ function kickoff(t){
   if(G.showCard){G.ref.card={c:G.showCard.card,t:2.5};G.cardScene=G.showCard;if(G.closeups)cardScene(G.showCard);G.showCard=null}
   const b=G.ball;
   Object.assign(b,{x:CX,y:CY,z:0,vx:0,vy:0,vz:0,net:0,owner:null,kind:null});
-  for(const u of G.teams){u.passTo=null;u.passT=0;u.sel=null;
+  for(const u of G.teams){u.passTo=null;u.passT=0;for(const q of u.ppl)q.sel=null;
     for(const p of u.players)Object.assign(p,{x:ownX(u)+u.dir*p.hx*.62*PL,y:CY+p.hy*(B-PT)/2*.85,vx:0,vy:0,wx:0,wy:0,
       fx:u.dir,fy:0,face:u.dir>0?0:Math.PI,stun:0,lunge:0,noBall:0,charging:null,gkT:null,req:null,pre:false,heavy:0})}
-  const s=t.players[NP-1],s2=t.players[NP-2];s.x=CX-t.dir*13;s.y=CY;s2.x=CX-t.dir*20;s2.y=CY+50;take(s);t.sel=s;G.kickPending=t;   // two at the centre spot; the ball must be passed first
+  const s=t.players[NP-1],s2=t.players[NP-2];s.x=CX-t.dir*13;s.y=CY;s2.x=CX-t.dir*20;s2.y=CY+50;take(s);{const n=t.ppl.length,i=t.koN=(t.koN||0)%n;t.koN++;t.cur=t.ppl[i];t.sel=s;if(n>1)t.ppl[(i+1)%n].sel=s2}G.kickPending=t;   // two at the centre spot; the ball must be passed first
   G.phase='kick';G.phaseT=1.2;G.kickPending=t;G.koT=0;G.restart=null;ev('kick-off',t);
-  for(const u of G.teams){u.koPress=false;for(const p of u.players){p.kox=p.x;p.koy=p.y}}   // everyone holds his kick-off place until the first pass
+  for(const u of G.teams){for(const q of u.ppl)q.koPress=false;for(const p of u.players){p.kox=p.x;p.koy=p.y}}   // everyone holds his kick-off place until the first pass
   if(G.ref)Object.assign(G.ref,{x:CX+60,y:CY-110,vx:0,vy:0});   // the referee waits by the centre circle; the whistle ends the 'kick' phase
 }
 function ev(type,team,x){G.ev.push(Object.assign({t:+G.t.toFixed(2),type,team:team?team.i:null},x));if(type==='full-time'&&G.log)logSave()}
@@ -923,11 +930,11 @@ function step(dt){
   if(g.phase==='end')return;
   if(g.scene){g.t+=dt;sceneStep(dt);return}   // a close-up: the match waits (the clock does not run)
   g.t+=dt;g.dt=dt;g.cheer=Math.max(0,g.cheer-dt);g.msgT-=dt;
-  for(const t of g.teams){t.stanceT=(t.stanceT||0)-dt;if(t.human!=null){const st=!!(INPUT[t.human]&&INPUT[t.human].stance);if(st&&!t.stPrev)setStance(t,t.stance+1);t.stPrev=st}}   // R2 / 1: round the five stages, at any time
-  if(g.phase==='kick'){for(const t of g.teams)if(t.human!=null){const inp=INPUT[t.human]||{};   // a kick key pressed before the whistle is remembered
-      if(['pass','through','shoot','cross'].some(k=>inp[k]&&!t.prev[k]))t.koPress=true;t.prev=Object.assign({},inp)}
+  for(const t of g.teams){t.stanceT=(t.stanceT||0)-dt;if(t.human!=null)for(const q of t.ppl){const st=!!(INPUT[q.human]&&INPUT[q.human].stance);if(st&&!q.stPrev)setStance(t,t.stance+1);q.stPrev=st}}   // R2 / 1: round the five stages, at any time
+  if(g.phase==='kick'){for(const t of g.teams)if(t.human!=null)for(const q of t.ppl){const inp=INPUT[q.human]||{};   // a kick key pressed before the whistle is remembered
+      if(['pass','through','shoot','cross'].some(k=>inp[k]&&!q.prev[k]))q.koPress=true;q.prev=Object.assign({},inp)}
     if((g.phaseT-=dt)<=0){g.phase='play';sfx('whistle');ev('whistle');if(g.ref)g.ref.arms=1;
-      const k=g.kickPending;if(k&&k.koPress&&g.ball.owner){const p=g.ball.owner,m=k.players[NP-2];request(p,'pass',.3,m.x-p.x,m.y-p.y,0)}}   // ...and the pass goes the instant it blows
+      const k=g.kickPending;if(k&&k.ppl.some(q=>q.koPress)&&g.ball.owner){const p=g.ball.owner,m=k.players[NP-2];request(p,'pass',.3,m.x-p.x,m.y-p.y,0)}}   // ...and the pass goes the instant it blows
     ballStep(0);return}
   if(g.phase==='half'){if((g.phaseT-=dt)<=0)nextPeriod();return}
   if(g.phase==='pens')return penStep(dt);
@@ -945,7 +952,7 @@ function step(dt){
   else if((g.clock-=dt)<=0){if(addedStep(dt))return}   // in added time the clock runs on below 0 (shown as 45+N′)
   for(const t of g.teams){
     if((t.passT-=dt)<=0)t.passTo=null;
-    t.lock-=dt;
+    for(const q of t.ppl)q.lock-=dt;
     for(const p of t.players){p.noBall-=dt;p.hold-=dt;if(p.stun>0)p.stun-=dt;p.sprint=false;
       p.slow-=dt;p.wallT-=dt;p.stumT-=dt;p.fallT-=dt;p.pushT-=dt;p.pullT-=dt;p.leanT-=dt;p.poseT-=dt;p.trickT-=dt;p.dragT-=dt;p.shieldT-=dt;p.knockT=(p.knockT||0)-dt;p.cmT=(p.cmT||0)-dt;p.burstT=(p.burstT||0)-dt;
       p.bal=Math.min(1,p.bal+dt*1.2*(.8+.4*p.a.bal));
@@ -1061,7 +1068,7 @@ function move(dt){
     else{p.energy=Math.min(p.fit,p.energy+dt*(.035+.08*p.a.sta));if(p.tired&&p.energy>=.2)p.tired=false}   // Αντοχή: a fit man sprints longer and gets his breath back sooner
     if(p.energy>p.fit)p.energy=p.fit;
   }
-  const kn=rulesOn()&&G.phase==='play'&&!b.owner&&b.kind==='touch'&&b.lastTeam?b.lastTeam.sel:null;
+  const kn=rulesOn()&&G.phase==='play'&&!b.owner&&b.kind==='touch'&&b.lastTeam?(b.lastTeam.ppl.length>1&&b.lastTeam.ppl.map(q=>q.sel).find(p=>p&&G.t-p.kOn<2.5)||b.lastTeam.sel):null;
   for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
     const a=all[i],c=all[j];
     if(kn&&(a===kn||c===kn)&&a.team!==c.team&&dist(a,c)<2*PR-2){const o=a===kn?c:a;   // running into a knock-on sprinter from behind
@@ -1188,10 +1195,10 @@ const AIR_N={header:'Κεφαλιά','diving-header':'Ψαράκι',overhead:'Ψ
 // what a player wants to do with a ball arriving now: the human's controlled player by his keys (pressed in the last .25 s or held), everyone else by the AI
 function airIntent(p){
   const t=p.team,b=G.ball;
-  if(t.human!=null&&t.sel===p){const inp=INPUT[t.human]||{},ak=t.airKey&&G.t-t.airKey.t<3?t.airKey.k:null;
+  const h=manOf(p);if(h){const inp=INPUT[h.human]||{},ak=h.airKey&&G.t-h.airKey.t<3?h.airKey.k:null;
     if(ak)return ak==='pass'?'pass':b.lastTeam!==t?'clear':ak==='cross'?'cross':'shoot';   // pressed during the flight (the user, 2026-12-18): E a headed pass; F or C away from our goal, in attack F at goal
-    if(inp.shoot||G.t-(t.shootAt??-9)<.25)return 'shoot';
-    for(const k of ['pass','cross','through'])if(inp[k]||G.t-(t[k+'At']??-9)<.25)return k}   // E short, C long and looping, R into the space ahead of a runner
+    if(inp.shoot||G.t-(h.shootAt??-9)<.25)return 'shoot';
+    for(const k of ['pass','cross','through'])if(inp[k]||G.t-(h[k+'At']??-9)<.25)return k}   // E short, C long and looping, R into the space ahead of a runner
   // no key (or not the controlled player): what a footballer would do there
   const gd=hyp(goalX(t)-p.x,CY-p.y);
   if(b.lastTeam===t&&t.passTo===p&&t.passLand&&gd>=300)return null;   // our lofted ball to him away from goal: he brings it down
@@ -1201,10 +1208,10 @@ function airIntent(p){
   return gd<560?'shoot':'pass';
 }
 const lvl3=a=>a[G.level];
-const keyed=p=>{const t=p.team;if(t.human==null||t.sel!==p)return false;const inp=INPUT[t.human]||{};return !!inp.shoot||G.t-(t.shootAt??-9)<.25};   // the human asked for it
+const keyed=p=>{const h=manOf(p);return !!h&&(!!(INPUT[h.human]||{}).shoot||G.t-(h.shootAt??-9)<.25)};   // the human asked for it
 // a kick off the head / in the air: aimed at goal (or the mate), error from Σουτ × the move's factor, the ball keeps its height
 function airKick(p,move,pw,accM,vz,mate){
-  const t=p.team,b=G.ball,z=b.z,hy=t.human!=null&&t.sel===p?(INPUT[t.human]||{}).y||0:0;
+  const t=p.team,b=G.ball,z=b.z,hm=manOf(p),hy=hm?(INPUT[hm.human]||{}).y||0:0;
   let ang=mate?Math.atan2(mate.y-b.y,mate.x-b.x):aimGoal(p,hy);
   const acc=clamp((/head/.test(move)?p.a.hdr:mate?p.a.lps:p.a.fin)*accM*(p.bal<.7?p.bal+.3:1),.05,1);
   b.owner=null;let on=null;
@@ -1237,14 +1244,14 @@ function airTouch(){
       if(off>110&&b.z<=55&&(keyed(p)||rnd()<lvl3([.03,.06,.12]))){airKick(p,'overhead',shotSpd(p,.6,1)*1.15,.5,rr(40,140));p.stun=.8;return true}
       airKick(p,'header',Math.max(260,sp*.45)+200*p.a.hdr+135,.8,rr(-80,30));return true}
     if(w.k==='pass'||w.k==='cross'||w.k==='through'){
-      const inp=t.human!=null&&t.sel===p?INPUT[t.human]||{}:{},h=hyp(inp.x||0,inp.y||0)>.1,hx=h?inp.x:Math.cos(p.face),hy=h?inp.y:Math.sin(p.face);
+      const hm=manOf(p),inp=hm&&INPUT[hm.human]||{},h=hyp(inp.x||0,inp.y||0)>.1,hx=h?inp.x:Math.cos(p.face),hy=h?inp.y:Math.sin(p.face);
       const m=pickMate(p,hx,hy,w.k==='cross');
       if(m){if(w.k==='pass'){airKick(p,'headed-pass',clamp(1.15*dist(p,m)+120,250,560),.9,rr(60,160),m);return true}
         if(w.k==='cross'){const vz=330,d=dist(p,m);airKick(p,'headed-long',d*900/(2*vz),.85,vz,m);return true}
         // through: into the space ahead of his run
         const tx=clamp(m.x+m.vx*.6+t.dir*120,L+30,R-30),ty=clamp(m.y+m.vy*.6,PT+30,B-30),sp={x:tx,y:ty,vx:0,vy:0};airKick(p,'headed-through',clamp(1.15*dist(p,sp)+60,250,600),.85,rr(40,120),sp);t.passTo=m;return true}}
-    if(w.k==='pass'&&b.lastTeam!==t&&t.human!=null&&t.sel===p){const inp=INPUT[t.human]||{},h=hyp(inp.x||0,inp.y||0)>.1,a=h?Math.atan2(inp.y,inp.x):Math.atan2((Math.sign(p.y-CY)||1)*.4,t.dir);b.owner=null;const z=b.z;kick(p,Math.cos(a),Math.sin(a),rr(300,420),rr(120,200),'clear');G.ball.z=z;ev('clear-header',t);p.pose='header';p.poseT=.45;return true}   // E with nobody to head it to: a softer header where he points (else away)
-    if(w.k==='clear'){const a=t.human!=null&&t.sel===p?Math.atan2((Math.sign(p.y-CY)||1)*.55,t.dir)+rr(-.35,.35):Math.atan2(0,t.dir)+rr(-.6,.6);b.owner=null;const z=b.z;kick(p,Math.cos(a),Math.sin(a),rr(380,520),rr(180,280),'clear');G.ball.z=z;ev('clear-header',t);p.pose='header';p.poseT=.45;return true}
+    if(w.k==='pass'&&b.lastTeam!==t&&manOf(p)){const inp=INPUT[manOf(p).human]||{},h=hyp(inp.x||0,inp.y||0)>.1,a=h?Math.atan2(inp.y,inp.x):Math.atan2((Math.sign(p.y-CY)||1)*.4,t.dir);b.owner=null;const z=b.z;kick(p,Math.cos(a),Math.sin(a),rr(300,420),rr(120,200),'clear');G.ball.z=z;ev('clear-header',t);p.pose='header';p.poseT=.45;return true}   // E with nobody to head it to: a softer header where he points (else away)
+    if(w.k==='clear'){const a=manOf(p)?Math.atan2((Math.sign(p.y-CY)||1)*.55,t.dir)+rr(-.35,.35):Math.atan2(0,t.dir)+rr(-.6,.6);b.owner=null;const z=b.z;kick(p,Math.cos(a),Math.sin(a),rr(380,520),rr(180,280),'clear');G.ball.z=z;ev('clear-header',t);p.pose='header';p.poseT=.45;return true}
     // a clearance header goes upfield (the human's, by key: toward the near touchline)
     // nobody pressed: he cushions it on his chest, it drops at his feet
     b.vx*=.15;b.vy*=.15;b.vz=0;b.z=Math.min(b.z,14);b.lastTeam=t;b.kind=null;p.pose='chest';p.poseT=.3;ev('chest',t);return true}
@@ -1255,10 +1262,10 @@ function airTouch(){
 }
 // a stretched toe-poke: the ball just out of reach, shoot or pass pressed: weak, but he gets there first
 function toePoke(p){
-  const b=G.ball,t=p.team,d=dist(p,b),hu=t.human!=null&&t.sel===p,k=hu?(G.t-(t.shootAt??-9)<.25?'shoot':G.t-(t.passAt??-9)<.25?'pass':null):airIntent(p);
+  const b=G.ball,t=p.team,d=dist(p,b),hu=manOf(p),k=hu?(G.t-(hu.shootAt??-9)<.25?'shoot':G.t-(hu.passAt??-9)<.25?'pass':null):airIntent(p);
   if(b.owner||b.z>=16||d<PR+9||d>PR+31||p.stun>0||p.noBall>0||(k!=='shoot'&&k!=='pass'))return false;
   if(b.lastTeam===t&&(b.kind==='pass'||b.kind==='cross'||b.kind==='throw'))return false;   // our own pass coming to him: he controls it
-  if(!(t.human!=null&&t.sel===p)&&!(rnd()<.004&&opp(t).players.some(q=>dist(q,b)<PR+20)))return false;
+  if(!hu&&!(rnd()<.004&&opp(t).players.some(q=>dist(q,b)<PR+20)))return false;
   const mate=k==='pass'?pickMate(p,p.fx,p.fy,false):null,ang=mate?Math.atan2(mate.y-b.y,mate.x-b.x):aimGoal(p,0),spd=(mate?clamp(1.15*dist(p,mate)+150,250,600):shotSpd(p,.6,1))*.5;
   kick(p,Math.cos(ang),Math.sin(ang),spd,20,mate?'pass':'shot');if(!mate)shotEv(t,spd,false,'toe-poke');if(mate){t.passTo=mate;t.passT=1.2}
   unbalance(p,.25,'toe');p.pose='toe';p.poseT=.4;ev('toe-poke',t,{no:p.m.no});return true;
@@ -1333,7 +1340,7 @@ function shoulder(a,c,dt){
   lose.x+=(lose===c?dx:-dx)/d*s*40*dt;lose.y+=(lose===c?dy:-dy)/d*s*40*dt;unbalance(lose,s*.35*dt,'shoulder');
 }
 // E pressed again close to the carrier (within 30 px): presses less than .5 s apart count up. 1 = poke a leg and lean, 2 = hard shoulder push, 3+ = barge / shirt pull (always a foul)
-const holdingE=p=>p.team.human!=null&&p===p.team.sel&&!!(INPUT[p.team.human]||{}).chase;   // a man only holding E (jockeying, chasing) never fouls by contact
+const holdingE=p=>{const h=manOf(p);return !!h&&!!(INPUT[h.human]||{}).chase};   // a man only holding E (jockeying, chasing) never fouls by contact
 function challenge(p,c,lvl){
   {const b=G.ball,dd=dist(p,b);if(dd>PR+18){const k=Math.min(26,dd-(PR+14))/dd;p.x+=(b.x-p.x)*k;p.y+=(b.y-p.y)*k}}   // from the jockey: a step in, then the leg
   const t=p.team,b=G.ball,behind=Math.abs(angD(Math.atan2(p.y-c.y,p.x-c.x),c.face))>130*DEG;
@@ -1396,7 +1403,7 @@ function sendOff(p){
   const t=p.team;p.off=true;p.stun=0;p.lunge=0;if(G.ball.owner===p)loose();
   G.all=G.teams[0].players.concat(G.teams[1].players).filter(q=>!q.off);
   G.leavers.push({x:p.x,y:p.y,team:t,m:p.m,t:9,hold:G.closeups?3:0,red:true});   // he walks off to the tunnel (after the card close-up)
-  Object.assign(p,{x:CX+(t.i?260:-260),y:PT-50,vx:0,vy:0});if(t.sel===p)t.sel=null;
+  Object.assign(p,{x:CX+(t.i?260:-260),y:PT-50,vx:0,vy:0});for(const q of t.ppl)if(q.sel===p)q.sel=null;
   ev('sent-off',t,{no:p.m.no});
   closeGap(t,p);
 }
@@ -1534,7 +1541,7 @@ function startRestart(kind,team,bx,by){
   for(const p of g.all){p.charging=null;p.req=null;p.lunge=0}
   Object.assign(b,{owner:null,x:bx,y:by,z:0,vx:0,vy:0,vz:0,net:0,kind:null,bend:null,chip:false});
   const a=g.restart.angle;Object.assign(taker,{x:bx-Math.cos(a)*13,y:by-Math.sin(a)*13,vx:0,vy:0});setFace(taker,a);
-  team.sel=taker;team.passTo=null;team.passT=0;o.passTo=null;o.passT=0;
+  give(team,taker);team.passTo=null;team.passT=0;o.passTo=null;o.passT=0;
 }
 // zones of the set-piece bar: where the ball comes down against the distance to the target along the arrow
 function setLand(kind,c,h){const v=kind==='throwin'?160+420*c:250+700*c,vz=kind==='throwin'?100+180*h:380*h;return {v,vz,d:vz>40?v*2*vz/900:v/1.15}}
@@ -1635,6 +1642,7 @@ function setStep(dt){
     if(g.restart){if(!lying&&(!r.su||r.su.done))r.wait=(r.wait||0)+dt;r.autoIn=Math.max(0,60-(r.wait||0));   // the user, 2026-12-18: one minute once it is set up, aiming or not (the referee counts the last 10)
       if(r.wait>=60&&!r.charging){if(r.kind==='penalty')cpuSet(r);else timeWasted(r)}}
   }else if(r.t>1.5&&!lying&&(!r.su||r.su.done)&&(!r.up||r.t>4.5))cpuSet(r);
+  for(const u of g.teams)if(u.ppl.length>1)for(const q of u.ppl)if(q!==t.cur)q.prev=Object.assign({},INPUT[q.human]||{});   // the others' keys: nothing held now counts as a new press when play goes on
   if(r.kind==='penalty'&&o.human!=null&&g.restart)r.gkSide=penLatch(r.gkSide??0,INPUT[o.human]||{},t.dir);   // PEN: our keeper facing a penalty picks his side
 }
 // «everybody up»: the back line to 40 % of the pitch, the full-backs high and wide, the midfield further, the forwards on their last defender
@@ -1691,7 +1699,7 @@ function contact(){
         near.push(p);if(d<bd){bd=d;best=p}}}
     {const o=best&&near.find(q=>q.team!==best.team&&dist(q,b)<bd+6);   // arriving together: a 50/50, strength and speed decide
      if(o){const w=.5+.3*(best.a.str-o.a.str)+.2*(best.a.acc-o.a.acc);if(rnd()>w)best=o;ev('fifty',best.team)}}
-    if(!best){const h=G.teams.map(t=>t.sel).filter(Boolean);for(const p of h.concat(g.all))if(!p.gk&&toePoke(p))return}
+    if(!best){const h=G.teams.flatMap(t=>t.ppl.map(q=>q.sel)).filter(Boolean);for(const p of h.concat(g.all))if(!p.gk&&toePoke(p))return}
     const bs=hyp(b.vx,b.vy);
     if(best&&best.team!==b.lastTeam&&bs>380&&((b.kind==='shot'||b.kind==='cross'||b.kind==='clear')&&rnd()<.55||b.kind==='pass'&&best.a.int<.8&&rnd()<.15)){   // blocked, or a pass off his shins   // blocked: it flies off him, often out of play
       const deep=Math.abs(best.x-ownX(best.team))<PBD+100&&rnd()<.6,   // near his own goal it often flies off him over his goal line: a corner
@@ -1740,7 +1748,8 @@ function penSetup(){
   const k=kt.players[NP-1-pn.n[pn.turn]%(NP-1)],gk=gt.players[0];
   Object.assign(k,PENCAM?{x:R-PEN-30,y:CY-22}:{x:R-PEN-20,y:CY});Object.assign(gk,{x:R-8,y:CY});setFace(gk,Math.PI);   // PENCAM: a step back and to the side, so the camera behind him sees the ball
   Object.assign(b,{x:R-PEN,y:CY,z:0,vx:0,vy:0,vz:0,owner:null,net:0,kind:null,overBar:false});
-  kt.sel=k;gt.sel=gk;pn.kicker=k;pn.keeper=gk;pn.stage='aim';pn.t=0;pn.dive=0;pn.gkSide=gt.human!=null?0:null;   // PEN: a human keeper starts in the middle
+  for(const [t,n,p] of [[kt,pn.n[pn.turn],k],[gt,pn.n[pn.turn],gk]]){for(const q of t.ppl)q.sel=null;t.cur=t.ppl[n%t.ppl.length];t.sel=p}   // two or more in a team take the kicks, and the goal, in turn
+  pn.kicker=k;pn.keeper=gk;pn.stage='aim';pn.t=0;pn.dive=0;pn.gkSide=gt.human!=null?0:null;   // PEN: a human keeper starts in the middle
   for(const t of g.teams)t.prev=Object.assign({},INPUT[t.human]||{});
 }
 function penKick(c,side){
@@ -1800,7 +1809,28 @@ function reachT(p){
   const b=G.ball;if(b.owner)return dist(p,b)/sp(p);
   const stop={x:b.x+b.vx/1.15,y:b.y+b.vy/1.15},q=segPoint(p,b,stop);return dist(p,q)/sp(p)+(dist(b,q)/(hyp(b.vx,b.vy)+1))*.3;
 }
+// a man goes to a person: the one who has him, else (not «skip», the passer) the one whose man is nearest
+function give(t,p,skip){
+  let r=t.ppl.find(q=>q.sel===p);
+  if(!r)for(const q of t.ppl)if(q!==skip&&(!r||!q.sel||r.sel&&dist(q.sel,p)<dist(r.sel,p)))r=q;
+  r.sel=p;t.cur=r;return r}
+// two or more people in the same team: one man each. Our pass goes to a team-mate's person, the passer keeps his own man; a loose ball moves only the person nearest to it
+function selectCo(t){
+  const b=G.ball,ok=p=>p&&!p.gk&&!p.off&&p.stun<=0,held=p=>t.ppl.some(q=>q.sel===p),
+    key=b.owner?b.owner.team===t?b.owner:null:t.passT>0?t.passTo:null,by=b.by&&b.by.team===t&&b.by!==key?t.ppl.find(q=>q.sel===b.by):null;
+  if(key)give(t,key,by);
+  for(const q of t.ppl)if(q.sel&&q.sel!==key&&!ok(q.sel)){q.at=q.sel;q.sel=null}   // on the ground, sent off, or the keeper who let it go
+  for(const q of t.ppl)if(!q.sel){const at=q.at&&!q.at.off?q.at:b;let m=null;for(const p of t.players)if(ok(p)&&!held(p)&&(!m||dist(p,at)<dist(m,at)))m=p;q.sel=m;q.at=null}
+  if(key)return;
+  const air=G.autoSwitch&&airBall(t)&&b.lastTeam!==t&&b.z>25,tm=p=>air?dist(p,dropPoint(p))/sp(p):reachT(p);
+  let f=null,m=null,ft=1e9,mt=1e9;
+  for(const q of t.ppl)if(ok(q.sel)){const v=tm(q.sel);if(v<ft){ft=v;f=q}}
+  for(const p of t.players)if(ok(p)){const v=tm(p);if(v<mt){mt=v;m=p}}
+  if(!f)return;t.cur=f;
+  if(G.autoSwitch&&f.lock<=0&&m!==f.sel&&(air||mt*300<ft*300-45))f.sel=m;
+}
 function select(t){
+  if(t.ppl.length>1)return selectCo(t);
   const b=G.ball;
   if(b.owner&&b.owner.team===t){t.sel=b.owner;return}
   if(t.passT>0&&t.passTo&&!b.owner){t.sel=t.passTo;return}
@@ -1814,10 +1844,10 @@ function select(t){
 // Q without the ball: the next player by distance to the ball; automatic switching waits 1.5 s
 // Q: the four best-placed defenders (time to the goal-side point, a bonus for being between ball and goal), order frozen for 1.5 s, then rebuilt
 function changeSel(t){
-  const b=G.ball,gx=ownX(t),c=b.owner||b,d=hyp(gx-c.x,CY-c.y)||1,gs={x:c.x+(gx-c.x)/d*28,y:c.y+(CY-c.y)/d*28},bg=hyp(b.x-gx,b.y-CY);
+  const b=G.ball,gx=ownX(t),c=b.owner||b,ours=t.ppl.length>1&&b.owner&&b.owner.team===t,d=hyp(gx-c.x,CY-c.y)||1,gs={x:c.x+(gx-c.x)/d*28,y:c.y+(CY-c.y)/d*28},bg=hyp(b.x-gx,b.y-CY);
   if(!t.qList||G.t-(t.qAt??-9)>1.5){
-    const sc=p=>dist(p,gs)/sp(p)-(hyp(p.x-gx,p.y-CY)<bg?.5:0);
-    const ok=lim=>t.players.filter(p=>!p.gk&&!p.off&&p.stun<=0&&(p.x-b.x)*t.dir<=lim);
+    const sc=p=>ours?dist(p,b):dist(p,gs)/sp(p)-(hyp(p.x-gx,p.y-CY)<bg?.5:0);
+    const ok=lim=>t.players.filter(p=>!p.gk&&!p.off&&p.stun<=0&&(ours||(p.x-b.x)*t.dir<=lim)&&!t.ppl.some(q=>q!==t.cur&&q.sel===p));   // never a man another person has
     t.qList=(ok(250).length>=2?ok(250):ok(500)).sort((a,q)=>sc(a)-sc(q)).slice(0,4);t.qI=-1}   // on a counter, when nobody is back, the ones racing back
   if(t.qList.length<2&&!(t.qList.length&&t.qList[0]!==t.sel))return;
   t.qI=(t.qI+1)%t.qList.length;if(t.qList[t.qI]===t.sel&&t.qList.length>1)t.qI=(t.qI+1)%t.qList.length;
@@ -1826,33 +1856,34 @@ function changeSel(t){
 function control(t,dt){
   {const s=t.stance,has=ourBall(t),tg=has?ST.lineOn[s]:ST.lineOff[s];if(t.line==null)t.line=ST.lineOff[s];   // the block moves up gradually in possession, drops back faster
    t.line+=clamp(tg-t.line,-Math.max(.08,1.5*ST.up[s])*dt,ST.up[s]*dt)}
-  const hum=t.human!=null,b=G.ball,inp=hum&&INPUT[t.human],mine=b.owner&&b.owner.team===t;
-  if(hum)for(const k of ['shoot','pass','cross','through'])if(inp[k]&&!t.prev[k]&&(mine||ourBall(t)||k==='shoot'&&!b.owner))t[k+'At']=G.t;   // E without the ball is a chase, not a pass   // E without the ball is a chase, not a pass   // the timing window for one-touch moves   // the timing window for one-touch moves
+  const hum=t.human!=null,b=G.ball,chase2=hum&&t.ppl.some(q=>INPUT[q.human].chase2),mine=b.owner&&b.owner.team===t,lead=t.cur,men=t.ppl.map(q=>q.sel);   // men: who has whom this frame (a Q press that moves the selection is not processed twice); lead: the person at the ball, the keeper's keys are theirs
+  if(hum)for(const q of t.ppl)for(const k of ['shoot','pass','cross','through'])if(INPUT[q.human][k]&&!q.prev[k]&&(mine||ourBall(t)||k==='shoot'&&!b.owner))q[k+'At']=G.t;   // E without the ball is a chase, not a pass; the timing window for one-touch moves
   // F held without the ball: the second nearest teammate presses too
   let helper=null;
   // F held (or the CPU near its box on Μέτριο/Δύσκολο): a double team — the controlled man blocks goal-side, a helper presses from the other side
-  const ow=b.owner,dbl=ow&&ow.team!==t&&(hum?inp.chase2:G.level>0&&hyp(ow.x-ownX(t),ow.y-CY)<300);
+  const ow=b.owner,dbl=ow&&ow.team!==t&&(hum?chase2:G.level>0&&hyp(ow.x-ownX(t),ow.y-CY)<300);
   if(dbl){const gx=ownX(t),og=hyp(ow.x-gx,ow.y-CY);
-    const cand=t.players.filter(p=>!p.gk&&!p.off&&p!==t.sel&&p.stun<=0&&hyp(p.x-gx,p.y-CY)<og+80&&(p.x-b.x)*t.dir<=150).sort((a,c)=>dist(a,ow)/sp(a)-dist(c,ow)/sp(c)).slice(0,3);
+    const cand=t.players.filter(p=>!p.gk&&!p.off&&!men.includes(p)&&p.stun<=0&&hyp(p.x-gx,p.y-CY)<og+80&&(p.x-b.x)*t.dir<=150).sort((a,c)=>dist(a,ow)/sp(a)-dist(c,ow)/sp(c)).slice(0,3);
     helper=cand[0]||null}
-  else if(hum&&inp.chase2&&!mine){let bd=1e9;for(const p of t.players)if(!p.gk&&p!==t.sel&&p.stun<=0&&dist(p,b)<bd){bd=dist(p,b);helper=p}}
+  else if(chase2&&!mine){let bd=1e9;for(const p of t.players)if(!p.gk&&!men.includes(p)&&p.stun<=0&&dist(p,b)<bd){bd=dist(p,b);helper=p}}
   // CPU on Μέτριο/Δύσκολο: the defender nearest his goal stays goal-side of the carrier
   t.anchor=null;
   if(!hum&&G.level>0&&b.owner&&!mine){let bd=1e9;const ox=ownX(t);
     for(const p of t.players)if(!p.gk&&p!==t.sel&&Math.abs(p.x-ox)<bd){bd=Math.abs(p.x-ox);t.anchor=p}}
   if(!hum&&!t.tacFixed&&(t.tacT-=dt)<=0){t.tacT=5;cpuTactics(t)}
   for(const p of t.players)p.job=null;
-  const free=t.players.filter(p=>!p.gk&&!p.off&&p!==helper&&p!==t.anchor&&p!==t.sel),jobs=planShape(t,free);
-  t.helper=helper;const sel=t.sel;   // the controlled man this frame: a Q press that moves the selection is not processed twice
+  const free=t.players.filter(p=>!p.gk&&!p.off&&p!==helper&&p!==t.anchor&&!men.includes(p)),jobs=planShape(t,free);
+  t.helper=helper;
   for(const p of t.players){
     if(p.off){p.wx=p.wy=0;continue}
+    const mi=men.indexOf(p);
     if(p.gk)keeper(p,t,dt);
-    else if(p===sel)hum?human(p,t,dt):cpu(p,t,dt);
+    else if(mi>=0){t.cur=t.ppl[mi];hum?human(p,t,dt):cpu(p,t,dt);t.cur=lead}
     else if(p===helper)b.owner&&b.owner.team!==t?press(p,b.owner,t.sel):chase(p,p.energy>.35);
     else if(p===t.anchor)anchor(p,t,dt);
     else formation(p,t,jobs.get(p));
   }
-  if(hum)t.prev=Object.assign({},inp);
+  if(hum)for(const q of t.ppl)q.prev=Object.assign({},INPUT[q.human]);
 }
 function anchor(p,t,dt){
   if(!G.ball.owner)return formation(p,t);   // a push just knocked it loose
@@ -1896,6 +1927,7 @@ function human(p,t,dt){
       if(key==='shoot'&&own&&((b.x-ownX(t))*t.dir<PL/2||hyp(goalX(t)-b.x,CY-b.y)>.55*PL)){request(p,'shoot',.45,inp.x,inp.y,0);break}   // our half: the clearance goes on key-down
       const hi=inp.lift&&own&&{shoot:'chip',through:'loft',pass:'hpass'}[key];   // lift held (Q / L2): the high versions
       p.charging=hi||key;p.chKey=key;p.charge=SHOTK[hi||key]?dt/SBAR.fill:0;p.pre=!own;break}   // a shot's bar counts the key-down frame too: the hold time is the choice
+    if(!own&&t.ppl.length>1&&b.owner&&inp.change&&!pr.change)changeSel(t);   // a team-mate's person has the ball: Q takes another man
     if(own&&!p.charging&&inp.trick&&!pr.trick)trick(p,inp.x,inp.y);
     // Shift / Space / R1 with the ball: held = a steady run with the ball close; tapped again within .4 s = knock it on (πέταγμα)
     if(own&&!p.charging&&!ko&&inp.sprint&&!pr.sprint){if(G.t-(t.runTap??-9)<.4){if(touch(p,G.t-(t.lastKnock??-9)>1.5,hyp(inp.x,inp.y)>.3?Math.atan2(inp.y,inp.x):null,true))t.lastKnock=G.t;p.knockT=.6;p.energy=Math.max(0,p.energy-.04)}t.runTap=G.t}   // taps do not stack: only with the ball at his feet
@@ -2280,7 +2312,7 @@ function keeper(p,t,dt){
   // one against one: out early to meet a lone attacker in the box, set at 5–8 m, smother at his feet on a loose touch or when close, spread for a close shot
   // the through key held while defending (human only): he comes out at the carrier by himself, wherever he is; let go and his own logic takes over again
   if(ow&&ow.team!==t&&!p.rush&&ow.req&&ow.req.hold!=null){p.wx=p.wy=0;p.setT=(p.setT||0)+dt;return}   // the shooter is winding up (.08–.14 s): he sets his feet, he does not start coming out now
-  const call=!!(inp&&inp.through)&&ow&&ow.team!==t&&G.phase==='play'&&!G.restart;   // never at their set piece
+  const call=hum&&t.ppl.some(q=>(INPUT[q.human]||{}).through)&&ow&&ow.team!==t&&G.phase==='play'&&!G.restart;   // never at their set piece
   if(ow&&ow.team!==t&&(call||!G.noRush&&hyp(ow.x-lx,ow.y-CY)<PBD+120&&!t.players.some(q=>!q.gk&&dist(q,ow)<60))){
     if(!p.rush){p.rush=true;ev('rush',t)}p.outT=.8;const dx=lx-ow.x,dy=CY-ow.y,dd=hyp(dx,dy)||1,d=dist(p,ow),loose=dist(b,ow)>16,reach=PR+18+20*p.a.out;
     if((loose||d<34+PR)&&dist(p,b)<reach+40&&p.smT==null){p.smT=G.t;   // smother: dive at the ball and take it in his hands
@@ -2892,10 +2924,29 @@ function drawPlayer(p){
   if(p.fy<-.45)ctx.arc(0,-31.3,5,0,7);else ctx.arc(0,-31.5,5,Math.PI,Math.PI*2);
   ctx.fill();
   ctx.restore();
-  if(t.human!=null&&t.sel===p){
-    const y=sy-46*k*gs;ctx.fillStyle='#ffe14d';ctx.strokeStyle='#000';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke();
-  }
+  drawTag(p,sx,sy-46*k*gs);
+}
+// whose man he is: yellow for one person alone; with more, each has a colour and P1…P4 (the user: blue, red, yellow, purple)
+const PCOL=['#3d8bff','#ff4a3d','#ffd400','#b05cff','#2ed573'],pNo=u=>{const l=users();return l.length>1?l.indexOf(u)+1:0},pCol=u=>{const n=pNo(u);return n?PCOL[n-1]:'#ffe14d'};
+function pLabel(n,x,y){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('P'+n,x,y);ctx.fillText('P'+n,x,y);ctx.textAlign='left'}
+function drawTag(p,sx,y){
+  const h=manOf(p);if(!h)return;const n=pNo(h.human);ctx.fillStyle=pCol(h.human);
+  if(n)pLabel(n,sx,y-12);
+  ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke();
+}
+function drawFeet(){   // two or more people: a ring of their colour under each one's man, on the grass
+  if(users().length<2)return;
+  for(const t of G.teams)for(const q of t.ppl)if(q.human!=null&&q.sel&&!q.sel.off){const [x,y,k]=P(q.sel.x,q.sel.y,0);ctx.strokeStyle=pCol(q.human);ctx.lineWidth=3*k;ctx.beginPath();ctx.ellipse(x,y,15*k,6*k,0,0,7);ctx.stroke()}
+}
+// a person's man out of the picture: an arrow at the edge, toward him
+function edgeArrow(q){
+  const p=q.sel;if(!p||p.off)return null;const [x,y]=P(p.x,p.y,20);if(x>0&&x<VW&&y>0&&y<540)return null;
+  const cx=VW/2,cy=270,dx=x-cx,dy=y-cy,f=Math.min((cx-26)/Math.abs(dx||1e-6),(cy-(dy<0?64:50))/Math.abs(dy||1e-6));return {x:cx+dx*f,y:cy+dy*f,a:Math.atan2(dy,dx)}}
+function drawEdges(){
+  if(G.scene||G.cfocus||G.phase==='pens'||G.phase==='end'||G.phase==='half')return;
+  for(const t of G.teams)for(const q of t.ppl)if(q.human!=null){const e=edgeArrow(q);if(!e)continue;const n=pNo(q.human);
+    ctx.fillStyle=pCol(q.human);ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.a);ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-6,-11);ctx.lineTo(-6,11);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+    if(n)pLabel(n,e.x-Math.cos(e.a)*22,e.y-Math.sin(e.a)*18+5)}
 }
 // ---------- graphics v2 (PLAN «Graphics v2»): the body model (body/) for every man, officials too; Ρυθμίσεις «Γραφικά: Απλά» = drawPlayer / drawPerson ----------
 const BODY=!!(window.Body&&Body.draw2d&&window.Head);if(BODY){Body.draw2d.shadow=false;Body.draw2d.LOD=12}   // LOD 12 px/m: the full drawing at every match camera; the simple one only for «Όλο το γήπεδο» (the user, 2026-12-20: it looked like the graphics dropped after a minute, when the camera pulled back below 40)   // the shadows: envShadowsAll / envShadow
@@ -2968,8 +3019,7 @@ function drawBody(p){
   Object.assign(L,lk);L.shirt=shirt;L.shorts=t.shorts;L.socks=shirt;L.num=m.no;L.numCol=lumi(shirt)>150?'#111':'#fff';L.gloves=p.gk?'#f4f4f4':null;
   L.long=(lk.ls||0)<(p.gk?.6:.12)+(temp<8?.45:temp<14?.15:0);
   Body.draw2d(ctx,pts,a.B,L,20);
-  if(t.human!=null&&t.sel===p){const y=Math.min(sy-46*k,pts[3*BP.head+1]-13*k);ctx.fillStyle='#ffe14d';ctx.strokeStyle='#000';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke()}
+  drawTag(p,sx,Math.min(sy-46*k,pts[3*BP.head+1]-13*k));
 }
 // officials: their own black kit, a fixed look each; the card, the flag and the arm signals as arm poses
 const OFF_LOOK=[{skin:'#e0ac7e',hair:'#2e1d12',style:'receding',beard:0},{skin:'#c98d5f',hair:'#141414',style:'buzz',beard:1,beardCol:'#5a3a26'},{skin:'#eec39a',hair:'#8c8a86',style:'short',beard:0}];
@@ -3092,23 +3142,31 @@ function bar(x,y,w,v,col,label){
   ctx.fillStyle='#fff';ctx.font='bold 12px Verdana,Tahoma,sans-serif';ctx.textAlign='left';ctx.fillText(label,x,y-4);
   ctx.fillStyle='#111';ctx.fillRect(x,y,w,11);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,(w-2)*clamp(v,0,1),9);
 }
-function drawPanels(){
-  const hum=G.teams.find(t=>t.human!=null),p=hum&&hum.sel;
+function playerPanel(t,q,strip){   // q: one person of team t; strip: with the team's stance (once per team)
+  const p=q.sel;
   // the player panel: a low strip, number name position on one line, then two flat 5 px bars (energy, kick); no labels
   if(p&&p.m){const Y=500,W=220;rrect(10,Y-6,W,40,6,'rgba(0,0,0,.45)');   // 6 px taller at the top: the stance strip sits inside, above the name
-    ctx.fillStyle='#fff';ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='left';ctx.fillText(p.m.no+' '+PN(p.m.name),18,Y+15);
+    ctx.fillStyle='#fff';ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='left';const n=pNo(q.human),nx=n?40:18;if(n){ctx.fillStyle=pCol(q.human);ctx.fillText('P'+n,18,Y+15);ctx.fillStyle='#fff'}ctx.fillText(p.m.no+' '+PN(p.m.name),nx,Y+15);
     ctx.fillStyle='#9fd';ctx.textAlign='right';ctx.fillText(T(p.pos),W+2,Y+15);ctx.textAlign='left';
     const BX=18,BW=W-16,X=c=>BX+BW*c,EY=Y+20,KY=Y+27;
     ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(BX,EY,BW,5);ctx.fillRect(BX,KY,BW,5);
     ctx.fillStyle=p.energy>.6?'#3c3':p.energy>.3?'#ec3':'#e33';ctx.fillRect(BX,EY,BW*clamp(p.energy,0,1),5);
     ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(X(p.fit)-1,EY,2,5);   // the fitness cap
     // the kick bar is feedback, not something to watch fill: for .4 s after a kick it shows the band that was chosen
-    const fl=hum.flash;
+    const fl=q.flash;
     if(fl&&G.t-fl.t<.4){
       if(fl.kind==='pass')['#9cc8ff','#4f93e6','#1f5fb3'].forEach((c,i)=>{ctx.globalAlpha=i===fl.band?1:.3;ctx.fillStyle=c;ctx.fillRect(X(i/3),KY,BW/3-1,5)});
       else{const zs=[['blue','#2a6fdb',0,.2],['green','#2fbf4a',.2,.6],['yellow','#f2c21b',.6,.93],['red','#d8342a',.93,1]];
         for(const [n,c,a,e] of zs){ctx.globalAlpha=n===fl.zone?1:.3;ctx.fillStyle=c;ctx.fillRect(X(a),KY,BW*(e-a)-1,5)}}
       ctx.globalAlpha=1}}
+  if(strip&&!G.practice){const st=t.stance,x0=18,sw=40.8,sy=497;   // the stance strip, inside the player panel at its top, right above the name, as wide and thick as its bars (the user): five segments, the current one bright
+    for(let i=0;i<5;i++){ctx.globalAlpha=i===st?1:.35;ctx.fillStyle=STANCE[i][1];ctx.fillRect(x0+i*sw+1,sy,sw-2,5)}ctx.globalAlpha=1;   // flat 5 px strip
+    if(t.stanceT>0){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';
+      ctx.strokeText(T(STANCE[st][0]),x0+st*sw+sw/2,sy-6);ctx.fillStyle='#fff';ctx.fillText(T(STANCE[st][0]),x0+st*sw+sw/2,sy-6);ctx.textAlign='left'}}
+}
+function drawPanels(){
+  const hum=(G.ball.owner&&G.ball.owner.team.human!=null?G.ball.owner.team:null)||(G.restart&&G.restart.team.human!=null?G.restart.team:null)||G.teams.find(t=>t.human!=null);
+  users().forEach((u,i)=>{const t=teamOf(u);ctx.save();ctx.translate(i%2?VW-240:0,i>1?-46:0);playerPanel(t,t.ppl.find(q=>q.human===u),t.ppl[0].human===u);ctx.restore()});   // P1 left, P2 right, P3 and P4 above them
   // mini-map of the whole pitch (hidden at set pieces: it would cover the box)
   if(!G.restart&&!G.scene&&G.phase!=='end'&&G.phase!=='half'&&!(cam.pb>0)){const mx=VW/2-75,my=440,mw=150,mh=95,sx=(mw-12)/(PL+2*NET),sy=(mh-10)/(B-PT);
   const M=(x,y)=>[mx+6+(x-L+NET)*sx,my+5+(y-PT)*sy];
@@ -3120,18 +3178,14 @@ function drawPanels(){
   a=M(CX,CY);ctx.beginPath();ctx.ellipse(a[0],a[1],CC*sx,CC*sy,0,0,7);ctx.stroke();
   for(const s of [-1,1]){a=M(s<0?L:R-PBD,CY-PBH);ctx.strokeRect(a[0],a[1],PBD*sx,2*PBH*sy);a=M(s<0?L-NET:R,CY-GH);ctx.strokeRect(a[0],a[1],NET*sx,2*GH*sy)}
   for(const p of G.all){a=M(p.x,p.y);ctx.fillStyle=p.gk?GK_SHIRT[p.team.i]:p.team.color;ctx.beginPath();ctx.arc(a[0],a[1],3.2,0,7);ctx.fill();
-    if(p.team.human!=null&&p.team.sel===p){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],5.2,0,7);ctx.stroke()}}
+    const h=manOf(p);if(h){ctx.strokeStyle=pNo(h.human)?pCol(h.human):'#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],5.2,0,7);ctx.stroke()}}
   a=M(G.ball.x,G.ball.y);ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.arc(a[0],a[1],2.6,0,7);ctx.fill();ctx.stroke();
   ctx.strokeStyle='rgba(255,255,140,.9)';ctx.beginPath();
   [[0,540],[VW,540],[VW,0],[0,0]].forEach((q,i)=>{const w=unP(q[0],q[1]),m=M(w[0],w[1]);i?ctx.lineTo(m[0],m[1]):ctx.moveTo(m[0],m[1])});
   ctx.closePath();ctx.stroke();ctx.restore()}
   if(G.msgT>0)bigText(G.msg,118,20,'#fff');
-  const km=hum&&(KEYMAP[hum.human]||KEYMAP[0]),pad=padList().length>0,
+  const km=hum&&KEYMAP[0],pad=hum&&(hum.human>0||users().length===1&&padList().length>0),
     kn=a=>{const l={pass:'e',shoot:'f',cross:'c',through:'r'}[a];return !km?'':pad?T(PAD_N[km.pad[l]])||'':keyName(km.keys[l][0])};
-  if(hum&&!G.practice){const st=hum.stance,x0=18,sw=40.8,sy=497;   // the stance strip, inside the player panel at its top, right above the name, as wide and thick as its bars (the user): five segments, the current one bright
-    for(let i=0;i<5;i++){ctx.globalAlpha=i===st?1:.35;ctx.fillStyle=STANCE[i][1];ctx.fillRect(x0+i*sw+1,sy,sw-2,5)}ctx.globalAlpha=1;   // flat 5 px strip
-    if(hum.stanceT>0){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';
-      ctx.strokeText(T(STANCE[st][0]),x0+st*sw+sw/2,sy-6);ctx.fillStyle='#fff';ctx.fillText(T(STANCE[st][0]),x0+st*sw+sw/2,sy-6);ctx.textAlign='left'}}
   if(G.practice&&hum){const pn=G.practice.name,h=pn==='crosses'?T('Η μπάλα έρχεται ψηλά: ')+kn('pass')+T(' πάσα, ')+kn('shoot')+T(' σουτ / κεφαλιά'):
       '';   // set pieces already show their own key line
     if(h)bigText(h,400,20,'#fff');if(G.practice.goals)bigText(T('Γκολ στην προπόνηση: ')+G.practice.goals,64,18,'#cfe3d2')}
@@ -3209,24 +3263,25 @@ function bigText(txt,y,size,col){
   ctx.strokeText(txt,VW/2,y);ctx.fillStyle=col;ctx.fillText(txt,VW/2,y);
 }
 // the aim ring under the human's carrier: pointer = where the kick goes (at once), body mark = where he faces (turns after it)
-function aimRing(t){
-  const p=t&&t.sel;if(!p||G.ball.owner!==p||G.kickPending===t||G.restart||t.human==null||p.gk)return null;
-  const inp=INPUT[t.human]||{},held=hyp(inp.x||0,inp.y||0)>.1,ptr=held?Math.atan2(inp.y,inp.x):p.face;
+function aimRing(){
+  const p=G.ball.owner,h=p&&manOf(p);if(!h||G.kickPending===p.team||G.restart||p.gk)return null;
+  const inp=INPUT[h.human]||{},held=hyp(inp.x||0,inp.y||0)>.1,ptr=held?Math.atan2(inp.y,inp.x):p.face;
   const kind=p.charging==='cross'||p.charging==='through'?p.charging:'pass';
-  return {p,ptr,body:p.face,gap:Math.abs(angD(ptr,p.face)),mate:kickTarget(p,kind,ptr).mate};
+  return {p,ptr,col:pCol(h.human),body:p.face,gap:Math.abs(angD(ptr,p.face)),mate:kickTarget(p,kind,ptr).mate};
 }
 // a short flat arrow on the ground at the carrier's feet, pointing where he will kick (no ring, no line to the receiver)
 function drawRing(r){
   const p=r.p,a=r.ptr,ux=Math.cos(a),uy=Math.sin(a),Q=(d,s)=>P(p.x+ux*d-uy*s,p.y+uy*d+ux*s,0);
   const t0=Q(10,0),t1=Q(36,0),h1=Q(28,-6),h2=Q(28,6);
-  ctx.strokeStyle='#ffe14d';ctx.fillStyle='#ffe14d';ctx.lineWidth=2.5;ctx.lineCap='round';
+  ctx.strokeStyle=ctx.fillStyle=r.col;ctx.lineWidth=2.5;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(t0[0],t0[1]);ctx.lineTo(t1[0],t1[1]);ctx.stroke();
   ctx.beginPath();ctx.moveTo(t1[0],t1[1]);ctx.lineTo(h1[0],h1[1]);ctx.lineTo(h2[0],h2[1]);ctx.closePath();ctx.fill();
 }
 function draw(){
   ctx.setTransform(SCALE,0,0,SCALE,0,0);
   drawStadium();
-  const ring=aimRing(G.teams.find(t=>t.human!=null));if(ring)drawRing(ring);
+  const ring=aimRing();if(ring)drawRing(ring);
+  if(mode==='match')drawFeet();
   envShadowsAll(G.all);
   const nw=newGfx(),dp=nw?drawBody:drawPlayer;
   const ents=G.all.map(p=>[depth(p.x,p.y),()=>dp(p)]);
@@ -3247,7 +3302,7 @@ function draw(){
   drawWeather();
   {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?null:E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
   if(mode!=='match')return;
-  drawPanels();
+  drawEdges();drawPanels();
   const g=G;
   if(g.phase==='kick'){drawEmblem(g.teams[0].ti,VW/2-150,90,96);drawEmblem(g.teams[1].ti,VW/2+150,90,96);bigText(T('Πάμε!'),150,40,'#fff')}
   if(g.phase==='goal'){bigText(T('ΓΚΟΛ!'),170,90,'#ffe14d');bigText(T(g.scorer.name),225,34,'#fff')}
@@ -3279,7 +3334,7 @@ function hud(){
   crowdBed();
   G.teams.forEach(t=>{$('s'+t.i).textContent=t.score;$('c'+t.i).style.background=t.color;
     const e=$('e'+t.i);if(e.dataset.t!=t.ti){e.dataset.t=t.ti;e.innerHTML=emblem(t.ti,28)}
-    $('n'+t.i).textContent=T(t.name)+(t.human!=null?T(' (εσύ)'):'')});
+    $('n'+t.i).textContent=T(t.name)+(t.human==null?'':users().length>1?' · '+t.ppl.map(q=>'P'+pNo(q.human)).join(' '):T(' (εσύ)'))});
   const len=G.period<3?G.mins*30:G.mins*10,span=G.period<3?45:15,over=G.clock<0&&G.period<5?' '+[45,90,105,120][G.period-1]+'+'+(Math.floor(-G.clock/len*span)+1)+'′':null;   // added time: 45+1′ (when the engine lets the clock run past the end)
   $('clock').textContent=G.practice?T(DRILLS.find(d=>d[0]===G.practice.name)[2]):T(PERIODS[G.period-1])+(G.period<5?over||' '+footMin()+'′':'');
   $('added').textContent=G.addedShown>0&&!G.practice&&G.period<5?'+'+G.addedShown:'';   // shown from the announcement to the end of the period (the engine sets G.addedShown)
@@ -3318,26 +3373,30 @@ function bindPad(a,btn){const m=KEYMAP[0].pad;for(const b in m)if(m[b]===btn)m[b
 const keyName=c=>c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):
   ({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Shift',ShiftRight:T('Shift δεξί'),Space:'Space',Escape:'Esc',Enter:'Enter',
     Tab:'Tab',ControlLeft:'Ctrl',ControlRight:T('Ctrl δεξί'),AltLeft:'Alt',Backspace:'Backspace'})[c]||c.replace('Numpad','Num ');
-const padList=()=>{try{return navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[]}catch(e){return []}};
+const padSlots=()=>{try{return navigator.getGamepads?[...navigator.getGamepads()].slice(0,4):[]}catch(e){return []}};   // by the browser's place, so a controller that drops out does not hand its man to the next one
+const padList=()=>padSlots().filter(Boolean);
+// the people: 0 = the keyboard (and touch), 1–4 = the controllers. The keyboard's person alone in the match also plays with any controller: whichever they touch
+const alone=()=>{const u=users();return !u.length||u.length===1&&u[0]===0},padUser=i=>alone()?0:i+1;
 const padOn=(pad,b)=>!!(pad&&pad.buttons[b]&&(pad.buttons[b].pressed||pad.buttons[b].value>.5));
 const down={},TOUCH={},TAPS=[];
 let joy=null,VPAD={},BOT=null,botT=0;
 function readInputs(){
-  const pads=padList();
-  KEYMAP.forEach((m,i)=>{
-    const pad=pads[i],raw={};
-    for(const [a] of ACTS)raw[a]=m.keys[a].some(c=>down[c])||padOn(pad,m.pad[a])||i===0&&!!TOUCH[a];
+  const slots=padSlots(),solo=alone(),m=KEYMAP[0];
+  const read=(i,pads)=>{const raw={},kb=i===0;
+    for(const [a] of ACTS)raw[a]=kb&&(m.keys[a].some(c=>down[c])||!!TOUCH[a])||pads.some(p=>padOn(p,m.pad[a]));
     let x=(raw.right?1:0)-(raw.left?1:0),y=(raw.down?1:0)-(raw.up?1:0);
-    if(pad){const ax=pad.axes[0]||0,ay=pad.axes[1]||0,l=hyp(ax,ay);if(l>.25){const f=(l-.25)/.75/l;x+=ax*f;y+=ay*f}}
-    const v=i===0?VPAD:{};
-    if(i===0){x+=v.x||0;y+=v.y||0;if(joy){const j=joy.value();x+=j.x;y+=j.y}}
+    for(const pad of pads){const ax=pad.axes[0]||0,ay=pad.axes[1]||0,l=hyp(ax,ay);if(l>.25){const f=(l-.25)/.75/l;x+=ax*f;y+=ay*f}}
+    const v=kb?VPAD:{};
+    if(kb){x+=v.x||0;y+=v.y||0;if(joy){const j=joy.value();x+=j.x;y+=j.y}}
     const l=hyp(x,y);if(l>1){x/=l;y/=l}
     const j=(r,n)=>!!(raw[r]||v[n]);
-    const kq=m.keys.q.some(c=>down[c]);   // keyboard Q: change player and, with the ball, the lift (pad: L1 change, L2 lift)
-    INPUT[i]={x,y,sprint:j('sprint','sprint'),change:j('q','change'),lift:!!(raw.lift||kq||v.lift||i===0&&TOUCH.q),trick:!!(raw.trick||v.trick),pass:j('e','pass'),chase:j('e','chase'),shoot:j('f','shoot'),
+    const kq=kb&&m.keys.q.some(c=>down[c]);   // keyboard Q: change player and, with the ball, the lift (pad: L1 change, L2 lift)
+    INPUT[i]={x,y,sprint:j('sprint','sprint'),change:j('q','change'),lift:!!(raw.lift||kq||v.lift||kb&&TOUCH.q),trick:!!(raw.trick||v.trick),pass:j('e','pass'),chase:j('e','chase'),shoot:j('f','shoot'),
       chase2:j('f','chase2'),cross:j('c','cross'),slide:j('c','slide'),through:j('r','through'),
       push:!!v.push,stance:!!(raw.stance||v.stance),pause:!!raw.pause};
-  });
+  };
+  read(0,solo?slots.filter(Boolean):[]);
+  for(const u of users())if(u>0)read(u,slots[u-1]?[slots[u-1]]:[]);   // unplugged: nothing pressed
 }
 // one simulation step with the virtual pad, taps and the scripted bot (nothing while paused)
 function simStep(dt){
@@ -3391,12 +3450,13 @@ addEventListener('keydown',e=>{
   if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return G.comp?compMatchOver():showMenu();
   if(G.phase==='half'&&['Enter','NumpadEnter'].includes(e.code)){G.phaseT=Math.min(G.phaseT,.01);return}   // half-time: Enter goes on
   if((is('pause')||e.code==='Escape')&&!e.repeat)return pauseGame(0);
-  if(is('tactic')&&!e.repeat)nextTac(G.teams.find(t=>t.human===0));
+  if(is('tactic')&&!e.repeat)nextTac(teamOf(0));
   down[e.code]=true;
 });
 addEventListener('keyup',e=>{down[e.code]=false;if(UI.cur&&e.code==='Space')e.preventDefault()});
 addEventListener('blur',()=>{for(const k in down)down[k]=false;for(const k in TOUCH)TOUCH[k]=false;autoPause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});
+addEventListener('gamepaddisconnected',e=>{if(G&&(teamOf(e.gamepad.index+1)||alone()))autoPause()});   // a controller of someone who plays: the match waits
 function autoPause(){if(TEST||!G||mode!=='match'||G.paused||UI.cur||G.phase==='end'||G.practice)return;pauseGame(0)}   // the user, 2026-12-20: the match must never play on while he is away (another window, another tab)
 function hintText(){   // one short line: the keys of the match (the pad's buttons when one is connected)
   const m=KEYMAP[0],pad=padList().length>0,k=a=>pad?T(PAD_N[m.pad[a]]):keyName(m.keys[a][0]),S={e:'πάσα',f:'σουτ',c:'σέντρα',r:'κάθετη',q:'αλλαγή',sprint:'τρέξιμο',stance:'στρατηγική',pause:'παύση'},mv=['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join('');
@@ -3405,7 +3465,7 @@ function hintText(){   // one short line: the keys of the match (the pad's butto
 
 // ---------- play log (the user, 2026-12-19): what the human did and what came of it, one line per action; nothing when off ----------
 let LOGR=null,LOGDL=0;   // LOGR: the kick request being struck (bar fill, aim); LOGDL: downloads made (the tests read it)
-const logOn=p=>G&&G.log&&p&&p.team.human!=null&&(p===p.team.sel||p.gk||G.restart);
+const logOn=p=>G&&G.log&&p&&p.team.human!=null&&(manOf(p)||p.gk||G.restart);
 function logAct(p,kind){
   const b=G.ball,a=p.m.at,d=Math.round,ang=x=>d(x/DEG)+'°',sp=hyp(b.vx,b.vy),r=LOGR,kick=['πάσα','σουτ','σέντρα','κάθετη','διώξιμο','ρίξιμο','εκτέλεση','βολέ','σκαστή'].some(k=>kind.startsWith(k));
   let x=' · '+kind;
@@ -3539,6 +3599,7 @@ const btn=(id,html,cls,attrs)=>'<button type="button" data-id="'+id+'"'+(cls?' c
 function onClicks(el,map){el.querySelectorAll('button').forEach(b=>{const f=map[b.dataset.id.split(':')[0]];if(f)b.onclick=()=>f(b.dataset.id.split(':')[1])})}
 
 // main menu: the two teams, «Ξεκίνα!», «Ομάδα», «Ρυθμίσεις»
+const padHint=()=>{const n=padList().length;return n>1?'<p class="sum">🎮 × '+n+T(' · «Πλευρές»: παίξτε μαζί ή αντίπαλοι')+'</p>':n?T('<p class="sum">🎮 Παίζεις με πληκτρολόγιο ή χειριστήριο · «Πλευρές» για δύο</p>'):''};
 const menuScr={el:$('menu'),focus:'#start',
   render(){
     const k1=oppKit(OPT.team,OPT.kit,OPT.opp,OPT.kitOpp),side=(lab,key,kit)=>'<div class="fside"><span>'+lab+'</span>'+btn(key,cardHTML(OPT[key],null),'card big')+
@@ -3546,7 +3607,7 @@ const menuScr={el:$('menu'),focus:'#start',
     this.el.innerHTML=T('<h2>Φιλικός αγώνας</h2><div class="friendly">')+side(T('Η ομάδα σου'),'team',OPT.kit)+'<b class="vs">–</b>'+side(T('Αντίπαλος'),'opp',k1)+'</div>'+
       '<div class="row env"><canvas id="pvw" width="240" height="135" aria-hidden="true"></canvas><div class="ecol">'+ENV_O.map(k=>{const o=OPTS.find(x=>x[0]===k);return btn('e:'+k,'<span>'+T(o[1])+'</span><b>◄ '+esc(T(o[2][OPT[k]]))+' ►</b>','orow erow')}).join('')+'</div></div>'+
       '<div class="row">'+btn('start',T('Ξεκίνα!'),'big',' id="start"')+btn('plan',T('Ομάδα'))+btn('sides',T('Πλευρές'))+btn('opts',T('Ρυθμίσεις'))+btn('back',T('Πίσω'))+'</div>'+
-      '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?T('<p class="sum">Χειριστήριο συνδεδεμένο</p>'):'');
+      '<p class="sum">'+esc(optSummary())+'</p>'+padHint();
     const grid=key=>openGrid({title:key==='team'?T('Η ομάδα σου'):T('Αντίπαλος'),cur:OPT[key],kit:key==='team'?OPT.kit:k1,from:menuScr,pick:i=>{pickTeam(key,i);show(menuScr)}});
     onClicks(this.el,{e:k=>changeOpt(k,1),team:()=>grid('team'),opp:()=>grid('opp'),teamk:k=>{OPT.kit=+k;saveOpts();rerender(this)},oppk:k=>{OPT.kitOpp=+k;saveOpts();rerender(this)},start:()=>{BOT=null;VPAD={};TAPS.length=0;
       COMP=null;startMatch(Object.assign(matchOpts(),{seed:Date.now()%1e9}));applySides()},plan:()=>openPlan(null,menuScr),sides:()=>openSides(menuScr),opts:()=>openOpts(menuScr),back:()=>this.back()});
@@ -3660,7 +3721,7 @@ const keyScr={el:$('keys'),wait:null,
     this.wait=null;rerender(this);setHints();return true;
   },
   from:null,back(){show(this.from||optScr)}};
-const padSnap=()=>{const p=padList()[0];return p?p.buttons.map(b=>b.pressed):[]};
+const padSnap=()=>padSlots().map(p=>p?p.buttons.map(b=>b.pressed):null);
 // the window: fill it (logical height 540, width 540 × aspect, 4:3 to 21:9), a sharp backing store at the chosen resolution
 function layout(w,h,force){
   w=w||innerWidth;h=h||innerHeight;
@@ -3678,24 +3739,25 @@ function toggleFull(){
 function setHints(){$('hints').innerHTML=hintText()}
 
 // pad in the screens: stick / d-pad move the focus with key repeat, X (cross) presses, Circle goes back; also binds a pad button
-let padPrev=[],padRep=0;
+let padPrev=[],padRep=[];
 function pollPad(dt){
-  const p=padList()[0];if(!p){padPrev=[];return}
-  const now=p.buttons.map(b=>b.pressed||b.value>.5),edge=i=>now[i]&&!padPrev[i];
+  if(UI.cur===sidesScr&&sidesScr.pads()){padPrev=padSlots().map(p=>p?p.buttons.map(b=>b.pressed||b.value>.5):null);return}
+  padSlots().forEach((p,i)=>{if(p)pollOne(p,i,dt);else padPrev[i]=null});
+}
+function pollOne(p,i,dt){   // every controller works the menus, pauses, skips
+  const now=p.buttons.map(b=>b.pressed||b.value>.5),pv=padPrev[i]||[],edge=i=>now[i]&&!pv[i];padPrev[i]=now;
   if(UI.cur){
-    if(UI.cur===sidesScr)sidesScr.pads();
-    else if(UI.cur===keyScr&&keyScr.wait&&keyScr.wait.pad){const i=now.findIndex((v,j)=>v&&!keyScr.wait.seen[j]);
-      if(i>=0){bindPad(keyScr.wait.a,i);keyScr.wait=null;rerender(keyScr);setHints()}else keyScr.wait.seen=keyScr.wait.seen.map((v,j)=>v&&now[j])}
-    else{
+    if(UI.cur===keyScr&&keyScr.wait&&keyScr.wait.pad){if(!keyScr.wait.seen[i]){keyScr.wait.seen[i]=now;return}const k=now.findIndex((v,j)=>v&&!keyScr.wait.seen[i][j]);
+      if(k>=0){bindPad(keyScr.wait.a,k);keyScr.wait=null;rerender(keyScr);setHints()}else keyScr.wait.seen[i]=keyScr.wait.seen[i].map((v,j)=>v&&now[j])}
+    else if(UI.cur!==sidesScr){
       const ax=p.axes[0]||0,ay=p.axes[1]||0,dir=now[12]||ay<-.5?'ArrowUp':now[13]||ay>.5?'ArrowDown':now[14]||ax<-.5?'ArrowLeft':now[15]||ax>.5?'ArrowRight':null;
-      if(dir){if((padRep-=dt)<=0){screenKey({code:dir,preventDefault(){}});padRep=padRep<-1?.35:.12}}else padRep=-2;
+      if(dir){if((padRep[i]=(padRep[i]??-2)-dt)<=0){screenKey({code:dir,preventDefault(){}});padRep[i]=padRep[i]<-1?.35:.12}}else padRep[i]=-2;
       if(edge(0))screenKey({code:'Enter',preventDefault(){}});else if(edge(1))screenKey({code:'Escape',preventDefault(){}});else if(edge(3))screenKey({code:'KeyI',preventDefault(){}});else if(edge(4)||edge(5))screenKey({code:edge(4)?'KeyQ':'KeyE',preventDefault(){}});   // △: the player page; L1 / R1: the plan's tabs
     }
   }else if(mode==='match'){const m=KEYMAP[0].pad;
-    if(G.scene&&now.some((v,i)=>v&&!padPrev[i])){endScene();padPrev=now;return}
-    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(0);else if(edge(m.tactic))nextTac(G.teams.find(t=>t.human===0))}
+    if(G.scene&&now.some((v,i)=>v&&!pv[i])){endScene();return}
+    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(padUser(i));else if(edge(m.tactic)&&teamOf(padUser(i)))nextTac(teamOf(padUser(i)))}
   if(now.some(Boolean))audio();   // a pad button is a gesture too
-  padPrev=now;
 }
 
 // ---------- game plan v3: one team per half (yours left, the opponent right and read-only), four tabs, compact like PES ----------
@@ -3906,7 +3968,7 @@ function pauseGame(by){
   if(G&&G.practice&&mode==='match'){mode='menu';G=null;demo();show(pracScr);if(joy){joy.hide();tbtn.hide()}return}   // practice: Esc goes back to the drill list
   if(!G||G.phase==='end'||mode!=='match')return;
   G.paused={by};for(const k in down)down[k]=false;
-  ev('pause',null,{by});openPlan(G.teams.find(t=>t.human===by)||G.teams[0]);
+  ev('pause',null,{by});openPlan(teamOf(by)||G.teams[0]);
 }
 function resumeGame(){if(G)G.paused=null;show(null);if(document.activeElement)document.activeElement.blur()}
 
@@ -4008,7 +4070,7 @@ const titleScr={el:$('title'),focus:'[data-id="friendly"]',
       '<div class="row">'+btn('cup',T('Κύπελλο'),'tb')+(C1?btn('cgo',T('Συνέχεια')):'')+'</div>'+
       '<div class="row">'+btn('prac',T('Προπόνηση'),'tb')+'</div>'+
       '<div class="row">'+btn('opts',T('Ρυθμίσεις'),'tb')+'</div><div class="row">'+btn('keys',T('Πλήκτρα'),'tb')+'</div><div class="row">'+btn('full',fullLab(),'tb')+'</div><div class="row">'+btn('lang','Γλώσσα / Language: '+(OPT.lang===1?'English':'Ελληνικά'),'sw')+'</div></div>'+
-      '<p class="sum">'+esc(optSummary())+'</p>'+(padList().length?T('<p class="sum">Χειριστήριο συνδεδεμένο</p>'):'');
+      '<p class="sum">'+esc(optSummary())+'</p>'+padHint();
     onClicks(this.el,{friendly:()=>show(menuScr),league:()=>openPick('league'),cup:()=>openPick('cup'),
       prac:()=>show(pracScr),lgo:()=>showComp(loadComp('league')),cgo:()=>showComp(loadComp('cup')),opts:()=>openOpts(titleScr),keys:()=>{keyScr.from=titleScr;show(keyScr)},full:toggleFull,lang:()=>changeOpt('lang',1)});
   },back(){}};
@@ -4109,34 +4171,38 @@ function compTeam(c){
   t.roster.forEach(m=>{if(c.fit[m.no]!=null)m.fit=c.fit[m.no]});applyBan(t,c.ban);t.auto=OPT.auto===1;t.comp=c;return t;
 }
 
-// «Πλευρές» (the user, 2026-12-19): a row per user — the keyboard (with touch and the first controller), then each extra controller — and its marker on the left team, «Υπολογιστής» or the right team
-let SIDES=[0];   // the friendly match before kick-off: user i → team 0, 1 or null (the computer)
-const nUsers=()=>Math.max(1,padList().length);
-function userMap(i){if(!KEYMAP[i])KEYMAP[i]={keys:Object.fromEntries(ACTS.map(([a])=>[a,[]])),pad:Object.assign({},DEF_PAD)};INPUT[i]=INPUT[i]||{x:0,y:0}}   // an extra controller: no keys, the controller map
-const sideOf=i=>mode==='match'&&G?(G.teams.find(t=>t.human===i)||{i:null}).i:SIDES[i]??null;
-function setSide(i,s){   // at most one user per team: the one already there goes to the middle
-  if(mode!=='match'||!G){SIDES=SIDES.map((v,j)=>s!=null&&v===s&&j!==i?null:v);SIDES[i]=s;return}
-  const from=G.teams.find(t=>t.human===i),to=s==null?null:G.teams[s];if(from===to)return;
-  if(from)Object.assign(from,{human:null,auto:true,prev:{}});   // the computer takes over at once, its auto-subs on
-  if(to){if(i>0)userMap(i);Object.assign(to,{human:i,prev:{},auto:OPT.auto===1});for(const p of to.players){p.charging=null;p.pre=false}}   // the new human has the selected man
+// «Πλευρές» (the user, 2026-12-19): a row per user — the keyboard (with touch), then each controller — and its marker on the left team, «Υπολογιστής» or the right team; several may share a team
+let SIDES=[0],KBA=true;   // SIDES: the friendly match before kick-off, user i → team 0, 1 or null (the computer); KBA: the keyboard has not chosen a side itself, so the first controller that sits down takes its place
+const userList=()=>[0].concat(padSlots().map((p,i)=>p?i+1:0).filter(Boolean));
+const sideOf=i=>mode==='match'&&G?(teamOf(i)||{i:null}).i:SIDES[i]??null;
+function setSide(i,s){
+  if(mode!=='match'||!G){SIDES[i]=s;return}
+  const from=teamOf(i),to=s==null?null:G.teams[s];if(from===to||!from&&!to)return;
+  if(from){if(from.ppl.length>1){from.ppl=from.ppl.filter(q=>q.human!==i);if(!from.ppl.includes(from.cur))from.cur=from.ppl[0]}
+    else Object.assign(from,{human:null,auto:true,prev:{}})}   // nobody left: the computer takes over at once, its auto-subs on
+  if(to){INPUT[i]=INPUT[i]||{x:0,y:0};
+    if(to.human==null){Object.assign(to,{human:i,prev:{},auto:OPT.auto===1});for(const p of to.players){p.charging=null;p.pre=false}}   // the new human has the selected man
+    else to.ppl.push({human:i,sel:null,prev:Object.assign({},INPUT[i]),lock:0})}   // beside the others: the nearest free man
 }
-function applySides(){if(!G)return;G.teams.forEach(t=>{t.human=null;t.auto=true});SIDES.forEach((s,i)=>{if(s!=null&&G.teams[s]&&(i===0||padList()[i]))setSide(i,s)})}
+function applySides(){if(!G)return;const sl=padSlots();G.teams.forEach(t=>{t.ppl=[t.cur];t.human=null;t.auto=true});SIDES.forEach((s,i)=>{if(s!=null&&(i===0||sl[i-1]))setSide(i,s)})}
 const sidesScr={el:$('sides'),from:null,focus:'[data-id="u:0"]',pp:[],
   render(){
     const nm=mode==='match'&&G?G.teams.map(t=>t.name):[TEAMS[OPT.team][0],TEAMS[OPT.opp][0]],cell=(on,t)=>'<i class="'+(on?'on':'')+'">'+esc(t)+'</i>';
-    let rows='';for(let i=0;i<nUsers();i++){const sd=sideOf(i);rows+=btn('u:'+i,'<span>'+(i?T('Χειριστήριο ')+(i+1):T('Πληκτρολόγιο'))+'</span>'+cell(sd===0,sd===0?'◄ '+T(nm[0]):'')+cell(sd==null,T('Υπολογιστής'))+cell(sd===1,sd===1?T(nm[1])+' ►':''),'srow')}
+    const on=userList().filter(i=>sideOf(i)!=null);let rows='';for(const i of userList()){const sd=sideOf(i),n=on.length>1?on.indexOf(i)+1:0;rows+=btn('u:'+i,'<span>'+(n?'<em class="pn" style="background:'+PCOL[n-1]+'">P'+n+'</em> ':'')+(i?T('Χειριστήριο ')+i:T('Πληκτρολόγιο'))+'</span>'+cell(sd===0,sd===0?'◄ '+T(nm[0]):'')+cell(sd==null,T('Υπολογιστής'))+cell(sd===1,sd===1?T(nm[1])+' ►':''),'srow')}
     this.el.innerHTML=T('<h2>Πλευρές</h2><div class="shead"><span></span><span>')+esc(T(nm[0]))+T('</span><span>Υπολογιστής</span><span>')+esc(T(nm[1]))+'</span></div><div class="tlist">'+rows+'</div>'+
-      T('<p class="sum">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή</p>');
+      T('<p class="sum">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή<br>Στην ίδια ομάδα χωράνε πολλοί. Ένας μόνος του παίζει με πληκτρολόγιο ή χειριστήριο.</p>');
     onClicks(this.el,{u:()=>this.back()});
   },
   move(i,d){const s=sideOf(i),n=s===0?(d>0?null:0):s===1?(d>0?1:null):(d>0?1:0);setSide(i,n);rerender(this)},
   onKey(e){const id=(document.activeElement&&document.activeElement.dataset.id)||'u:0';
-    if(e.code==='ArrowLeft'||e.code==='ArrowRight'){this.move(+id.split(':')[1]||0,e.code==='ArrowRight'?1:-1);return true}return false},
+    if(e.code==='ArrowLeft'||e.code==='ArrowRight'){if(id==='u:0')KBA=false;this.move(+id.split(':')[1]||0,e.code==='ArrowRight'?1:-1);return true}return false},
   pads(){   // each controller moves its own row: stick or d-pad left / right; ✕ or ○ closes
-    padList().forEach((p,j)=>{const ax=p.axes[0]||0,h=p.buttons[14]&&p.buttons[14].pressed||ax<-.5?-1:p.buttons[15]&&p.buttons[15].pressed||ax>.5?1:0,b=padOn(p,0)||padOn(p,1),pr=this.pp[j]||{};
-      if(h&&h!==pr.h)this.move(j,h);if(b&&!pr.b)this.back();this.pp[j]={h,b}})},
+    let done=false;padSlots().forEach((p,j)=>{if(!p)return;const ax=p.axes[0]||0,h=p.buttons[14]&&p.buttons[14].pressed||ax<-.5?-1:p.buttons[15]&&p.buttons[15].pressed||ax>.5?1:0,b=padOn(p,0)||padOn(p,1),pr=this.pp[j]||{h:0,b:true};
+      if(h&&h!==pr.h){this.move(j+1,h);if(KBA){setSide(0,userList().some(i=>i&&sideOf(i)!=null)?null:0);rerender(this)}}
+      if(b&&!pr.b)done=true;this.pp[j]={h,b}});
+    if(done)this.back();return done},
   back(){show(this.from||titleScr)}};
-function openSides(from){sidesScr.from=from;sidesScr.pp=padList().map(p=>({h:0,b:padOn(p,0)||padOn(p,1)}));show(sidesScr)}
+function openSides(from){sidesScr.from=from;sidesScr.pp=padSlots().map(p=>({h:0,b:padOn(p,0)||padOn(p,1)}));show(sidesScr)}
 const SCREENS=[titleScr,menuScr,gridScr,pickScr,confirmScr,leagueScr,cupScr,optScr,keyScr,planScr,pracScr,pageScr,sidesScr,camScr];
 function startMatch(o){
   mode='match';show(null);audio();
@@ -4168,7 +4234,7 @@ if(!TEST&&window.TouchControls&&TouchControls.isTouch){
 const goalKickPush=r=>!!r&&(r.kind==='goalkick'||r.kind==='goal-kick')&&'pushed' in r&&!r.pushed;   // our goal kick before the push-up: the run key sends everyone up (once the engine has it)
 // what each touch button really does now: with the ball, defending, at our set piece, with the keeper's ball (read from human(), keeper(), setPiece())
 function touchLabels(){
-  const t=G&&G.teams.find(u=>u.human===0),L={e:T('Πάσα'),f:T('Σουτ'),c:T('Σέντρα'),r:T('Κάθετη'),q:T('Ψηλά'),sprint:T('Τρέξιμο')},none={e:'—',f:'—',c:'—',r:'—',q:'—',sprint:'—'};
+  const t=G&&teamOf(0),L={e:T('Πάσα'),f:T('Σουτ'),c:T('Σέντρα'),r:T('Κάθετη'),q:T('Ψηλά'),sprint:T('Τρέξιμο')},none={e:'—',f:'—',c:'—',r:'—',q:'—',sprint:'—'};
   if(!t||G.phase==='end'||G.phase==='half')return L;
   const b=G.ball,r=G.restart,kick=n=>Object.assign({},none,{e:n,f:n,c:n,r:n});
   if(G.phase==='pens')return G.pen.kicker.team===t?Object.assign({},none,{f:T('Σουτ')}):none;   // our keeper: the stick dives
@@ -4252,7 +4318,7 @@ const game={
     return {phase:g.phase,period:g.period,clock:+g.clock.toFixed(2),score:g.teams.map(t=>t.score),env:{stadium:STADIUMS[g.env.stadium].n,weather:WEATHERS[g.env.weather],time:TIMES[g.env.time],temp:g.env.temp},
       pens:g.pen&&{scored:g.pen.sc.slice(),taken:g.pen.n.slice(),winner:g.pen.win},dirs:g.teams.map(t=>t.dir),
       ball:{x:b.x,y:b.y,z:b.z,speed:hyp(b.vx,b.vy),owner:b.owner?{team:b.owner.team.i,k:b.owner.k}:null},
-      ring:(r=>r&&{pointer:+(r.ptr/DEG).toFixed(1),body:+(r.body/DEG).toFixed(1),mate:r.mate&&r.mate.m.no})(aimRing(h)),
+      ring:(r=>r&&{pointer:+(r.ptr/DEG).toFixed(1),body:+(r.body/DEG).toFixed(1),mate:r.mate&&r.mate.m.no})(aimRing()),
       sel:p&&{x:p.x,y:p.y,energy:p.energy,charge:p.charging?p.charge:0,hasBall:b.owner===p,face:+(p.face/DEG).toFixed(1),
         accuracy:+accuracy(p,'pass',Math.atan2(p.fy,p.fx),.5,false).acc.toFixed(2)},
       camera:CAMS[cam.i].n,
@@ -6263,24 +6329,37 @@ function testC(seed,out,fails){
   {const orig=navigator.getGamepads,mk=()=>({connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[...Array(17)].map(()=>({pressed:false,value:0}))}),pads=[mk(),mk()];navigator.getGamepads=()=>pads;
    let ok=0,n=0;const bad=[],pos=s=>s===0?-1:s==null?0:1;
    try{
-     for(const a of [0,null,1])for(const c of [0,null,1]){if(a!=null&&a===c)continue;n++;
+     for(const a of [0,null,1])for(const c of [0,null,1])for(const e of [0,null,1]){n++;
        game.start({level:1,mins:3,seed,auto:true});game.pause(0);openSides(planScr);
        const go=(row,want)=>{goTo('[data-id="u:'+row+'"]');let d=pos(want)-pos(sideOf(row));while(d){key(d>0?'ArrowRight':'ArrowLeft');d+=d>0?-1:1}};
-       go(0,a);go(1,c);const h=G.teams.map(t=>t.human),au=G.teams.map(t=>t.auto);
-       const want=[0,1].map(k=>a===k?0:c===k?1:null),good=h[0]===want[0]&&h[1]===want[1]&&G.teams.every((t,k)=>t.human!=null||au[k]);
+       go(0,a);go(1,c);go(2,e);const h=G.teams.map(t=>t.ppl.map(q=>q.human).sort().join('+')),au=G.teams.map(t=>t.auto);
+       const want=[0,1].map(k=>[a,c,e].map((v,i)=>v===k?i:null).filter(v=>v!=null).join('+')),good=h[0]===want[0]&&h[1]===want[1]&&G.teams.every((t,k)=>t.human!=null||au[k]);
        key('Escape');const back=UI.cur===planScr;key('Escape');   // back to the plan, then on with the match
        G.ball.owner=null;runFor(.5);const fine=!G.paused&&G.phase!=='end';
-       if(good&&back&&fine)ok++;else bad.push((a??'Υ')+'/'+(c??'Υ')+' → '+h.join(','))}
-   }finally{navigator.getGamepads=orig;KEYMAP.length=1;for(const k in INPUT)if(k>0)delete INPUT[k]}
+       if(good&&back&&fine)ok++;else bad.push((a??'Υ')+'/'+(c??'Υ')+'/'+(e??'Υ')+' → '+h.join(','))}
+   }finally{navigator.getGamepads=orig;for(const k in INPUT)if(k>0)delete INPUT[k]}
    game.start({level:1,mins:3,seed,auto:true});setSide(0,null);let steps=0,hum=0;
    while(G.phase!=='end'&&steps<60*900){simStep(1/60);steps++;if(G.teams.some(t=>t.human!=null))hum++}
    const end=G.phase==='end',sc=G.teams.map(t=>t.score).join('-');
    // the friendly page: «Πλευρές» before the kick-off, keyboard to the middle, then «Ξεκίνα!»
    mode='menu';show(menuScr);goTo('[data-id="sides"]');key('Enter');const onS=UI.cur===sidesScr;key('ArrowRight');key('Escape');const s0=SIDES[0];
    goTo('[data-id="start"]');key('Enter');const fr=mode==='match'&&G.teams.every(t=>t.human==null);SIDES=[0];show(null);
-   r.push('πλευρές μόνο με πλήκτρα (πληκτρολόγιο και χειριστήριο 2): '+ok+' / '+n+' συνδυασμοί άλλαξαν αμέσως'+(bad.length?' (ΟΧΙ: '+bad.join(' · ')+')':'')+
+   r.push('πλευρές μόνο με πλήκτρα (πληκτρολόγιο και δύο χειριστήρια): '+ok+' / '+n+' συνδυασμοί άλλαξαν αμέσως'+(bad.length?' (ΟΧΙ: '+bad.join(' · ')+')':'')+
      ' · όλοι στη μέση: ο υπολογιστής έπαιξε και τις δύο ως το τέλος '+(end&&!hum?'ναι ('+sc+')':'ΟΧΙ')+' · από τη σελίδα του φιλικού: '+(onS&&s0===null&&fr?'ο αγώνας χωρίς άνθρωπο':'ΟΧΙ'));
    F(ok===n,'η οθόνη «Πλευρές» δεν αλλάζει τον έλεγχο αμέσως σε κάθε συνδυασμό');F(end&&!hum,'ο αγώνας με όλους στη μέση δεν έφτασε στο τέλος χωρίς άνθρωπο');F(onS&&s0===null&&fr,'οι πλευρές από τη σελίδα του φιλικού δεν ισχύουν στον αγώνα')}
+  // 5b: two controllers in the same team, by their buttons: a pass goes to the other person's man, nobody holds the same man, Q passes over a held man, rings, tags and the edge arrow are drawn
+  {const orig=navigator.getGamepads,mk=()=>({connected:true,mapping:'standard',axes:[0,0,0,0],buttons:[...Array(17)].map(()=>({pressed:false,value:0}))}),pads=[mk(),mk()],press=(i,b,v)=>{pads[i].buttons[b]={pressed:v,value:v?1:0}};navigator.getGamepads=()=>pads;
+   let hand=0,tries=0,twice=0,qBad=0,qN=0,frames=0,drawn=[];
+   try{for(let k=0;k<12;k++){game.start({level:1,mins:3,seed:seed+k,auto:true});setSide(0,null);setSide(1,0);setSide(2,0);G.phase='play';G.kickPending=null;simStep(1/60);
+     const t=G.teams[0],chk=()=>{frames++;const m=t.ppl.map(q=>q.sel);if(m[0]&&m[0]===m[1])twice++};
+     const p=t.players[6];Object.assign(p,{x:CX-100,y:CY});take(p);p.hold=0;ballStep(0);for(let i=0;i<20;i++){simStep(1/60);chk()}
+     const me=manOf(G.ball.owner||p);if(!me)continue;const u=me.human-1,other=t.ppl.find(q=>q!==me);tries++;
+     press(u,0,true);for(let i=0;i<4;i++){simStep(1/60);chk()}press(u,0,false);let got=false;for(let i=0;i<60&&!got;i++){simStep(1/60);chk();got=!!t.passTo&&other.sel===t.passTo&&me.sel!==t.passTo}if(got)hand++;
+     loose();const e=G.teams[1].players[5];Object.assign(e,{x:CX+60,y:CY+40});take(e);e.hold=0;for(let i=0;i<5;i++){press(0,4,true);simStep(1/60);chk();press(0,4,false);for(let j=0;j<6;j++){simStep(1/60);chk()}qN++;if(t.ppl[0].sel===t.ppl[1].sel)qBad++}
+     if(!k){const real=ctx.fillText;ctx.fillText=function(s){drawn.push(s);return real.apply(this,arguments)};G.ball.owner=null;Object.assign(G.ball,{x:CX,y:CY});updateCam(1);t.ppl[1].sel.x=L+40;draw();ctx.fillText=real;var edge=!!edgeArrow(t.ppl[1])}}
+   }finally{navigator.getGamepads=orig;for(const k in INPUT)if(k>0)delete INPUT[k]}
+   r.push('δύο χειριστήρια στην ίδια ομάδα: η πάσα πήγε στον άλλο άνθρωπο '+hand+' / '+tries+' · ίδιος παίκτης σε δύο: '+twice+' / '+frames+' καρέ, μετά από Q '+qBad+' / '+qN+' · P1 P2 '+(drawn.includes('P1')&&drawn.includes('P2')?'φαίνονται':'ΟΧΙ')+' · βελάκι στην άκρη '+(edge?'ναι':'ΟΧΙ'));
+   F(tries>8&&hand>=tries*.8,'η πάσα δεν δίνει τον παραλήπτη στον άλλο άνθρωπο της ομάδας');F(!twice&&!qBad,'δύο άνθρωποι έχουν τον ίδιο παίκτη');F(drawn.includes('P1')&&drawn.includes('P2')&&edge,'τα P1 P2 ή το βελάκι στην άκρη δεν ζωγραφίζονται')}
   // 6: a league for two players (hot seat): every match of a human team is played, in turn; human against human = the home human and the computer away; each team keeps its own fit and plan
   {mode='menu';show(titleScr);goTo('[data-id="league"]');key('Enter');const np0=pickScr.np;goTo('[data-id="np"]');key('ArrowRight');const np2=pickScr.np;key('ArrowDown');goTo('[data-id="t:2"]');key('Enter');const h2=pickScr.el.querySelector('h2').textContent;
    goTo('[data-id="t:5"]');key('Enter');if(UI.cur===confirmScr){goTo('[data-id="yes"]');key('Enter')}const kOk=UI.cur===leagueScr&&COMP&&JSON.stringify(COMP.teams)==='[2,5]'&&/Παίκτης 2/.test(h2);pickScr.np=np0;show(null);
