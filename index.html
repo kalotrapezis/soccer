@@ -703,6 +703,21 @@ function squad(ti){
 const SKIN8=['#f6d5b8','#eec39a','#e0ac7e','#c98d5f','#b07448','#8d5a3b','#6e4429','#4e3020'];
 const HAIRC=['#141414','#2e1d12','#4f3220','#7d5634','#c8a35e','#9c4524','#8c8a86'];   // black, dark brown, brown, light brown, blond, red, grey (33+)
 const HLEN=['none','buzz','short','medium','shoulder','long'],HTEX=['straight','wavy','curly','coily'],BOOTC=['#f2c81b','#ff5a1f','#2bb3ff','#e0218a','#9be22d'];
+// the face and how the hair is worn: a random stream of its own, so the skin, hair, build of look above stay what they were; of 16 random faces he gets the one least like his mates'
+const FACE_K=['face','jaw','eyes','brows','browLine','nose','mouth','cheeks'];
+function faceOf(ti,m,mates,h,sk,li,tx){
+  const r=lrng(90407+ti*1009+m.no*7919),pick=(o)=>{const k=Object.keys(o);let x=r()*k.reduce((s,q)=>s+o[q],0);for(const q of k)if((x-=o[q])<0)return q;return k[0]},age=m.age||25,one=li===2;
+  if(li>1&&h.hairline==='normal'){
+    h.pattern=tx>1&&sk>3?pick({loose:4,twists:2.4,cornrows:h.tied==='none'?1.3:0}):tx>1?'loose':pick({loose:3.5,slick:1.2,quiff:one?1.6:0,crop:one?1.4:0});
+    if(h.pattern==='crop')h.fringe=Math.max(.3,h.fringe);
+    if(h.tied==='bun'&&r()<.5)h.tied='topknot';if(li>2&&h.pattern!=='cornrows'&&r()<.2)h.band=r()<.6?'#f2f2f2':'#1b1b1b'}
+  h.fade=(li<3||h.tied==='topknot')&&li>0&&h.hairline==='normal'&&r()<.4;
+  if(h.beard===2)h.beard=+pick({2:1,3:1.5,4:.9});
+  let best=-1;
+  for(let i=0;i<16;i++){const f=Head.face(r),d=Math.min(9,...mates.filter(q=>q.look&&q.look.head).map(q=>FACE_K.filter(k=>q.look.head[k]!==f[k]).length));if(d>best){best=d;Object.assign(h,f)}}
+  h.eyeCol=pick(sk>4?{dark:3,brown:3,hazel:.4}:sk>2?{dark:1.5,brown:3,hazel:1.2,green:.5}:{brown:2.4,dark:.6,hazel:1,green:1,blue:1.8,grey:.8});
+  h.freckles=sk<3&&r()<(h.hair==='#9c4524'?.7:.15);h.lines=age>=34?2:age>=30?1+(r()<.25):+(r()<.08);
+}
 function lookOf(ti,m,mates){
   const r=lrng(52711+ti*1009+m.no*7919),pick=w=>{let x=r()*w.reduce((s,v)=>s+v,0);for(let i=0;i<w.length;i++)if((x-=w[i])<0)return i;return w.length-1},tenth=()=>Math.round(r()*10)/10;
   for(let n=0;;n++){
@@ -714,7 +729,9 @@ function lookOf(ti,m,mates){
     const head={seed:r()*1e9|0,skin:SKIN8[sk],hair:HAIRC[hc],length:HLEN[li],texture:HTEX[tx],volume:tenth(),fringe:r()<.5?0:tenth(),parting:['none','left','right','centre'][pick([3,1.5,1.5,li>=3?1.5:.6])],
       tied:['none','ponytail','bun'][tied],hairline:['normal','receding','bald'][hl],shaved:(li===2||li===3||tied>0)&&r()<.3,beard,tache:beard!==1&&r()<.07};
     const st=window.Head?Head.label(head):head.length;
-    const L={skin:SKIN8[sk],hc,style:st,beard,hair:HAIRC[hc],head,boots:r()<.7?'#161616':r()<.45?'#ececec':BOOTC[r()*5|0],ls:r()};
+    if(window.Head)faceOf(ti,m,mates,head,sk,li,tx);
+    const L={skin:SKIN8[sk],hc,style:window.Head?Head.label(head):st,beard:head.beard,hair:HAIRC[hc],head,boots:r()<.7?'#161616':r()<.45?'#ececec':BOOTC[r()*5|0],ls:r()};
+    if(window.Body)L.body=Body.vary(lrng(31337+ti*1009+m.no*7919),m.h);   // his own proportions (drawing only)
     L.key=sk+'.'+hc+'.'+st+'.'+beard;
     if(n>60||!mates.some(q=>q.look&&q.look.key===L.key))return L}
 }
@@ -3237,7 +3254,7 @@ function bodyPose(o,B,clip,place,yaw){
 const lumi=c=>{const n=parseInt(c.substr(1),16);return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255)};
 function drawBody(p){
   const m=p.m,t=p.team;if(!m)return drawPlayer(p);
-  if(!p.anim||p.anim.m!==m){p.anim=new Body.Anim(Body.make(m.h||182,m.w||75));p.anim.m=m;p.anim.fresh=true;p.lk={}}
+  if(!p.anim||p.anim.m!==m){p.anim=new Body.Anim(Body.make(m.h||182,m.w||75,1,m.look&&m.look.body));p.anim.m=m;p.anim.fresh=true;p.lk={}}
   const a=p.anim,clip=clipFor(p,a);
   if(!clip){a.fresh=true;a.name=null;a.lt=G.t;return drawPlayer(p)}
   let yaw=Math.atan2(p.fy,p.fx);if(clip[7]!=null)yaw=a.dy=clip[7];else if(a.dy!=null){const d=angD(yaw,a.dy);yaw=a.dy=a.dy+d*Math.min(1,clamp(G.t-a.lt,0,.1)*7);if(Math.abs(d)<.1)a.dy=null}   // after a dive he turns back while he gets up
@@ -3289,7 +3306,7 @@ function drawOfficial(o,i,flag){
 }
 // the player page: the man standing (idle) as the camera would see him from in front, at 84 px a metre, so a tall man stands taller
 function pageMan(c,m,t,cx,cy){
-  const B=Body.make(m.h||182,m.w||75),q=Body.sample(B,'idle',0,{}),k=84/20,gk=m.zone==='ΤΦ',lk=m.look||{};
+  const B=Body.make(m.h||182,m.w||75,1,m.look&&m.look.body),q=Body.sample(B,'idle',0,{}),k=84/20,gk=m.zone==='ΤΦ',lk=m.look||{};
   const sk=Body.solve(B,q,{x:0,y:0,yaw:Math.atan2(1,.45)}),pts=Body.project(sk,(x,y,z)=>[cx+x*k,cy+y*k*.35-z*k,k*(1+y*.002)],20);
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(cx,cy,30,8,0,0,7);c.fill();
   const shirt=gk?GK_SHIRT[0]:TEAMS[t.ti][1];
@@ -3307,7 +3324,7 @@ function gfxWatch(ms,el){return;   // the user, 2026-12-20: never switch the gra
 const bodySafe=f=>function(...a){if(!BODY)return;try{return f.apply(this,a)}catch(e){BODY=false;console.error('Γραφικά: το μοντέλο σώματος απέτυχε, «Απλά» γραφικά',e)}};
 function drawLeaver(l){
   const m=l.m,t=l.team;
-  if(!l.anim){l.anim=new Body.Anim(Body.make(m.h||182,m.w||75));l.anim.fresh=true;l.px=l.x;l.py=l.y;l.yaw0=Math.PI/2;l.lk=Object.assign({},m.look||{})}
+  if(!l.anim){l.anim=new Body.Anim(Body.make(m.h||182,m.w||75,1,m.look&&m.look.body));l.anim.fresh=true;l.px=l.x;l.py=l.y;l.yaw0=Math.PI/2;l.lk=Object.assign({},m.look||{})}
   const dx=l.x-l.px,dy=l.y-l.py,dt=clamp(G.t-(l.anim.lt??G.t),0,.1);if(hyp(dx,dy)>.5)l.yaw0=Math.atan2(dy,dx);l.vx=dt>0?dx/dt:0;l.vy=dt>0?dy/dt:0;l.px=l.x;l.py=l.y;
   const v=hyp(l.vx,l.vy)/20,clip=l.pose==='protest'||l.pose==='plead'?['protest',1,0,9]:v<.35?['idle',1,0,9]:['walk',1,0,9];
   const pts=bodyPose(l,l.anim.B,clip,{x:l.x/20,y:l.y/20,yaw:l.yaw0},l.yaw0);
@@ -4882,7 +4899,7 @@ function testShots(seed,out,fails){
   // the foot at the ball in the frame the ball leaves (the drawn body: clipFor + bodyPose, as drawBody does), for every kind of strike
   if(BODY){const kinds=[['drive','green'],['power','yellow'],['placed','blue'],['curler','green',1],['trivela','green',-1],['knuckle','yellow'],['chip','green']],res=[];
    for(const [kind,zone,curl] of kinds){const p=labV2(seed);striker(p);const t=G.teams[0],gx=goalX(t);Object.assign(p,{x:gx-t.dir*420,y:CY+40,vx:0,vy:0});setFace(p,t.dir>0?0:Math.PI);take(p);p.hold=9;ballStep(0);
-     p.anim=new Body.Anim(Body.make(p.m.h||182,p.m.w||75));p.anim.m=p.m;p.anim.fresh=true;
+     p.anim=new Body.Anim(Body.make(p.m.h||182,p.m.w||75,1,p.m.look&&p.m.look.body));p.anim.m=p.m;p.anim.fresh=true;
      request(p,kind==='chip'?'chip':'shoot',{blue:.1,green:.4,yellow:.8}[zone],1,0,0);if(p.req)p.req.plan={kind,curl:curl||0};let d=null,wu=0,cl='';
      for(let i=0;i<40&&d==null;i++){simStep(1/60);const yaw=Math.atan2(p.fy,p.fx),clip=clipFor(p,p.anim);if(clip){bodyPose(p,p.anim.B,clip,{x:p.x/20,y:p.y/20,yaw},yaw);cl=clip[0]}if(p.req&&p.req.hold!=null)wu++;
        if(!G.ball.owner&&G.ball.by===p){const b=G.ball,bx=(b.x-b.vx/60)/20,by=(b.y-b.vy/60)/20,pt=j=>[BSK[3*j],BSK[3*j+1],BSK[3*j+2]],ds=[BP.toR,BP.anR,BP.heR].map(j=>{const q=pt(j);return Math.hypot(q[0]-bx,q[1]-by,q[2]-.11)});d=Math.min(...ds)}}

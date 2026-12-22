@@ -24,8 +24,10 @@ const SKIN = ['#f6d5b8', '#eec39a', '#e0ac7e', '#c98d5f', '#b07448', '#8d5a3b', 
 const STEP = [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1];
 // name, key, label, values
 const PARS = [['length', 'l', 'Μήκος', Head.LENGTHS], ['texture', 't', 'Υφή', Head.TEXTURES], ['volume', 'v', 'Όγκος', STEP], ['parting', 'p', 'Χωρίστρα', Head.PARTINGS], ['fringe', 'f', 'Φράντζα', STEP],
-  ['tied', 'k', 'Δεμένα', Head.TIED], ['hairline', 'h', 'Γραμμή μαλλιών', Head.HAIRLINES], ['shaved', 's', 'Ξυρισμένα πλάγια', [false, true]], ['beard', 'b', 'Μούσι', [0, 1, 2]], ['tache', 'm', 'Μουστάκι', [false, true]],
-  ['hair', 'c', 'Χρώμα μαλλιών', HAIR], ['skin', 'x', 'Δέρμα', SKIN], ['seed', 'd', 'Σπόρος', null]];
+  ['tied', 'k', 'Δεμένα', Head.TIED], ['pattern', 'o', 'Χτένισμα', Head.PATTERNS], ['hairline', 'h', 'Γραμμή μαλλιών', Head.HAIRLINES], ['shaved', 's', 'Ξυρισμένα πλάγια', [false, true]], ['fade', 'w', 'Σβήσιμο (fade)', [false, true]], ['band', 'j', 'Κορδέλα', [null, '#f2f2f2', '#1b1b1b', '#c8242b']], ['beard', 'b', 'Μούσι', [0, 1, 3, 2, 4]], ['tache', 'm', 'Μουστάκι', [false, true]],
+  ['hair', 'c', 'Χρώμα μαλλιών', HAIR], ['skin', 'x', 'Δέρμα', SKIN], ['seed', 'd', 'Σπόρος', null],
+  // the face: chosen with the arrows
+  ...Object.entries({ face: 'Πρόσωπο', jaw: 'Σαγόνι', eyes: 'Μάτια', eyeSize: 'Μέγεθος ματιών', eyeGap: 'Απόσταση ματιών', eyeCol: 'Χρώμα ματιών', brows: 'Φρύδια', browLine: 'Γραμμή φρυδιών', nose: 'Μύτη', mouth: 'Στόμα', ears: 'Αυτιά', cheeks: 'Ζυγωματικά', lines: 'Ρυτίδες', freckles: 'Φακίδες' }).map(([k, l]) => [k, '', l, Head.FACE[k]])];
 const S = { p: Head.norm(Head.random(+QS.get('seed') || 3)), sel: 0, yaw: (+QS.get('yaw') || 30) * RAD, spin: false, grid: QS.has('grid'), game: QS.has('game'), page: +QS.get('page') || 0, cost: null };
 for (const [n, , , vals] of PARS) if (QS.has(n)) { const q = QS.get(n); S.p[n] = vals ? vals.find(v => String(v) === q) ?? S.p[n] : +q; }
 S.p = Head.norm(S.p);
@@ -74,12 +76,13 @@ function frame() {
   // the parameters
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(mw, 0, pw, H);
   text(Head.label(par), mw + 14, 28, '#ffe14d', 'bold 15px Verdana,Tahoma,sans-serif');
+  const RH = Math.min(26, (H - 190) / PARS.length);
   PARS.forEach(([n, key, lab, vals], i) => {
-    const y = 60 + i * 26, v = par[n]; if (i === S.sel) { ctx.fillStyle = 'rgba(255,225,77,.22)'; ctx.fillRect(mw + 6, y - 17, pw - 12, 24); }
-    text(key.toUpperCase(), mw + 14, y, '#ffe14d'); text(lab, mw + 40, y); if (n === 'hair' || n === 'skin') { ctx.fillStyle = v; ctx.fillRect(mw + 200, y - 13, 60, 16); } else text(String(v), mw + 200, y, '#fff');
+    const y = 50 + i * RH, v = par[n]; if (i === S.sel) { ctx.fillStyle = 'rgba(255,225,77,.22)'; ctx.fillRect(mw + 6, y - RH * .72, pw - 12, RH); }
+    text(key.toUpperCase(), mw + 14, y, '#ffe14d'); text(lab, mw + 40, y); if (n === 'hair' || n === 'skin') { ctx.fillStyle = v; ctx.fillRect(mw + 200, y - RH * .55, 60, RH * .62); } else text(String(v), mw + 200, y, '#fff');
   });
   const bad = Head.valid(par), h = Head.of(par);
-  text(bad ? 'ΛΑΘΟΣ: ' + bad : 'τρίχες ' + h.all().length + ' · τούφες ' + h.locks.length + ' · κάτω άκρη z ' + h.low().toFixed(2), mw + 14, 60 + PARS.length * 26 + 8, bad ? '#ff8080' : '#bcd0bc', '12px Verdana,Tahoma,sans-serif');
+  text(bad ? 'ΛΑΘΟΣ: ' + bad : 'τρίχες ' + h.all().length + ' · τούφες ' + h.locks.length + ' · κάτω άκρη z ' + h.low().toFixed(2), mw + 14, 50 + PARS.length * RH + 4, bad ? '#ff8080' : '#bcd0bc', '12px Verdana,Tahoma,sans-serif');
   ['↑ ↓ παράμετρος · ← → τιμή (ή το γράμμα της)', 'Q E γύρισμα · Space περιστροφή', 'R τυχαίο κεφάλι · G 24 τυχαία κεφάλια', 'B κόστος · Esc από την αρχή'].forEach((s, i) => text(s, mw + 14, H - 78 + i * 19, '#bcd0bc', '12px Verdana,Tahoma,sans-serif'));
   if (S.cost) text('κόστος: ' + S.cost.game.toFixed(1) + ' µs το κεφάλι στο παιχνίδι, ' + S.cost.close.toFixed(1) + ' µs κοντινό', mw + 14, H - 100, '#fff', '12px Verdana,Tahoma,sans-serif');
 }
