@@ -682,8 +682,8 @@ function playAb(m,form,k){
 }
 const playOv=(m,form,k)=>Math.round(rateAt(m,roleOf(form,k)));
 const CARD_EF=330,CARD_RK=360;   // offender speed (px/s): a slide from behind faster = excessive force (30 % of those); a late lunge faster = reckless
-const SHOT_EZ=62,SHOT_E=[.39,.5,1.15,0,0];   // shot error (v6): base, slope on (1 − accuracy), extra slope past .15 (a poor finisher), a poor finisher's height error (px/s per point past .12) and everyone's (px/s) on a placed shot
-const shotErr=acc=>{const u=Math.max(0,1-acc);return SHOT_E[0]+SHOT_E[1]*u+SHOT_E[2]*Math.max(0,u-.15)};
+const SHOT_EZ=62,SHOT_E=[.29,.45,2.2,0,0];   // shot error (v6): base, slope on (1 − accuracy), extra slope past .25 (a poor finisher), a poor finisher's height error (px/s per point past .12) and everyone's (px/s) on a placed shot
+const shotErr=acc=>{const u=Math.max(0,1-acc);return SHOT_E[0]+SHOT_E[1]*u+SHOT_E[2]*Math.max(0,u-.25)};
 const BUDGET=20*72,SHOOT_R=460,SV1V1=[.05,.5,.3,.36,.15],CHIP1=[-.05,.3,.3],FWD=[.18,3,.08],BACK=.75;   // CPU: forward pass chance per look, opponents near for a crowded side, switch chance   // one-on-one save: base, and how much a keeper close to the shooter adds
 const FITK=1/21000;   // fitness lost per px run, per minute of match length: the user (2026-12-19) remembers the best ending near ¾, the rest near .4 (measured median .55)   // every squad: the same total overall, within 2 %
 function lrng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1243,10 +1243,10 @@ function flySim(o,gx){
 // ---------- the strike (the user 2026-12-19: spectacular shots, «the magic of football», even when they miss) ----------
 // the kinds (docs/shots.md §6.1): v launch px/s from the weakest to the strongest Δύναμη σουτ, z height at the goal line px, l lift px/s², w knuckle wobble px/s²
 // lc a steady lift px/s² (the backspin of a struck ball: it is what keeps a drive flat and lets a power shot still climb at the goal)
-const SK={placed:{v:[470,560],z:[4,14],l:0,lc:0},drive:{v:[620,720],z:[6,20],l:0,lc:60},power:{v:[780,900],z:[14,37],l:0,lc:110},red:{v:[800,920],z:null,l:0,lc:110},
+const SK={placed:{v:[470,560],z:[4,14],l:0,lc:0},drive:{v:[620,720],z:[6,20],l:0,lc:60},power:{v:[780,900],z:[16,42],l:0,lc:110},red:{v:[800,920],z:null,l:0,lc:110},
   curler:{v:[540,650],z:[8,34],l:0,lc:0},trivela:{v:[580,700],z:[8,34],l:0,lc:0},knuckle:{v:[670,770],z:[16,38],l:110,lc:30,w:1150},topfk:{v:[580,680],z:[22,40],l:-420,lc:0},
   volley:{v:[620,860],z:[6,24],l:-250,lc:0}};
-const DRAG=3e-4,KN_W=12,SH_EZ={blue:.5,green:.6,yellow:.85,red:1.6},SH_EH=.3;   // the error's scale by zone (sideways), and of the height   // air drag (half the real value), the wobble's rad/s (about 3 turns over a 1 s flight)
+const DRAG=3e-4,KN_W=12,SH_EZ={blue:.5,green:.6,yellow:.85,red:.9},SH_EH=.3;   // the error's scale by zone (sideways), and of the height   // air drag (half the real value), the wobble's rad/s (about 3 turns over a 1 s flight)
 // which strike (docs/shots.md §3): the bar's zone, curl held at a set piece (+ to his left), the far post for a fine curler, a long hard one from a strong shooter = the knuckleball
 function shotPlan(p,o){
   const t=p.team,b=G.ball,gx=o.gx!=null?o.gx:goalX(t),dx=gx-b.x,yA=b.y+Math.tan(o.ang)*dx,D=hyp(dx,yA-b.y),zone=o.zone;
@@ -1459,10 +1459,10 @@ function challenge(p,c,lvl){
   if(lvl===1){p.pose='leg';p.poseT=.3;
     if(dist(p,b)<PR+24&&rnd()<.28+.27*p.a.tck-.1*c.a.dri){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
     p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
-    if(rulesOn()&&rnd()<(behind?.4:.08)*aggF(p)){foul(p,c,'trip');return}
+    if(rulesOn()&&rnd()<(behind?.23:.08)*aggF(p)){foul(p,c,'trip');return}
     unbalance(c,.15,'poke');return}
   if(lvl===2){ev('challenge',t,{level:2});ev('push',t,{fair:true});
-    if(rulesOn()&&rnd()<(behind?.8:.2)*aggF(p)){foul(p,c,'push');return}
+    if(rulesOn()&&rnd()<(behind?.72:.2)*aggF(p)){foul(p,c,'push');return}
     unbalance(c,.35+.35*Math.max(0,p.a.str-c.a.str+(p.a.w-c.a.w)*.004),'push');return}
   // mashing: he loses control, the attacker goes down, always a foul (a card for five or more, or for stopping a clear run)
   p.pullT=.6;ev('challenge',t,{level:lvl});ev('push',t,{fair:false,pulled:true});
@@ -2097,7 +2097,7 @@ function human(p,t,dt){
 // a touch ahead: at most .22 s of his sprint (.46 s for the first of a chain), longer and less straight for a loose dribbler; the ball is free until he gets there
 function touch(p,big,dir,key){   // key: the run-key knock-on (the human), the shorter one
   const b=G.ball,v=hyp(p.vx,p.vy),s=145*spdOf(p)*(!p.tired&&p.energy>0?KNR:1),cl=1-clamp((p.a.dri+p.a.ctl)/2,.5,1),cl2=1-clamp((p.a.dri+p.a.ctl)/2,.4,1);   // cl: how loose his touch is (Ντρίμπλα, Κοντρόλ)
-  const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.46:.22)*(.75+.25*p.a.acc))*(key?(big?1:1.5)*(.77+.33*cl2+1.17*cl2*cl2):.85+(big?2:5)*cl),se=big?s*.75:Math.max(v,s*.9);   // shorter (the user, 2026-12-19): largest gap about 2–3 m for a fine dribbler, 3.5–4 m average, 5 m poor; a chain touch never longer than the first   // never further than half a second of his sprint
+  const d=Math.min(big?125:clamp(45+(v-150)*.25,45,70)*(.7+.3*p.energy),s*(big?.48:.22)*(.75+.25*p.a.acc))*(key?(big?1:1.5)*(.77+.33*cl2+1.17*cl2*cl2):.85+(big?2:5)*cl),se=big?s*.75:Math.max(v,s*.9);   // shorter (the user, 2026-12-19): largest gap about 2–3 m for a fine dribbler, 3.5–4 m average, 5 m poor; a chain touch never longer than the first   // never further than half a second of his sprint
   // the run-key knock: a good dribbler knocks it away from the nearest man in front (up to 100° off his line): up to .4 rad (23°) at Ντρίμπλα/Κοντρόλ 100, none at 50; full inside 10 m, none from 15 m (the user 2026-12-19: skill must decide)
   let aw=0;if(key){const a1=dir!=null?dir:Math.atan2(p.fy,p.fx);let q0=null,qd=300;for(const q of opp(p.team).players)if(!q.gk&&!q.off&&!(q.stun>0)){const dq=dist(q,p);if(dq<qd&&Math.abs(angD(Math.atan2(q.y-p.y,q.x-p.x),a1))<100*DEG){qd=dq;q0=q}}
     if(q0)aw=-Math.sign(angD(Math.atan2(q0.y-p.y,q0.x-p.x),a1))*.4*clamp(((p.a.dri+p.a.ctl)/2-.5)*2,0,1)*clamp((300-qd)/100,0,1)}
@@ -2210,7 +2210,7 @@ function kickTarget(p,kind,ang,band){
   if(kind==='shoot'){const gx=goalX(t);return {d:Math.max(60,hyp(gx-b.x,CY-b.y)),mate:null}}
   const mate=band!=null&&G.kickPending!==t?pickBand(p,Math.cos(ang),Math.sin(ang),kind==='cross',band,kind):pickMate(p,Math.cos(ang),Math.sin(ang),kind==='cross',G.kickPending===t);
   if(!mate)return {d:kind==='pass'&&band!=null?[100,240,410][band]:kind==='cross'?[420,560,740][band??0]:[220,320,460][band??1],mate:null,space:true};
-  const d0=dist(mate,b),ft=kind==='cross'?1.2:clamp(d0/400,.2,1.1);   // where he will be when it arrives
+  const d0=dist(mate,b),ft=kind==='cross'?1.2:clamp(d0/520,.15,.9);   // where he will be when it arrives
   let tx=mate.x+mate.vx*ft,ty=mate.y+mate.vy*ft;
   if(kind==='through'){const ah=band!=null?[80,140,220][band]:120;tx=clamp(mate.x+mate.vx*.6+t.dir*ah,L+30,R-30);ty=clamp(mate.y+mate.vy*.6,PT+30,B-30)}   // how far ahead of him: the length of the press
   return {d:hyp(tx-b.x,ty-b.y),mate,tx,ty};
@@ -2272,8 +2272,8 @@ ev('turn-shot',t,{no:p.m.no});p.pose='turn';p.poseT=.45}
   ang+=(lob?(1-acc)*.32:(1-acc)*.27+Math.max(0,.76-p.a.lps)*.5)*rr(-1,1);   // a poor passer (Χαμηλή πάσα under about 70) much more   // how well it arrives: only the passer's stats and situation (a ground pass of 5–20 m is rarely far off)
   const inBox=lob&&mate&&(goalX(t)-mate.x)*t.dir<PBD+40&&Math.abs(mate.y-CY)<PBH,ft=.8/VF;   // a cross into the box arrives at head height
   const D=mate?tg.d:tg.space?tg.d:z.d,vz=inBox?(45+GR/2*ft*ft)/ft:lob?345*VF:0,need=inBox?flyV(D,ft):lob?flyV(D,2*vz/GR):mate?rollV(D,r.kind==='through'?160:ARR[0]+ARR[1]*D):rollV(D);   // into space: it stops there   // green: right on the receiver (a ground pass still has pace when it gets there)
-  const spd=need*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1));   // the weight is his too: a poor passer leaves it short or overhits it
-  kick(p,Math.cos(ang),Math.sin(ang),spd,vz,lob?'cross':'pass');
+  let spd=need*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1));if(!lob)spd=Math.min(spd,640);   // 27 m/s of our clock's 32: nobody passes along the ground harder than a shot   // the weight is his too: a poor passer leaves it short or overhits it
+  kick(p,Math.cos(ang),Math.sin(ang),spd,vz,lob?'cross':'pass');if(mate&&!lob&&hyp(mate.vx,mate.vy)>90)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};   // a ball played ahead of a running man: he keeps his stride and takes it there
   G.stats[lob?'crosses':'passes']++;t.st.passes++;
   ev(lob?'cross':'pass',t,{speed:Math.round(spd),c:+r.c.toFixed(2),acc:+acc.toFixed(2),zone,through:r.kind==='through'||undefined});
   if(r.first)ev('first-time',t);
@@ -2335,6 +2335,7 @@ function chase(p,spr){
   const e1=stopD(hyp(b.vx,b.vy))/(hyp(b.vx,b.vy)||1),sx=b.x+b.vx*e1,sy=b.y+b.vy*e1;
   if(b.vx*(p.x-b.x)+b.vy*(p.y-b.y)>0){   // run to meet it: the first point of its path he reaches before the ball does (else where it stops)
     const v=hyp(b.vx,b.vy),s0=sp(p)*(spr?1.3:1);let q={x:sx,y:sy};
+    const at=p.team.passAt;if(at&&b.lastTeam===p.team&&p.team.passTo===p&&b.z<=0&&!o2near(p)&&(at.x-p.x)*b.vx+(at.y-p.y)*b.vy>20*v&&v>120)return go(p,at.x,at.y,spr);   // played into his run: on to it, not back to meet it
     if(b.lastTeam===p.team&&p.team.passTo===p&&p.team.human==null&&b.z<=0&&v>200&&!o2near(p)&&rollDist(v)>((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/v+30)q=segPoint(p,b,q);   // our pass to him: he steps onto its line, he does not run back to meet it
     else if(b.z<=0&&v>30)for(let k=1;k<=10;k++){const f=k/10,P={x:b.x+(sx-b.x)*f,y:b.y+(sy-b.y)*f},tb=f>=.999?9:b.kind==='touch'?-Math.log(1-f)/TF:rollT(v,f*rollDist(v));if(dist(p,P)/s0<=tb){q=P;break}}
     else q=segPoint(p,b,q);
@@ -2741,7 +2742,7 @@ function kick(p,dx,dy,spd,vz,kind){
   const b=G.ball,m=hyp(dx,dy)||1;
   Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,spin:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,chDec:null,svd:null,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
   if(G.kickPending===p.team)G.kickPending=null;
-  p.noBall=.3;p.charging=null;sfx('kick',clamp((hyp(spd,vz)-120)/600,0,1));
+  p.team.passAt=null;p.noBall=.3;p.charging=null;sfx('kick',clamp((hyp(spd,vz)-120)/600,0,1));
   if(G.log&&p.team.human!=null&&(logOn(p)||LOGR&&LOGR.set)){const rk=G.restart?G.restart.kind:LOGR&&LOGR.set;logAct(p,rk?'εκτέλεση '+SET_N[rk]:{shot:'σουτ',pass:'πάσα',cross:'σέντρα',through:'κάθετη',clear:'διώξιμο',throw:'ρίξιμο'}[kind]||kind||'χτύπημα')}
   LOGR=null;
 }
@@ -3920,7 +3921,7 @@ function storeTac(t,n){if(n==null)n=t.tSlot||0;if(!Array.isArray(TACS[t.ti]))TAC
 function useTac(t,n){
   const s=tacOf(t,n);if(!s)return '';
   t.tSlot=n;t.tDirty=false;setForm(t,s.form);if(G&&t.players.length)setStance(t,s.stance);else t.stance=s.stance;t.tac=tacFrom(s,t.ti);t.man=null;t.marks=Array.isArray(s.marks)?s.marks.filter(p=>Array.isArray(p)&&p.length===2).slice(0,2):[];
-  const inn=s.lineup.filter(i=>!t.lineup.includes(i)),ok=!t.live||!t.players.some(p=>p.off)&&inn.length<=t.subsLeft&&!(t.limit&&inn.some(i=>t.roster[i].off));
+  const inn=s.lineup.filter(i=>!t.lineup.includes(i)),ok=!t.live||!t.players.some(p=>p.off)&&inn.length<=t.subsLeft&&!(t.limit&&inn.some(i=>t.roster[i].off))&&!(t.live&&inn.some(i=>homeOf(t).includes(t.roster[i].no)));
   if(ok)s.lineup.forEach((i,k)=>{if(t.lineup[k]!==i)swapNo(t,t.roster[t.lineup[k]].no,t.roster[i].no)});
   return T('Τακτική ')+(n+1)+': '+s.form+' · '+T(STANCE[s.stance][0])+(ok?'':T(' (δεν φτάνουν οι αλλαγές: άλλαξε μόνο το σχήμα)'));
 }
@@ -4721,7 +4722,7 @@ function check(proj){
   if(b.x<L-NET-1||b.x>R+NET+1||b.y<PT-BR-2||b.y>B+BR+2||b.z<0)return 'μπάλα έξω '+b.x.toFixed(0)+','+b.y.toFixed(0);   // a ball just over a line is out of play this very step
   for(const p of G.all){
     if(![p.x,p.y,p.vx,p.vy,p.energy].every(isFinite))return 'μη πεπερασμένος παίκτης';
-    if(p.x<L-30||p.x>R+30||p.y<PT-30||p.y>B+30)return 'παίκτης έξω';   // a thrower or corner taker stands just outside
+    if((p.x<L-30||p.x>R+30)&&!(Math.abs(p.y-CY)<GH+10&&p.x>L-80&&p.x<R+80)||p.y<PT-30||p.y>B+30)return 'παίκτης έξω';   // a thrower or corner taker stands just outside
   }
   if(proj){const keep=cam.i;
     for(cam.i=0;cam.i<CAMS.length;cam.i++){updateCam(1);
@@ -5850,7 +5851,7 @@ function testTac(seed,out,fails){
   const want=JSON.stringify(TACS[t.ti][2]);TACS={};loadOpts();const back=JSON.stringify(tacOf(t,2))===want;
   out.push('    Μετά από φόρτωση: θέση 3 '+(back?'ίδια':'ΧΑΘΗΚΕ'));F(back,'η αποθηκευμένη τακτική δεν κρατήθηκε μετά από φόρτωση');
   // substitution limit (3): four newcomers change only the shape; two count as two substitutions
-  const bench=t.roster.map((m,i)=>i).filter(i=>!t.lineup.includes(i)&&t.roster[i].zone!=='ΤΦ'),lu=t.lineup.slice(),slot=(n,f,s)=>{const l=lu.slice();for(let i=0;i<n;i++)l[6+i]=bench[i];TACS[t.ti][0]={form:f,stance:s,defence:0,lineup:l}};
+  const bench=subsOf(t).filter(i=>t.roster[i].zone!=='ΤΦ'),lu=t.lineup.slice(),slot=(n,f,s)=>{const l=lu.slice();for(let i=0;i<n;i++)l[6+i]=bench[i];TACS[t.ti][0]={form:f,stance:s,defence:0,lineup:l}};
   slot(4,forms[2],3);game.tactic(1);const over=t.form===forms[2]&&t.stance===3&&t.lineup.join()===lu.join()&&t.subsLeft===3&&/αλλαγές/.test(G.msg),om=G.msg;
   slot(2,forms[1],1);game.tactic(1);const two=t.form===forms[1]&&t.stance===1&&t.lineup.join()===TACS[t.ti][0].lineup.join()&&t.subsLeft===1;
   out.push('    Όριο αλλαγών: 4 νέοι → '+(over?'μόνο σχήμα, «'+om+'»':'ΛΑΘΟΣ')+' · 2 νέοι → '+(two?'έγιναν, μένει 1 αλλαγή':'ΛΑΘΟΣ'));

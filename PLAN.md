@@ -2582,11 +2582,21 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - the passes;
   - the shots.
 
+### The big day of requests, as built (the user, 2026-12-22)
+
+- **Set pieces.** Free kicks and corners from behind the taker, in third person, only while the kick is being taken; the line shows, mates stand for the cross or the short pass, opponents block. Q gives the curl (the amount from Φάλτσο). A penalty has side and power only, no line; red goes out. The map stays visible, and the tactic key still works: it also decides how many go up for a corner (`CORNUP`).
+- **Tactics that the engine plays** (they were only labels): Άμυνα Ζώνη / Παίκτη-παίκτη / Πούλμαν / Πίεση ψηλά, Ανάπτυξη Πάσα-πάσα / Αντεπιθέσεις / Σέντρες / Κάθετες / Μακρινές μπαλιές, Επίθεση από Πλάγια / Κέντρο / Και τα δύο.
+- **Fouls and cards.** Advantage 2.5 s, then the foul is given back with its card at the next stoppage; the last man is a red card, except a genuine try for the ball in the box (penalty and yellow, as in the laws of the game).
+- **Replays.** After a goal always; near misses, posts, saves, cards and clashes at most once in 25 s; slow motion at the key moment and a second angle. V saves a video (MP4 or WebM), also during play.
+- **Travelling squad.** The eleven and 7 substitutes (`BENCHN`) go to the match. Below the white line of the plan are the men who stay at home: they cannot come on, and they are back to full fitness for the next league or cup match (an unused substitute gains .1, a man who played recovers to .8). Automatic choice: banned, then most tired and weakest; one keeper always travels.
+- **The grass, measured.** Sources: FIFA's natural pitch rating (a ball leaving the 1 m ramp at 3.2 m/s rolls 4–10 m; a ball dropped from 2 m comes back up .6–1.0 m), the ISSS ball-roll report 2004 (the deceleration grows with the speed, about a + b·v), and Mjällby's tracking data in arXiv 2210.16474 (passes start at 16.2 m/s on average and slow by 7.9 m/s²; one club only). Our clock runs × 1.2, so speeds × 1.2 and accelerations × 1.44. Before: a fast ball kept its pace too long, a slow one stopped too soon (2 m instead of 4) and a drop from 2 m came back only .47 m.
+- **The measuring pitch.** Key M in practice and in a replay: 1 m squares on the ground and in height behind the goal, the path of the ball with metres, an X at every bounce, speed, time, height and roll.
+
 ## Future list
 
 - **How far the browser can go (the user's question, 2026-12-19).** We keep this code; it was built from zero in 3 days and is worth keeping, also for others to play.
   - **Physics:** plenty of room. 22 men and one ball are cheap; real gravity, drag, spin, bounces and body collisions all fit. A WASM physics library (e.g. Rapier, open source) is there if ever needed.
-  - **Graphics:** a 3D renderer (Three.js, open source, WebGL / WebGPU) can draw our skeleton as real 3D bodies, with lights, shadows and a free TV camera, on normal PCs. The current 2D drawing stays as the fallback for old school PCs.
+  - **Graphics:** a 3D renderer (Three.js, open source, WebGL / WebGPU) can draw our skeleton as real 3D bodies, with lights, shadows and a free TV camera, on normal PCs. The current 2D drawing stays as the fallback for old school PCs. The user, 2026-12-22: the game as it is runs without trouble on the school's PCs, so the 2D version must stay as light as now, and 3D is a separate option («Γραφικά: 2D / 3D»).
   - **Sound:** the Web Audio API.
   - **Controllers:** up to 4.
   - **Summer 2027 project (the user):** the network multiplayer below, and **a commentator's voice for the match**, made with Mistral's models: the commentary comes from the match events (the log already has them), and the speech from a voice model. The voice is our own, not an imitation of a real commentator. The next generation of models may also do more for the graphics; we will see then.
