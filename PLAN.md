@@ -2632,3 +2632,6 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - **Weather (simulation first, not only a look):** on a wet pitch the ball skids and runs faster along the ground, and players slip more in a slide. Rain is drawn on top. *Done in 2D: see «Stadiums, weather, day and night».*
   
   **A 2D step that can come sooner:** a goal-celebration close-up in our current style, the same scene as above, with the other close-ups.
+
+## Later (the user, 2026-12-22)
+- **Funny advertising boards.** The boards are only colour now. Put invented, humorous advertisements on them (made-up shops and products, no real brand), readable at the default camera, in Greek and English, a few that change. After the game itself is right: the engine comes first.
