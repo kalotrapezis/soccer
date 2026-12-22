@@ -2983,7 +2983,7 @@ const BODY=!!(window.Body&&Body.draw2d&&window.Head);if(BODY){Body.draw2d.shadow
 const BSK=BODY&&new Float64Array(Body.NP*3),BPR=BODY&&new Float64Array(Body.NP*3),BI=BODY?Body.IX:{},BP=BODY?Body.PI:{};
 const newGfx=()=>BODY&&!OPT.gfx&&!(G&&G.gfxLow);   // gfxLow: this match only (a slow computer), never saved
 const OLDP={dive:1,overhead:1};   // no clip yet (diving header, overhead kick) and the tricks: today's drawing for those frames
-const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,header:1,chest:.85,tackle:.8,'throw-in':1.25,'gk-roll':1.2,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
+const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,header:1,chest:.85,tackle:.8,'throw-in':1.25,'gk-roll':1.2,'gk-throw':1,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
 const KICKC={shoot:'shot',shot:'shot',chip:'lofted',cross:'lofted',clear:'lofted',lob:'lofted',long:'lofted',throw:'gk-roll'};
 // the clip for the man's state (body/README «Mapping from the game's state to clips»): [name, side, start t, hold t at most, arms, rate]; null = today's drawing
 function clipFor(p,a){
@@ -2992,12 +2992,13 @@ function clipFor(p,a){
   const lying=p.stun>0&&p.lunge<=0&&!pose&&!(p.stun<=.3&&v>1.5);
   if(p.lunge>0||cur==='slide'&&p.stun>0)return ['slide',1,0,9,null,2.2];   // the engine's slide is about .55 s, the clip's 2.2 s
   if(p.diving||pose==='gkdive'||pose==='fingertip'||pose==='tip'||pose==='smother'||cur==='gk-dive'&&(p.stun>0||p.dive>0)){
-    const dx=(p.dx!=null?p.dx-p.x:0),dy=(p.dy!=null?p.dy-p.y:0);return ['gk-dive',dx*p.fy-dy*p.fx>=0?1:-1,pose==='smother'?.8:.15,p.diving?9:1.25,null,p.diving?1.7:1]}   // the engine's dive reaches the ball in about .3 s
+    const dx=(p.dx!=null?p.dx-p.x:0),dy=(p.dy!=null?p.dy-p.y:0);return ['gk-dive',dx*p.fy-dy*p.fx>=0?1:-1,pose==='smother'?.8:.15,p.diving?9:1.25,pose==='fingertip'||pose==='tip'?'push':null,p.diving?1.7:1]}   // the engine's dive reaches the ball in about .3 s
   if(p.stumT>0||p.fallT>0||pose==='ground'||lying)return ['fall',1,p.stumT>0?0:p.fallT>0?.25:.75,1.2,null,1.3];
   if(pose==='carry'){const q=gait(p,a,v,false);q[4]='carry';return q}   // the keeper walking with it against his chest
   if(pose==='catch'||pose==='hug'||pose==='hold')return ['gk-catch',1,pose==='hold'?1.3:.25,9];
-  if(pose==='roll'||pose==='throw')return ['gk-roll',foot,.5,9];
-  if(pose==='bend')return ['gk-catch',1,.85,.95];   // placing the ball: the catch's crouch
+  if(pose==='roll')return ['gk-roll',foot,.6,9];
+  if(pose==='throw')return ['gk-throw',foot,.34,9];
+  if(pose==='bend')return ['place',1,.1,.5];   // placing the ball
   if(pose==='header'||pose==='clear-header')return ['header',1,.45,9];
   if(pose==='volley'||pose==='turn')return ['shot',foot,.3,9];
   if(pose==='chest')return ['chest',1,.35,9];
@@ -3024,19 +3025,25 @@ function gait(p,a,v,own){
   if(Math.abs(c)<.5&&v<4)return ['jockey',s>0?-1:1,0,9];
   if(own)return ['dribble',p.m&&p.m.foot==='Α'?-1:1,0,9];
   return [v<2.2?'walk':v<5.9?'jog':v<8.4?'run':'sprint',1,0,9]}
-const ARMS={carry:[50,5,0,95,50,5,0,95],fists:[175,15,0,10,175,15,0,10],spread:[25,80,0,10,25,80,0,10],wave:[null,null,null,null,165,25,0,20],raise:[null,null,null,null,170,10,0,5],
-  point:[null,null,null,null,85,60,0,5],arms:[80,25,0,5,80,25,0,5],flag:[null,null,null,null,150,20,0,10]};
+// arm poses over a clip: left and right [flex, abd, rot, elbow], null = the clip's own; push: one hand to the ball (the other arm stays by him), mirrored with the dive
+const ARMS={carry:[-8,8,-14,76,-8,8,-14,76],fists:[166,-4,0,12,166,-4,0,12],spread:[25,80,0,10,25,80,0,10],push:[null,null,null,null,45,35,0,60],wave:[null,null,null,null,165,25,0,20],
+  raise:[null,null,null,null,172,8,0,4],down:[null,null,null,null,4,14,0,8]};
 // one man (or official): pick the clip, step it by the match time, solve and project with the game's camera; returns the projected points
 function bodyPose(o,B,clip,place,yaw){
   const a=o.anim,dt=clamp(G.t-(a.lt??G.t),0,.1),[name,side,t0,hold,arms,rate]=clip,v=hyp(o.vx||0,o.vy||0)/20;a.lt=G.t;
   a.wy=dt>0?angD(yaw,a.yaw??yaw)/dt:a.wy||0;a.yaw=yaw;
-  const acc=dt>0?(v-(a.pv??v))/dt:0;a.pv=v;a.acc=(a.acc||0)+(clamp(acc,-8,8)-(a.acc||0))*Math.min(1,dt*6);
-  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):Math.max(.4,Math.min(9.5,v))):undefined,side,acc:a.acc};
-  if(name!==a.name){a.play(name,o2,a.fresh?0:ACT_END[name]&&clip[6]!=null?.05:.15);if(t0)a.t=t0}else a.o=o2;a.fresh=false;
+  const v0=a.pv??v,acc=dt>0?(v-v0)/dt:0;a.pv=v;a.acc=(a.acc||0)+(clamp(acc,-8,8)-(a.acc||0))*Math.min(1,dt*6);
+  a.br=clamp((a.br||0)+(acc<-6&&v0>1.5?dt*15:-dt*2.4),0,1);   // braking: quickly in, then he settles for a third of a second
+  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):Math.max(.4,Math.min(12,v))):undefined,side,acc:a.acc,brake:a.br};
+  if(name!==a.name){a.play(name,o2,a.fresh?0:ACT_END[name]&&clip[6]!=null?.05:undefined);if(t0)a.t=t0}else a.o=o2;const fr=a.fresh;a.fresh=false;
   if(clip[6]!=null)a.t=Math.max(0,clip[6]-dt*(rate||1));   // a kick's wind-up: the clip time follows the engine
   const cyc=Body.isCycle(name);if(!cyc&&a.t>hold)a.t=hold;
   const q=a.update(dt*(rate||1),cyc?place:null);if(!cyc){q[0]=0;q[1]=0}   // the engine moves him: the clip's own travel is taken out
-  const A=ARMS[arms];if(A){for(let i=0;i<8;i++)if(A[i]!=null)q[BI.shFlexL+i]=A[i];if(arms==='wave')q[BI.shAbdR]=25+25*Math.sin(G.t*12)}
+  let A=typeof arms==='string'?ARMS[arms]:arms;if(A||a.ow){   // the arm pose comes in and goes out softly
+    if(arms==='push'&&side<0)A=A.slice(4).concat(A.slice(0,4));const w=a.ow||(a.ow=new Float64Array(8)),ov=a.ov||(a.ov=new Float64Array(8)),e=fr?1:Math.min(1,dt*13);
+    for(let i=0;i<8;i++){const on=A&&A[i]!=null;if(on)ov[i]=w[i]<.01?A[i]:ov[i]+(A[i]-ov[i])*e;w[i]+=((on?1:0)-w[i])*e;if(w[i]>.01)q[BI.shFlexL+i]+=(ov[i]-q[BI.shFlexL+i])*w[i]}
+    if(arms==='wave')q[BI.shAbdR]=25+25*Math.sin(G.t*12);
+    if(o.yaw0!=null&&arms!=='down'){const l=(q[BI.pitch]+q[BI.spFlex])*.8*Math.max(w[0],w[4]);q[BI.spFlex]-=l;q[BI.nkFlex]+=l*.6}}   // an official who signals on the run keeps his trunk up
   Body.solve(B,q,place,BSK);return Body.project(BSK,P,20,BPR)}
 const lumi=c=>{const n=parseInt(c.substr(1),16);return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255)};
 function drawBody(p){
@@ -3048,27 +3055,47 @@ function drawBody(p){
   if(p.gk&&t.kctl){ctx.strokeStyle='#ffe14d';ctx.lineWidth=2.5*k;ctx.beginPath();ctx.ellipse(sx,sy,16*k,6*k,0,0,7);ctx.stroke()}
   const L=p.lk,lk=m.look||(m.look=lookOf(t.ti|0,m,[])),shirt=p.gk?GK_SHIRT[t.i]:t.color,temp=G.env&&G.env.temp!=null?G.env.temp:18;
   Object.assign(L,lk);L.shirt=shirt;L.shorts=t.shorts;L.socks=shirt;L.num=m.no;L.numCol=lumi(shirt)>150?'#111':'#fff';L.gloves=p.gk?'#f4f4f4':null;
-  L.long=(lk.ls||0)<(p.gk?.6:.12)+(temp<8?.45:temp<14?.15:0);
+  L.long=(lk.ls||0)<(p.gk?.6:.12)+(temp<8?.45:temp<14?.15:0);L.hand=clip[0]==='gk-catch'&&a.t<.4?'gk-ready':clip[4]||clip[0];
   Body.draw2d(ctx,pts,a.B,L,20);
+  if(p.gk&&(clip[4]==='carry'||clip[0]==='gk-catch')&&G.ball.owner===p){const c=pts.slice();p.grip=()=>Body.draw2d.grip(ctx,c,a.B,L,20)}else p.grip=null;   // his hands go over the ball: draw() calls it after the ball
   drawTag(p,sx,Math.min(sy-46*k,pts[3*BP.head+1]-13*k));
 }
 // officials: their own black kit, a fixed look each; the card, the flag and the arm signals as arm poses
 const OFF_LOOK=[{skin:'#e0ac7e',hair:'#2e1d12',style:'receding',beard:0},{skin:'#c98d5f',hair:'#141414',style:'buzz',beard:1,beardCol:'#5a3a26'},{skin:'#eec39a',hair:'#8c8a86',style:'short',beard:0}];
+// an arm straight toward the world angle th, el degrees above the horizontal: [arms for bodyPose, is it his left]. The arm on that side does it (straight ahead: the right).
+function aimArm(o,th,el){
+  const az=-angD(th,o.yaw0),left=az>.35,e=el*DEG,y=Math.abs(Math.sin(az))*Math.cos(e)*(left||az<0?1:-1),x=Math.cos(az)*Math.cos(e),back=x<0,ab=Math.asin(clamp(y,-.5,1)),c=Math.max(.02,Math.cos(ab));
+  const f=Math.atan2(back?-x/c:x/c,-Math.sin(e)/c*(back?-1:1))/DEG,arm=[clamp(f,-60,180),(back?Math.PI-ab:ab)/DEG,0,3],no=[null,null,null,null];return [left?arm.concat(no):no.concat(arm),left]}
+// the signals (docs/referee-signals.md) from what the engine already says: r.arms advantage, r.point free kick, r.raise / r.card card, a.flag assistant (which one: the restart that is on)
 function drawOfficial(o,i,flag){
   if(!o.anim){o.anim=new Body.Anim(Body.make([181,177,184][i],[76,72,79][i]));o.anim.fresh=true;o.yaw0=Math.PI/2}
-  const v=hyp(o.vx||0,o.vy||0),b=G.ball,dt=clamp(G.t-(o.anim.lt??G.t),0,.1),want=v>8?Math.atan2(o.vy,o.vx):Math.atan2(b.y-o.y,b.x-o.x);
-  o.yaw0+=angD(want,o.yaw0)*Math.min(1,dt*(v>8?10:4));
-  const fx=Math.cos(o.yaw0),fy=Math.sin(o.yaw0),c=v<7?null:Math.cos(Math.atan2(o.vy,o.vx)-o.yaw0),vm=v/20;
-  const card=o.card&&(o.card.c||o.card),arms=o.raise?'raise':o.point?'point':o.arms>0?'arms':flag?'flag':null;
-  const clip=vm<.35?['idle',1,0,9,arms]:c!=null&&c<-.35?['backpedal',1,0,9,arms]:c!=null&&Math.abs(c)<.5?['jockey',1,0,9,arms]:[vm<2.2?'walk':vm<4?'jog':vm<6.5?'run':'sprint',1,0,9,arms];
+  const b=G.ball,dt=clamp(G.t-(o.anim.lt??G.t),0,.1),r=G.restart,rk=r&&r.kind;
+  if(dt>0){o.still=hyp(o.x-(o.lx??o.x),o.y-(o.ly??o.y))<.02;o.lx=o.x;o.ly=o.y;if(r!==o.lr){o.lr=r;o.rt=G.t}}   // at a set piece the engine leaves him where he is with his last speed: he stands
+  const v=o.still?0:hyp(o.vx||0,o.vy||0),up=i&&o.flag>0&&r&&G.t-o.rt<3.5,sc=G.scene&&G.scene.kind==='card'&&!i?G.scene:null,
+    want=up?(o.y<CY?1:-1)*Math.PI/2:v>8?Math.atan2(o.vy,o.vx):sc?Math.atan2(sc.who.y-o.y,sc.who.x-o.x):Math.atan2(b.y-o.y,b.x-o.x);   // a flag: square to the pitch; a card: he faces the man
+  o.yaw0+=angD(want,o.yaw0)*Math.min(1,dt*(v>8||up?10:4));
+  const c=v<7?null:Math.cos(Math.atan2(o.vy,o.vx)-o.yaw0),vm=v/20,rd=r&&r.team.dir>0?0:Math.PI;
+  const card=o.card&&(o.card.c||o.card);let arms=null,hand=null,left=false;
+  o.adv=o.arms>1||o.adv&&o.arms>0;   // 1.5 = advantage; the 1 at the kick-off is no signal
+  if(i){hand='flag';arms='down';
+    if(up){const t=G.t-o.rt,s=i===1?0:Math.PI,far=Math.abs(b.y-o.y)/(B-PT);   // first a raise, then where
+      if(rk==='throwin')[arms,left]=aimArm(o,rd,45);
+      else if(t<(rk==='ifreekick'?.9:.45))arms='raise';
+      else [arms,left]=rk==='corner'?aimArm(o,s,-42):rk==='goalkick'?aimArm(o,Math.atan2(CY-o.y,(s?L+110:R-110)-o.x),0):aimArm(o,want+.7,far>.66?45:far>.33?4:-35)}}
+  else if(card||o.raise){arms='raise';hand='card';const l=sc?sc.who:G.cardScene&&G.cardScene.off,tm=l&&l.team;
+    if(card==='red'&&(sc?sc.t>1.6:o.card.t<1.2)&&tm){const m=aimArm(o,Math.atan2(PT-50-o.y,CX+(tm.i?260:-260)-o.x),5)[0],q=(m[0]!=null?m.slice(0,4):[m[4],Math.max(0,m[5]),0,3]);arms=q.concat(ARMS.raise.slice(4));hand='red'}}   // a red: the other arm sends him off
+  else if(rk==='ifreekick'||b.indirect)arms=hand='raise';   // indirect: the arm straight up until the second touch
+  else if(o.point){[arms,left]=aimArm(o,o.point>0?0:Math.PI,4);hand=left?'pointL':'point'}   // direct: toward the attack
+  else if(o.adv){const u=clamp((1.5-o.arms)/.3,0,1),f=25+60*u;arms=[f,24,20,14,f,24,20,14];hand='arms'}   // both arms sweep up and forward
+  const clip=vm<.35?['idle',1,0,9,arms]:c!=null&&c<-.35?['backpedal',1,0,9,arms]:c!=null&&Math.abs(c)<.5?['jockey',1,0,9,arms]:[vm<2.2?'walk':vm<5.9?'jog':vm<8.4?'run':'sprint',1,0,9,arms];
   const pts=bodyPose(o,o.anim.B,clip,{x:o.x/20,y:o.y/20,yaw:o.yaw0},o.yaw0),k=P(o.x,o.y,0)[2];
   envShadow(o.x,o.y,34,7.5);
-  const L=o.lk||(o.lk=Object.assign({shirt:'#151515',shorts:'#151515',socks:'#151515',boots:'#161616'},OFF_LOOK[i]));
-  Body.draw2d(ctx,pts,o.anim.B,L,20);
-  const hx=pts[3*BP.wrR],hy=pts[3*BP.wrR+1];
-  if(flag){const ux=hx-pts[3*BP.elR],uy=hy-pts[3*BP.elR+1],l=hyp(ux,uy)||1;   // the flag: a stick on from the forearm
-    const ex=hx+ux/l*16*k,ey=hy+uy/l*16*k;ctx.strokeStyle='#ddd';ctx.lineWidth=1.5*k;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle=flag;ctx.fillRect(ex,ey,9*k,7*k)}
-  if(card){ctx.fillStyle=card==='red'?'#e11':'#ffd400';ctx.fillRect(hx-4*k,hy-11*k,8*k,11*k);ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.strokeRect(hx-4*k,hy-11*k,8*k,11*k)}
+  const L_=o.lk||(o.lk=Object.assign({shirt:'#151515',shorts:'#151515',socks:'#151515',boots:'#161616'},OFF_LOOK[i]));L_.hand=hand;
+  Body.draw2d(ctx,pts,o.anim.B,L_,20);
+  const w=3*(left?BP.wrL:BP.wrR),e=w-3;let ux=pts[w]-pts[e],uy=pts[w+1]-pts[e+1];const hx=pts[w]+ux*.25,hy=pts[w+1]+uy*.25;ux/=5.4;uy/=5.4;   // 1 px of the world (5 cm) along the forearm
+  if(i){const wv=Math.sin(G.t*9+i)*1.2,cl=(Math.abs(ux)>.25*Math.abs(uy)?ux>0:o.still?i===1:o.vx>0)?1:-1,l=hyp(ux,uy)||1,X=(u,c)=>[hx+ux*u-cl*c*uy/l*7*k,hy+uy*u+(cl*c*ux/l*7+(c?2+wv:0))*k],q=(u0,u1,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(...X(u0,0));ctx.lineTo(...X(u1,0));ctx.lineTo(...X(u1,1));ctx.lineTo(...X(u0,1));ctx.fill()};   // the flag: a stick on from the forearm, the cloth in two colours
+    ctx.strokeStyle='#ddd';ctx.lineWidth=1*k;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(...X(11,0));ctx.stroke();q(4,7.5,'#ffd400');q(7.5,11,'#e33')}
+  if(card){ctx.fillStyle=card==='red'?'#e11':'#ffd400';ctx.fillRect(hx-3*k,hy-9*k,6*k,8.5*k);ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.strokeRect(hx-3*k,hy-9*k,6*k,8.5*k)}
 }
 // the player page: the man standing (idle) as the camera would see him from in front, at 84 px a metre, so a tall man stands taller
 function pageMan(c,m,t,cx,cy){
@@ -3328,7 +3355,7 @@ function draw(){
   envShadowsAll(G.all);
   const nw=newGfx(),dp=nw?drawBody:drawPlayer;
   const ents=G.all.map(p=>[depth(p.x,p.y),()=>dp(p)]);
-  ents.push([depth(G.ball.x,G.ball.y)+.5,drawBall]);
+  ents.push([depth(G.ball.x,G.ball.y)+.5,()=>{drawBall();const o=G.ball.owner;if(nw&&o&&o.grip)o.grip()}]);
   if(G.rules===0&&G.ref&&!G.cprev){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
     G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
