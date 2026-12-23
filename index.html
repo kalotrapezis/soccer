@@ -85,7 +85,12 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .half .tac{display:grid;grid-template-columns:1fr 1fr;gap:.25em;width:100%;align-content:start}.half .tsl{grid-column:1/3}
 .scr .tac button{text-align:left;padding:.15em .4em}.scr .tac b{float:none}
 .tsl{display:flex;align-items:center;gap:.25em;flex-wrap:wrap}.scr .tsl button{padding:.1em .5em}.scr .tsl .empty{opacity:.55}.scr .tsl button[aria-pressed=true]{background:#9a6c00}
-.scr h1.big{font-size:3.2em;margin-bottom:.3em}
+.scr h1.big{font-size:2.6em;margin-bottom:.15em}
+.mgrid{display:grid;grid-template-columns:repeat(4,12.4em);grid-template-rows:8.6em 8.6em 4.6em;gap:.6em}.mcell{display:flex;flex-direction:column;gap:.3em;min-width:0}.mcell.big{grid-area:1/1/3/3}
+.scr .mc{flex:1;min-height:0;position:relative;overflow:hidden;padding:0;border-radius:.7em;background:#1d3a26 center/cover;text-align:left}.scr .mc:focus{overflow:visible}
+.mc span{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:.45em;padding:1.6em .5em .4em;font-weight:bold;font-size:1.08em;line-height:1.1;text-shadow:2px 2px 0 #000;border-radius:0 0 .6em .6em;background:linear-gradient(rgba(4,14,8,0),rgba(4,14,8,.92) 60%)}
+.mc svg{width:2.9em;height:2.9em;flex:none;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.7))}.mc small{display:block;font-weight:normal;font-size:.72em;color:#cfe3d2}.big .mc span{font-size:1.6em}
+.scr .mc.s{background:linear-gradient(#2c5237,#1a3322)}.mc.s span{top:0;padding:.3em .5em;background:none;font-size:1.08em}.mc.s svg{width:2.6em;height:2.6em}.mc:hover{border-color:#fff}
 .tlist{display:flex;flex-direction:column;gap:.45em}
 .tlist.two{display:grid;grid-template-columns:1fr 1fr}
 .scr .tb{width:11em;font-size:1.35em;padding:.3em}
@@ -174,7 +179,7 @@ const EN={
 "</div></div><p class=\"sum\">Χωρίς χρόνο και χωρίς σκορ. Esc: πίσω στη λίστα.</p>":"</div></div><p class=\"sum\">No time and no score. Esc: back to the list.</p>",
 "</span><span>Υπολογιστής</span><span>":"</span><span>Computer</span><span>",
 "<div class=\"tsl\">Τακτικές:":"<div class=\"tsl\">Tactics:",
-"<h1 class=\"big\">Ποδόσφαιρο</h1><div class=\"tlist\">":"<h1 class=\"big\">Soccer</h1><div class=\"tlist\">",
+
 "<h2>Κάμερα και εικόνα</h2><canvas id=\"cpv\" aria-hidden=\"true\"></canvas>":"<h2>Camera and picture</h2><canvas id=\"cpv\" aria-hidden=\"true\"></canvas>",
 "<h2>Κύπελλο</h2>":"<h2>Cup</h2>",
 "<h2>Πλήκτρα</h2><div class=\"kgrid\">":"<h2>Keys</h2><div class=\"kgrid\">",
@@ -493,7 +498,7 @@ const EN={
 "Κοντινά πλάνα":"Close-ups",
 "Επαναλήψεις":"Replays",
 "Μόνο γκολ":"Goals only",
-"ΕΠΑΝΑΛΗΨΗ":"REPLAY","ΟΦΣΑΪΝΤ":"OFFSIDE","ΠΡΩΤΑΘΛΗΤΕΣ!":"CHAMPIONS!","ΚΥΠΕΛΛΟΥΧΟΙ!":"CUP WINNERS!","ΦΑΟΥΛ":"FOUL","Νο":"No.",
+"ΕΠΑΝΑΛΗΨΗ":"REPLAY","ΟΦΣΑΪΝΤ":"OFFSIDE","Γρήγορος αγώνας":"Quick match","Φιλικός":"Friendly","Κάμερες":"Cameras","Χειριστήρια":"Controllers","και πλήκτρα":"and keys","ΠΡΩΤΑΘΛΗΤΕΣ!":"CHAMPIONS!","ΚΥΠΕΛΛΟΥΧΟΙ!":"CUP WINNERS!","ΦΑΟΥΛ":"FOUL","Νο":"No.",
 "αποθήκευση βίντεο":"save the video",
 "κάθε άλλο πλήκτρο: συνέχεια":"any other key: go on",
 "Ο browser δεν γράφει βίντεο":"This browser cannot record video",
@@ -4766,18 +4771,29 @@ function compMatchOver(left){
 function showComp(c){COMP=c;mode='menu';demo();if(joy){joy.hide();tbtn.hide()}show(c.kind==='league'?leagueScr:cupScr)}
 
 // ---------- title page and competition pages ----------
+// the signs on the cards of the title page: one big, simple object each
+const MI=(()=>{const v=h=>'<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+h+'</svg>',teeth=[0,45,90,135,180,225,270,315].map(a=>'<rect x="26" y="4" width="12" height="14" rx="3" transform="rotate('+a+' 32 32)"/>').join('');return {
+  ball:v('<circle cx="32" cy="32" r="26" fill="#fff" stroke="#111" stroke-width="3"/><path d="M32 21l10.500 7.600-4 12.400h-13l-4-12.400Z" fill="#111"/><path d="M32 21V7M42.500 28.600l13-4.500M38.500 41l8 11.500M25.500 41l-8 11.500M21.500 28.600l-13-4.500" stroke="#111" stroke-width="3" fill="none"/>'),
+  podium:v('<path d="M23 20h18v38H23Z" fill="#ffd23f" stroke="#111" stroke-width="3"/><path d="M5 34h18v24H5Z" fill="#dfe6ec" stroke="#111" stroke-width="3"/><path d="M41 41h18v17H41Z" fill="#d08a4a" stroke="#111" stroke-width="3"/><path d="M29 31l4-3v18" stroke="#111" stroke-width="4" fill="none"/><path d="M32 3l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.8Z" fill="#fff"/>'),
+  cup:v('<path d="M16 8H7c0 11 5 16 12 17M48 8h9c0 11-5 16-12 17" fill="none" stroke="#111" stroke-width="8"/><path d="M16 8H7c0 11 5 16 12 17M48 8h9c0 11-5 16-12 17" fill="none" stroke="#ffd23f" stroke-width="4"/><path d="M15 5h34v13c0 13-7 21-17 21S15 31 15 18Z" fill="#ffd23f" stroke="#111" stroke-width="3"/><path d="M27 39h10v8H27Z" fill="#e0b000" stroke="#111" stroke-width="3"/><rect x="17" y="47" width="30" height="11" rx="2" fill="#8a5a20" stroke="#111" stroke-width="3"/>'),
+  cone:v('<path d="M27 6h10l13 44H14Z" fill="#ff7a1a" stroke="#111" stroke-width="3"/><path d="M23.500 19h17l3.500 11H20Z" fill="#fff"/><rect x="5" y="49" width="54" height="9" rx="3" fill="#ff7a1a" stroke="#111" stroke-width="3"/>'),
+  video:v('<rect x="4" y="18" width="38" height="30" rx="5" fill="#e8eef2" stroke="#111" stroke-width="3"/><path d="M42 29l17-9v26l-17-9Z" fill="#e8eef2" stroke="#111" stroke-width="3"/><circle cx="14" cy="27" r="4" fill="#e33"/>'),
+  gear:v('<g fill="#dfe6ec" stroke="#111" stroke-width="3">'+teeth+'</g><circle cx="32" cy="32" r="19" fill="#dfe6ec"/><circle cx="32" cy="32" r="8" fill="#1d3a26" stroke="#111" stroke-width="3"/>'),
+  pad:v('<path d="M19 17h26c10 0 15 11 16 23 .5 8-7 11-12 5l-6-7H21l-6 7C10 51 2.500 48 3 40c1-12 6-23 16-23Z" fill="#e8eef2" stroke="#111" stroke-width="3"/><path d="M20 23v10M15 28h10" stroke="#111" stroke-width="4"/><circle cx="43" cy="24" r="3" fill="#e33"/><circle cx="49" cy="29" r="3" fill="#2a7de1"/>'),
+  full:v('<rect x="5" y="11" width="54" height="42" rx="4" fill="#24507a" stroke="#111" stroke-width="3"/><path d="M14 28v-9h9M50 28v-9h-9M14 36v9h9M50 36v9h-9" fill="none" stroke="#fff" stroke-width="5"/>'),
+  globe:v('<circle cx="32" cy="32" r="26" fill="#4aa3e8" stroke="#111" stroke-width="3"/><path d="M6 32h52M32 6c-15 14-15 38 0 52M32 6c15 14 15 38 0 52" fill="none" stroke="#fff" stroke-width="3.500"/>')}})();
 const titleScr={el:$('title'),focus:'[data-id="friendly"]',
   render(){
     const L1=loadComp('league'),C1=loadComp('cup');
-    this.el.innerHTML=T('<h1 class="big">Ποδόσφαιρο</h1><div class="tlist">')+
-      '<div class="row">'+btn('friendly',T('Φιλικός αγώνας'),'tb')+'</div>'+
-      '<div class="row">'+btn('league',T('Πρωτάθλημα'),'tb')+(L1?btn('lgo',T('Συνέχεια')):'')+'</div>'+
-      '<div class="row">'+btn('cup',T('Κύπελλο'),'tb')+(C1?btn('cgo',T('Συνέχεια')):'')+'</div>'+
-      '<div class="row">'+btn('prac',T('Προπόνηση'),'tb')+'</div>'+
-      '<div class="row">'+btn('opts',T('Ρυθμίσεις'),'tb')+'</div><div class="row">'+btn('keys',T('Πλήκτρα'),'tb')+'</div><div class="row">'+btn('full',fullLab(),'tb')+'</div><div class="row">'+btn('lang','Γλώσσα / Language: '+(OPT.lang===1?'English':'Ελληνικά'),'sw')+'</div></div>'+
+    const card=(id,pic,ic,t,sub)=>btn(id,'<span>'+MI[ic]+'<strong>'+t+(sub?'<small>'+sub+'</small>':'')+'</strong></span>',pic?'mc':'mc s',pic?' style="background-image:url(menu/'+pic+'.webp?v='+ASSET_V+')"':''),
+      cell=(h,big)=>'<div class="mcell'+(big?' big':'')+'">'+h+'</div>',go=id=>btn(id,'▶ '+T('Συνέχεια'),'sw');
+    this.el.innerHTML='<h1 class="big">'+T('Ποδόσφαιρο')+'</h1><div class="mgrid">'+
+      cell(card('friendly','kick','ball',T('Γρήγορος αγώνας'),T('Φιλικός')),true)+cell(card('league','league','podium',T('Πρωτάθλημα'))+(L1?go('lgo'):''))+cell(card('cup','cup','cup',T('Κύπελλο'))+(C1?go('cgo'):''))+
+      cell(card('prac','wall','cone',T('Προπόνηση')))+cell(card('cams','cam','video',T('Κάμερες')))+
+      cell(card('opts','','gear',T('Ρυθμίσεις')))+cell(card('keys','','pad',T('Χειριστήρια'),T('και πλήκτρα')))+cell(card('full','','full',fullLab()))+cell(card('lang','','globe',OPT.lang===1?'Language':'Γλώσσα',OPT.lang===1?'English → Ελληνικά':'Ελληνικά → English'))+'</div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+padHint();
     onClicks(this.el,{friendly:()=>show(menuScr),league:()=>openPick('league'),cup:()=>openPick('cup'),
-      prac:()=>show(pracScr),lgo:()=>showComp(loadComp('league')),cgo:()=>showComp(loadComp('cup')),opts:()=>openOpts(titleScr),keys:()=>{keyScr.from=titleScr;show(keyScr)},full:toggleFull,lang:()=>changeOpt('lang',1)});
+      prac:()=>show(pracScr),lgo:()=>showComp(loadComp('league')),cgo:()=>showComp(loadComp('cup')),opts:()=>openOpts(titleScr),cams:()=>camScr.open(titleScr),keys:()=>{keyScr.from=titleScr;show(keyScr)},full:toggleFull,lang:()=>changeOpt('lang',1)});
   },back(){}};
 // practice: pick a drill (your team from the friendly match settings)
 const pracScr={el:$('prac'),focus:'[data-id="d:throwin"]',
