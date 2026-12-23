@@ -2873,6 +2873,8 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   the end, so they came from nowhere. The two crests stand on either side of it.
 - **testV5a, clearances 39 of 40, explained:** the ball did reach a team-mate, who took it on his chest and waited for a key
   (nobody plays in the test). The check now counts that as reaching him; its numbers are the same.
+- **Tests before publishing (seed 1):** all pass but two known edges of the match feel, left alone: the CPU's fouls against a simple
+  player and against a dribbler (see «At the edge of their bands»).
 - **If a crowd in the background is wanted again:** only a real recording with a free licence, never a synthetic one.
 - **Later:** a volley can leave at 42 m/s (a real one tops out near 35). From the same log: 31 tackles and stretches,
   4 won the ball.
