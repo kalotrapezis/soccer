@@ -2675,3 +2675,15 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 
 ## Later (the user, 2026-12-22)
 - **Funny advertising boards.** The boards are only colour now. Put invented, humorous advertisements on them (made-up shops and products, no real brand), readable at the default camera, in Greek and English, a few that change. After the game itself is right: the engine comes first.
+
+## Keeper's arms and solid bodies (the user, 2026-12-23, for later)
+- **The ball went through the keeper's head** (clip `podosfairo-fasi-2026-12-23-054312-lepto90.webm`: a long dropping shot, 90′). Cause found, not fixed yet: in `keeperTouch` his hands end at z 28 (`zl`) and the high balls start at z 32, so between 28 and 32 (1.4–1.6 m, his head) no rule meets a shot. Measured with a keeper standing in its way: of 60 slowly dropping shots that arrive at z 30, 48 were goals; at z 6–28 and 34–36, none.
+  - Smallest fix, tried but not tested and taken back: `zl` 32 instead of 28 for a shot, and the upper limit written out (57 for a cross, 40 for the rest) so that nothing else moves. Then the keeper sections and the goals per match, since these shots were always goals.
+- **Solid bodies.** The ball should really hit the model: head, chest, arms, legs, of the keeper first and then of every man, and come off the part it hit.
+  - It may still go in: off the keeper's head and into the goal is a goal, and a good one. So the bounce comes from the angle and the speed, not from a rule that always sends it away.
+  - Idea to start from: a few simple shapes per man (a sphere for the head, capsules for the trunk and the limbs) placed from his position, facing and pose, checked along the ball's path in each step. Keep it light for the school PCs, and seeded like the rest.
+  - Cases to cover: a chip he misjudged, a keeper who is beaten but still standing, a diving body, a shot that hits a defender's back.
+- **The keeper's arms move.** The user saw him take a goal kick with his arms up all the time, as if he were holding a ball.
+  - Arms down when he stands, arms swinging back and forth when he runs up to kick, and the swing of the kick itself.
+  - Where to look: `gait()` gives a keeper who stands within 640 px of the ball the clip `gk-ready` (arms out in front), also when he is the one taking the goal kick. That clip belongs only to an opponent's attack near his goal; at his own restart and when the ball is far or with his team he needs `idle`.
+  - More freedom in the arms in general: pointing and calling to the defence, hands on his hips or knees in quiet moments, clapping his gloves, arms for balance when he sidesteps.
