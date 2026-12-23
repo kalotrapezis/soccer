@@ -82,7 +82,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .scr .plist .brow{display:flex;align-items:center;gap:.3em;padding:0 .25em;border-width:1px;line-height:1.18;text-align:left;white-space:nowrap}
 .plist hr.wl{border-top:3px solid #fff}.scr .plist .stay{opacity:.65}.scr .plist .stay:focus,.scr .plist .stay.picked{opacity:1}.brow .rn{flex:1;overflow:hidden;text-overflow:ellipsis}.scr .brow u{width:3em;margin:0}
 .scr button i.fa,.ovl i.fa{background:none;color:#ffe14d;padding:0 0 0 .2em;font-style:normal;font-weight:bold}.scr button i.mkb{background:#ff8c1a;border-radius:50%;margin-left:.2em}
-.hfoot{height:9.4em;display:flex}.pcol{display:flex;flex-direction:column;gap:.35em;min-height:0}.pcol .plist{flex:1}.pcol .ovw{height:9.4em;flex:none}.ovw .radar{height:100%;width:auto;flex:none}.ovl .shirt{width:3em;height:2.7em;flex:none}.tg{font-style:normal;color:#fff;border-radius:.2em;padding:0 .25em;font-weight:bold;font-size:.85em}.ovw{display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;overflow:hidden}
+.hfoot{height:9.4em;display:flex}.pcol{display:flex;flex-direction:column;gap:.35em;min-height:0}.pcol .plist{flex:none}.pcol .ovw{flex:1 1 0;max-height:9.4em;min-height:0;margin-top:auto}.ovw .radar{height:100%;width:auto;flex:none}.ovl .shirt{width:3em;height:2.7em;flex:none}.tg{font-style:normal;color:#fff;border-radius:.2em;padding:0 .25em;font-weight:bold;font-size:.85em}.ovw{display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;overflow:hidden}
 .ovl{display:flex;gap:.5em;align-items:center;line-height:1.4;font-size:1.12em}.ovl .en{display:block;width:8em;height:.45em;margin:.2em 0;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}.scr .ovl button{padding:0 .4em}
 .ptabs{display:flex;gap:.6em;width:100%;align-items:stretch}.pgrp{display:flex;gap:.35em;padding:.25em;border-radius:.8em;background:rgba(0,0,0,.35)}.scr .ptabs button{font-size:.95em;padding:.4em .6em;white-space:nowrap;border-radius:.6em;display:flex;align-items:center;gap:.4em;font-weight:bold}.scr .ptabs button svg{width:1.35em;height:1.35em;flex:none}.scr .ptabs .act button[data-id=go]{background:#2f7d32;border-color:#9fd}
 .scr .ptabs .tab[aria-pressed=true]{background:#9a6c00;border-color:#ffe14d}.tsp{flex:1}
@@ -5792,7 +5792,7 @@ function testPages(seed,out,fails){
     wide=Math.max(wide,86+w+c.measureText(m.role+' · '+m.style+' · '+TEAMS[ti][0]).width)}
   show(null);PREP=prep0;
   r.push('καρέ σελίδας ΚΕ/ΚΑΜ/ΤΦ '+fr.join('/')+' bytes, πλάτος επικεφαλίδας ως '+Math.round(wide)+' px');
-  F(fr.every(n=>n>10000)&&new Set(fr).size===3,'η σελίδα παίκτη δεν ζωγραφίζεται');F(wide<PBTN[0][1]-8,'η επικεφαλίδα της σελίδας φτάνει στα κουμπιά');
+  F(fr.every(n=>n>10000)&&new Set(fr).size===3,'η σελίδα παίκτη δεν ζωγραφίζεται');F(wide<PBTN[1][1]-8,'η επικεφαλίδα της σελίδας φτάνει στα κουμπιά');   // ◄ (Back is now at the top left)
   // game plan v3: two halves (the opponent read-only), four tabs by Q / E, everything inside the screen
   {const prep0=PREP;PREP=teamState(OPT.team);const t=PREP;openPlan(null);const el=planScr.el,has=id=>!!el.querySelector('[data-id="'+id+'"]'),tabs=[];
    tabs.push(planScr.tab===0&&has('fn'));key('KeyE');tabs.push(planScr.tab===1&&has('auto'));key('KeyE');tabs.push(planScr.tab===2&&/μαρκάρει/.test(el.querySelector('.pmsg').textContent));
@@ -6069,7 +6069,7 @@ function testComp(seed,out,fails){
     for(let i=0;i<4&&UI.cur!==titleScr;i++){key('Escape');pages.push(UI.cur.el.id)}
     walk.push(pages.join('→'));return UI.cur===titleScr;
   };
-  const ok=[visit('friendly',[{go:'plan'}]),visit('league',[{go:'t:1'}]),visit('cup'),visit('lgo',[{go:'team'}]),visit('cgo'),visit('opts'),visit('keys')].every(Boolean);
+  const ok=[visit('friendly',[{go:'plan'}]),visit('league',[{go:'t:1'}]),visit('cup'),visit('lgo',[{go:'team'}]),visit('cgo'),visit('opts',[{go:'h:match'}]),visit('opts',[{go:'h:keys'}])].every(Boolean);   // controllers and keys now open from «Ρυθμίσεις»
   out.push('    Σελίδες με πλήκτρα: '+walk.join(' · '));
   F(ok,'δεν περπατιούνται όλες οι σελίδες με πλήκτρα από την αρχική και πίσω');
   show(null);
@@ -6091,7 +6091,7 @@ function testLeagues(seed,out,fails){
       c.font='bold 24px Verdana,Tahoma,sans-serif';const w=c.measureText(m.name).width;c.font='15px Verdana,Tahoma,sans-serif';wide=Math.max(wide,86+w+c.measureText(m.role+' · '+m.style+' · '+n).width)}
     // nobody is a copy of a mate: over the ten attributes where two outfield men differ most, at least 5 points on average
     const of=sq.filter(m=>m.zone!=='ΤΦ');of.forEach((a,i)=>of.slice(i+1).forEach(b=>{const d=ATTR.filter(k=>!GKA_K.includes(k)).map(k=>Math.abs(a.at[k]-b.at[k])).sort((x,y)=>y-x).slice(0,10).reduce((s,v)=>s+v,0)/10;if(d<5)bad.push(n+' '+a.no+' = '+b.no)}))}
-  r.push('ρόστερ: '+(bad.length?'ΛΑΘΟΣ '+bad.slice(0,6).join(', '):'σωστά')+', καλύτερη ιδιότητα '+top+', επικεφαλίδα σελίδας ως '+Math.round(wide)+' px');F(!bad.length,'ρόστερ νέων πρωταθλημάτων: '+bad.slice(0,6).join(', '));F(wide<PBTN[0][1]-8,'η επικεφαλίδα της σελίδας φτάνει στα κουμπιά (νέες ομάδες)');
+  r.push('ρόστερ: '+(bad.length?'ΛΑΘΟΣ '+bad.slice(0,6).join(', '):'σωστά')+', καλύτερη ιδιότητα '+top+', επικεφαλίδα σελίδας ως '+Math.round(wide)+' px');F(!bad.length,'ρόστερ νέων πρωταθλημάτων: '+bad.slice(0,6).join(', '));F(wide<PBTN[1][1]-8,'η επικεφαλίδα της σελίδας φτάνει στα κουμπιά (νέες ομάδες)');
   // the elevens in the intended order (PLAN «Two more leagues»); teams within a point of each other may swap
   const XI=[86,86.5,83.5,81,79.5,80,79.5,77,86,85.5,84.5,83,82.5,80.5,78.5,79],ov=ti=>strength(ti),wrong=[];
   for(const l of [0,8])for(let a=0;a<8;a++)for(let b=0;b<8;b++)if(XI[l+a]>XI[l+b]+1&&ov(8+l+a)<=ov(8+l+b))wrong.push(TEAMS[8+l+a][0]+' ≤ '+TEAMS[8+l+b][0]);
