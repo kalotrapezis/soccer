@@ -2775,3 +2775,22 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Quick shots are weak:** 21 of 27 shots without the bar left at 16–17.6 m/s, about a pass; with the bar 25–43 m/s.
   A shot needs a higher floor even when tapped (see «After a full match with the new shots», floaty/weak shots).
 - **Log bug:** at 65′ one goal was written twice, for Νο3 and Νο20 in the same second. Credit only the last touch.
+- **Built the same evening (the user: «fix it»):** the human's slide (`tackleAimed`) goes, in this order, at the man with the
+  ball within 100 px (or a loose ball), else at the nearest opponent without the ball (that is a foul `offball`: a card always,
+  red 70 %), else at a mate near him (he goes down, nothing given; in a match of friends that nonsense is his choice), and only
+  with nobody near where the arrow points. The leg stretch turns to the ball first. Test in section 14.
+- **Keys page:** one button per key, named «with the ball / without it» (Πάσα / Πίεση, Σουτ / Διπλό μαρκάρισμα, Σέντρα / Τάκλιν…), in two groups: the ball, then the team and moving (the user: no «with / without» headings, just grouped); during a match the labels still show only what the key does now.
+
+## After more matches, 2026-12-23 night (the user, for the plan)
+
+- **The keeper's catch and getting up look like a spring.** How he takes the ball into his arms and then stands up again
+  needs real motion (bend, gather, hold, rise), not a bounce.
+- **Fill the breaks in play** (the user: «wherever we have discontinuities, put such things»):
+  - ball out: a ball boy throws another ball in, a player takes it, puts it where the restart is, then the free kick / goal
+    kick / throw-in starts.
+  - corner: the taker picks up the ball and walks to the corner flag first; now the corner starts at once.
+  - look for every other jump of this kind and give it its walk.
+- **Corners against a team caught upfield:** he attacked, had only 2 defenders back, one of them did not come down to mark,
+  and he let in 2 goals from corners with nobody defending. The rule: the defenders run back and mark, even tired, paying
+  for the up-and-down with energy (until they are worn out); the corner does not start before they could be back (the walk
+  to the flag gives that time). Never a corner taken while the defending side has nobody in its box.
