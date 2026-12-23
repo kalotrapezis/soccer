@@ -2753,6 +2753,10 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Running with the ball:** run key held = close control. Tapped = he knocks it on, and the rhythm is the length: slow about 1 m, fast about 6 m. When the taps stop, a good dribbler (90) has it back in about 0.5 s, a poor one (50) in about 1.4 s, and that is when it can be stolen. It replaces the fixed knock lengths of 2026-12-19.
 - **Keeper:** gets up after a goal and does not run about; low «K» block for a near shot, the split for a ball going wide of him.
 - **Bugs:** a goal kick never came if nobody held the keys; the clock ran before the first pass of the match.
+- **Corner:** the longer the press, the deeper the ball, without steps: 24 m (a tap) to 44 m (0.8 s). It had only three fixed distances. Left / right arrows give the direction.
+- **Deflections near the goal** go wide of the post again when the defender's leg can send them there. Since they became physical the corners had halved (1.2 → 0.4 per 5 minutes); now 1.2–1.6.
+- **Freeze fixed:** an advantage still open when a half ended was called back after the next kick-off, and the clock never ran again. A kick-off now drops it, and any restart ends the wait for the kick-off pass.
+- **At the edge of their bands, left alone:** fouls of the CPU against a simple player 0.6–0.8 per 5 minutes (wanted 0.8–3; the published version had about 1.1; since the defender takes the ball with his body fewer feet go in), against a dribbler 4.4–4.7 with fewer fouls and 5.4 with more (wanted 3–5). «Εύκολο»: the CPU shoots 3.8–4.2 times (wanted 2–4). To do: another way to foul the slow, simple player (a late step, a pull) instead of a higher rate for all.
 - **Marks on the grass:** the arrow at the carrier's feet is only a head, no tail. The thin ring under the ball shows only when it is over a man's waist (with the sun the shadow lies elsewhere).
 - **Measured, not changed:** a switch of play reaches an opponent first about half the time, the same as before.
 - **Still open:** handling the ball in many ways and the trick clips; funny boards; the through ball waits for the user's word.
