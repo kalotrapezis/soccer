@@ -291,3 +291,9 @@ The current .85 kneel moves to `gk-scoop`. Start it so that t = .10 falls on the
 - The one-on-one spread ("star").
 - The real timings of V1: the clip is generated pictures, so I took only the shapes from it.
 - The real-time scale of V4 is estimated from his time in the air (±20 %).
+
+## One against one: which block (goalkeeper tutorial video, 2026-12-23)
+- Ball loose or a heavy touch: he goes down at it with the hands first (smother).
+- Attacker close, shot near his body: the «K»: far knee down beside the near heel, chest up, hands low.
+- Attacker close, ball going wider: the split, leg out, chest up.
+- Attacker farther: big set stance, wait, no early dive.
