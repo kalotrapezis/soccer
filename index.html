@@ -42,6 +42,9 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 #start{font-size:1.5em;padding:.3em 1.8em;background:#1f8a3a}
 .sum{margin:.1em;color:#cfe3d2;font-size:.9em}
 .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:.35em .7em}   /* two columns: the list fits a phone in landscape */
+.ogrid.one{grid-template-columns:min(30em,92vw);gap:.3em}.ol{display:flex;align-items:center;gap:.55em}.ol svg{width:2em;height:2em;margin:-.3em 0;flex:none}.scr .ogrid.one .orow{font-size:1.08em;padding:.28em .9em}   /* a group of «Ρυθμίσεις»: one column, bigger (the user, 2026-12-23) */
+.scr .srow i.onoff{flex:none;width:2.6em;height:1.4em;border-radius:1em;background:#7a3030;border:2px solid #000;position:relative;margin-right:.6em;cursor:pointer;opacity:1}.scr .srow i.onoff::after{content:'';position:absolute;top:.12em;left:.15em;width:1em;height:1em;border-radius:50%;background:#ddd;transition:left .15s}.scr .srow i.onoff.on{background:#2f9e44}.scr .srow i.onoff.on::after{left:1.3em;background:#fff}.scr .ogrid.one .srow{font-size:1.2em;padding:.4em .9em}.srow.off .trk{opacity:.35}
+
 .orow{display:flex;justify-content:space-between;gap:1em;width:28em;font-size:1.05em}
 .orow[aria-disabled=true]{opacity:.55}
 .srow{display:grid;grid-template-columns:9em 10em 10em 10em;gap:.4em;align-items:center;font-size:1.05em}.srow i{font-style:normal;text-align:center;opacity:.45}.srow i.on{opacity:1;background:#ffe14d;color:#111;border-radius:.3em}.shead{display:grid;grid-template-columns:9em 10em 10em 10em;gap:.4em;padding:0 .6em;text-align:center;font-weight:bold}
@@ -53,7 +56,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .scr .trk u::after{content:'';position:absolute;left:var(--f);top:50%;width:.9em;height:.9em;margin:-.45em 0 0 -.45em;border-radius:50%;background:#ffe14d;box-shadow:0 0 0 2px #000}
 .scr .srow b{min-width:5.5em;text-align:right}.scr .srow span{width:5em;text-align:left}
 #pvw{width:9.6em;height:5.4em;border:2px solid #7fae8a;border-radius:.3em;background:#1f3d24}
-.kpage{display:flex;gap:1em;align-items:center}.kgrid{display:grid;grid-template-columns:10.5em 10.5em;gap:.35em}.kpic{display:flex;flex-direction:column;align-items:center;gap:.6em}
+.kpage{display:flex;gap:1em;align-items:center}.kgrid{display:grid;grid-template-columns:10.5em 10.5em;gap:.3em}.kgap{grid-column:1/3;height:.5em}.kpic{display:flex;flex-direction:column;align-items:center;gap:.6em}
 .kpic .pd{width:21em}.kpic .kb{width:31em}.kpic g{cursor:pointer}.kpic text{font:bold 13px sans-serif;text-anchor:middle;fill:#111}.kpic rect,.kpic circle,.kpic path{fill:#dfe6ec;stroke:#111;stroke-width:2}.kpic .bd{fill:#2f3b45}.kpic .tp{fill:#1d262d}.kpic .m{fill:none;stroke-width:2.6}
 .kpic .on rect,.kpic .on circle,.kpic .on path:not(.m){fill:#ffd21f;stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 7px #ffd21f)}.kpic .w{animation:kw .5s infinite alternate}@keyframes kw{to{opacity:.35}}#ksay{min-height:1.3em;max-width:94%;text-align:center}#ksay b{color:#ffe14d}
 .scr .krow{font-weight:bold;padding:.3em .5em;border-radius:.6em;background:linear-gradient(#2c5237,#1a3322)}.scr .krow.sel{border-color:#ffd21f;color:#ffe14d}
@@ -63,7 +66,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .scr button s{color:#f99}
 .scr button u{display:block;height:.28em;margin-top:.12em;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}
 .scr button.picked{background:#9a6c00}.scr .pv{color:#ffe14d;font-weight:bold}
-#plan{justify-content:flex-start;gap:.2em;padding:.25em .35em}
+#plan{justify-content:flex-start;gap:.2em;padding:.25em .35em}#plan:has(.bk){padding-top:2.6em}#plan .bk{top:.3em;left:.35em}
 body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .pv3{display:grid;grid-template-columns:1fr 1fr;gap:.35em;width:100%;flex:1;min-height:0}
 .half{display:flex;flex-direction:column;gap:.2em;min-height:0;background:rgba(0,0,0,.3);border-radius:.3em;padding:.25em .3em;font-size:.7em}.half.ro{background:rgba(30,10,10,.35)}
@@ -79,9 +82,9 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .scr .plist .brow{display:flex;align-items:center;gap:.3em;padding:0 .25em;border-width:1px;line-height:1.18;text-align:left;white-space:nowrap}
 .plist hr.wl{border-top:3px solid #fff}.scr .plist .stay{opacity:.65}.scr .plist .stay:focus,.scr .plist .stay.picked{opacity:1}.brow .rn{flex:1;overflow:hidden;text-overflow:ellipsis}.scr .brow u{width:3em;margin:0}
 .scr button i.fa,.ovl i.fa{background:none;color:#ffe14d;padding:0 0 0 .2em;font-style:normal;font-weight:bold}.scr button i.mkb{background:#ff8c1a;border-radius:50%;margin-left:.2em}
-.hfoot{height:9.4em;display:flex}.ovw .radar{height:100%;width:auto;flex:none}.ovl .shirt{width:3em;height:2.7em;flex:none}.tg{font-style:normal;color:#fff;border-radius:.2em;padding:0 .25em;font-weight:bold;font-size:.85em}.ovw{display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;overflow:hidden}
+.hfoot{height:9.4em;display:flex}.pcol{display:flex;flex-direction:column;gap:.35em;min-height:0}.pcol .plist{flex:1}.pcol .ovw{height:9.4em;flex:none}.ovw .radar{height:100%;width:auto;flex:none}.ovl .shirt{width:3em;height:2.7em;flex:none}.tg{font-style:normal;color:#fff;border-radius:.2em;padding:0 .25em;font-weight:bold;font-size:.85em}.ovw{display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;overflow:hidden}
 .ovl{display:flex;gap:.5em;align-items:center;line-height:1.4;font-size:1.12em}.ovl .en{display:block;width:8em;height:.45em;margin:.2em 0;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}.scr .ovl button{padding:0 .4em}
-.ptabs{display:flex;gap:.3em;width:100%;align-items:center}.scr .ptabs button{font-size:.8em;padding:.15em .5em}.scr .ptabs .tab{display:flex;align-items:center;gap:.3em}
+.ptabs{display:flex;gap:.6em;width:100%;align-items:stretch}.pgrp{display:flex;gap:.35em;padding:.25em;border-radius:.8em;background:rgba(0,0,0,.35)}.scr .ptabs button{font-size:.95em;padding:.4em .6em;white-space:nowrap;border-radius:.6em;display:flex;align-items:center;gap:.4em;font-weight:bold}.scr .ptabs button svg{width:1.35em;height:1.35em;flex:none}.scr .ptabs .act button[data-id=go]{background:#2f7d32;border-color:#9fd}
 .scr .ptabs .tab[aria-pressed=true]{background:#9a6c00;border-color:#ffe14d}.tsp{flex:1}
 .scr .tac .tfree{grid-column:1/3;display:flex;align-items:center;gap:.4em}.fbar{display:inline-block;width:8em}.scr .fbar u{display:block;height:.55em;margin:0}
 .half .tac{display:grid;grid-template-columns:1fr 1fr;gap:.25em;width:100%;align-content:start}.half .tsl{grid-column:1/3}
@@ -94,6 +97,8 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .mc svg{width:2.9em;height:2.9em;flex:none;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.7))}.mc small{display:block;font-weight:normal;font-size:.72em;color:#cfe3d2}.big .mc span{font-size:1.6em}
 .scr .mc.s{background:linear-gradient(#2c5237,#1a3322)}.mc.s span{top:0;padding:.3em .5em;background:none;font-size:1.08em}.mc.s svg{width:2.6em;height:2.6em}.mc:hover{border-color:#fff}
 .tlist{display:flex;flex-direction:column;gap:.45em}
+.scr .bk{position:absolute;left:1em;top:.8em;display:flex;align-items:center;gap:.3em;padding:.25em .9em .25em .45em;font-size:1.05em;font-weight:bold;border-radius:2em;z-index:3}.scr .bk svg{width:1.6em;height:1.6em;flex:none}
+.hgrid{display:grid;grid-template-columns:repeat(3,13.5em);grid-auto-rows:8.2em;gap:.7em}.hgrid.two{grid-template-columns:repeat(2,13.5em)}.scr .hgrid .mc.s span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;box-sizing:border-box;font-size:1.15em;gap:.15em}.scr .hgrid .mc.s svg{width:3.6em;height:3.6em}.hgrid small{display:block;font-weight:normal;font-size:.72em;opacity:.85}.scr .hgrid .mc.on{border-color:#ffe14d}
 .dgrid{display:grid;grid-template-columns:repeat(4,12.4em);grid-auto-rows:5.2em;gap:.5em}.scr .dgrid .mc.s span{font-size:.98em}
 .scr .tb{width:11em;font-size:1.35em;padding:.3em}
 .emb{display:inline-block;vertical-align:middle;margin:0 .3em}
@@ -136,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261223c';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261223i';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -186,6 +191,7 @@ const EN={
 "<h2>Κύπελλο</h2>":"<h2>Cup</h2>",
 "<h2>Πλήκτρα</h2><div class=\"kpage\">":"<h2>Keys</h2><div class=\"kpage\">",
 "Προωθημένη":"Through ball",
+"Πάσα / Πίεση":"Pass / Press","Σουτ / Διπλό μαρκάρισμα":"Shoot / Double team","Σέντρα / Τάκλιν":"Cross / Tackle","Προωθημένη / Έξοδος τερματοφύλακα":"Through ball / Keeper out","Σήκωμα / Αλλαγή παίκτη":"Lift / Switch player","Σήκωμα (χειριστήριο)":"Lift (controller)",
 "Σήκωμα":"Lift",
 "Κόλπο":"Trick",
 "Επόμενη τακτική":"Next tactic",
@@ -458,10 +464,10 @@ const EN={
 "σήκωμα":"lob",
 "Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)":"Trick with the ball (the direction chooses)",
 "κόλπο":"trick",
-"Πάσα / κυνήγι":"Pass / chase",
-"πάσα / κυνήγι":"pass / chase",
-"Σουτ / διπλό κυνήγι":"Shot / double chase",
-"σουτ / διπλό κυνήγι":"shot / double chase",
+"Πάσα / πίεση":"Pass / press",
+"πάσα / πίεση":"pass / press",
+"Σουτ / διπλό μαρκάρισμα":"Shot / double team",
+"σουτ / διπλό μαρκάρισμα":"shot / double team",
 "Σέντρα / τάκλιν":"Cross / tackle","Σέντρα / χωρίς μπάλα: πάτημα = πόδι, κράτημα = τάκλιν":"Cross / without the ball: tap = foot in, hold = slide",
 "σέντρα / τάκλιν":"cross / tackle",
 "Πάσα στον χώρο / έξοδος τερματοφύλακα":"Pass into space / keeper off his line",
@@ -501,7 +507,7 @@ const EN={
 "Χωρίς όριο":"No limit",
 "Αυτόματες αλλαγές":"Auto subs",
 "Αυτόματη αλλαγή παίκτη":"Auto player switch",
-"Ήχος":"Sound",
+"Ήχος":"Sound","Αγώνας":"Match","Γλώσσα":"Language","Ρυθμίσεις αγώνα":"Match settings","Ήχοι":"Sound effects","Σχολιασμός":"Commentary",
 "Κοντινά πλάνα":"Close-ups",
 "Επαναλήψεις":"Replays",
 "Μόνο γκολ":"Goals only",
@@ -846,6 +852,8 @@ function audio(){
   return AC;
 }
 ['keydown','pointerdown','touchstart'].forEach(n=>addEventListener(n,()=>audio(),{capture:true,passive:true}));
+let FXG=null;   // every effect goes through this one gain: «Ήχοι» in the settings (on/off and the slider; squared, so the slider sounds even)
+function fxOut(){if(!FXG||FXG.context!==AC){FXG=AC.createGain();FXG.connect(AC.destination)}FXG.gain.value=OPT.sound===0?(OPT.vfx/100)**2:0;return FXG}
 let NOISE=null;
 function noiseBuf(){if(!NOISE){const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);let s=7;for(let i=0;i<n;i++){s=(s*16807)%2147483647;d[i]=s/1073741823-1}NOISE=b}return NOISE}
 function env(g,t,a,v,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,d-.04));g.gain.exponentialRampToValueAtTime(.0001,t+d)}
@@ -853,20 +861,20 @@ function beep(f,d,type,v,f2,at){
   const A=audio();if(!A)return;SND_N++;
   const t=A.currentTime+(at||0),o=A.createOscillator(),g=A.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
-  env(g,t,.005,v,d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d+.02);
+  env(g,t,.005,v,d);o.connect(g);g.connect(fxOut());o.start(t);o.stop(t+d+.02);
 }
 function noise(d,f,q,v,at,type,a){
   const A=audio();if(!A)return;SND_N++;
   const t=A.currentTime+(at||0),s=A.createBufferSource(),bp=A.createBiquadFilter(),g=A.createGain();
   s.buffer=noiseBuf();s.loop=true;bp.type=type||'bandpass';bp.frequency.value=f;bp.Q.value=q;env(g,t,a||.005,v,d);
-  s.connect(bp);bp.connect(g);g.connect(A.destination);s.start(t);s.stop(t+d+.05);
+  s.connect(bp);bp.connect(g);g.connect(fxOut());s.start(t);s.stop(t+d+.05);
 }
 // a pea whistle: a ~3 kHz tone trilled at ~30 Hz, with a breath of noise
 function blast(d,at){
   const A=audio();if(!A)return;SND_N++;
   const t=A.currentTime+(at||0),o=A.createOscillator(),lfo=A.createOscillator(),lg=A.createGain(),g=A.createGain(),bp=A.createBiquadFilter();
   o.type='triangle';o.frequency.value=3000;lfo.frequency.value=30;lg.gain.value=180;lfo.connect(lg);lg.connect(o.frequency);
-  bp.type='bandpass';bp.frequency.value=3000;bp.Q.value=2;env(g,t,.01,.25,d);o.connect(bp);bp.connect(g);g.connect(A.destination);
+  bp.type='bandpass';bp.frequency.value=3000;bp.Q.value=2;env(g,t,.01,.25,d);o.connect(bp);bp.connect(g);g.connect(fxOut());
   o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);noise(d,3200,6,.05,at);
 }
 const blasts=l=>{let at=0;for(const d of l){blast(d,at);at+=d+.12}};
@@ -875,7 +883,7 @@ function crowd(v,d){noise(d,700,.7,v,0,'lowpass',d*.35)}
 const VOWEL={a:[750,1150],o:[450,850],u:[330,700]};
 function voices(vow,v,d,att,p0,p1){   // p0 → p1: how the pitch moves (1 = the same)
   const A=audio();if(!A)return;SND_N++;const t=A.currentTime,out=A.createGain();
-  out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+att);out.gain.exponentialRampToValueAtTime(v*.55,t+att+(d-att)*.45);out.gain.exponentialRampToValueAtTime(.0001,t+d);out.connect(A.destination);
+  out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+att);out.gain.exponentialRampToValueAtTime(v*.55,t+att+(d-att)*.45);out.gain.exponentialRampToValueAtTime(.0001,t+d);out.connect(fxOut());
   const F=VOWEL[vow].map((f,i)=>{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=3;const g=A.createGain();g.gain.value=i?.5:1;b.connect(g);g.connect(out);return b});
   for(let i=0;i<14;i++){const o=A.createOscillator(),g=A.createGain(),f=(i%3?120:215)*(1+.5*Math.random()),at=t+Math.random()*att;o.type='sawtooth';g.gain.value=.11;
     o.frequency.setValueAtTime(f*p0,at);for(let k=1;k<=6;k++)o.frequency.linearRampToValueAtTime(f*(p0+(p1-p0)*k/6)*(1+(Math.random()-.5)*.05),at+(d-att)*k/6);
@@ -889,17 +897,21 @@ const SFX={kick:a=>{beep(150-35*a,.08+.06*a,'sine',.12+.3*a,45);noise(.03+.04*a,
   clash:a=>{beep(78,.14,'sine',.12+.3*a,38);noise(.06,240,.7,.1+.22*a,0,'lowpass');noise(.09,1500,.6,.02+.05*a,.012);if(a>.35){beep(150,.13,'sawtooth',.03+.04*a,95,.05);noise(.14,620,2.2,.03+.05*a,.05)}if(a>.6)voices('o',.2+.25*a,1.1,.12,1.05,.85)},   // two bodies: a deep thud, the shirts, the breath knocked out of them; a hard one makes the stand wince
   whistle:()=>blasts([.75]),whistleShort:()=>blasts([.28]),whistleHalf:()=>blasts([.2,.2,.75]),whistleFull:()=>blasts([.6,.6,.6]),
   goal:()=>{voices('a',1.1,4.6,.18,.92,1.12);crowd(.4,4.2);noise(3.6,1500,.6,.07,.1,'bandpass',.3);for(let i=0;i<9;i++)claps(.07,1.5+i*.3)},   // the roar, then the applause
-  near:()=>{voices('o',.75,1.7,.14,1.12,.72);crowd(.12,1.4)},boo:()=>{voices('u',.5,1.8,.3,.95,.82);for(let i=0;i<3;i++)beep(1900+400*Math.random(),.5,'sine',.012,2500+300*Math.random(),.15+.25*i)},
-  post:()=>{[[318,.5,.1],[612,1.3,.16],[866,.9,.07],[1407,.9,.11],[2390,.5,.06],[3710,.25,.035]].forEach(([f,d,v])=>{const A=audio();if(!A)return;SND_N++;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d)});beep(190,.09,'sine',.3,90);noise(.025,3200,.8,.22);SFX.near()}};   // a metal tube rings: tones that are not in tune with each other, the high ones die first
+  near:()=>{voices('o',.75,1.7,.14,1.12,.72);crowd(.12,1.4)},
+  saveBig:()=>{voices('o',.85,1.5,.1,1.15,.78);crowd(.16,1.6);for(let i=0;i<7;i++)claps(.06,1+i*.22)},   // a great save: the gasp, then the stand applauds the keeper
+  rise:()=>voices('o',.32,2.4,1.5,.85,1.2),   // an attack breaks into the box: the noise swells and rises, waiting
+  cheer:()=>voices('a',.38,1,.07,1,1.08),   // a clean tackle: a short «yes!»boo:()=>{voices('u',.5,1.8,.3,.95,.82);for(let i=0;i<3;i++)beep(1900+400*Math.random(),.5,'sine',.012,2500+300*Math.random(),.15+.25*i)},
+  post:()=>{[[318,.5,.1],[612,1.3,.16],[866,.9,.07],[1407,.9,.11],[2390,.5,.06],[3710,.25,.035]].forEach(([f,d,v])=>{const A=audio();if(!A)return;SND_N++;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(fxOut());o.start(t);o.stop(t+d)});beep(190,.09,'sine',.3,90);noise(.025,3200,.8,.22);SFX.near()}};   // a metal tube rings: tones that are not in tune with each other, the high ones die first
 function sfx(n,a){if(!TEST&&mode==='match'&&OPT.sound===0)SFX[n](a??.5)}
 // the soft crowd bed during play (off with the sound setting)
 function crowdBed(){
   if(TEST||!AC||AC.state!=='running')return;
   const on=mode==='match'&&OPT.sound===0&&G&&G.phase!=='end';
-  if(on&&!BED){const mk=(type,f0,q,v)=>{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf();s.loop=true;s.loopStart=Math.random()*.3;f.type=type;f.frequency.value=f0;f.Q.value=q;g.gain.value=v;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();return {s,g}};
+  if(on&&!BED){const mk=(type,f0,q,v)=>{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf();s.loop=true;s.loopStart=Math.random()*.3;f.type=type;f.frequency.value=f0;f.Q.value=q;g.gain.value=v;s.connect(f);f.connect(g);g.connect(fxOut());s.start();return {s,g}};
     const a=mk('lowpass',420,.5,.035),e=mk('bandpass',720,1.4,.0001);BED={s:{stop(){a.s.stop();e.s.stop()}},g:a.g,e:e.g,cl:AC.currentTime+15}}
   if(on&&BED&&G.ball){const b=G.ball,o=b.owner,d=hyp((b.x>CX?R:L)-b.x,CY-b.y),x=G.paused||typeof REP!=='undefined'&&REP?0:clamp(1-d/700,0,1)*(o&&goalX(o.team)!==(b.x>CX?R:L)?.3:1),t=AC.currentTime,sw=1+.25*Math.sin(t*.7)+.15*Math.sin(t*1.9);   // the noise grows as an attack nears the goal
     BED.g.gain.setTargetAtTime((.032+.03*x)*sw,t,.5);BED.e.gain.setTargetAtTime(.012+.085*x*x,t,.45);
+    if(x>.8&&!BED.rose&&G.phase==='play'){BED.rose=true;SFX.rise()}else if(x<.3)BED.rose=false;   // once an attack, as it reaches the box
     if(t>BED.cl){BED.cl=t+28+Math.random()*25;if(G.phase==='play'&&!G.paused)for(let k=0;k<3;k++)[0,.45,.9,1.13,1.35].forEach(q=>claps(.035,q+k*1.9))}}   // now and then the stand claps a rhythm
   else if(!on&&BED){BED.s.stop();BED=null}
 }
@@ -1387,7 +1399,7 @@ function ballStep(dt){
   const b=G.ball,o=b.owner;
   if(o){const hands=inHands(o),d=hands?7:o.heavy>0?23:13;   // heavy touch: the ball runs away a little; in the keeper's hands: at his chest
     let ox=d,oy=0;const r=o.req;if(r&&r.hold!=null){const k=KOFF[KCL[r.plan.kind]]||KOFF.shot,u=clamp((r.t-r.h0)/Math.max(.01,r.hold-r.h0),0,1),sc=(o.m&&o.m.h||180)/180;ox=d+(k[0]*sc-d)*u;oy=k[1]*sc*u*((o.a.foot==='Α')!==(r.wf>0)?-1:1)}   // the wind-up: the ball to the kicking boot
-    const inG=!o.gk&&Math.abs(b.y-CY)<GH-BR&&(o.x-CX)*o.team.dir>0;b.x=clamp(o.x+o.fx*ox+o.fy*oy,L+BR-(inG?NET:0),R-BR+(inG?NET:0));b.y=clamp(o.y+o.fy*ox-o.fx*oy,PT+BR,B-BR);b.z=hands?(o.bnc>0?18*Math.abs(Math.cos(o.bnc*Math.PI/.7)):18):0;b.vz=0;b.vx=o.vx;b.vy=o.vy;
+    const inG=!o.gk&&Math.abs(b.y-CY)<GH-BR&&(o.x-CX)*o.team.dir>0;b.x=clamp(o.x+o.fx*ox+o.fy*oy,L+BR-(inG?NET:0),R-BR+(inG?NET:0));b.y=clamp(o.y+o.fy*ox-o.fx*oy,PT+BR,B-BR);b.z=hands?(o.bnc>0?18*Math.abs(Math.cos(o.bnc*Math.PI/.7)):18):0;if(hands&&o.anim&&o.anim.name==='gk-dive'){const u=clamp((o.anim.t-1.6)/.9,0,1);b.z=4+14*u;b.x=o.x+o.fx*ox*u;b.y=o.y+o.fy*ox*u}b.vz=0;   // down after a dive: the ball in his arms against him on the grass, it comes up as he risesb.vx=o.vx;b.vy=o.vy;
     if(inG&&G.phase==='play'&&(b.x-goalX(o.team))*o.team.dir>BR){b.owner=null;b.by=o;b.net=o.team.dir;b.kind='shot';b.pen=false;o.team.st.shots++;o.team.st.onT++;goal(o.team,true)}   // walked in
     return}
   b.kickT+=dt;
@@ -1593,6 +1605,7 @@ function toePoke(p){
 // tap C: a standing leg stretch for the ball (hold C is still the full slide)
 function legPoke(p){
   const b=G.ball,t=p.team,ow=b.owner;p.pose='leg';p.poseT=.35;if(ow&&ow.team!==t)t.st.tt++;if(logOn(p))logAct(p,'τέντωμα ποδιού');
+  if(dist(p,b)<PR+27&&!(ow&&ow.team===t))setFace(p,Math.atan2(b.y-p.y,b.x-p.x));   // the leg goes to the ball, not where he happened to face
   if(dist(p,b)>=PR+27||p.stun>0||G.t<p.wrong||dist(p,b)>PR+8&&Math.abs(angD(Math.atan2(b.y-p.y,b.x-p.x),p.face))>100*DEG){ev('leg-poke',t,{won:false});return}
   if(ow&&ow.team!==t&&(!ow.gk||ow.feet)){
     const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG;
@@ -1718,10 +1731,10 @@ function challenge(p,c,lvl){
   if(lvl===1){p.pose='leg';p.poseT=.3;
     if(dist(p,b)<PR+24&&rnd()<.28+.27*p.a.tck-.1*c.a.dri){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
     p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
-    if(rulesOn()&&rnd()<(behind?.23:.08)*aggF(p)){foul(p,c,'trip');return}
+    if(rulesOn()&&rnd()<(behind?.23:.08)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'trip');return}
     unbalance(c,.15,'poke');return}
   if(lvl===2){ev('challenge',t,{level:2});ev('push',t,{fair:true});
-    if(rulesOn()&&rnd()<(behind?.72:.2)*aggF(p)){foul(p,c,'push');return}
+    if(rulesOn()&&rnd()<(behind?.72:.2)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'push');return}   // a person's E keeps its old foul share; the CPU keeps the 15 % more of 8108b45
     unbalance(c,.35+.35*Math.max(0,p.a.str-c.a.str+(p.a.w-c.a.w)*.004),'push');return}
   // mashing: he loses control, the attacker goes down, always a foul (a card for five or more, or for stopping a clear run)
   p.pullT=.6;setFace(p,Math.atan2(c.y-p.y,c.x-p.x));ev('challenge',t,{level:lvl});ev('push',t,{fair:false,pulled:true});
@@ -1735,6 +1748,7 @@ function cardFor(off,vic,type,inBox,dry){   // dry: only what it would earn (the
   const ux=(goalX(ft)-vic.x)/(gd||1),uy=(CY-vic.y)/(gd||1),going=vic.vx*ux+vic.vy*uy>40,hasIt=g.ball.owner===vic||dist(g.ball,vic)<45,dl=q=>Math.abs((q.x-vic.x)*uy-(q.y-vic.y)*ux),cover=ot.players.filter(q=>ahead(q)&&dl(q)<Math.max(140,((q.x-vic.x)*ux+(q.y-vic.y)*uy)*.7)).length;   // cover: goal-side and close enough to his way to goal to get there; a man on the far wing is not cover
   const tryBall=type==='trip'||type==='late'||type==='behind',beaten=hyp(goalX(ft)-off.x,CY-off.y)>gd,spd=hyp(off.vx,off.vy);
   const nf=(off.nf||0)+1;if(!dry)off.nf=nf;
+  if(type==='offball')return {c:dry||rnd()<.7?'red':'yellow',why:'offball'};   // a slide at a man without the ball (the user: most likely red, surely a card)
   // denying an obvious goal-scoring chance: within about 35 m, going at goal, keeping the ball, nobody but the keeper to cover
   if((dry?gd<900&&cover<=1:gd<800&&cover===0)&&going&&hasIt)return inBox&&tryBall?{c:'yellow',why:'dogso-try'}:{c:'red',why:'dogso'};   // the CPU weighing it keeps a margin (the run goes on while the slide is on its way)
   // excessive force: a slide from behind at full sprint into the man (rare)
@@ -1854,6 +1868,10 @@ function setUp(r,dt){
   else if(su.t<w+.45){Object.assign(p,at,{vx:0,vy:0});setFace(p,r.angle);p.pose='bend';p.poseT=.1}
   else if(r.kind!=='throwin'&&su.t<w+.75){const f=(su.t-w-.45)/.3;p.x=at.x+(spot.x-at.x)*f;p.y=at.y+(spot.y-at.y)*f;p.vx=p.vy=0;setFace(p,r.angle)}
   else su.done=true;
+  if(su.boy){const tf=w-.7,h={x:p.x+p.fx*6,y:p.y+p.fy*6};
+    if(su.t<tf)su.fb={x:su.boy.x,y:su.boy.y,z:20};
+    else if(su.t<w){const f=(su.t-tf)/.7;su.fb={x:su.boy.x+(h.x-su.boy.x)*f,y:su.boy.y+(h.y-su.boy.y)*f,z:20+4*f+90*f*(1-f)}}   // an underarm lob into his hands
+    else if(su.t<w+.45)su.fb={x:b.x,y:b.y,z:24*(1-(su.t-w)/.45)};else su.fb=null}
   if(su.t>=w+.45&&p.pose==='bend')p.pose=null;   // the ball is placed: he stands up, ready to kick
   if(r.kind==='freekick'||r.kind==='ifreekick'){const gx=goalX(r.team),d=hyp(gx-b.x,CY-b.y)||1,f=Math.min(1,su.t/Math.max(.5,w+.6)),ref=g.ref,tx=b.x+(gx-b.x)/d*183*f,ty=b.y+(CY-b.y)/d*183*f+14;
     ref.vx=(tx-ref.x)/Math.max(dt,1e-3);ref.vy=(ty-ref.y)/Math.max(dt,1e-3);ref.x=tx;ref.y=ty;ref.point=Math.sign(gx-b.x)||1}
@@ -1912,7 +1930,7 @@ function startRestart(kind,team,bx,by){G.kickPending=null;
   else for(const p of field)if(p.stun<=0&&dist(p,{x:bx,y:by})<bd){bd=dist(p,{x:bx,y:by});taker=p}
   if(!taker)for(const p of field)if(dist(p,{x:bx,y:by})<bd){bd=dist(p,{x:bx,y:by});taker=p}
   if(!taker){Object.assign(b,{vx:0,vy:0,vz:0});if(g.practice)g.practice.resetT=.8;return}   // nobody to take it (practice without opponents)
-  taker.stun=0;
+  taker.stun=0;const from={x:clamp(taker.x,L-20,R+20),y:clamp(taker.y,PT-20,B+20)};
   const a0=Math.atan2(CY-by,(kind==='goalkick'?CX:kind==='corner'?goalX(team)-team.dir*PEN:goalX(team))-bx);   // the arrow starts toward the middle / the goal
   g.restart={kind,team,taker,x:bx,y:by,t:0,angle:kind==='throwin'?Math.atan2((by<CY?1:-1),team.dir*.4):a0,
     pushed:kind==='goalkick'?false:undefined,height:kind==='throwin'?.5:kind==='corner'?.7:kind==='penalty'?.2:kind==='freekick'&&gd<700?.3:.6,charging:false,charge:0,wall:[]};
@@ -1930,6 +1948,11 @@ function startRestart(kind,team,bx,by){G.kickPending=null;
   Object.assign(b,{owner:null,x:bx,y:by,z:0,vx:0,vy:0,vz:0,net:0,kind:null,bend:null,chip:false});
   const a=g.restart.angle;Object.assign(taker,{x:bx-Math.cos(a)*13,y:by-Math.sin(a)*13,vx:0,vy:0});setFace(taker,a);
   give(team,taker);team.passTo=null;team.passT=0;o.passTo=null;o.passT=0;
+  // no jumps at a stoppage (the user, 2026-12-23): the taker walks to the spot; a ball that went out comes back from a ball boy, he catches it, carries it there and puts it down
+  if(g.walks&&kind!=='penalty'&&!g.practice){const out=kind==='throwin'||kind==='corner'||kind==='goalkick',s=bx<CX?-1:1;Object.assign(taker,from,{vx:0,vy:0});
+    const boy=!out?null:kind==='throwin'?{x:clamp(bx-s*70,L+20,R-20),y:by<CY?PT-34:B+34}:{x:s<0?L-34:R+34,y:kind==='corner'?by+(by<CY?120:-120):CY+(by<CY?-1:1)*(GH+70)};
+    if(boy)Object.assign(boy,{team:{color:'#1d6fd1',shorts:'#1d2a3a'},m:{no:'',h:150,w:42,look:{skin:'#e0ac7e',hair:'#2e1d12',style:'short',beard:0}},hold:1});
+    g.restart.su={t:0,from,walk:clamp(hyp(from.x-bx,from.y-by)/170,boy?.9:.3,4),boy,fb:boy&&{x:boy.x,y:boy.y,z:20}}}
 }
 // zones of the set-piece bar: where the ball comes down against the distance to the target along the arrow
 function setLand(kind,c,h){const vz=(kind==='throwin'?100+180*h:380*h)*VF,v=(kind==='throwin'?160+420*c:250+700*c)*VF;return {v,vz,d:vz>40*VF?flyD(v,2*vz/GR):rollDist(v)}}
@@ -2021,15 +2044,15 @@ function setStep(dt){
   if(r.kind==='goalkick'&&!r.up&&!r.charging){if(hum?r.t>10||(INPUT[t.human]||{}).sprint&&!(t.prev||{}).sprint:(r.cpuUp??(r.cpuUp=(t.stance>=3||footMin()>=70&&t.score<o.score)&&rnd()<.6))&&r.t>.5){r.up=true;r.pushed=true;ev('push-up',t)}}
   if(r.short===undefined)r.short=t.players.filter(p=>!p.gk&&!p.off&&p!==r.taker&&p.zone==='ΜΕ').sort((a,c)=>dist(a,r)-dist(c,r))[0]||null;
   const fkp=isFk(r)?fkPlaces(r):null;
-  for(const u of g.teams)for(const p of u.players){if(p===r.taker||p.off){p.wx=p.wy=0;continue}
-    let j=p.gk?{x:ownX(u)+u.dir*16,y:CY}:spot(p,u);
+  let late=0;for(const u of g.teams)for(const p of u.players){if(p===r.taker||p.off){p.wx=p.wy=0;continue}
+    let mk=false,j=p.gk?{x:ownX(u)+u.dir*16,y:CY}:spot(p,u);
     if((r.kind==='freekick'||r.kind==='ifreekick')&&u===t&&!p.gk&&(r.x-ownX(t))*t.dir<PL*2/3){   // our free kick in open play: options ahead, the back line level or a little behind
       const yN=clamp(CY+p.hy*(B-PT)/2*.85,PT+30,B-30);
       if(p===r.short)j={x:r.x+t.dir*20,y:clamp(r.y+(r.y<CY?1:-1)*110,PT+30,B-30)};
       else if(p.zone==='ΑΜ')j={x:r.x-t.dir*(30+70*Math.abs(p.hy)),y:yN};
       else j={x:clamp(r.x+t.dir*(p.zone==='ΕΠ'?400:200+120*Math.abs(p.hy)),L+30,R-30),y:yN}}
     if(r.kind==='corner'&&u===t){const k=att.indexOf(p);if(k>=0&&k<CORNUP[t.stance])j={x:gx-t.dir*box[k][0],y:CY+box[k][1]*(r.y<CY?-1:1)}}
-    if(r.kind==='corner'&&u===o&&!p.gk&&p.zone!=='ΕΠ'){const k=o.players.filter(q=>!q.gk&&q.zone!=='ΕΠ').indexOf(p);if(k<CORNUP[t.stance]){const m=att[k];j={x:m.x+(ox-m.x)*.08,y:m.y}}}
+    if(r.kind==='corner'&&u===o&&!p.gk&&p.zone!=='ΕΠ'){const k=o.players.filter(q=>!q.gk&&q.zone!=='ΕΠ').indexOf(p);if(k<CORNUP[t.stance]){const m=att[k];j={x:m.x+(ox-m.x)*.08,y:m.y};mk=true}}
     if(fkp&&fkp.has(p))j=fkp.get(p);
     let hurry=false;if(r.kind==='throwin'&&u===t&&att.slice().sort((a,c)=>dist(a,b)-dist(c,b)).indexOf(p)<2){j={x:clamp(b.x+u.dir*(p.hx>.4?120:-80),L+30,R-30),y:b.y+(b.y<CY?110:-110)};hurry=true}   // the two short options run to show for it
     if(r.up&&u===t&&!p.gk)j=upSpot(p,t);
@@ -2038,7 +2061,9 @@ function setStep(dt){
     if(r.kind==='penalty'&&p.gk&&u===o)j={x:goalX(t)-t.dir*6,y:CY};
     if(isGk(r)&&u===t&&!p.gk&&dist(j,b)<170)j={x:b.x+t.dir*60,y:b.y+(b.y<CY?1:-1)*300};   // nobody stands in front of the kick: the near one shows for the short pass on the other side of the box
     if(r.kind==='goalkick'&&u===o&&Math.abs(j.x-ownX(t))<PBD+16&&Math.abs(j.y-CY)<PBH+4)j={x:ownX(t)+t.dir*(PBD+16),y:j.y};   // he waits outside the box, he does not run at its line
-    go(p,j.x,j.y,(dist(p,j)>200||(hurry||r.up&&u===t)&&dist(p,j)>40)&&p.energy>.35)}   // far from his place: he runs
+    const back=r.kind==='corner'&&u===o&&!p.gk&&dist(p,j)>40;if(mk&&dist(p,j)>60)late++;   // defending a corner: he runs back even tired (it costs him), he does not stroll
+    go(p,j.x,j.y,back||(dist(p,j)>200||(hurry||r.up&&u===t)&&dist(p,j)>40)&&p.energy>.35)}
+  r.ready=r.kind!=='corner'||!g.walks||g.practice||!late||r.t>12;   // real matches only, as the walks (drills and the test suite take it at once)   // the user: never a corner taken with nobody marking in the box   // far from his place: he runs
   for(const w of r.wall)if(r.t>.8||dist(w.p,w)<40){w.p.x=w.x;w.p.y=w.y;w.p.vx=w.p.vy=0;setFace(w.p,r.angle+Math.PI)}
   move(dt);
   // opponents back: 183 px at a corner, 60 px at a throw-in, out of the box at a goal kick
@@ -2060,13 +2085,13 @@ function setStep(dt){
     const k=inp.pass||inp.shoot||inp.cross||inp.through;
     if(r.charging){const sl=shotLike(r),full=sl?SBAR.fill:SETFILL(r),top=sl?SBAR.top:1;if(k&&r.charge<top)r.charge=Math.min(top,r.charge+dt/full);
       else{r.charging=false;const z=setZones(r),bd=bandOf(r.charge);if(!sl)t.flash={kind:'pass',band:bd,t:G.t};setKick(sl?sbarC(r.charge):r.key==='pass'?r.charge:(z.g0+z.g1)/2,isFk(r)?r.sw||0:Math.abs(inp.x)>.5?Math.sign(inp.x):0,sl?null:setB(r))}}   // close / middle / far by the tap
-    else if(k&&!lying&&!(pr.pass||pr.shoot||pr.cross||pr.through)){if(r.su&&!r.su.done){r.su.done=true;g.cfocus=null;g.ref.point=0}
+    else if(k&&!lying&&r.ready&&!(pr.pass||pr.shoot||pr.cross||pr.through)){if(r.su&&!r.su.done){r.su.done=true;g.cfocus=null;g.ref.point=0}
       if(isGk(r)&&!inp.pass){const z=setZones(r);r.key='cross';return void setKick((z.g0+z.g1)/2,0,2)}   // the long goal kick has no power: he looks there and hits it
       r.key=isFk(r)?inp.shoot?'shoot':inp.pass?'pass':'cross':isGk(r)?inp.pass?'pass':'cross':null;r.charging=true;r.charge=0}   // a press during the set-up: it finishes at once and the press counts
     t.prev=Object.assign({},inp);
     if(g.restart){if(!lying&&(!r.su||r.su.done))r.wait=(r.wait||0)+dt;r.autoIn=Math.max(0,60-(r.wait||0));   // the user, 2026-12-18: one minute once it is set up, aiming or not (the referee counts the last 10)
       if(r.wait>=60&&!r.charging){if(r.kind==='penalty')cpuSet(r);else timeWasted(r)}}
-  }else if(r.t>1.5&&!lying&&(!r.su||r.su.done)&&(!r.up||r.t>4.5))cpuSet(r);
+  }else if(r.t>1.5&&!lying&&r.ready&&(!r.su||r.su.done)&&(!r.up||r.t>4.5))cpuSet(r);
   for(const u of g.teams)if(u.ppl.length>1)for(const q of u.ppl)if(q!==t.cur)q.prev=Object.assign({},INPUT[q.human]||{});   // the others' keys: nothing held now counts as a new press when play goes on
   if(r.kind==='penalty'&&o.human!=null&&g.restart)r.gkSide=penLatch(r.gkSide??0,INPUT[o.human]||{},t.dir);   // PEN: our keeper facing a penalty picks his side
 }
@@ -2103,6 +2128,9 @@ function contact(){
   const g=G,b=g.ball;
   if(g.phase!=='play')return;
   for(const p of g.all){const ow=b.owner;
+    if(p.lunge>0&&!p.tried&&p.tgt&&!p.tgt.off&&p.tgt!==ow&&dist(p,p.tgt)<2*PR+20){const v=p.tgt;p.tried=true;   // the man he went for: no try for the ball at all
+      if(v.team!==p.team){if(rulesOn())foul(p,v,'offball');else{v.stun=Math.max(v.stun,1);v.fallT=.5}if(G.phase!=='play')return;continue}
+      v.stun=Math.max(v.stun,.8);v.fallT=.5;v.charging=null;ev('tackle-mate',p.team,{no:v.m.no});continue}   // his own mate: he goes down, nothing is given
     if(p.lunge>0&&!p.tried&&ow&&ow.team!==p.team&&(!ow.gk||ow.feet)){
       const db=dist(p,b),dm=dist(p,ow),reach=PR+7+8*p.a.tck;if(db>=reach&&dm>=2*PR)continue;
       if(ow.dragT>0&&rnd()<.6+.3*ow.a.dri){p.tried=true;ev('drag-beat',ow.team);continue}   // he dragged it back: the slide goes past
@@ -2111,7 +2139,7 @@ function contact(){
       if(!clean){if(rulesOn()&&(behind||db>=reach||rnd()<(p.team.human==null?.28:.4)))foul(p,ow,behind?'behind':'late');if(G.phase!=='play')return;continue}   // the man before the ball, or from behind
       {const a=Math.atan2(p.fy,p.fx)+rr(-1,1)*.6,u=rr(150,240);ow.stun=.6;ow.charging=null;b.owner=null;b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u}   // the ball squirts off the tackle
       b.lastTeam=p.team;b.kickT=0;b.kind=null;
-      p.won=true;p.team.st.tw++;ev('tackle',p.team,{won:true});sfx('tackle')}}
+      p.won=true;p.team.st.tw++;ev('tackle',p.team,{won:true});sfx('tackle');sfx('cheer')}}
   if(b.net)return;
   if(!b.owner){
     for(const p of g.all)if(p.gk&&keeperTouch(p,b))return;
@@ -2384,7 +2412,7 @@ function human(p,t,dt){
   }else{
     // C: a tap is a standing leg stretch, held .18 s it becomes the full slide
     if(inp.slide&&!pr.slide)t.cAt=G.t;
-    if(inp.slide&&t.cAt!=null&&G.t-t.cAt>=.18){t.cAt=null;tackle(p,inp.x||p.fx,inp.y||(inp.x?0:p.fy))}
+    if(inp.slide&&t.cAt!=null&&G.t-t.cAt>=.18){t.cAt=null;tackleAimed(p,inp.x||p.fx,inp.y||(inp.x?0:p.fy))}
     if(!inp.slide&&pr.slide&&t.cAt!=null){t.cAt=null;legPoke(p)}
     if(inp.change&&!pr.change)changeSel(t);
   }
@@ -2665,7 +2693,18 @@ function chase(p,spr){
 function segPoint(r,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,s=clamp(((r.x-a.x)*dx+(r.y-a.y)*dy)/l,0,1);return {x:a.x+dx*s,y:a.y+dy*s}}
 function tackle(p,dx,dy){
   if(p.lunge>0||p.stun>0||G.t<p.wrong)return;   // wrong-footed by a feint: no foot in until he has his balance back
-  setFace(p,Math.atan2(dy,dx));p.req=null;p.lunge=.26;p.won=false;p.tried=false;p.team.st.tt++;G.stats.tackles++;sfx('tackle');if(logOn(p))logAct(p,'τάκλιν');
+  p.tgt=null;setFace(p,Math.atan2(dy,dx));p.req=null;p.lunge=.26;p.won=false;p.tried=false;p.team.st.tt++;G.stats.tackles++;sfx('tackle');if(logOn(p))logAct(p,'τάκλιν');
+}
+// the human's slide (the user, 2026-12-23): buttons cannot aim a foot, so it goes where he most probably means. In this order:
+// the man with the ball near him (or a loose ball), else the nearest opponent (a deliberate foul: a card, most often red),
+// else a mate near him (in a match of friends that nonsense is his choice), and only with nobody near, where the arrow points
+const TKR=100;   // "near": about what one slide covers (it travels ~90 px)
+function tackleAimed(p,ix,iy){
+  const b=G.ball,ow=b.owner,near=q=>q!==p&&!q.off&&!q.gk&&dist(q,p)<TKR,nearest=l=>l.filter(near).sort((a,c)=>dist(a,p)-dist(c,p))[0];
+  if(ow&&ow.team!==p.team&&dist(ow,p)<TKR||!ow&&dist(b,p)<TKR)return tackle(p,b.x-p.x,b.y-p.y);
+  const v=nearest(opp(p.team).players)||nearest(p.team.players);
+  if(!v)return tackle(p,ix,iy);
+  tackle(p,v.x-p.x,v.y-p.y);if(p.lunge>0)p.tgt=v;
 }
 function cpu(p,t,dt){
   const b=G.ball,ow=b.owner;
@@ -2843,7 +2882,8 @@ function keeper(p,t,dt){
 // a human who presses nothing: from 2 s (1.2 at the first level) he bounces it, at 6 s he kicks it long upfield (the user, 2026-12-19)
 function keeperHands(p,t,dt){
   const d=t.dir,hum=t.human!=null,inp=hum&&INPUT[t.human],pr=t.prev;
-  p.wx=p.wy=0;p.handT=(p.handT||0)+dt;p.bnc=0;const mv=hum&&hyp(inp.x,inp.y)>.2&&!p.charging&&!p.req;
+  p.wx=p.wy=0;if(p.stun>0)return;   // still on the ground with it: he gets up first
+  p.handT=(p.handT||0)+dt;p.bnc=0;const mv=hum&&hyp(inp.x,inp.y)>.2&&!p.charging&&!p.req;
   if(mv)steer(p,inp.x,inp.y,inp.sprint,inp.sprint?170:95);else setFace(p,d>0?0:Math.PI);   // a person walks or runs him, inside his area
   if(hum&&inp.change&&!pr.change&&!opp(t).players.some(q=>!q.off&&dist(q,p)<200)){p.feet=true;p.hold=.4;return}   // Q: down at his feet, an outfield player from now on; never with an opponent within 10 m (Q is also «change player», pressed just as he catches it: the ball fell at the striker's feet)
   if(p.req)return windup(p,dt);
@@ -2894,12 +2934,12 @@ function keeperPlay(p,b){
   if(b.chDec===false&&b.chip)return false;   // he did not get back
   if(b.chip&&(b.z>(b.chDec?62:40+16*p.a.dive-(hyp(p.vx,p.vy)>60?8:0))||(b.x-ownX(t))*t.dir<(p.x-ownX(t))*t.dir-6))return false;   // a chip still above his reach (arms up, a jump: about 3 m, less when he is coming out)
   const POSE={catch:'catch',hug:'hug',smother:'smother','dive-catch':'gkdive',parry:'gkdive',fingertip:'fingertip',punch:'fists',tip:'tip',block:'spread',leg:'ground',spill:'hug'};
-  const save=(kind,down)=>{if(shot&&real){t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind});sfx('gloves',clamp(spd/700,0,1));sfx('near');b.svE=G.ev[G.ev.length-1]}if(shot)b.svd=t;b.kind=null;b.dsh=false;b.lastTeam=t;p.pose=POSE[kind];p.poseT=.45;
+  const save=(kind,down)=>{if(shot&&real){t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind});sfx('gloves',clamp(spd/700,0,1));sfx(['dive-catch','parry','fingertip','tip'].includes(kind)||spd>520?'saveBig':'near');b.svE=G.ev[G.ev.length-1]}if(shot)b.svd=t;b.kind=null;b.dsh=false;b.lastTeam=t;p.pose=POSE[kind];p.poseT=.45;
     if(down){if(p.diving)p.down=down;else p.stun=Math.max(p.stun,down)}};
   const hold=(kind,down)=>{if(shot&&EF.spill>1&&rnd()<(EF.spill-1)*(1.6-p.a.hand)*clamp(spd/500,.4,1.2)){b.x=p.x+t.dir*rr(15,35);b.y=p.y+rr(-10,10);b.vx=t.dir*60;b.vy=rr(-40,40);b.vz=0;save('spill');p.noBall=.35;return true}   // ENV: a wet ball slips out of the gloves (Πιάσιμο matters more)
-    b.saveKind=kind;if(shot){b.kind=real?'shot':null;b.lastTeam=opp(t)}take(p);p.pose=POSE[kind];p.poseT=.5;if(down)p.stun=Math.max(p.stun,down);return true};
+    b.saveKind=kind;if(shot){b.kind=real?'shot':null;b.lastTeam=opp(t)}take(p);p.pose=POSE[kind];p.poseT=.5;if(down||p.diving)p.stun=Math.max(p.stun,down||1.4);return true};   // caught in the air: down a moment, then up with it (the user: not a spring)
   if(shot&&p.svDec===false&&p.oneOut)return false;   // beaten in a one-on-one: it is past him
-  if(b.pen&&p.penDec&&G.t-p.penDec.t<1.5){if((!p.penDec.save||d>48)&&!(!p.diving&&d<PR&&b.z<37))return false;p.penDec=null;if(spd<360)return hold('dive-catch',.5);parryOut(p,b,spd,Math.sign(b.y-CY)||1);save('parry',.7);p.noBall=.4;return true}   // PEN: decided at the strike
+  if(b.pen&&p.penDec&&G.t-p.penDec.t<1.5){if((!p.penDec.save||d>48)&&!(!p.diving&&d<PR&&b.z<37))return false;p.penDec=null;if(spd<360)return hold('dive-catch',1.4);parryOut(p,b,spd,Math.sign(b.y-CY)||1);save('parry',.7);p.noBall=.4;return true}   // PEN: decided at the strike
   const reach=(p.diving?30:PR+9)*g2,inReach=d<reach;
   if(p.stun>0||p.noBall>0){   // down after a dive: only a leg, if it passes right by him
     if(shot&&p.stun>0&&d<16*g2&&b.z<16){b.vx=-b.vx*.25+rr(-80,80);b.vy=b.vy*.3+rr(-100,100);save('leg');return true}
@@ -2933,7 +2973,7 @@ function keeperPlay(p,b){
     if(soft)return hold('catch');
     if(!hard)return b.z<10?hold('smother',.5):hold('catch');
     parryOut(p,b,spd,s);save('parry',.7);p.noBall=.4;return true}
-  if(soft)return hold('dive-catch',.5);
+  if(soft)return hold('dive-catch',1.4);   // down a moment with it in his arms, then up (the clip's own rise, not a spring)
   if(!hard){parryOut(p,b,spd,s);save('parry',.7);p.noBall=.4;return true}
   // full stretch against a hard one: fingertips — it keeps 60–85 % of its speed, bent 8–20° away from the goal
   // he gets a fingertip to it at the line: round the post .2 + .25·Βουτιά of the time (v6: corners ran low after the shot change), else it is only bent and may still go in
@@ -3559,10 +3599,11 @@ function clipFor(p,a){
   const lying=p.stun>0&&p.lunge<=0&&!pose&&!(p.stun<=.3&&v>1.5);
   if((cur==='gk-k'||cur==='gk-split')&&a.t<(cur==='gk-k'?1.1:1.3)&&!p.diving&&v<(p.stun>0?9:2.5)&&b.owner!==p&&(!pose||pose==='spread'))return [cur,a.o.side,0,9];   // he comes up from the block by himself, he does not snap upright
   if(p.lunge>0||cur==='slide'&&p.stun>0)return ['slide',1,0,9,null,2.2];   // the engine's slide is about .55 s, the clip's 2.2 s
-  if(p.diving||pose==='gkdive'||pose==='fingertip'||pose==='tip'||pose==='smother'||cur==='gk-dive'&&(p.stun>0||p.dive>0||a.t<2&&v<2&&G.ball.owner!==p)){
+  if(p.diving||pose==='gkdive'||pose==='fingertip'||pose==='tip'||pose==='smother'||cur==='gk-dive'&&(p.stun>0||p.dive>0||a.t<2.45&&v<2)){
     const dx=(p.dx!=null?p.dx-p.x:0),dy=(p.dy!=null?p.dy-p.y:0),was=cur==='gk-dive',far=p.diving&&hyp(dx,dy)>4,d=Math.atan2(dy,dx),s=was?a.o.side:far?(Math.sin(d)*p.team.dir<=0?1:-1):dx*p.fy-dy*p.fx>=0?1:-1;   // he flies sideways along his dive, his chest to the field, whatever way the engine turns him
-    return ['gk-dive',s,pose==='smother'?.45:.15,p.diving||p.stun<.5&&G.ball.owner!==p?9:1.25,pose==='fingertip'||pose==='tip'?'push':G.ball.owner!==p&&(p.stun>.35||p.diving)?'reach':null,p.diving?1.7:p.stun<.5&&G.ball.owner!==p?1.5:1,undefined,was?a.dy:far?d+s*Math.PI/2:null]}   // the engine's dive reaches the ball in about .3 s
-  if(p.stumT>0||p.fallT>0||pose==='ground'||lying)return ['fall',1,p.stumT>0?0:p.fallT>0?.25:.75,1.2,null,1.3];
+    return ['gk-dive',s,pose==='smother'?.45:.15,(p.diving&&G.ball.owner!==p)||p.stun<.95?9:1.25,pose==='fingertip'||pose==='tip'?'push':G.ball.owner!==p&&(p.stun>.35||p.diving)?'reach':null,p.diving&&G.ball.owner!==p?1.7:p.stun<.95?1.5:1,undefined,was?a.dy:far?d+s*Math.PI/2:null]}   // the engine's dive reaches the ball in about .3 s
+  if(p.stumT>0||p.fallT>0||pose==='ground'||lying){const up=!(p.stumT>0)&&p.stun<.85;return ['fall',1,p.stumT>0?0:p.fallT>0?.25:.75,up?9:1.2,null,up?1.6:1.3]}   // down: he lies; near the end of his time down he gets up through the clip (hands and knees, one knee, up), not a spring
+  if(cur==='fall'&&a.t>1.2&&a.t<2.55&&v<2&&!pose)return ['fall',1,0,9,null,1.6];   // and finishes getting up before he walks off
   if(pose==='carry'){const q=gait(p,a,v,false);q[4]='carry';return q}   // the keeper walking with it against his chest
   if(pose==='catch'||pose==='hug'||pose==='hold')return ['gk-catch',1,pose==='hold'?1.3:.25,9];
   if(pose==='roll')return ['gk-roll',foot,.6,9];
@@ -3629,7 +3670,8 @@ function bodyPose(o,B,clip,place,yaw){
     if(arms==='wave')q[BI.shAbdR]=25+25*Math.sin(G.t*12);
     if(arms==='clap')for(const k of [BI.shAbdL,BI.shAbdR])q[k]+=9*w[0]*Math.max(0,Math.sin(G.t*13));
     if(o.yaw0!=null&&arms!=='down'){const l=(q[BI.pitch]+q[BI.spFlex])*.8*Math.max(w[0],w[4]);q[BI.spFlex]-=l;q[BI.nkFlex]+=l*.6}}   // an official who signals on the run keeps his trunk up
-  Body.solve(B,q,place,BSK);return Body.project(BSK,P,20,BPR)}
+  const gr=Body.CLIPS[name].c&&Body.CLIPS[name].c.ground,gd=!cyc&&gr&&a.t>=gr[0]&&a.t<=gr[1];   // that part of the clip is on the grass: nothing hangs in the air
+  Body.solve(B,q,place,BSK,gd);return Body.project(BSK,P,20,BPR)}
 const lumi=c=>{const n=parseInt(c.substr(1),16);return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255)};
 function drawBody(p){
   const m=p.m,t=p.team;if(!m)return drawPlayer(p);
@@ -3966,7 +4008,9 @@ function draw(){
   envShadowsAll(G.scene?G.all.filter(p=>!p.gone).concat(G.scene.extra||[]):G.all);if(G.scene&&(G.scene.kind==='leave'||G.scene.kind==='back'))drawTunnel();
   const nw=newGfx(),dp=nw?drawBody:drawPlayer;
   const ents=G.all.filter(p=>!p.gone&&!(cam.fest&&G.celeb&&p!==G.celeb.sc&&p.y>G.celeb.sc.y+16)).concat(G.scene&&G.scene.extra||[]).map(p=>[depth(p.x,p.y),()=>dp(p)]);
-  ents.push([depth(G.ball.x,G.ball.y)+.5,()=>{drawBall();const o=G.ball.owner;if(nw&&o&&o.grip)o.grip()}]);
+  const su=G.restart&&G.restart.su,fb=su&&su.boy&&!su.done&&su.fb;
+  ents.push([depth(fb?fb.x:G.ball.x,fb?fb.y:G.ball.y)+.5,()=>{if(fb){const b=G.ball,k={x:b.x,y:b.y,z:b.z};Object.assign(b,fb);drawBall();Object.assign(b,k)}else drawBall();const o=G.ball.owner;if(nw&&o&&o.grip)o.grip()}]);
+  if(su&&su.boy){const y=su.boy;ents.push([depth(y.x,y.y),nw?()=>drawLeaver(y):()=>drawPerson(y.x,y.y,y.team.color,y.team.shorts,{vx:0})])}   // the ball boy
   if(G.rules===0&&G.ref&&!G.cprev&&!(G.scene&&G.scene.kind==='sub')){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
     G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
@@ -4136,8 +4180,8 @@ addEventListener('pointerdown',e=>{if(REP&&!REP.rec&&REP.age>.4){e.preventDefaul
 // ---------- input: actions -> keys / pad buttons -> per-player inputs named by job ----------
 // [action, name on the «Πλήκτρα» screen, short hint]
 const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['right','Δεξιά'],
-  ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / κυνήγι','πάσα / κυνήγι'],
-  ['f','Σουτ / διπλό κυνήγι','σουτ / διπλό κυνήγι'],['c','Σέντρα / χωρίς μπάλα: πάτημα = πόδι, κράτημα = τάκλιν','σέντρα / τάκλιν'],
+  ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / πίεση','πάσα / πίεση'],
+  ['f','Σουτ / διπλό μαρκάρισμα','σουτ / διπλό μαρκάρισμα'],['c','Σέντρα / χωρίς μπάλα: πάτημα = πόδι, κράτημα = τάκλιν','σέντρα / τάκλιν'],
   ['r','Πάσα στον χώρο / έξοδος τερματοφύλακα','πάσα στον χώρο / έξοδος τερματοφύλακα'],['sprint','Τρέξιμο (με μπάλα: πατήματα = την ανοίγει, όσο πιο γρήγορα τόσο πιο μακριά)','τρέξιμο / πέταγμα'],
   ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)','τακτικές 1·2·3'],['pause','Παύση και ομάδα','παύση']];
 const DEF_KEYS={up:['ArrowUp'],down:['ArrowDown'],left:['ArrowLeft'],right:['ArrowRight'],   // the user 2026-12-19: one player has the whole keyboard, the arrows move, the letters act
@@ -4306,12 +4350,12 @@ function logSave(){   // download it (a Blob: no server needed) and keep the las
 // [key, label, values, locked during a match]
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',RULES,1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3 αλλαγές','Χωρίς όριο'],1],
-  ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχος',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],['replay','Επαναλήψεις',['Ναι','Μόνο γκολ','Όχι'],0],
+  ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχοι',['Ναι','Όχι'],0],['comm','Σχολιασμός',['Ναι','Όχι'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],['replay','Επαναλήψεις',['Ναι','Μόνο γκολ','Όχι'],0],
   ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1],['log','Καταγραφή παιχνιδιού',['Όχι','Ναι'],1],['lang','Γλώσσα / Language',['Ελληνικά','English'],0]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,lg:0,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
+const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,comm:0,vfx:100,vcomm:100,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,lg:0,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
@@ -4322,6 +4366,7 @@ function loadOpts(){
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
   for(const [k,,a,b] of SLIDERS)OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?s[k]:k==='rpct'?[45,100,75,60][OPT.res]:k==='zoom'?CAMS[OPT.cam].zoom:TILT,a,b);   // options saved before the sliders: the preset's camera, the Ανάλυση level as a %
+  for(const k of ['vfx','vcomm'])OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?Math.round(s[k]/10)*10:100,0,100);   // the volume sliders
   camSync();
   const tc=store.get('soccer-tactics-v1');TACS=tc&&typeof tc==='object'&&!Array.isArray(tc)?tc:{};
 }
@@ -4375,18 +4420,20 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function show(sc){
   for(const s of SCREENS)s.el.style.display=s===sc?'':'none';
   UI.cur=sc;document.body.classList.toggle('menu',!!sc);   // the key help shows in menus and the pause, never over the match
-  if(sc){sc.render();dress(sc);const f=sc.el.querySelector(sc.focus||'button');if(f)f.focus()}
+  if(sc){sc.render();dress(sc);const f=sc.el.querySelector(sc.focus||'button')||sc.el.querySelector('button');if(f)f.focus()}
 }
 // the inner pages look like the first one: its picture behind (over a match the pitch stays in view) and its sign beside the title
 const DRESS={menu:['kick','ball'],grid:['kick','ball'],sides:['kick','pad'],league:['league','podium'],cup:['cup','cup'],prac:['wall','cone'],opts:['kick','gear'],keys:['kick','pad'],camp:[null,'video']};
 function dress(sc){
+  if(sc!==titleScr&&sc!==confirmScr&&sc!==pageScr&&!(sc===planScr&&PLANT&&PLANT.live)&&!sc.el.querySelector('.bk')){   // the same Back on every page: top left, an arrow and the word; last in the page, so the first focus stays on its own buttons
+    sc.el.insertAdjacentHTML('beforeend',btn('back',MI.back+'<span>'+T('Πίσω')+'</span>','bk'));sc.el.querySelector('.bk').onclick=()=>sc.back()}
   const id=sc.el.id,d=DRESS[id==='pick'?sc.kind:id];if(!d)return;
   sc.el.style.background=d[0]&&mode==='menu'?'linear-gradient(rgba(6,18,10,.74),rgba(6,18,10,.88)),url(menu/'+d[0]+'.webp?v='+ASSET_V+') center/cover':'';
-  const h=sc.el.querySelector('h2');if(h)h.insertAdjacentHTML('afterbegin',MI[d[1]]);
+  const h=sc.el.querySelector('h2');if(h&&!h.querySelector('svg'))h.insertAdjacentHTML('afterbegin',MI[d[1]]);
 }
 function rerender(sc){   // keep the focus on the same item
   const id=document.activeElement&&document.activeElement.dataset.id;sc.render();dress(sc);
-  const f=id&&sc.el.querySelector('[data-id="'+id+'"]');if(f)f.focus();else{const b=sc.el.querySelector(sc.focus||'button');if(b)b.focus()}
+  const f=id&&sc.el.querySelector('[data-id="'+id+'"]');if(f)f.focus();else{const b=sc.el.querySelector(sc.focus||'button')||sc.el.querySelector('button');if(b)b.focus()}
 }
 function screenKey(e){
   const sc=UI.cur,c=e.code;
@@ -4416,7 +4463,7 @@ const menuScr={el:$('menu'),focus:'#start',
       '<span class="kits">'+[0,1].map(k=>btn(key+'k:'+k,kitSVG(OPT[key],k,kit===k,30)+(k?T('2η'):T('1η'))+T(' εμφάνιση'),'kitb')).join('')+'</span></div>';
     this.el.innerHTML=T('<h2>Φιλικός αγώνας</h2><div class="friendly">')+side(T('Η ομάδα σου'),'team',OPT.kit)+'<b class="vs">–</b>'+side(T('Αντίπαλος'),'opp',k1)+'</div>'+
       '<div class="row env"><canvas id="pvw" width="240" height="135" aria-hidden="true"></canvas><div class="ecol">'+ENV_O.map(k=>{const o=OPTS.find(x=>x[0]===k);return btn('e:'+k,'<span>'+T(o[1])+'</span><b>◄ '+esc(T(o[2][OPT[k]]))+' ►</b>','orow erow')}).join('')+'</div></div>'+
-      '<div class="row">'+btn('start',T('Ξεκίνα!'),'big',' id="start"')+btn('plan',T('Ομάδα'))+btn('sides',T('Πλευρές'))+btn('opts',T('Ρυθμίσεις'))+btn('back',T('Πίσω'))+'</div>'+
+      '<div class="row">'+btn('start',T('Ξεκίνα!'),'big',' id="start"')+btn('plan',T('Ομάδα'))+btn('sides',T('Πλευρές'))+btn('opts',T('Ρυθμίσεις'))+'</div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+padHint();
     const grid=key=>openGrid({title:key==='team'?T('Η ομάδα σου'):T('Αντίπαλος'),cur:OPT[key],kit:key==='team'?OPT.kit:k1,from:menuScr,pick:i=>{pickTeam(key,i);show(menuScr)}});
     onClicks(this.el,{e:k=>changeOpt(k,1),team:()=>grid('team'),opp:()=>grid('opp'),teamk:k=>{OPT.kit=+k;saveOpts();rerender(this)},oppk:k=>{OPT.kitOpp=+k;saveOpts();rerender(this)},start:()=>{BOT=null;VPAD={};TAPS.length=0;
@@ -4432,22 +4479,46 @@ const menuScr={el:$('menu'),focus:'#start',
 function pickTeam(key,i){const o=key==='team'?'opp':'team';if(OPT[o]===i)OPT[o]=OPT[key];OPT[key]=i;saveOpts();demo()}
 
 // «Ρυθμίσεις»: one row per setting, left/right or Enter changes it
-const optScr={el:$('opts'),from:null,
+// «Ρυθμίσεις» (the user, 2026-12-23): first big cards, one per group, each with its drawing; a card opens its rows (left/right or Enter change a row)
+const OCAT={match:['level','mins','rules','offside','cards','subs','auto','autoSwitch','stadium','weather','time','log'],sound:['sound','comm']};
+const optScr={el:$('opts'),from:null,cat:null,
   render(){
-    const lock=mode==='match';
-    this.el.innerHTML=T('<h2>Ρυθμίσεις</h2><div class="ogrid">')+OPTS.filter(o=>!CAM_O.includes(o[0])).map(([k,lab,vals,lk])=>btn('o:'+k,'<span>'+T(lab)+'</span><b>'+(lock&&lk?esc(OV(k,vals))+T(' (κλειδωμένο)'):'◄ '+esc(OV(k,vals))+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+'</div>'+
-      '<div class="row">'+btn('camp',T('Κάμερα και εικόνα'))+btn('keys',T('Πλήκτρα'))+btn('back',T('Πίσω'))+'</div>';
-    onClicks(this.el,{o:k=>changeOpt(k,1),camp:()=>camScr.open(optScr),keys:()=>{keyScr.from=optScr;show(keyScr)},back:()=>this.back()});
+    const lock=mode==='match',c=this.cat;
+    if(!c){const hc=(id,ic,t,sub)=>btn('h:'+id,'<span>'+MI[ic]+'<strong>'+t+'<small>'+sub+'</small></strong></span>','mc s hc');
+      this.el.innerHTML=T('<h2>Ρυθμίσεις</h2>')+'<div class="hgrid">'+
+        hc('match','whistle',T('Αγώνας'),esc(T(LEVELS[OPT.level])+' · '+MINS[OPT.mins]+T(' λεπτά')))+
+        hc('sound','speaker',T('Ήχος'),T('Ήχοι')+' '+volLab('sound')+' · '+T('Σχολιασμός')+' '+volLab('comm'))+
+        hc('camp','video',T('Κάμερα και εικόνα'),esc(camName(OPT.cam)))+
+        hc('keys','pad',T('Χειριστήρια'),T('και πλήκτρα'))+
+        hc('lang','globe',T('Γλώσσα'),OPT.lang===1?'English':'Ελληνικά')+
+        hc('full','full',fullLab(),'')+'</div>';
+      onClicks(this.el,{h:k=>(this.focus='[data-id="h:'+k+'"]',k==='camp')?camScr.open(optScr):k==='keys'?(keyScr.from=optScr,show(keyScr)):k==='full'?(toggleFull(),setTimeout(()=>rerender(this),150)):(this.cat=k,rerender(this))});
+      return}
+    if(c==='lang'){   // two big cards; the one in use is marked
+      const lc=(i,t)=>btn('l:'+i,'<span>'+MI.globe+'<strong>'+t+(OPT.lang===i?' ✓':'')+'</strong></span>','mc s hc'+(OPT.lang===i?' on':''));
+      this.el.innerHTML='<h2>'+MI.globe+T('Γλώσσα')+'</h2><div class="hgrid two">'+lc(0,'Ελληνικά')+lc(1,'English')+'</div>';
+      onClicks(this.el,{l:i=>{if(OPT.lang!==+i)changeOpt('lang',1)}});return}
+    const ic={match:'whistle',sound:'speaker'}[c];
+    this.el.innerHTML='<h2>'+MI[ic]+T(c==='match'?'Ρυθμίσεις αγώνα':'Ήχος')+'</h2><div class="ogrid one">'+OPTS.filter(o=>OCAT[c].includes(o[0])).map(([k,lab,vals,lk])=>VOL[k]?btn('o:'+k,'<i class="onoff'+(OPT[k]===0?' on':'')+'" title="'+T('Ναι')+' / '+T('Όχι')+'"></i><span>'+T(lab)+'</span><i class="trk"><u style="--f:'+OPT[VOL[k]]+'%"></u></i><b>'+volLab(k)+'</b>','orow srow'+(OPT[k]===0?'':' off')):btn('o:'+k,'<span class="ol">'+(OI[k]?OI[k]():'')+T(lab)+'</span><b>'+(lock&&lk?esc(OV(k,vals))+T(' (κλειδωμένο)'):'◄ '+esc(OV(k,vals))+' ►')+'</b>','orow',lock&&lk?' aria-disabled="true"':'')).join('')+'</div>';
+    onClicks(this.el,{o:k=>changeOpt(k,1)});
+    this.el.querySelectorAll('.trk').forEach(tr=>{const row=tr.parentNode,k=row.dataset.id.slice(2),at=e=>{const r=tr.getBoundingClientRect();setVol(k,100*clamp((e.clientX-r.left-r.height/2)/(r.width-r.height),0,1),row)};   // drag the knob (it does not turn the row on or off)
+      tr.onclick=e=>e.stopPropagation();tr.onpointerdown=e=>{e.preventDefault();e.stopPropagation();row.focus();tr.setPointerCapture(e.pointerId);at(e);tr.onpointermove=at};tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null}});
   },
   onKey(e){const a=document.activeElement,id=a&&a.dataset.id;
+    if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id&&id.startsWith('o:')&&VOL[id.slice(2)]){const k=id.slice(2);setVol(k,OPT[VOL[k]]+(e.code==='ArrowLeft'?-10:10),a);return true}   // the volume by 10 %
     if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id&&id.startsWith('o:')){changeOpt(id.slice(2),e.code==='ArrowLeft'?-1:1);return true}
     return false},
-  back(){show(this.from)}};
+  back(){const c=this.cat;if(!c)return show(this.from);this.cat=null;rerender(this);const f=this.el.querySelector('[data-id="h:'+c+'"]');if(f)f.focus()}};   // a group: back to the cards, on the one it came from
+const VOL={sound:'vfx',comm:'vcomm'};   // the on/off option and its volume (the user, 2026-12-23: sliders and on/off for the effects and the commentary)
+const volLab=k=>OPT[k]===0?OPT[VOL[k]]+' %':T('Όχι');
+function setVol(k,v,row){v=clamp(Math.round(v/10)*10,0,100);OPT[VOL[k]]=v;if(OPT[k]!==0&&v>0)OPT[k]=0;saveOpts();if(AC)fxOut();   // moving it up turns it on
+  if(row){row.querySelector('u').style.setProperty('--f',v+'%');row.querySelector('b').textContent=volLab(k);const g=row.querySelector('.onoff');if(g)g.classList.toggle('on',OPT[k]===0);row.classList.toggle('off',OPT[k]!==0)}}
 const OV=(k,vals)=>k==='mins'?MINS[OPT.mins]+T(' λεπτά'):T(vals[OPT[k]]);   // the value shown in «Ρυθμίσεις»
 function changeOpt(k,d){
   const o=OPTS.find(x=>x[0]===k);if(mode==='match'&&o[3])return;
   OPT[k]=(OPT[k]+d+o[2].length)%o[2].length;saveOpts();
   if(k==='cam'&&G){cam.i=OPT.cam;updateCam(1)}
+  if(k==='sound'&&AC)fxOut();
   if(k==='res'||k==='aspect')layout();
   if(ENV_O.includes(k)&&mode!=='match'&&G){G.env=envOf(envOpts(),G.teams[0].ti,Date.now()%1e9);EF=G.env.fx;G.splash=[]}   // the menu's match behind shows it at once
   if(mode==='match'&&k==='log'&&G&&!TEST){if(OPT.log===1&&!G.log)logStart();else if(OPT.log!==1&&G.log)G.log=null}
@@ -4455,7 +4526,7 @@ function changeOpt(k,d){
   if(k==='lang'){LANG=OPT.lang===1?1:0;document.documentElement.lang=LANG?'en':'el';document.title=T('Ποδόσφαιρο');setHints();if(UI.cur)rerender(UI.cur);return}   // the screen in view is drawn again in the new language
   rerender(UI.cur===menuScr?menuScr:UI.cur===camScr?camScr:optScr);
 }
-function openOpts(from){optScr.from=from;show(optScr)}
+function openOpts(from){optScr.from=from;optScr.cat=null;optScr.focus=null;show(optScr)}
 
 // «Κάμερα και εικόνα»: on top the real renderer on an empty pitch, one player dribbling a slow loop; under it the camera, the sliders, Αναλογία, Γραφικά.
 // While it is open the match (or the menu's game) is put aside whole and comes back on close.
@@ -4473,7 +4544,7 @@ const camScr={el:$('camp'),from:null,sv:null,
     const cyc=(k,lab,v)=>btn('c:'+k,'<span>'+T(lab)+'</span><b>◄ '+esc(v)+' ►</b>','orow');
     this.el.innerHTML=T('<h2>Κάμερα και εικόνα</h2><canvas id="cpv" aria-hidden="true"></canvas>')+cyc('cam',T('Κάμερα'),'')+
       SLIDERS.map(([k,lab])=>btn('s:'+k,'<span>'+T(lab)+'</span><i class="trk"><u></u></i><b></b>','orow srow')).join('')+
-      ['aspect'].map(k=>{const o=OPTS.find(x=>x[0]===k);return cyc(k,o[1],T(o[2][OPT[k]]))}).join('')+'<div class="row">'+btn('back',T('Πίσω'))+'</div>';
+      ['aspect','closeups','replay'].map(k=>{const o=OPTS.find(x=>x[0]===k);return cyc(k,o[1],T(o[2][OPT[k]]))}).join('')+'';
     onClicks(this.el,{c:k=>this.step(k,1),back:()=>this.back()});
     this.el.querySelectorAll('.trk').forEach(tr=>{const k=tr.parentNode.dataset.id.slice(2),[,,a,b]=SLIDERS.find(x=>x[0]===k),
       at=e=>{const r=tr.getBoundingClientRect();setSlider(k,a+(b-a)*clamp((e.clientX-r.left-r.height/2)/(r.width-r.height),0,1));this.sync()};   // mouse and touch drag the knob
@@ -4515,7 +4586,9 @@ const camScr={el:$('camp'),from:null,sv:null,
 
 // «Πλήκτρα» (the user, 2026-12-23: a drawn controller, not a list of letters): the chosen action lights its button on the controller and its keys on the keyboard;
 // Enter (X, click), then the wanted key or button is pressed, or clicked on the drawing
-const KSH={up:'Πάνω',down:'Κάτω',left:'Αριστερά',right:'Δεξιά',e:'Πάσα',f:'Σουτ',c:'Σέντρα',r:'Προωθημένη',sprint:'Τρέξιμο',q:'Αλλαγή',lift:'Σήκωμα',trick:'Κόλπο',stance:'Τακτική',tactic:'Επόμενη τακτική',pause:'Παύση'};
+// the user (2026-12-23): one button per key, named «with the ball / without it», in two groups: the ball, then the team and moving
+const KGRP=[['e','f','c','r','sprint','trick','q','lift'],['stance','tactic','up','down','left','right','pause']];
+const KSH={up:'Πάνω',down:'Κάτω',left:'Αριστερά',right:'Δεξιά',e:'Πάσα / Πίεση',f:'Σουτ / Διπλό μαρκάρισμα',c:'Σέντρα / Τάκλιν',r:'Προωθημένη / Έξοδος τερματοφύλακα',sprint:'Τρέξιμο',q:'Σήκωμα / Αλλαγή παίκτη',lift:'Σήκωμα (χειριστήριο)',trick:'Κόλπο',stance:'Τακτική',tactic:'Επόμενη τακτική',pause:'Παύση'};
 const KEY_SVG=(()=>{let h='';const k=(c,x,y,w,t)=>{h+='<g data-k="'+c+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="26" rx="5"/><text x="'+(x+w/2)+'" y="'+(y+18)+'">'+t+'</text></g>'};
   k('Escape',0,0,34,'Esc');'1234567890'.split('').forEach((c,i)=>k('Digit'+c,38+i*30,0,26,c));
   'QWERTYUIOP'.split('').forEach((c,i)=>k('Key'+c,50+i*30,30,26,c));'ASDFGHJKL'.split('').forEach((c,i)=>k('Key'+c,58+i*30,60,26,c));k('Enter',328,60,46,'Enter');
@@ -4532,8 +4605,8 @@ const PAD_SVG=(()=>{const g=(b,x)=>'<g data-b="'+b+'">'+x+'</g>',c=(b,x,y,t)=>g(
     g(10,'<circle cx="118" cy="124" r="18"/><text x="118" y="129">L3</text>')+g(11,'<circle cx="202" cy="124" r="18"/><text x="202" y="129">R3</text>')+'</svg>'})();
 const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
   render(){
-    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+['e','f','c','r','sprint','q','lift','trick','stance','tactic','up','down','left','right','pause'].map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')+btn('def',T('Προεπιλογή'),'krow')+'</div>'+
-      '<div class="kpic">'+PAD_SVG+KEY_SVG+'</div></div><p class="sum" id="ksay" aria-live="polite"></p><div class="row">'+btn('back',T('Πίσω'))+'</div>';
+    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+KGRP.map(l=>l.map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')).join('<div class="kgap"></div>')+btn('def',T('Προεπιλογή'),'krow')+'</div>'+
+      '<div class="kpic">'+PAD_SVG+KEY_SVG+'</div></div><p class="sum" id="ksay" aria-live="polite"></p>';
     onClicks(this.el,{k:a=>{this.sel=a;this.wait={a,seen:padSnap()};this.light()},
       def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();this.done(1)},back:()=>this.back()});
     this.el.querySelectorAll('[data-id^="k:"]').forEach(b=>b.onfocus=()=>{const a=b.dataset.id.slice(2);if(this.wait&&this.wait.a!==a)this.wait=null;this.sel=a;this.light()});
@@ -4659,15 +4732,16 @@ const planScr={el:$('plan'),pick:null,msg:'',tab:0,mk:null,cur:[null,null],opp:n
       const foot=!side&&s.tab===3?'<div class="tac">'+btn('st',T('Τακτική: <b style="color:')+STANCE[t.stance][1]+'">'+T(STANCE[t.stance][0])+'</b>')+
           Object.keys(TAC_N).map(k=>btn('tac:'+k,T(TAC_L[k])+': <b>'+T(TAC_N[k][t.tac[k]])+'</b>')).join('')+
           T('<div class="tsl">Τακτικές:')+[0,1,2].map(n=>btn('ts:'+n,''+(n+1),tacOf(t,n)?'':'empty',t.tSlot===n?' aria-pressed="true"':'')).join('')+btn('tsave',T('Αποθήκευση'))+'</div></div>'
-        :'<div class="ovw" id="ov'+side+'"></div>';
-      return '<div class="half'+(side?' ro':'')+'"><div class="hhead">'+head+'</div><div class="hbody"><div class="ppitch v">'+PITCH_V+spots+'</div><div class="plist">'+
-        tm.lineup.map((i,k)=>row(i,k)).join('')+'<hr>'+bench.map(i=>row(i,null)).join('')+(stay.length?'<hr class="wl">'+stay.map(i=>row(i,null)).join('').replaceAll('class="brow','class="brow stay'):'')+'</div></div><div class="hfoot">'+foot+'</div></div>'};
+        :'';   // the player card sits under the list, in the room the list leaves (the user, 2026-12-23)
+      return '<div class="half'+(side?' ro':'')+'"><div class="hhead">'+head+'</div><div class="hbody"><div class="ppitch v">'+PITCH_V+spots+'</div><div class="pcol"><div class="plist">'+
+        tm.lineup.map((i,k)=>row(i,k)).join('')+'<hr>'+bench.map(i=>row(i,null)).join('')+(stay.length?'<hr class="wl">'+stay.map(i=>row(i,null)).join('').replaceAll('class="brow','class="brow stay'):'')+'</div>'+(foot?'':'<div class="ovw" id="ov'+side+'"></div>')+'</div></div>'+(foot?'<div class="hfoot">'+foot+'</div>':'')+'</div>'};
     const hint=[pk?T('Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)'):T(live?'Enter σε δύο παίκτες: αλλάζουν θέσεις · Q/E: καρτέλα · Ι: σελίδα παίκτη':'Enter σε δύο παίκτες: αλλάζουν θέσεις · κάτω από την άσπρη γραμμή μένουν σπίτι και ξεκουράζονται'),
       pk?T('Διάλεξε τον δεύτερο παίκτη (Esc: άκυρο)'):T('Enter σε παίκτη του γηπέδου και σε αναπληρωματικό: αλλαγή · ενέργεια στις μπάρες'),
       s.mk!=null?T('Διάλεξε δεξιά τον αντίπαλο που θα μαρκάρει ο ')+s.mk+' (Esc: άκυρο)':T('Enter σε δικό σου παίκτη, μετά στον αντίπαλο που θα μαρκάρει (ως 2)'),
       T('Enter αλλάζει την επιλογή · 1·2·3 οι αποθηκευμένες τακτικές')][s.tab];
-    this.el.innerHTML='<div class="pv3">'+half(0)+half(1)+'</div><div class="ptabs">'+TABS.map((n,i)=>btn('tab:'+i,TICON[i]+T(n),'tab',i===s.tab?' aria-pressed="true"':'')).join('')+
-      '<span class="tsp"></span>'+btn('go',live?T('Συνέχεια'):T('Έτοιμο'))+(live?btn('sides',T('Πλευρές'))+btn('rep',T('Τελευταία φάση')):'')+btn('opts',T('Ρυθμίσεις'))+btn('full',fullLab())+(live?btn('quit',T('Έξοδος')):'')+'</div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
+    const ib=(id,svg,lab)=>btn(id,svg,'',' aria-label="'+lab+'" title="'+lab+'"');   // an icon alone (the label for a screen reader and the mouse)
+    this.el.innerHTML='<div class="pv3">'+half(0)+half(1)+'</div><div class="ptabs"><div class="pgrp">'+TABS.map((n,i)=>btn('tab:'+i,TICON[i]+T(n),'tab',i===s.tab?' aria-pressed="true"':'')).join('')+'</div>'+   // the team's tabs, then the page's actions (the user, 2026-12-23: bigger, as cards, apart)
+      '<span class="tsp"></span><div class="pgrp act">'+btn('go',live?'▶ '+T('Συνέχεια'):'✓ '+T('Έτοιμο'))+(live?ib('sides',MI.pad,T('Πλευρές'))+ib('rep',MI.video,T('Τελευταία φάση')):'')+(live?ib('opts',MI.gear,T('Ρυθμίσεις')):btn('opts',MI.gear+T('Ρυθμίσεις')))+ib('full',MI.full,fullLab())+(live?btn('quit',T('Έξοδος')):'')+'</div></div><p class="pmsg">'+esc(this.msg||hint)+'</p>';
     onClicks(this.el,{full:toggleFull,go:()=>this.back(true),fp:()=>this.form(-1),fn:()=>this.form(1),opts:()=>openOpts(planScr),sides:()=>openSides(planScr),rep:()=>{if(REC.length&&recG===G){show(null);repStart({t:G.t,why:'all'})}},quit:()=>G.comp?askConfirm(T('Αν φύγεις, ο αγώνας μετράει ήττα 0-3. Να φύγεις;'),()=>compMatchOver(true),()=>show(planScr)):showMenu(),
       auto:()=>{t.auto=!t.auto;OPT.auto=t.auto?1:0;saveOpts();rerender(this)},m:no=>this.choose(+no),l:no=>this.choose(+no),o:no=>this.target(+no),ol:no=>this.target(+no),
       page:()=>openPage(t,this.cur[0]),tab:i=>this.setTab(+i),mclr:()=>{t.marks=[];this.mk=null;rerender(this)},
@@ -4726,16 +4800,17 @@ const PGRP=[['Τερματοφύλακας',['gref','dive','hand','gpos','out','
 const PSUM=[['ΤΑΧ',['spd','acc']],['ΣΟΥ',['fin','pow','cur']],['ΝΤΡ',['dri','ctl','bal']],['ΔΥΝ',['str','jmp','sta']],['ΠΑΣ',['lps','hps','crs']],['ΑΜΥ',['rd','int','tck','agg']]];
 const PXY={'ΤΦ':[.07,.5],'ΚΑΜ':[.2,.5],'ΑΑΜ':[.2,.15],'ΔΑΜ':[.2,.85],'ΑμΜ':[.335,.5],'ΚΜ':[.47,.5],'ΑΧ':[.47,.15],'ΔΧ':[.47,.85],
   'ΕπΜ':[.61,.5],'ΔΕπ':[.75,.5],'ΑΕ':[.75,.15],'ΔΕ':[.75,.85],'ΚΕ':[.89,.5]};   // our goal on the left, his left side at the top
-const PBTN=[['◄',764,44,-1],['►',816,44,1],['Πίσω',868,80,0]];   // header buttons: label, x, width, step
+const PBTN=[['Πίσω',8,104,0],['◄',820,58,-1],['►',884,58,1]];   // header buttons: label, x, width, step (Back at the top left, as on every page)
 function drawPage(c,t,ri){
   const m=t.roster[ri],rate=r=>Math.round(rateAt(m,r)),best=POS.reduce((a,r)=>rate(r)>rate(a)?r:a,m.role),avg=ks=>Math.round(ks.reduce((s,k)=>s+m.at[k],0)/ks.length);
   const tx=(s,x,y,px,col,al,bold)=>{c.font=(bold===false?'':'bold ')+px+'px Verdana,Tahoma,sans-serif';c.fillStyle=col||'#fff';c.textAlign=al||'left';c.fillText(s,x,y)};
   const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},bar=(x,y,w,v)=>{box(x,y-4,w,8,'#333');box(x,y-4,w*v/100,8,atCol(v))};
   c.textBaseline='middle';box(0,0,960,540,'#10261a');
   // header: shirt colour, number, name, position, style, team; ◄ ► Πίσω for a finger
-  box(0,0,960,46,'#0b1a10');box(0,0,12,46,TEAMS[t.ti][1]);box(22,9,40,28,'#ffe14d');tx(m.no,42,24,20,'#111','center');
-  tx(PN(m.name),74,24,24);c.font='bold 24px Verdana,Tahoma,sans-serif';tx(T(m.role)+' · '+T(m.style)+' · '+T(TEAMS[t.ti][0]),86+c.measureText(PN(m.name)).width,25,15,'#cfe3d2','left',false);
-  for(const [s,x,w] of PBTN){box(x,8,w,30,'#24412c');c.strokeStyle='#7fae8a';c.lineWidth=2;c.strokeRect(x,8,w,30);tx(T(s),x+w/2,24,16,'#fff','center')}
+  box(0,0,960,46,'#0b1a10');box(120,0,12,46,TEAMS[t.ti][1]);box(142,9,40,28,'#ffe14d');tx(m.no,162,24,20,'#111','center');
+  tx(PN(m.name),194,24,24);c.font='bold 24px Verdana,Tahoma,sans-serif';tx(T(m.role)+' · '+T(m.style)+' · '+T(TEAMS[t.ti][0]),206+c.measureText(PN(m.name)).width,25,15,'#cfe3d2','left',false);
+  for(const [s,x,w,d] of PBTN){c.fillStyle='#24412c';c.strokeStyle='#7fae8a';c.lineWidth=2;c.beginPath();c.roundRect?c.roundRect(x,8,w,30,15):c.rect(x,8,w,30);c.fill();c.stroke();
+    if(d)tx(s,x+w/2,24,16,'#fff','center');else{c.fillStyle='#ffe14d';c.strokeStyle='#111';c.lineWidth=2;c.beginPath();c.moveTo(x+10,23);c.lineTo(x+22,12);c.lineTo(x+22,18);c.lineTo(x+34,18);c.lineTo(x+34,28);c.lineTo(x+22,28);c.lineTo(x+22,34);c.closePath();c.fill();c.stroke();tx(T(s),x+40,24,16,'#fff','left')}}   // the same arrow as the HTML Back
   // the card: best position and its rating, the six summary numbers
   box(16,56,268,206,'rgba(0,0,0,.45)');tx(T('Καλύτερη θέση'),30,74,13,'#cfe3d2','left',false);tx(T(best),30,112,34,'#9fd');tx(rate(best),270,112,54,atCol(rate(best)),'right');
   tx(best===m.role?T('και δική του θέση'):T('δική του θέση ')+T(m.role)+' · '+m.ov,30,146,13,'#cfe3d2','left',false);
@@ -4916,7 +4991,25 @@ const MI=(()=>{const v=h=>'<svg viewBox="0 0 64 64" aria-hidden="true" stroke-li
   dshoot:v('<path d="M6 46V14h52v32" fill="none" stroke="#111" stroke-width="8"/><path d="M6 46V14h52v32" fill="none" stroke="#fff" stroke-width="4.500"/><path d="M20 56L36 36" fill="none" stroke="#111" stroke-width="8"/><path d="M29 32l16-7-5 17Z" fill="#ffe14d" stroke="#111" stroke-width="2.5"/><path d="M20 56L36 36" fill="none" stroke="#ffe14d" stroke-width="4.500"/><circle cx="17" cy="56" r="6" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
   done:v('<path d="M16 58V34L10 24q-1-5 4-5l6 7V10q0-4 4-4t4 4v-2q0-4 4-4t4 4v3q0-4 4-4t4 4v4q0-3 3.500-3t3.500 4v22q0 10-6 14v6Z" fill="#ffd23f" stroke="#111" stroke-width="3"/><path d="M16 50h29" stroke="#111" stroke-width="3"/>'),
   full:v('<rect x="5" y="11" width="54" height="42" rx="4" fill="#24507a" stroke="#111" stroke-width="3"/><path d="M14 28v-9h9M50 28v-9h-9M14 36v9h9M50 36v9h-9" fill="none" stroke="#fff" stroke-width="5"/>'),
+  back:v('<path d="M30 10L8 32l22 22V42h26V22H30Z" fill="#ffe14d" stroke="#111" stroke-width="4"/>'),
+  speaker:v('<path d="M6 24h11l15-13v42L17 40H6Z" fill="#ffe14d" stroke="#111" stroke-width="3"/><path d="M40 22q6 10 0 20M47 14q13 18 0 36" fill="none" stroke="#111" stroke-width="8"/><path d="M40 22q6 10 0 20M47 14q13 18 0 36" fill="none" stroke="#fff" stroke-width="4"/>'),
+  whistle:v('<path d="M8 34a15 15 0 1 0 30 0v-6h20V18H23A15 15 0 0 0 8 34Z" fill="#d7dde2" stroke="#111" stroke-width="3"/><circle cx="23" cy="34" r="6" fill="#111"/><path d="M40 18v-6" stroke="#111" stroke-width="5"/>'),
   globe:v('<circle cx="32" cy="32" r="26" fill="#4aa3e8" stroke="#111" stroke-width="3"/><path d="M6 32h52M32 6c-15 14-15 38 0 52M32 6c15 14 15 38 0 52" fill="none" stroke="#fff" stroke-width="3.500"/>')}})();
+// a drawing beside every match setting (the user, 2026-12-23): one big simple object each; Δυσκολία and Ώρα follow their value
+const OI=(()=>{const v=h=>'<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+h+'</svg>',K='stroke="#111" stroke-width="3"';
+  return {
+  level:()=>v([0,1,2].map(i=>'<rect x="'+(8+i*18)+'" y="'+(40-i*14)+'" width="13" height="'+(18+i*14)+'" rx="2" fill="'+(i<=OPT.level?['#3ccf6a','#ffd23f','#ff5a4a'][OPT.level]:'#3a4a3f')+'" '+K+'/>').join('')),   // one, two, three bars: Εύκολο · Μέτριο · Δύσκολο
+  mins:()=>v('<circle cx="32" cy="36" r="22" fill="#fff" '+K+'/><path d="M26 8h12M32 8v6M50 16l4-4" fill="none" stroke="#111" stroke-width="5"/><path d="M32 36V22M32 36l9 6" fill="none" stroke="#e33" stroke-width="5"/><circle cx="32" cy="36" r="3" fill="#111"/>'),
+  rules:()=>MI.whistle,
+  offside:()=>v('<path d="M14 58V6" stroke="#111" stroke-width="6"/><path d="M14 8h38v26H14Z" fill="#ffd23f" '+K+'/><path d="M14 8h19v13H14ZM33 21h19v13H33Z" fill="#e33"/><path d="M14 8h38v26H14Z" fill="none" '+K+'/>'),
+  cards:()=>v('<rect x="8" y="12" width="26" height="38" rx="3" fill="#ffd23f" '+K+' transform="rotate(-10 21 31)"/><rect x="30" y="14" width="26" height="38" rx="3" fill="#e33" '+K+' transform="rotate(10 43 33)"/>'),
+  subs:()=>v('<path d="M20 54V22H10l14-16 14 16H28v32Z" fill="#3ccf6a" '+K+'/><path d="M44 10v32h10L40 58 26 42h10V10Z" fill="#e33" '+K+' transform="translate(6 0)"/>'),
+  auto:()=>v('<path d="M50 30A18 18 0 1 0 44 46" fill="none" stroke="#111" stroke-width="10"/><path d="M50 30A18 18 0 1 0 44 46" fill="none" stroke="#3ccf6a" stroke-width="5"/><path d="M42 26h16V10Z" fill="#3ccf6a" '+K+'/>'),
+  autoSwitch:()=>v('<path d="M22 4h20L32 16Z" fill="#ffe14d" '+K+'/><circle cx="32" cy="26" r="7" fill="#3ccf6a" '+K+'/><path d="M20 60V44q0-11 12-11t12 11v16Z" fill="#3ccf6a" '+K+'/>'),
+  stadium:()=>v('<path d="M4 46q28-22 56 0v10H4Z" fill="#2f7d32" '+K+'/><path d="M4 46q28 8 56 0" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 38V10M52 38V10" stroke="#111" stroke-width="4"/><rect x="5" y="4" width="14" height="9" fill="#fff6b0" '+K+'/><rect x="45" y="4" width="14" height="9" fill="#fff6b0" '+K+'/>'),
+  weather:()=>v('<circle cx="24" cy="22" r="13" fill="#ffd23f" '+K+'/><path d="M18 52h30a10 10 0 0 0 0-20 14 14 0 0 0-27 4 8 8 0 0 0-3 16Z" fill="#fff" '+K+'/>'),
+  time:()=>OPT.time===2?v('<path d="M40 8a24 24 0 1 0 16 38A20 20 0 0 1 40 8Z" fill="#f4e7a1" '+K+'/>'):v('<circle cx="32" cy="32" r="14" fill="'+(OPT.time===1?'#ff9a3c':'#ffd23f')+'" '+K+'/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M12 52l6-6M46 18l6-6" stroke="#111" stroke-width="4"/>'),
+  log:()=>v('<rect x="12" y="10" width="40" height="48" rx="4" fill="#fff" '+K+'/><rect x="22" y="5" width="20" height="10" rx="3" fill="#9aa" '+K+'/><path d="M20 28h24M20 38h24M20 48h16" stroke="#111" stroke-width="4"/>')}})();
 const titleScr={el:$('title'),focus:'[data-id="friendly"]',
   render(){
     const L1=loadComp('league'),C1=loadComp('cup');
@@ -4924,8 +5017,8 @@ const titleScr={el:$('title'),focus:'[data-id="friendly"]',
       cell=(h,big)=>'<div class="mcell'+(big?' big':'')+'">'+h+'</div>',go=id=>btn(id,'▶ '+T('Συνέχεια'),'sw');
     this.el.innerHTML='<h1 class="big">'+T('Ποδόσφαιρο')+'</h1><div class="mgrid">'+
       cell(card('friendly','kick','ball',T('Γρήγορος αγώνας'),T('Φιλικός')),true)+cell(card('league','league','podium',T('Πρωτάθλημα'))+(L1?go('lgo'):''))+cell(card('cup','cup','cup',T('Κύπελλο'))+(C1?go('cgo'):''))+
-      cell(card('prac','wall','cone',T('Προπόνηση')))+cell(card('cams','cam','video',T('Κάμερες')))+
-      cell(card('opts','','gear',T('Ρυθμίσεις')))+cell(card('keys','','pad',T('Χειριστήρια'),T('και πλήκτρα')))+cell(card('full','','full',fullLab()))+cell(card('lang','','globe',OPT.lang===1?'Language':'Γλώσσα',OPT.lang===1?'English → Ελληνικά':'Ελληνικά → English'))+'</div>'+
+      cell(card('prac','wall','cone',T('Προπόνηση')))+cell(card('opts','','gear',T('Ρυθμίσεις')))+
+      '<div class="mcell" style="grid-column:4">'+card('full','','full',fullLab())+'</div></div>'+
       '<p class="sum">'+esc(optSummary())+'</p>'+padHint();
     onClicks(this.el,{friendly:()=>show(menuScr),league:()=>openPick('league'),cup:()=>openPick('cup'),
       prac:()=>show(pracScr),lgo:()=>showComp(loadComp('league')),cgo:()=>showComp(loadComp('cup')),opts:()=>openOpts(titleScr),cams:()=>camScr.open(titleScr),keys:()=>{keyScr.from=titleScr;show(keyScr)},full:toggleFull,lang:()=>changeOpt('lang',1)});
@@ -4934,7 +5027,7 @@ const titleScr={el:$('title'),focus:'[data-id="friendly"]',
 const pracScr={el:$('prac'),focus:'[data-id="d:throwin"]',
   render(){
     this.el.innerHTML=T('<h2>Προπόνηση</h2><div class="tlist">').replace('tlist','dgrid')+DRILLS.map(([k,n])=>btn('d:'+k,'<span>'+MI[k]+'<strong>'+T(n)+'</strong></span>','mc s')).join('')+
-      btn('back','<span><strong>'+T('Πίσω')+'</strong></span>','mc s')+T('</div></div><p class="sum">Χωρίς χρόνο και χωρίς σκορ. Esc: πίσω στη λίστα.</p>').replace('</div></div>','</div>')+(PRLAST?'<p class="sum" id="prlast">'+PRLAST+'</p>':'');
+      T('</div></div><p class="sum">Χωρίς χρόνο και χωρίς σκορ. Esc: πίσω στη λίστα.</p>').replace('</div></div>','</div>')+(PRLAST?'<p class="sum" id="prlast">'+PRLAST+'</p>':'');
     onClicks(this.el,{d:k=>{BOT=null;VPAD={};TAPS.length=0;COMP=null;game.practice(k,{seed:Date.now()%1e9})},back:()=>this.back()});
   },back(){show(titleScr)}};
 // pick your team for a new league or cup
@@ -4971,7 +5064,7 @@ function lgKey(sc,e){
 const gridScr={el:$('grid'),title:'',pick:null,back(){show(this.from)},
   render(){
     this.el.innerHTML='<h2>'+esc(this.title)+'</h2><div class="row">'+lgTabs(this.lg)+'</div><div class="cgrid">'+lgTeams(this.lg).map(i=>btn('g:'+i,cardHTML(i,i===this.cur&&this.kit!=null?this.kit:0),'card'+(i===this.cur?' sel':''))).join('')+'</div>'+
-      (this.note?'<p class="sum">'+esc(this.note)+'</p>':'')+'<div class="row">'+btn('back',T('Πίσω'))+'</div>';
+      (this.note?'<p class="sum">'+esc(this.note)+'</p>':'')+'';
     this.focus='[data-id="g:'+(lgOf(this.cur)===this.lg?this.cur:8*this.lg)+'"]';
     onClicks(this.el,{lg:l=>setLg(this,+l),g:i=>this.pick(+i),back:()=>this.back()});
   },
@@ -4982,7 +5075,7 @@ const pickScr={el:$('pick'),kind:'league',np:1,picked:[],
     const lg=this.kind==='league',np=lg?this.np:1,pk=this.picked,ids=lgTeams(this.lg),who=np>1?T('Παίκτης ')+(pk.length+1)+', ':'';
     this.el.innerHTML='<h2>'+(lg?T('Πρωτάθλημα'):T('Κύπελλο'))+': '+who+T('διάλεξε ομάδα</h2>')+(pk.length?'':'<div class="row">'+lgTabs(this.lg)+(lg?btn('np',T('<span>Παίκτες</span><b>◄ ')+np+' ►</b>','orow',' style="width:12em"'):'')+'</div>')+'<div class="cgrid">'+
       ids.map(i=>btn('t:'+i,cardHTML(i,0)+(pk.includes(i)?T('<span class="co">Παίκτης ')+(pk.indexOf(i)+1)+'</span>':''),'card',pk.includes(i)?' disabled':'')).join('')+
-      '</div><p class="sum">'+esc(T(LEVELS[OPT.level])+' · '+MINS[OPT.mins]+T(' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)')+(np>1?T(' · ένας-ένας με τη σειρά στο ίδιο πληκτρολόγιο'):''))+'</p><div class="row">'+btn('back',T('Πίσω'))+'</div>';
+      '</div><p class="sum">'+esc(T(LEVELS[OPT.level])+' · '+MINS[OPT.mins]+T(' λεπτά (από τις Ρυθμίσεις, μένουν ίδια ως το τέλος)')+(np>1?T(' · ένας-ένας με τη σειρά στο ίδιο πληκτρολόγιο'):''))+'</p>';
     const f=ids.includes(OPT.team)&&!pk.includes(OPT.team)?OPT.team:ids.find(i=>!pk.includes(i));this.focus='[data-id="t:'+f+'"]';
     onClicks(this.el,{lg:l=>setLg(this,+l),np:()=>this.players(1),t:i=>{pk.push(+i);if(pk.length<np)return show(this);
       const go=()=>{const c=newComp(this.kind,pk.slice(),Date.now()%1e6);this.picked=[];saveComp(c);showComp(c)};
@@ -5013,7 +5106,7 @@ const leagueScr={el:$('league'),focus:'[data-id="play"]',
       T('<table><tr><th></th><th></th><th>Ομάδα</th><th>Αγ</th><th>Ν-Ι-Η</th><th>Γκολ</th><th>Β</th></tr>')+rows.map((r,i)=>
         '<tr class="'+(hu(r.ti)?'me':'')+'"><td>'+(i+1)+'</td><td>'+emb(r.ti,18)+'</td><td>'+esc(T(r.name)+pn(r.ti))+'</td><td>'+r.p+'</td><td>'+r.w+'-'+r.d+'-'+r.l+
         '</td><td>'+r.gf+':'+r.ga+'</td><td><b>'+r.pts+'</b></td></tr>').join('')+'</table></div>'+
-      '<div class="row">'+(k!=null?btn('play',T('Παίξε'))+btn('team',T('Ομάδα')):'')+btn('back',T('Πίσω'))+'</div>';
+      '<div class="row">'+(k!=null?btn('play',T('Παίξε'))+btn('team',T('Ομάδα')):'')+'</div>';
     if(c.done&&hu(rows[0].ti)&&G)G.cheer=8;
     onClicks(this.el,{play:()=>playComp(c),team:()=>openPlan(compTeam(c),this),back:()=>this.back()});
   },back(){show(titleScr)}};
@@ -5027,7 +5120,7 @@ const cupScr={el:$('cup'),focus:'[data-id="play"]',
     let top='';
     if(k!=null){const p=c.rounds[c.stage][k],o=p[0]===c.team?p[1]:p[0];top='<p class="next">'+names[c.stage]+': '+emb(c.team)+esc(T(TEAMS[c.team][0]))+' – '+emb(o)+esc(T(TEAMS[o][0]))+'</p>'}
     else if(c.done)top='<p class="next champ">'+cupSVG(60)+emblem(c.champion,64)+(c.champion===c.team?T('Κυπελλούχος! Μπράβο!'):T('Το κύπελλο πήρε: ')+esc(T(TEAMS[c.champion][0])))+'</p>';
-    this.el.innerHTML=T('<h2>Κύπελλο</h2>')+top+'<div class="br">'+cols+'</div><div class="row">'+(k!=null?btn('play',T('Παίξε'))+btn('team',T('Ομάδα')):'')+btn('back',T('Πίσω'))+'</div>';
+    this.el.innerHTML=T('<h2>Κύπελλο</h2>')+top+'<div class="br">'+cols+'</div><div class="row">'+(k!=null?btn('play',T('Παίξε'))+btn('team',T('Ομάδα')):'')+'</div>';
     if(c.done&&c.champion===c.team&&G)G.cheer=8;
     onClicks(this.el,{play:()=>playComp(c),team:()=>openPlan(compTeam(c),this),back:()=>this.back()});
   },back(){show(titleScr)}};
@@ -5078,7 +5171,7 @@ function startMatch(o){
   newMatch(o,0);G.auto=!!o.auto;G.autoSwitch=OPT.autoSwitch===0;
   if(o.log||OPT.log===1&&!TEST&&o.log!==false)logStart();
   G.assist=o.assist!=null?!!o.assist:OPT.assist===0?G.level===0:OPT.assist===1;cam.i=o.cam;cam.zm=1;
-  G.closeups=!!o.closeups&&!QS.has('test');if(G.closeups)walkOut();   // close-ups: off in the test suite and in game.start matches (unless asked)
+  G.closeups=!!o.closeups&&!QS.has('test');if(G.closeups)walkOut();G.walks=!QS.has('test')||!!o.walks;   // the walks at the stoppages: off in the test suite (its timings), on in every real match   // close-ups: off in the test suite and in game.start matches (unless asked)
   updateCam(1);
   if(joy){joy.show();tbtn.show()}
 }
@@ -5416,7 +5509,7 @@ function testCam(seed,out,fails){
   F(same,'μια προεπιλογή μέσα από τα ρυθμιστικά δεν δίνει την ίδια κάμερα');F(!fr.length,'στημένη φάση εκτός οθόνης σε προεπιλεγμένη κάμερα');
   // only keys: Ρυθμίσεις → «Κάμερα και εικόνα», every row, Esc; the match behind comes back
   setCam(1);setSlider('rpct',45);OPT.aspect=0;OPT.gfx=0;game.start({level:1,mins:3,seed,auto:true});const g0=G,sk=(code,sh)=>dispatchEvent(new KeyboardEvent('keydown',{code,shiftKey:!!sh,bubbles:true,cancelable:true}));
-  mode='menu';optScr.from=menuScr;show(optScr);for(let i=0;i<20&&document.activeElement.dataset.id!=='camp';i++)key('ArrowDown');const go=document.activeElement.dataset.id==='camp';key('Enter');const open=UI.cur===camScr&&G!==g0;
+  mode='menu';openOpts(menuScr);for(let i=0;i<20&&document.activeElement.dataset.id!=='h:camp';i++)key('ArrowRight');const go=document.activeElement.dataset.id==='h:camp';key('Enter');const open=UI.cur===camScr&&G!==g0;
   const steps=[];
   key('ArrowRight');steps.push(OPT.cam);                                 // Κάμερα: Μεσαία → Μακρινή
   key('ArrowDown');sk('ArrowRight',true);steps.push(OPT.zoom);key('End');steps.push(OPT.zoom,OPT.cam);   // Ζουμ: + Shift step, End
@@ -5850,11 +5943,11 @@ function testV2(seed,out,fails){
    out.push('    Σχέδιο: πάσα ανάβει '+l0+', σουτ '+l1+', κλικ στο R2: σουτ '+pb.f+', τακτική '+pb.stance);F(l0==='0,KeyJ'&&l1==='2,KeyA'&&pb.f===7&&pb.stance===2,'το σχέδιο χειριστηρίου δεν ανάβει ή δεν αλλάζει το κουμπί')}
   KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();
   // «Ρυθμίσεις»: a value changed with keys survives a reload
-  optScr.from=menuScr;show(optScr);const lv0=game.options().level;key('ArrowRight');
+  openOpts(menuScr);key('Enter');const lv0=game.options().level;key('ArrowRight');   // the first card, «Αγώνας», then its first row
   const lv1=game.options().level;loadOpts();const lv2=OPT.level;
   out.push('    Δυσκολία με τα βελάκια: '+LEVELS[lv0]+' → '+LEVELS[lv1]+', μετά από φόρτωση '+LEVELS[lv2]);
   F(lv1!==lv0&&lv2===lv1,'η ρύθμιση δεν άλλαξε ή δεν κρατήθηκε');
-  OPT.level=lv0;saveOpts();show(null);
+  OPT.level=lv0;saveOpts();optScr.cat=null;show(null);
   // keys by job: E with and without the ball, Q, R, C
   const keyJob=[];
   let p=labV2(seed);const mate=G.teams[0].players[5];Object.assign(mate,{stun:0,x:p.x+300,y:p.y});take(p);p.hold=0;ballStep(0);
@@ -7119,6 +7212,20 @@ function testV4c(seed,out,fails){
   const sb=slide(true,40),sf=slide(false,99);
   out.push('    Τάκλιν από πίσω χωρίς μπάλα: '+(sb.foul?'φάουλ':'ΧΩΡΙΣ φάουλ')+' · καθαρό τάκλιν από μπροστά: '+(sf.foul?'ΦΑΟΥΛ':'όχι φάουλ')+(sf.won?', πήρε την μπάλα':''));
   F(sb.foul,'τάκλιν από πίσω που χάνει την μπάλα δεν είναι φάουλ');F(!sf.foul,'καθαρό τάκλιν από μπροστά δόθηκε φάουλ');
+  // the human's slide goes where he means: at the carrier even with the arrow the other way; at a man without the ball = a foul and a card
+  const aimed=offB=>{labV2(seed);G.restart=null;G.adv=null;const v=G.teams[1].players[9],w=G.teams[1].players[8],k=G.teams[0].players[4];
+    Object.assign(v,{stun:0,x:offB?CX-400:CX,y:CY,vx:0,vy:0});setFace(v,Math.PI);take(v);v.hold=0;ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};pinAb(k,{def:99});
+    if(offB)Object.assign(w,{stun:.5,x:CX-30,y:CY,vx:0,vy:0});   // he stands there (a moving man may get away from a slide, as in a match)
+    Object.assign(k,{stun:0,x:CX+50,y:CY,vx:0,vy:0});setFace(k,0);   // he faces away and the arrow points away
+    const e0=G.ev.length;tackleAimed(k,1,0);const f=k.fx;for(let i=0;i<40&&G.phase==='play';i++)simStep(1/60);
+    const evs=G.ev.slice(e0);return {toward:f<-.9,foul:evs.find(e=>e.type==='foul'),card:evs.find(e=>e.type==='card')}};
+  const a1=aimed(false),a2=aimed(true);
+  out.push('    Τάκλιν με το βελάκι αλλού: '+(a1.toward?'πάει σε αυτόν με την μπάλα':'ΠΑΕΙ ΣΤΟ ΚΕΝΟ')+' · σε αντίπαλο χωρίς μπάλα: '+(a2.foul?'φάουλ'+(a2.card?', '+a2.card.card:' ΧΩΡΙΣ κάρτα'):'ΧΩΡΙΣ φάουλ'));
+  F(a1.toward,'το τάκλιν του παίκτη δεν στοχεύει αυτόν με την μπάλα');F(a2.foul&&a2.card,'τάκλιν σε αντίπαλο χωρίς μπάλα χωρίς φάουλ και κάρτα');
+  // a corner while the defending side is caught upfield (the user, 2026-12-23): they run back, tired or not, and it is not taken before they mark in the box
+  {game.start({level:1,mins:3,seed});G.phase='play';G.kickPending=null;const t=G.teams[0],o=G.teams[1];t.human=null;for(const q of o.players)if(!q.gk){q.x=goalX(t)-t.dir*1100;q.energy=.4}
+   G.walks=true;startRestart('corner',t,goalX(t)-t.dir*4,PT+4);const r=G.restart;let i=0;for(;i<60*15&&G.restart===r;i++)simStep(1/60);const box=o.players.filter(q=>!q.gk&&Math.abs(q.x-goalX(t))<330).length;
+   out.push('    κόρνερ με την άμυνα 55 μ μακριά: εκτέλεση στα '+(i/60).toFixed(1)+' s, αμυντικοί στην περιοχή '+box);F(box>=2,'κόρνερ εκτελέστηκε χωρίς άμυνα στην περιοχή')}
   // a foul in the box is a penalty
   labV2(seed);G.restart=null;const v=G.teams[0].players[9],k=G.teams[1].players[4];Object.assign(v,{stun:0,x:R-150,y:CY+40});Object.assign(k,{stun:0,x:R-120,y:CY+40});
   take(v);foul(k,v,'behind');const pen=G.restart&&G.restart.kind==='penalty';

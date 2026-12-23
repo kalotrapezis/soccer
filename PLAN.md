@@ -2794,3 +2794,52 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   and he let in 2 goals from corners with nobody defending. The rule: the defenders run back and mark, even tired, paying
   for the up-and-down with energy (until they are worn out); the corner does not start before they could be back (the walk
   to the flag gives that time). Never a corner taken while the defending side has nobody in its box.
+- **Built the same night (the user: «no, do them»):**
+  - keeper: after a catch in a dive he stays down a moment with the ball in his arms (stun 1.4), then gets up the way the
+    two videos the user sent show it (dive, roll, back to the set position): the top leg kicks over, the knees come under him,
+    one hand on the grass, a crouch, his set stance, up (`gk-dive` keys 1.55–2.5 in body/skeleton.js). He does not release
+    the ball while still down, and the ball stays against him, low, until he rises.
+  - every stoppage but a penalty (`G.walks`, off in the test suite): the taker walks from where he was to the spot; a ball
+    that went out (throw-in, corner, goal kick) comes back from a ball boy behind the line in an underarm lob, he catches it,
+    bends and puts it down.
+  - corners: the defending side runs back even tired (it costs energy) and the corner is not taken (by the CPU or by a
+    press) until the markers are in the box, at most 12 s. Test in section 14.
+  - the E challenge's foul shares are back inside their limits (the 15 % more aggression of 8108b45 stays for the trips).
+  - the skeleton never brought a body down to the grass, only up out of it: in a getting-up part of a clip the body hung in
+    the air and then «sprang» upright. A clip can now name a `ground: [t0, t1]` window; there the lowest point touches the
+    grass (solve's new `ground` flag, the game and body/viewer.html both use it). On for `gk-dive` (.8–2.2) and `fall` (.7–2.6).
+  - players down after a foul get up through the fall clip's own rise (hands and knees, one knee, up) near the end of their
+    time down, instead of standing up in one frame.
+
+## Ideas from the same night (the user, for later)
+- **A player who sits on the grass:** gives up after a goal against, or is hurt and sits holding his leg.
+- **Serious injury and the stretcher:** not in the game yet. The physio comes on, then a stretcher carries him off, and a
+  substitution follows (or ten men when no changes are left).
+
+## Sound settings and the commentators (the user, 2026-12-23, late)
+- **Built:** in «Ρυθμίσεις» the row «Ήχος» became «Ήχοι», and «Σχολιασμός» was added next to it. Each row is a slider
+  (0–100 %, 10 % steps, ←/→ or the mouse on the track) plus on/off (Enter or a click on the row). Moving the volume up
+  turns it on. Every effect now goes through one gain node (`fxOut`). The commentary row is stored for when the voices
+  come in.
+- **Built:** crowd sounds by the moment: a swell as an attack reaches the box, the gasp and applause for a great save,
+  a short «yes!» for a clean tackle.
+- **Commentators:** the draft lines are in docs/commentary.md: Sky (woman) and Howard (man), in English, voiced with
+  Mistral (`voxtral-mini-tts-3-0`, emotion tags inline, no sound effects in Mistral). Three kinds of line: what happens
+  now, reactions, talk in the quiet moments (with a little memory of the match), plus the welcome by time of day.
+  Compressed like the htmlGames voices: Opus mono 12–16 kbps, the silence trimmed, about 1–1.5 MB for ~250 lines.
+  Waiting for the user to read the list and pick 12 or 16 kbps before generating everything (about $0.26).
+
+## The menu pages redone (the user, 2026-12-23, late)
+- **One Back for every page:** top left, a yellow arrow and the word, the same everywhere (`dress()` adds it; the player
+  page draws the same arrow on its canvas). Esc still goes back. Not on the first page, the yes/no question, or the team
+  page during a match (there «▶ Συνέχεια» is the way out).
+- **«Ρυθμίσεις» as big cards with drawings:** Αγώνας (whistle), Ήχος (speaker), Κάμερα και εικόνα, Χειριστήρια και
+  πλήκτρα, Γλώσσα (two big cards Ελληνικά / English), Πλήρης οθόνη. The first page keeps the matches, Προπόνηση,
+  Ρυθμίσεις and Πλήρης οθόνη; cameras, controllers and the language moved inside. Κοντινά πλάνα and Επαναλήψεις moved to
+  «Κάμερα και εικόνα».
+- **Groups in one column**, bigger, with a drawing beside each match setting (difficulty bars that fill and colour with
+  the level, stopwatch, whistle, flag, cards, arrows, stadium, weather, sun or moon by the time, notebook). Sound rows
+  have an on/off switch at their start.
+- **Team page:** the player card (info and the hexagon) sits under the player list, in the room the list left; the pitch
+  takes the full height; the buttons are big cards in two groups (the team's tabs, the page's actions). During a match
+  the side actions are icons only so the row fits.

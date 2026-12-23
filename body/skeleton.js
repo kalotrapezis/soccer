@@ -142,13 +142,15 @@ function fk(B, q, L) {
 }
 
 // solve: pose → points in the game world (metres). place = {x, y, yaw} (metres, radians, the game's facing angle).
-// A body that would sink into the grass (a fall, a slide) is lifted so nothing goes below it.
-function solve(B, q, place, out) {
+// A body that would sink into the grass (a fall, a slide) is lifted so nothing goes below it;
+// with ground (a clip's part on the grass, as a keeper getting up) it is also brought down, so it never hangs in the air.
+function solve(B, q, place, out, ground) {
   out = out || new Float64Array(NP * 3);
   fk(B, q, out);
   let lo = 0;
   for (let j = 0; j < NJ; j++) { const z = out[3 * j + 2] - B.rad[j]; if (z < lo) lo = z; }
-  if (lo < -1e-9) for (let i = 2; i < NP * 3; i += 3) out[i] -= lo;
+  if (ground) { lo = 1e9; for (let j = 0; j < NJ; j++) { const z = out[3 * j + 2] - B.rad[j]; if (z < lo) lo = z; } }
+  if (lo < -1e-9 || ground) for (let i = 2; i < NP * 3; i += 3) out[i] -= lo;
   out[78] = out[0]; out[79] = out[1]; out[80] = 0; out[81] = out[9]; out[82] = out[10]; out[83] = 0;
   if (place) {
     const px = place.x || 0, py = place.y || 0, c = Math.cos(place.yaw || 0), s = Math.sin(place.yaw || 0);
@@ -556,7 +558,7 @@ const ACTIONS = {
     { t: 1.4, r: [2.05, .25, .52, 40, 10, 0], sp: [10, 0, 0], nk: [-15, 0, 0], aL: [20, 30, 0, 40], aR: [20, 30, 0, 40], lL: [-10, 5, 0, 100, -40, 0], fR: [2.5, .05, 0, 0, 0] },
     { t: 1.8, r: [2.3, .15, .86, 20, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], fL: [2.15, .25, 0, 5, 30] },
     { t: 2.2, r: [2.4, .15, .96, 4, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [2.42, .26, 0, 7, 0], fR: [2.5, .05, 0, -7, 0] }] },
-  fall: { dur: 2.6, keys: [
+  fall: { dur: 2.6, ground: [.7, 2.6], keys: [
     { t: 0, r: [0, 0, .9, 12, 0, 0], sp: [5, 0, 0], ...RUNARMS, fL: [.25, .09, 0, 5, 0], fR: [-.5, -.1, .2, -5, 40] },
     { t: .25, r: [.55, 0, .85, 35, 0, 0], sp: [20, 0, 0], nk: [-30, 0, 0], aL: [60, 40, 0, 30], aR: [60, 40, 0, 30], fL: [.25, .09, 0, 5, 50], fR: [.75, -.12, .1, -5, 0] },
     { t: .5, r: [1.1, 0, .55, 60, 0, 0], sp: [10, 0, 0], nk: [-40, 0, 0], aL: [100, 30, 0, 20], aR: [100, 30, 0, 20], fL: [.5, .1, .3, 5, 40], fR: [.8, -.12, 0, -5, 40] },
@@ -565,15 +567,20 @@ const ACTIONS = {
     { t: 1.6, r: [1.25, 0, .51, 88, 0, 0], sp: [0, 0, 0], nk: [-40, 0, 0], aL: [92, 12, 0, 5], aR: [92, 12, 0, 5], lL: [90, 5, 0, 90, -30, 0], lR: [90, 5, 0, 90, -30, 0] },
     { t: 2, r: [1.3, 0, .55, 8, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], aL: [30, 20, 0, 40], aR: [10, 20, 0, 30], lL: [0, 5, 0, 95, -45, 0], fR: [1.75, -.11, 0, -7, 0] },
     { t: 2.6, r: [1.72, 0, .97, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [1.75, .11, 0, 7, 0] }] },
-  'gk-dive': { dur: 2.1, ball: (t, H) => t < .55 ? toward([6, 2.3, 1.1], H(), t / .55) : H(), keys: [
+  'gk-dive': { dur: 2.5, ground: [.8, 2.2], ball: (t, H) => t < .55 ? toward([6, 2.3, 1.1], H(), t / .55) : H(), keys: [
     { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .25, 0, 9, 12], fR: [0, -.25, 0, -9, 12] },
     { t: .15, r: [0, .1, .75, 10, 10, 0], fL: [0, .3, 0, 15, 10], fR: [0, -.2, 0, -10, 20], aL: [60, 50, 0, 50], aR: [60, 50, 0, 50] },
     { t: .35, r: [0, .65, .95, 5, 45, 0], sp: [10, 5, 0], nk: [-25, 15, 0], fL: [0, .3, 0, 15, 50], lR: [20, 25, 0, 40, -20, 0], aL: [20, 150, 0, 10], aR: [150, 20, 0, 10] },
     { t: .55, r: [0, 1.6, .85, 0, 80, 0], sp: [0, 10, 0], nk: [-10, 20, 0], aL: [10, 170, 0, 0], aR: [170, 15, 0, 0], lL: [10, 10, 0, 20, -30, 0], lR: [20, 25, 0, 30, -30, 0] },
     { t: .8, r: [0, 2, .2, 0, 85, 0], sp: [20, 0, 0], nk: [10, 0, 0], aL: [80, 40, 0, 110], aR: [80, 20, 0, 110], lL: [40, 5, 0, 60, -20, 0], lR: [45, 10, 0, 70, -20, 0] },
     { t: 1.3, r: [0, 2, .2, 5, 85, 0], sp: [25, 0, 0] },
-    { t: 1.7, r: [0, 2, .5, 20, 20, 0], sp: [20, 0, 0], nk: [-10, 0, 0], lL: [70, 10, 0, 110, -20, 0], lR: [80, 15, 0, 110, -20, 0] },
-    { t: 2.1, r: [0, 2.05, .96, 5, 0, 0], sp: [8, 0, 0], nk: [0, 0, 0], aL: [40, 25, 0, 120], aR: [40, 25, 0, 120], fL: [0, 2.16, 0, 7, 0], fR: [0, 1.94, 0, -7, 0] }] },
+    // getting up like a keeper, not a spring (the user, 2026-12-23, and the video «How Goalkeepers Get Up FAST» the user sent): from his side the top leg kicks over,
+    // the knees come under him, he sits up on his hip with one hand on the grass (the other keeps the ball at his chest), a crouch on his feet, his set stance, up
+    { t: 1.45, r: [0, 2, .22, 5, 60, 0], sp: [15, 0, 0], nk: [-20, 0, 0], aL: [70, 40, 0, 20], aR: [40, 20, 0, 100], lL: [55, 25, 0, 95, -20, 0], lR: [30, 10, 0, 100, -20, 0] },   // the top knee comes up and over a little: it brings the body round (not a leg over his head)
+    { t: 1.65, r: [0, 2, .16, -5, 25, 0], sp: [30, 0, 0], nk: [-15, 0, 0], aL: [35, 45, 0, 10], aR: [40, 20, 0, 100], fL: [.45, 2.25, 0, 10, 0], fR: [-.2, 1.85, 0, -25, 0] },   // sitting up on his hip, a hand on the grass, the top knee up (the frames the user sent)
+    { t: 1.85, r: [0, 2.05, .5, 40, 15, 0], sp: [20, 0, 0], nk: [-30, 0, 0], aL: [80, 15, 0, 10], aR: [40, 20, 0, 100], fL: [.1, 2.25, 0, 10, 0], fR: [-.05, 1.88, 0, -10, 0] },
+    { t: 2.2, r: [0, 2.05, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, 2.3, 0, 9, 12], fR: [0, 1.8, 0, -9, 12] },
+    { t: 2.5, r: [0, 2.05, .96, 5, 0, 0], sp: [8, 0, 0], nk: [0, 0, 0], aL: [40, 25, 0, 120], aR: [40, 25, 0, 120], fL: [0, 2.16, 0, 7, 0], fR: [0, 1.94, 0, -7, 0] }] },
   'gk-catch': { dur: 1.3, ball: (t, H) => t < .3 ? toward([3, 0, 1.2], H(), t / .3) : H(), keys: [
     { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .2, 0, 9, 12], fR: [0, -.2, 0, -9, 12] },
     { t: .28, r: [.05, 0, .86, 12, 0, 0], sp: [8, 0, 0], nk: [-10, 0, 0], aL: [78, 12, -20, 28], aR: [78, 12, -20, 28] },

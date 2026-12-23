@@ -75,10 +75,11 @@ function camFor(view, cx, cy, x0, y0, zoom) { return view === 2 ? sideCam(cx, cy
 // ---------- one player: pose, world place, points ----------
 const q = new Float64Array(Body.N), sk = new Float64Array(Body.NP * 3), pr = new Float64Array(Body.NP * 3);
 function pose(b, n, o, t, base) {
-  Body.sample(b, n, clipT(b, n, o, t), o, q);
+  const ct = clipT(b, n, o, t), gr = Body.CLIPS[n].c && Body.CLIPS[n].c.ground;   // a part of the clip on the grass: as the game draws it
+  Body.sample(b, n, ct, o, q);
   const tr = Body.travel(b, n, Body.isCycle(n) ? t : 0, o), w = Body.toWorld(base, tr[0], tr[1], 0);
   const place = { x: w[0], y: w[1], yaw: base.yaw - tr[2] * RAD };
-  Body.solve(b, q, place, sk);
+  Body.solve(b, q, place, sk, !Body.isCycle(n) && gr && ct >= gr[0] && ct <= gr[1]);
   return place;
 }
 function ballAt(b, n, o, t, place) {
