@@ -2861,6 +2861,18 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   ball while a throw is being charged.
 - **Built, the ball boy:** he holds the ball in his hands, throws it with both hands over his head like a player, then jogs
   off outside the lines to the benches and out of the picture. Before, the ball hung over him and shot away.
+- **Built, the commentary (first version):** two voices, Sky and Howard, 382 clips (852 s, 1.8 MB, Opus 16 kbps, Mistral).
+  The lines are in `tools/commentary.js` (change one, run it, only that clip is made again), when they speak is in
+  `voice/commentary.js`. They greet with the day and the weather, call the whistle, the run of play, shots (also the wild
+  ones), saves, fouls, cards, advantage, ten men, substitutions, half-time, the end, cup and league, and talk over scenes
+  and replays. They side with the team people play. Every clip was heard back by a transcriber, nobody has listened to all
+  of them yet: the user judges by ear. `Σχολιασμός` and its slider work. iPhones before iOS 17 cannot play the clips.
+- **Built, the coaches:** one in a suit, one in a tracksuit. They sit, stand, walk, point, make signs, jump at a goal and lose
+  their temper when it goes badly. The commentators mention them.
+- **Built, the tunnel is always there:** at the start the teams come out of it too; before, it was drawn only at half-time and
+  the end, so they came from nowhere. The two crests stand on either side of it.
+- **Open:** testV5a, clearances from the box: 39 of 40 go far, the check wants 40 (it was 40 before the change to kicks in
+  the air). One case, not explained yet.
 - **If a crowd in the background is wanted again:** only a real recording with a free licence, never a synthetic one.
 - **Later:** a volley can leave at 42 m/s (a real one tops out near 35). From the same log: 31 tackles and stretches,
   4 won the ball.

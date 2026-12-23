@@ -3,7 +3,8 @@
      pts  = Body.project(...) output: [sx, sy, k] per point; k is the camera's scale at that point (bigger = nearer)
      look = { shirt, shorts, socks, skin, hair, boots, num, numCol, gloves, head, style, beard, long }   (colours as CSS strings; num = shirt number;
             hand = what his hands do, a name in HANDS below (none = loose, half closed);
-            head = the parameters of body/head.js; without it style = one of its seven named styles and beard 0 none / 1 stubble / 2 full; long = long sleeves)
+            head = the parameters of body/head.js; without it style = one of its seven named styles and beard 0 none / 1 stubble / 2 full; long = long sleeves;
+            trousers = long ones in the colour of the shorts; tie = its colour: a white shirt and a tie in the opening of the jacket)
      ppm  = world px per metre (Body.PPM = 20)
    Limbs are tapered capsules, the torso a filled outline with a rounded edge (so it keeps some depth side-on),
    drawn far to near; the limbs on his far side are a shade darker, so the two legs and arms never melt together. The number shows when his back faces the camera. */
@@ -105,6 +106,10 @@ function leg(ctx, p, B, L, s, m, far) {
   // his front: where the toes point and where a bent knee sticks out
   const g = 1 / (.1 * B.h * m), q = 1 / (.22 * B.h * m), X = i => (p[3 * to + i] - p[3 * he + i]) * g + (2 * p[3 * kn + i] - p[3 * hip + i] - p[3 * an + i]) * q, dx = X(0), dy = X(1);
   const kt = d.thigh[0] / .085 * m, ks = d.shin[0] / .056 * m, ft = front(p, hip, kn, dx, dy), fs = front(p, kn, an, dx, dy);
+  if (L.trousers) {
+    boot(ctx, p, B, he, m, L.boots || '#1b1b1b', big);
+    ctx.beginPath(); cap(ctx, p, hip, W(d.thigh[0] * 1.1, m), kn, W(d.thigh[0] * .78, m)); cap(ctx, p, kn, W(d.thigh[0] * .78, m), an, W(d.thigh[0] * .62, m)); return fill(ctx, C(L.shorts));
+  }
   ctx.beginPath(); limb(ctx, p, hip, kn, big ? THIGH : THIGH_, ft, kt, big); dot(ctx, p, kn, .05 * kt); if (big) { fill(ctx, C(L.skin)); ctx.beginPath(); }   // from close up a seam would show inside one path
   limb(ctx, p, kn, an, big ? KNEE : KNEE_, fs, kt, false); fill(ctx, C(L.skin));
   if (Math.abs(ft) < .85 && p[3 * to + 2] > p[3 * he + 2]) {   // the kneecap, when it faces us: the shade under it
@@ -189,6 +194,11 @@ function torso(ctx, p, B, L, m) {
   const kc = (p[3 * I.spine + 2] + p[3 * I.neck + 2]) / 2;
   // the chest's forward point is farther than the chest and, on screen, short (he faces away, not side-on)
   const off = Math.hypot(p[3 * I.chestF] - (p[3 * I.spine] + p[3 * I.neck]) / 2, p[3 * I.chestF + 1] - (p[3 * I.spine + 1] + p[3 * I.neck + 1]) / 2);
+  if (L.tie && p[3 * I.chestF + 2] > kc - .02) {   // the opening of the jacket, when his chest faces us
+    const nx = p[3 * I.neck], ny = p[3 * I.neck + 1] + e * .2, bx = (X(I.waistL, I.waistR, .5) + X(I.shL, I.shR, .5)) / 2 + (p[3 * I.chestF] - (p[3 * I.spine] + p[3 * I.neck]) / 2) * .7, by = (Y(I.waistL, I.waistR, .5) + Y(I.shL, I.shR, .5)) / 2, w = .075 * m * Math.max(.25, front);
+    ctx.beginPath(); ctx.moveTo(nx - w, ny); ctx.lineTo(nx + w, ny); ctx.lineTo(bx, by); ctx.closePath(); fill(ctx, '#f6f6f6');
+    ctx.beginPath(); ctx.moveTo(nx - w * .28, ny); ctx.lineTo(nx + w * .28, ny); ctx.lineTo(bx + w * .3, by - w); ctx.lineTo(bx, by); ctx.lineTo(bx - w * .3, by - w); ctx.closePath(); fill(ctx, L.tie);
+  }
   if (L.num != null && p[3 * I.chestF + 2] < kc && off < .09 * m) {
     const size = .2 * B.h / 1.8 * m;
     if (size >= 5) {
