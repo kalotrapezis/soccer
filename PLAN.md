@@ -2712,3 +2712,23 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - The length of the press does change the strength: 288 short, 329 middle, 386 long (px/s at the kick).
   - So a top passer is surer, not harder. If it still feels weak with him, the weight itself is low (`rollV(D,160)` in `doKick`: it arrives at 160 px/s, slower than a man runs) and must go up for all, or grow with the ability.
   - No defenders in this test, so it does not show how many are cut out in a match.
+
+## Practice drills with a log, and the defender's body (the user, 2026-12-23, for later)
+- **Drills that write the log** (adds to item 7, «Practice drills that log everything»). The user plays them and the log shows how long he held the key and what came of it.
+  - Pass: to the 1st, the 2nd and the 3rd man in a line.
+  - Through ball: the same, 1st / 2nd / 3rd runner, on the ground and lifted.
+  - Running with the ball: from the centre spot to the goal, with one defender beside or behind him, in three ways: close to the feet, run key held, run key tapped (knocks). The log writes the time, the number of knocks, how far the ball ran ahead, and where and how he lost it.
+  - Shooting and one-on-one, as in item 7.
+  - For each try, one line: key, hold time, which man it should go to, which man got it, ball speed, result. At the end a small score, and the log is saved when he leaves the drill.
+  - The code is nearly there: with «Καταγραφή» on, a practice already writes a log, and Ctrl+Alt+L saves it (read in the code, not tried). What is missing: the new drills, the saving on the way out, the score.
+- **The defender uses his body** (the user: «if I keep it for ever and run half the pitch, he should have got his body in, put me down and taken the ball»).
+  - How a real one does it: the man with the ball is slower, because he must keep it under control. The defender catches up, gets level, puts his foot in front of **the ball**, on the side of the foot that has it, and leans in with his shoulder. He comes away with the ball. **Not leg against leg: that is a foul** (the user said this himself).
+  - Measured (one CPU defender starting beside the carrier, who runs straight; 80 tries for each way of running):
+    - «Μέτριο»: the carrier runs 35 m untroubled in 77–78 of 80, the same for all three ways of running. The defender stays within 1.75 m all the time and does nothing. This is what the user saw.
+    - «Δύσκολο»: he loses it in 77–80 of 80, after 8 m close to the feet, 21 m with the run key held, 17 m with knocks. But a foul comes in 17–49 of the 80.
+    - «Εύκολο»: not measured.
+  - In the code: `shoulder()` (side by side) only eases the weaker man aside a little and costs him some balance, never a stumble and never the ball.
+  - To do: a move of its own for the man who is level: a step across in front of the ball, then the shoulder. Who wins: strength, weight and balance, tackling against dribbling, and how far the ball is from the foot at that moment. Results: clean win, loose ball, the carrier stumbles or goes down with no foul, the carrier shields it and stays up. A foul only when he meets the leg and not the ball, or comes from behind.
+  - Knocks and close control must differ: a long knock is faster but open to anyone who gets there first; close to the feet is slower, safe from a poke, but the defender catches up and gets his body in. A man should not cross half the pitch with a defender beside him.
+  - By level: «Εύκολο» seldom and late, «Μέτριο» after some 10–15 m level with him, «Δύσκολο» sooner and cleaner than today. The same move for the person when he defends, on the key he already has for pressing.
+  - It needs its own clip: the step across, the lean, the carrier losing his balance.
