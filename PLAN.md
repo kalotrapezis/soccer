@@ -2844,6 +2844,34 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   takes the full height; the buttons are big cards in two groups (the team's tabs, the page's actions). During a match
   the side actions are icons only so the row fits.
 
+## Going past a defender: tricks without a button (the user, 2026-12-24; not built, waits for their videos)
+
+The user: now that the defence is right, the other side: how attackers get past a man. «I do not want a special button for the
+tricks, as FIFA and PES had. With the player's stats, as you move, he does the tricks.» They will look for videos.
+
+- **Today:** four tricks on G / R3 (feint, step-over, drag-back, roulette), .35 s each, the ball does not move under the foot, no
+  clips. The study of 23 skills from the earlier video is ready: `docs/moves.md`, part B.
+- **The idea (a proposal):** the game reads the movement near a defender and the man picks the way he can do:
+
+| What you do with the arrows | What a good dribbler does | What a weak one does |
+|---|---|---|
+| run at the man, then turn a little to one side | a step-over or a body feint to the other side, and past him | the plain change of direction, as now |
+| turn sharply to the side | the chop, or the croqueta from foot to foot | a slower turn, the ball further from him |
+| pull back | the drag-back with the sole, then away to the side | stops and shields the ball |
+| turn with the man on your back | the roulette or a spin off his shoulder | keeps his body in between |
+| let go of the arrow in front of him | the sole on the ball; the next arrow is a burst | stops |
+| tap run past him | the knock and run round (it exists) | the same, the ball gets away more |
+
+- **What decides it:** his Ντρίμπλα, Κοντρόλ, acceleration and balance against the defender's reading and balance, and the
+  moment: too early and the defender follows, too late and he takes the ball. The timing is the player's skill, the way is the man's.
+- **Rules:** he goes where the arrow says, always: a trick changes how he gets there, never where. Nothing happens far from a
+  defender. A weak dribbler does not try what he cannot do. The showy ones (roulette, flick over) about 1 in 10, for the big players.
+  The CPU has the same moves. The defence's pressure stays: standing still still loses the ball.
+- **With it:** the turns «Handling the ball in many ways» (in this file) are the same work; real clips, .4–1.2 s, the foot moves the ball.
+  The trick key can go when this works (ask the user).
+- **What the videos should show:** the whole move from about 3 m before the defender to 3 m after him, both men in the picture,
+  from the side or from the stand. When he starts it matters most, and how the defender is standing.
+
 ## The first match with the commentary (the user, 2026-12-24, 01:14; log `~/Λήψεις/podosfairo-log-2026-12-24-0129.txt`)
 
 The user: «it had its funny comments». The commentary stays as it is; more lines of that kind are welcome.
