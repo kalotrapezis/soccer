@@ -500,6 +500,13 @@ const ACTIONS = {
     { t: .42, r: [.28, 0, .72, 20, 0, -10] },
     { t: .65, r: [.24, 0, .82, 14, 0, -4], fR: [.55, -.13, .12, -12, 10] },
     { t: .9, r: [.2, 0, .92, 8, 0, 0], sp: [8, 0, 0], nk: [-5, 0, 0], aL: [8, 18, 0, 25], aR: [8, 18, 0, 25], fR: [.3, -.13, 0, -8, 0], fL: [.25, .16, 0, 10, 0] }] },
+  // level with a runner on his left: the near (left) leg steps across his path, hips low, trunk leaning back into him; then the far foot plays the ball (docs/moves.md C)
+  bodyin: { dur: .8, ball: t => t < .3 ? [.75, .15, .11] : [.75 + 3 * (t - .3), .15 - 1.5 * (t - .3), .11], keys: [
+    { t: 0, r: [0, 0, .9, 12, 0, 0], sp: [8, 0, 0], ...RUNARMS, fL: [-.2, .1, .1, 5, 30], fR: [.25, -.1, 0, -5, 0] },
+    { t: .15, r: [.12, .08, .78, 6, -8, 12], sp: [6, 0, 0], nk: [-6, 0, 0], aL: [-10, 70, 0, 45], aR: [25, 45, 0, 40], fL: [.42, .36, 0, 10, 0], fR: [-.2, -.14, .04, -10, 25] },
+    { t: .3, r: [.2, .12, .75, 6, -10, 14], sp: [6, 0, 0], aL: [-20, 75, 0, 35], aR: [30, 55, 0, 30], fR: [.72, .02, .04, -25, -5] },
+    { t: .45, r: [.24, .12, .77, 8, -8, 10] },
+    { t: .8, r: [.35, .08, .92, 8, 0, 0], sp: [6, 0, 0], nk: [-4, 0, 0], aL: [8, 18, 0, 30], aR: [8, 18, 0, 30], fL: [.3, .14, 0, 6, 10], fR: [.5, -.05, 0, -6, 0] }] },
   slide: { dur: 2.2, ball: t => t < .55 ? [2.3 - 1.2 * t, -.1, .11] : [1.64 + 7 * (t - .55), -.1 - 6 * (t - .55), .11], keys: [
     { t: 0, r: [0, 0, .92, 10, 0, 0], sp: [6, 0, 0], ...RUNARMS, fL: [.3, .1, 0, 0, 0], fR: [-.45, -.12, .15, -5, 40] },
     { t: .15, r: [.45, .1, .6, -5, 20, 10], sp: [10, 5, 0], nk: [-10, 0, 0], aL: [-20, 40, 0, 40], aR: [50, 40, 0, 50], fL: [.3, .1, 0, 10, 30], fR: [1.1, -.1, .25, -10, 0] },
@@ -612,7 +619,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'header', 'chest', 'tackle', 'slide']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'header', 'chest', 'tackle', 'bodyin', 'slide']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
