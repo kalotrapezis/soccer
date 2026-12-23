@@ -2871,8 +2871,8 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   their temper when it goes badly. The commentators mention them.
 - **Built, the tunnel is always there:** at the start the teams come out of it too; before, it was drawn only at half-time and
   the end, so they came from nowhere. The two crests stand on either side of it.
-- **Open:** testV5a, clearances from the box: 39 of 40 go far, the check wants 40 (it was 40 before the change to kicks in
-  the air). One case, not explained yet.
+- **testV5a, clearances 39 of 40, explained:** the ball did reach a team-mate, who took it on his chest and waited for a key
+  (nobody plays in the test). The check now counts that as reaching him; its numbers are the same.
 - **If a crowd in the background is wanted again:** only a real recording with a free licence, never a synthetic one.
 - **Later:** a volley can leave at 42 m/s (a real one tops out near 35). From the same log: 31 tackles and stretches,
   4 won the ball.

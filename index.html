@@ -6492,7 +6492,7 @@ function testV5a(seed,out,fails){
      for(const q of t.players)if(!q.gk&&q!==p){q.stun=0;q.x=ox+t.dir*rr(700,1400);q.y=CY+rr(-500,500)}for(const q of G.teams[1].players)if(!q.gk){q.stun=1e9;q.x=ox+t.dir*rr(300,1500)}
      Object.assign(p,{x:ox+t.dir*150,y:CY+rr(-250,250),vx:0,vy:0});setFace(p,t.dir>0?0:Math.PI);take(p);p.hold=9;ballStep(0);const e0=G.ev.length,x0=G.ball.x;
      request(p,'shoot',.4,1,0,0);for(let k=0;k<200;k++){simStep(1/60);if(G.ball.owner&&G.ball.owner!==p)break;if(!G.ball.owner&&G.ball.z<=0&&G.ball.kickT>.3&&hyp(G.ball.vx,G.ball.vy)<40)break}
-     const e=G.ev.slice(e0).find(x=>x.type==='clearance');if(!e)continue;if((G.ball.x-x0)*t.dir>=.35*PL||G.ball.owner&&G.ball.owner.team===t)far++;if(e.to)mate++;ys.push(Math.round(G.ball.y-CY))}
+     const e=G.ev.slice(e0).find(x=>x.type==='clearance');if(!e)continue;if((G.ball.x-x0)*t.dir>=.35*PL||G.ball.owner&&G.ball.owner.team===t||G.ev.slice(e0).some(x=>x.type==='chest'&&x.team===t.i))far++;if(e.to)mate++;ys.push(Math.round(G.ball.y-CY))}
    const sp=ys.length?Math.max(...ys)-Math.min(...ys):0;
    out.push('    Διώξιμο από τη μεγάλη περιοχή (40): μακριά '+far+', σε συμπαίκτη '+mate+' ('+Math.round(mate/40*100)+'%), άπλωμα '+sp+' px, γεγονότα '+ys.length);
    F(ys.length===40&&far===40&&mate>=4&&mate<=12&&sp>500,'το διώξιμο δεν πάει μακριά, δεν απλώνεται ή πάει πολύ συχνά/σπάνια σε συμπαίκτη')}
