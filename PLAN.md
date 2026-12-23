@@ -2859,7 +2859,8 @@ Same teams, level and length as the two logs before (d.txt 23/12, Φ.txt 24/12 0
 - **Better:** the first-touch shots went from most of them to 6 of 15; three goals (27′, 40′, 71′); tackles win more, still few.
 - **The defence is right now (the user, at Μέτριο):** «the pressure is very good now … the defence was garbage before, now it's a real
   thing happening, if I just sit and not act I will lose the ball». Keep this pressure: no softening of it at Μέτριο to bring
-  the pass numbers up. The fewer passes that arrive are probably the price of it.
+  the pass numbers up. The user says the matches before were at Εύκολο (the three logs here all say Μέτριο, so those had no
+  log): part of the difference is the level itself (at Εύκολο the CPU never presses the man on the ball and tackles about half as often).
 - **To look at:** passes reach a mate less often each time. More hard ones is part of it, but slow passes fell too (16 of 32).
   Three matches are few: look again after a few more logs before changing anything.
 - **To look at:** when the guess left the man he pointed at because he was offside, 1 of 5 passes reached (0 of 4 in Φ.txt, 4 of 4 in d.txt).
