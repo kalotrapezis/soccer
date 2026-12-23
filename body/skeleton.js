@@ -480,6 +480,14 @@ const ACTIONS = {
     { t: .6, r: [.1, .04, .95, -6, -4, 10], sp: [-12, 0, -10], nk: [0, 0, 0], fR: [.72, -.05, .95, -10, 0], aL: [20, 75, 0, 20], aR: [10, 40, 0, 40] },
     { t: .85, r: [.3, 0, .93, 4, 0, 5], sp: [2, 0, 0], fR: [.6, -.1, 0, -5, 0] },
     { t: 1.1, r: [.35, 0, .96, 3, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fL: [.22, .15, 0, 0, 20] }] },
+  // the cross (docs/moves.md A, the crossing video): the plant foot beside and a little behind the ball, the whole body falling back and away over it, the foot goes under the ball and finishes high
+  cross: { dur: 1.1, ball: t => { const u = t - .4; return t < .4 ? [.35, -.11, .11] : [.35 + 13 * u, -.11 + .3 * u, .11 + 9 * u - 4.9 * u * u]; }, keys: [
+    { t: 0, r: [-.2, .05, .94, 5, -5, -10], sp: [5, -5, 15], nk: [15, 0, 0], aL: [30, 45, 0, 40], aR: [-30, 25, 0, 60], fL: [.12, .2, 0, 8, 0], fR: [-.35, -.1, .3, -10, 50] },
+    { t: .2, r: [-.18, .12, .89, -2, -14, -22], sp: [-4, -8, 24], nk: [14, 0, 0], fL: [.12, .2, 0, 8, 0], fR: [-.5, -.16, .6, -20, 65], aL: [50, 88, 0, 20], aR: [-45, 40, 0, 40] },
+    { t: .4, r: [-.12, .17, .88, -14, -20, 2], sp: [-12, -8, -2], nk: [22, 0, 0], fR: [.3, -.1, .02, -32, 20], aL: [35, 95, 0, 15], aR: [-25, 50, 0, 35] },
+    { t: .62, r: [.0, .14, .92, -16, -14, 16], sp: [-12, -2, -12], nk: [14, 0, 0], fR: [.66, .04, 1.0, -8, 0], aL: [15, 85, 0, 20], aR: [25, 50, 0, 35] },
+    { t: .86, r: [.2, .08, .92, 2, -4, 8], sp: [2, 0, 0], nk: [4, 0, 0], fR: [.55, -.06, 0, -5, 0], aL: [10, 45, 0, 25], aR: [10, 35, 0, 30] },
+    { t: 1.1, r: [.3, .02, .96, 3, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fL: [.2, .16, 0, 0, 20], fR: [.5, -.1, 0, -5, 0] }] },
   header: { dur: 1.1, ball: t => t < .62 ? [.42 + 5 * (.62 - t), 0, 2.02 + 1.5 * (.62 - t)] : [.42 + 9 * (t - .62), 0, 2.02 + 1.5 * (t - .62)], keys: [
     { t: 0, r: [0, 0, .95, 5, 0, 0], nk: [-20, 0, 0], aL: [-10, 20, 0, 40], aR: [-10, 20, 0, 40], fL: [.05, .12, 0, 7, 0], fR: [.05, -.12, 0, -7, 0] },
     { t: .2, r: [-.05, 0, .78, 20, 0, 0], sp: [15, 0, 0], nk: [-30, 0, 0], aL: [-45, 25, 0, 30], aR: [-45, 25, 0, 30] },
@@ -651,7 +659,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'header', 'chest', 'tackle', 'bodyin', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
