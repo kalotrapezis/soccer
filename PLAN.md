@@ -2769,6 +2769,9 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Tackles do nothing:** 33 tries to win the ball (tackle, leg stretch, body in front): 3 won it, 3 fouls, 27 nothing.
   **The user's cause and rule:** the tackle goes where the arrow points, not at the opponent beside him. The target must be,
   in this order: **the man with the ball > another opponent > the empty space** the arrow points to. The arrow only breaks a tie.
+  The user, the same evening: «now it is as if it goes into empty space and I have to give the direction; and we said the
+  direction is hard, it does too much». So a tackle needs **no aiming**: it locks on by itself (as in [[guess what he means]]),
+  and the player only chooses *when* to press. With buttons a direction is too coarse to aim a foot.
 - **Quick shots are weak:** 21 of 27 shots without the bar left at 16–17.6 m/s, about a pass; with the bar 25–43 m/s.
   A shot needs a higher floor even when tapped (see «After a full match with the new shots», floaty/weak shots).
 - **Log bug:** at 65′ one goal was written twice, for Νο3 and Νο20 in the same second. Credit only the last touch.
