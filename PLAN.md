@@ -2854,12 +2854,11 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   held since before the ball came counts for nothing, and one press is one touch (six headers in a second at 61′).
 - **Built, the own goal at 0′:** a short back pass 40° off the arrow went to our own keeper at 36 m/s. The keeper is
   chosen only when the arrow points at him (15°), and the ball reaches him slowly.
-- **Built, sound:** the crowd is many voices (a murmur and long shouts, rendered once in the browser), not filtered
-  noise, which sounded like wind. The boo had been swallowed by a comment, and every CPU card then stopped the foul
+- **Built, sound:** no crowd noise in the background any more. Filtered noise sounded like wind to the user, a synthetic
+  murmur of voices like flies. Only moments are left (goal, save, clean tackle, boo, clapping). The boo had been swallowed by a comment, and every CPU card then stopped the foul
   halfway. The speed of a carried ball had been swallowed the same way. A sound name that does not exist now fails the tests.
 - **Built, keeper:** he steps when he moves back from a placed goal kick, waves on the run, and does not glide with the
   ball while a throw is being charged.
-- **To judge by ear (the user):** whether the crowd now sounds like people, and how loud it should be. If not, a real
-  recording with a free licence is the next step.
+- **If a crowd in the background is wanted again:** only a real recording with a free licence, never a synthetic one.
 - **Later:** a volley can leave at 42 m/s (a real one tops out near 35). From the same log: 31 tackles and stretches,
   4 won the ball.

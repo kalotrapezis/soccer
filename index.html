@@ -878,30 +878,7 @@ function blast(d,at){
   o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);noise(d,3200,6,.05,at);
 }
 const blasts=l=>{let at=0;for(const d of l){blast(d,at);at+=d+.12}};
-// the stand (the user, 2026-12-24: the filtered noise sounded like wind): many people at once, each saying his own syllables at his own pitch through the two resonances of a vowel, with the echo of a stadium.
-// Rendered once per match page, off the main thread, into two loops of the same loudness: «talk» (the murmur) and «roar» (long shouts)
-let STAND=null;
-function stand(){
-  STAND={};const SR=16000,N=7,X=1;   // seconds of the loop, and of the cross-fade that hides its seam
-  const mk=(key,n,lo,hi,d0,d1,gap,top)=>{const C=new OfflineAudioContext(1,SR*(N+X),SR),lp=C.createBiquadFilter(),wet=C.createConvolver(),ir=C.createBuffer(1,SR*.9,SR),h=ir.getChannelData(0),dry=C.createGain();
-    for(let i=0;i<h.length;i++)h[i]=(Math.random()*2-1)*Math.exp(-i/SR*6);
-    lp.type='lowpass';lp.frequency.value=top;wet.buffer=ir;dry.gain.value=.6;lp.connect(dry);dry.connect(C.destination);lp.connect(wet);wet.connect(C.destination);
-    const bus=[[750,1200],[480,900],[340,760],[520,1800],[320,2200]].map(F=>{const o=C.createGain();F.forEach((f,i)=>{const b=C.createBiquadFilter(),g=C.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=5;g.gain.value=i?.6:1;o.connect(b);b.connect(g);g.connect(lp)});return o});
-    for(let k=0;k<n;k++){const f0=lo*Math.pow(hi/lo,Math.random()),loud=.3+.7*Math.random()**2;   // a few are heard above the rest
-      for(let t=Math.random()*gap;t<N+X;){const d=d0+(d1-d0)*Math.random(),o=C.createOscillator(),g=C.createGain(),f=f0*(.88+.24*Math.random());
-        o.type='sawtooth';o.frequency.setValueAtTime(f*1.04,t);o.frequency.linearRampToValueAtTime(f*(.86+.2*Math.random()),t+d);
-        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(loud,t+d*.25);g.gain.linearRampToValueAtTime(0,t+d);
-        o.connect(g);g.connect(bus[key==='roar'?Math.random()*3|0:Math.random()*5|0]);o.start(t);o.stop(t+d);t+=d+(Math.random()<.18?gap*(1+2*Math.random()):.02+.05*Math.random())}}
-    C.oncomplete=e=>{const d=e.renderedBuffer.getChannelData(0),B=AC.createBuffer(1,SR*N,SR),o=B.getChannelData(0);let q=0;
-      for(let i=0;i<o.length;i++){const u=i/(X*SR);o[i]=u<1?d[i]*Math.sin(u*Math.PI/2)+d[N*SR+i]*Math.cos(u*Math.PI/2):d[i];q+=o[i]*o[i]}
-      q=.1/Math.sqrt(q/o.length||1);for(let i=0;i<o.length;i++)o[i]*=q;STAND[key]=B};
-    C.startRendering()};
-  mk('talk',42,95,250,.09,.26,.5,2600);mk('roar',30,150,420,.5,1.5,.8,2200);
-}
-function crowd(v,d){   // the stand's own voices rise and die away; the plain noise only until they are ready
-  if(!STAND||!STAND.roar)return noise(d,700,.7,v,0,'lowpass',d*.35);const A=audio();if(!A)return;SND_N++;
-  const t=A.currentTime,s=A.createBufferSource(),g=A.createGain();s.buffer=STAND.roar;s.loop=true;env(g,t,d*.35,v*2.5,d);s.connect(g);g.connect(fxOut());s.start(t,Math.random()*6);s.stop(t+d+.05);
-}
+function crowd(v,d){noise(d,700,.7,v,0,'lowpass',d*.35)}
 // many people with one voice: rough tones spread over a man's and a woman's pitch, through the two resonances of the vowel (α: 750 and 1150 Hz, ο: 450 and 850, ου: 330 and 700), with breath under them
 const VOWEL={a:[750,1150],o:[450,850],u:[330,700]};
 function voices(vow,v,d,att,p0,p1){   // p0 → p1: how the pitch moves (1 = the same)
@@ -927,18 +904,14 @@ const SFX={kick:a=>{beep(150-35*a,.08+.06*a,'sine',.12+.3*a,45);noise(.03+.04*a,
   boo:()=>{voices('u',.5,1.8,.3,.95,.82);for(let i=0;i<3;i++)beep(1900+400*Math.random(),.5,'sine',.012,2500+300*Math.random(),.15+.25*i)},
   post:()=>{[[318,.5,.1],[612,1.3,.16],[866,.9,.07],[1407,.9,.11],[2390,.5,.06],[3710,.25,.035]].forEach(([f,d,v])=>{const A=audio();if(!A)return;SND_N++;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(fxOut());o.start(t);o.stop(t+d)});beep(190,.09,'sine',.3,90);noise(.025,3200,.8,.22);SFX.near()}};   // a metal tube rings: tones that are not in tune with each other, the high ones die first
 function sfx(n,a){if(TEST?!SFX[n]:mode==='match'&&OPT.sound===0)SFX[n](a??.5)}   // silent in the tests, but a name that does not exist fails there too
-// the soft crowd bed during play (off with the sound setting)
+// the stand during play: no noise in the background (the user, 2026-12-24: filtered noise sounded like wind, many voices like flies), only moments
 function crowdBed(){
   if(TEST||!AC||AC.state!=='running')return;
-  const on=mode==='match'&&OPT.sound===0&&G&&G.phase!=='end';
-  if(!STAND)stand();
-  if(on&&!BED&&STAND.talk&&STAND.roar){const mk=(buf,v)=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;s.loop=true;g.gain.value=v;s.connect(g);g.connect(fxOut());s.start(0,Math.random()*6);return {s,g}};
-    const a=mk(STAND.talk,.0001),e=mk(STAND.roar,.0001);BED={s:{stop(){a.s.stop();e.s.stop()}},g:a.g,e:e.g,cl:AC.currentTime+15}}
-  if(on&&BED&&G.ball){const b=G.ball,o=b.owner,d=hyp((b.x>CX?R:L)-b.x,CY-b.y),x=G.paused||typeof REP!=='undefined'&&REP?0:clamp(1-d/700,0,1)*(o&&goalX(o.team)!==(b.x>CX?R:L)?.3:1),t=AC.currentTime,sw=1+.25*Math.sin(t*.7)+.15*Math.sin(t*1.9);   // the noise grows as an attack nears the goal
-    BED.g.gain.setTargetAtTime((.22+.14*x)*sw,t,.5);BED.e.gain.setTargetAtTime(.02+.45*x*x,t,.45);
-    if(x>.8&&!BED.rose&&G.phase==='play'){BED.rose=true;SFX.rise()}else if(x<.3)BED.rose=false;   // once an attack, as it reaches the box
-    if(t>BED.cl){BED.cl=t+28+Math.random()*25;if(G.phase==='play'&&!G.paused)for(let k=0;k<3;k++)[0,.45,.9,1.13,1.35].forEach(q=>claps(.035,q+k*1.9))}}   // now and then the stand claps a rhythm
-  else if(!on&&BED){BED.s.stop();BED=null}
+  if(!(mode==='match'&&OPT.sound===0&&G&&G.phase!=='end'&&G.ball)){BED=null;return}
+  const t=AC.currentTime,b=G.ball,o=b.owner;BED=BED||{cl:t+15};if(G.phase!=='play'||G.paused||typeof REP!=='undefined'&&REP)return;
+  const x=clamp(1-hyp((b.x>CX?R:L)-b.x,CY-b.y)/700,0,1)*(o&&goalX(o.team)!==(b.x>CX?R:L)?.3:1);
+  if(x>.8&&!BED.rose){BED.rose=true;SFX.rise()}else if(x<.3)BED.rose=false;   // once an attack, as it reaches the box
+  if(t>BED.cl){BED.cl=t+28+Math.random()*25;for(let k=0;k<3;k++)[0,.45,.9,1.13,1.35].forEach(q=>claps(.035,q+k*1.9))}   // now and then the stand claps a rhythm
 }
 
 // ---------- match setup ----------
