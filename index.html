@@ -951,7 +951,7 @@ function kickoff(t){
     for(const p of u.players)Object.assign(p,{x:ownX(u)+u.dir*p.hx*.62*PL,y:CY+p.hy*(B-PT)/2*.85,vx:0,vy:0,wx:0,wy:0,
       fx:u.dir,fy:0,face:u.dir>0?0:Math.PI,stun:0,lunge:0,noBall:0,charging:null,gkT:null,req:null,pre:false,heavy:0})}
   const s=t.players[NP-1],s2=t.players[NP-2];s.x=CX-t.dir*13;s.y=CY;s2.x=CX-t.dir*20;s2.y=CY+50;take(s);{const n=t.ppl.length,i=t.koN=(t.koN||0)%n;t.koN++;t.cur=t.ppl[i];t.sel=s;if(n>1)t.ppl[(i+1)%n].sel=s2}G.kickPending=t;   // two at the centre spot; the ball must be passed first
-  G.phase='kick';G.phaseT=1.2;G.kickPending=t;G.koT=0;G.restart=null;ev('kick-off',t);
+  G.phase='kick';G.phaseT=1.2;G.kickPending=t;G.koT=0;G.restart=null;G.adv=null;ev('kick-off',t);
   for(const u of G.teams){for(const q of u.ppl)q.koPress=false;for(const p of u.players){p.kox=p.x;p.koy=p.y}}   // everyone holds his kick-off place until the first pass
   if(G.ref)Object.assign(G.ref,{x:CX+60,y:CY-110,vx:0,vy:0});   // the referee waits by the centre circle; the whistle ends the 'kick' phase
 }
@@ -1623,7 +1623,7 @@ function trick(p,ix,iy){
 // ---------- bodies (version 5): balance, collisions, shoulder to shoulder, push and shirt pull ----------
 const mass=p=>.83+.25*p.a.str+.15*(p.a.w-55)/30;   // Δύναμη and Βάρος
 const air=p=>(p.a.jmp+(p.a.h-150)/45)/2;   // reach for a high ball: Άλμα and Ύψος (about .55–.95)
-const aggF=p=>.4+.8*p.a.agg;   // Επιθετικότητα: how often a foot in becomes a foul (about 1 for most)
+const aggF=p=>.46+.92*p.a.agg;   // Επιθετικότητα: how often a foot in becomes a foul (about 1.15 for most: since the defender steps in with his body, fewer feet go in)
 // lose balance: below .45 a stumble (slow, no kick, the ball runs away), below .15 a fall (down, the ball is loose)
 function unbalance(p,v,why){
   if(v<=0||p.off)return;
@@ -1898,7 +1898,7 @@ function outOfPlay(kind,x,y,side){
   ev('out',last,{oy:Math.round(y-CY),oz:Math.round(b.z)});G.asst[x>=CX?0:1].flag=2;ev(kind==='throwin'?'throw-in':kind==='corner'?'corner':'goal-kick',team);
   startRestart(kind,team,bx,by);
 }
-function startRestart(kind,team,bx,by){
+function startRestart(kind,team,bx,by){G.kickPending=null;
   const g=G,b=g.ball,o=opp(team);
   if(g.practice&&!g.practice.setting){Object.assign(b,{vx:0,vy:0,vz:0});if(g.practice.resetT<=0)g.practice.resetT=.8;return}   // practice: a foul or offside ends the try
   let taker=null,bd=1e9;
@@ -5827,6 +5827,7 @@ function testV2(seed,out,fails){
   out.push('    Παύση: ρολόι '+f2(c0)+' → '+f2(c1)+' σε παύση, '+f2(G.clock)+' μετά');
   F(c0===c1&&G.clock<c1&&!G.paused,'η παύση δεν σταματά το ρολόι');
   {game.start({level:1,mins:3,seed});G.scene=null;G.phase='play';G.phaseT=0;const k0=G.clock;runFor(3);const w=G.kickPending&&G.clock===k0;game.tap('pass',.1);runFor(1);F(w&&!G.kickPending&&G.clock<k0,'το ρολόι τρέχει πριν από την πρώτη πάσα της σέντρας')}
+  {game.start({level:1,mins:3,seed});G.adv={team:G.teams[0],x:CX+200,y:CY,t:0,p0:0,m:null};kickoff(G.teams[0]);const stale=!!G.adv;G.phase='play';startRestart('freekick',G.teams[1],CX+200,CY);const k0=G.clock;for(let i=0;i<60*20&&G.restart;i++)simStep(1/60);runFor(1);F(!stale&&!G.kickPending&&G.clock<k0,'ένα παλιό πλεονέκτημα παγώνει το ρολόι μετά τη σέντρα')}
   // keyboard-only substitution on the game-plan screen
   game.start({level:1,mins:3,seed,auto:true});game.pause(0);
   const act=()=>document.activeElement,isSpot=()=>act().classList.contains('spot'),isBench=()=>act().classList.contains('brow');
