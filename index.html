@@ -279,7 +279,7 @@ const EN={
 "Ξεκίνα!":"Start!",
 "Ο ":"The ",
 "Ομάδα":"Team",
-"Πάμε!":"Let's go!",
+
 "Πάνω / κάτω: γωνία":"Up / down: corner",
 "Πάνω ή κάτω: βουτιά":"Up or down: dive",
 "Πάσα":"Pass",
@@ -1062,6 +1062,7 @@ function practiceStep(dt){
 // ---------- simulation: pure, no drawing ----------
 function step(dt){
   const g=G;
+  if(!g.scene&&g.subShow&&g.subShow.length&&(g.phase==='set'||g.phase==='kick')&&!g.showCard)subScene();
   if(g.scene){g.t+=dt;g.cheer=Math.max(0,g.cheer-dt);sceneStep(dt);return}   // a close-up: the match waits (the clock does not run)
   if(g.phase==='end')return;
   g.t+=dt;g.dt=dt;g.cheer=Math.max(0,g.cheer-dt);g.msgT-=dt;
@@ -1129,14 +1130,14 @@ function periodEnd(){
   g.phase='half';g.phaseT=7;
   if(g.period===1)for(const p of g.all)p.fit=Math.min(1,p.fit+.1);
   if(g.period<3)for(const t of g.teams)if(t.auto)autoSubs(t);
-  applySubs();if(g.period===1)leaveScene(false);
+  applySubs();if(g.period===1){leaveScene(false);if(g.scene)g.phaseT=.01}   // with close-ups on: in, out again and the kick-off; the figures come at the end of the match (the user, 2026-12-23)
 }
 function nextPeriod(){
   const g=G;g.period++;
   g.clock=g.period<3?g.mins*30:g.mins*10;g.added=0;g.addT=null;g.addedShown=0;
   for(const t of g.teams){t.dir=-t.dir;
     if(g.period===3)for(const p of t.players)p.energy=Math.min(p.fit,Math.max(.6,p.energy))}
-  kickoff(g.teams[(g.period+1)%2]);
+  kickoff(g.teams[(g.period+1)%2]);if(g.period===2)backScene();
 }
 // shots on target = goals + keeper saves (a shot blocked by an outfield player is not): counted once, on the shot that did it
 function onTargetBy(t){const sh=[...G.ev].reverse().find(e=>e.type==='shot'&&e.team===t.i&&G.t-e.t<4);if(sh&&!sh.counted){sh.counted=true;sh.onTarget=true;t.st.onT++}}
@@ -1174,7 +1175,7 @@ function leaveScene(end){
   pair.forEach((p,i)=>{p.x=X+(i?13:-13);p.y=Y;p.cel='shake';setFace(p,i?Math.PI:0)});
   const line=[];for(let i=0;i<11;i++)for(const M of [A,C])if(M[i]&&!joy.includes(M[i])&&!pair.includes(M[i]))line.push(M[i]);
   const off=[g.ref,...g.asst];g.ref.card=null;g.ref.arms=0;for(const o of off){o.vx=o.vy=0;if(o.flag)o.flag=0}
-  line.concat(off).forEach((p,i)=>{p.x=CX+(end?200:120)+i*25+(i%2)*6;p.y=PT+66+(i%3)*24;if(p.m){p.cel=p.team===(w||lead)&&i%3===0?'clap':'sad';setFace(p,Math.PI)}});
+  line.concat(off).forEach((p,i)=>{p.x=CX+(end?200:120)+i*25+(i%2)*6;p.y=PT+66+(i%3)*24;if(p.m){p.cel=p.team===(w||lead)&&i%3===0?'clap':i%4===1?'drink':'sad';setFace(p,Math.PI)}});
   const man=line[3]||line[0],shots=[];let t=0;const add=(n,v)=>shots.push({to:t+=n,v});
   if(joy.length)add(2.8,()=>nearView(X-280,Y,5.6));
   if(end)add(2.6,()=>nearView(X,Y,7));else add(3,()=>nearView(man.x-10,man.y,5.4));
@@ -1184,6 +1185,36 @@ function leaveScene(end){
 function leaveStep(s,dt,walk){
   s.line.concat(s.off).forEach((p,i)=>{if(p.gone)return;const v=46+(i*7%5)*2;
     if(p.x>CX+8)walk(p,CX+4,p.x<CX+90?PT+24:p.y,v);else{walk(p,CX+4,PT-62,v);if(p.y<PT-56){p.vx=p.vy=0;p.gone=true}}});
+}
+// back from the dressing rooms: a last drink at the line, then out of the tunnel to the pitch (the user, 2026-12-23)
+const keepAll=()=>G.all.map(p=>({p,x:p.x,y:p.y,fx:p.fx,fy:p.fy,face:p.face})),putBack=l=>{for(const q of l)Object.assign(q.p,{x:q.x,y:q.y,fx:q.fx,fy:q.fy,face:q.face,vx:0,vy:0,cel:null,gone:false})};
+function backScene(){
+  const g=G;if(!g.closeups||g.scene)return;const save=keepAll(),men=g.teams.map(t=>t.players.filter(p=>!p.off&&!p.gk)),Y=PT+40;
+  const four=[men[0][9%men[0].length],men[1][8%men[1].length],men[0][3],men[1][2]].filter((p,i,a)=>p&&a.indexOf(p)===i),line=g.all.filter(p=>!p.off&&!four.includes(p)).sort((a,b)=>(a.m.no-b.m.no)||a.team.i-b.team.i);
+  for(const p of g.all){p.vx=p.vy=0;p.cel='stand'}
+  four.forEach((p,i)=>{p.x=CX-420+i*30;p.y=Y+(i%2?-8:6);p.cel=['drink','sad','drink','leap'][i];setFace(p,Math.PI/2+(i-1.500)*.25)});
+  line.forEach((p,i)=>{p.x=CX+4;p.y=PT-62;p.gone=true;p.cel=i%5===1?'drink':i%4===2?'clap':'sad'});
+  g.scene={kind:'back',t:0,dur:6.4,save,line,shots:[{to:2.8,v:()=>nearView(CX-375,Y,6.2)},{to:6.4,v:()=>nearView(CX+4,PT+50,3.6,410)}]};
+}
+function backStep(s,dt,walk){s.line.forEach((p,i)=>{if(s.t<1.4+i*.34)return;p.gone=false;const d=i%2?1:-1;walk(p,CX+4+d*(p.y>PT-20?(p.y-PT+20)*(.5+i%3*.35):0)+d*6,PT+230,p.y<PT-20?62:85)})}
+// a change: the new man warms up, they meet at the line, he runs on and the other one sits down on the bench (the user, 2026-12-23)
+function subScene(){
+  const g=G,q=g.subShow.shift(),t=q.t,save=keepAll(),bx=CX+(t.i?260:-260),bench=subsOf(t),men=q.pairs.slice(0,3);
+  const pair=men.map(([p,m],i)=>{const seat=Math.max(0,bench.findIndex(k=>t.roster[k]===m)),o=Object.assign({},p,{m,anim:null,lk:null,grip:null,req:null,vx:0,vy:0,x:bx+30+i*44,y:PT+95+i*8,cel:q.sad?'sad':'clap',gone:false});
+    g.leavers=g.leavers.filter(l=>l.m!==m);Object.assign(p,{x:bx-24+i*44,y:PT-16,vx:0,vy:0,cel:'stand',pose:null,poseT:0});setFace(p,Math.PI/2);return {p,o,seat,sx:bx-96+seat*24}});
+  for(const l of g.leavers)l.hold=Math.max(l.hold||0,.01);
+  for(const p of g.all)if(!pair.some(z=>z.p===p)&&hyp(p.x-bx,p.y-PT)<330&&p.y<PT+260)p.gone=true;   // nobody between them and the camera
+  const mid=(men.length-1)*22,s0=pair[0];const f0=s0.p,four=Object.assign({},f0,{m:Object.assign({},f0.m,{no:'',look:null,h:183,w:78}),team:Object.assign({},t,{color:'#1b1b1f',shorts:'#1b1b1f'}),anim:null,lk:null,grip:null,x:bx-60,y:PT-6,vx:0,vy:0,gk:false,cel:'lift',board:pair.map(z=>[z.p.m.no,z.o.m.no])});setFace(four,Math.PI/2);   // the fourth official holds the board up: green comes on, red goes off (the user, 2026-12-23)
+  g.scene={kind:'sub',t:0,dur:8,save,team:t,pair,extra:[...pair.map(z=>z.o),four],seats:pair.map(z=>z.seat),shots:[{to:2.4,v:()=>nearView(bx-34+mid,PT-16,5.8-men.length*.6)},{to:5,v:()=>nearView(bx+mid-26,PT,5.6-men.length*.6)},{to:8,v:()=>nearView((s0.sx+bx)/2,PT-34,4.4,425)}]};
+}
+function subStep(s,dt,walk){
+  s.pair.forEach(({p,o,sx},i)=>{const px=o.x,t=s.t-i*.12,lx=CX+(s.team.i?260:-260)+i*44;
+    if(t<2.4){o.vx=o.vy=0;if(t<1.3){p.cel='stand';p.vx=0;p.vy=64;setFace(p,Math.PI/2)}else{p.vx=p.vy=0;p.cel='leap'}   // running on the spot, then jumps
+      return}
+    if(t<5){p.vx=p.vy=0;p.x=lx-15;p.y=PT-3;setFace(p,0);walk(o,lx+10,PT-3,o.y>PT+40?110:65);const at=hyp(o.x-lx-10,o.y-PT+3)<=1.5;if(at){o.vx=o.vy=0;setFace(o,Math.PI);p.cel=o.cel='shake'}else p.cel='clap';return}
+    if(!s.cut){s.cut=true;G.scene.extra=G.scene.extra.filter(o=>!o.board);s.pair.forEach((z,j)=>{z.o.x=z.sx+46;z.o.y=PT-30;z.o.cel='clap'})}
+    p.cel='stand';walk(p,lx-320,PT+60,150);
+    if(!o.sat){walk(o,sx,PT-44,50);if(hyp(o.x-sx,o.y-PT+44)<=1.5){o.sat=true;o.vx=o.vy=0}}else{setFace(o,o.face+clamp(angD(Math.PI/2,o.face),-9*dt,9*dt));o.cel=t>7?'sitdrink':'sit'}});
 }
 function drawTunnel(){vpanel(CX-30,PT-60,CX+38,PT-60,54,'#d9dee3');vpanel(CX-24,PT-59,CX+32,PT-59,47,'#10151b')}
 // ---------- the prize-giving: after the last match of a cup or a league, when the winner is on the pitch ----------
@@ -1768,6 +1799,7 @@ function cardScene(sc){const g=G,red=sc.card==='red',who=red?g.leavers.find(l=>l
   g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:'protest',mates,vic};g.ref.card=null;g.cfocus={x:who.x,y:who.y+60}}
 function endScene(){const g=G,s=g.scene;if(!s)return;
   if(s.kind==='leave'){if(s.t<.8)return;for(const p of g.all){p.cel=null;p.gone=false;p.vx=p.vy=0}for(const o of s.off)o.gone=false;g.scene=null;return}   // then the stats panel
+  if(s.kind==='back'||s.kind==='sub'){if(s.t<.5)return;putBack(s.save);g.scene=null;return}
   if(s.kind==='trophy'){if(s.t<1)return;g.scene=null;g.cfocus=null;return showComp(s.c)}
   if(s.kind==='walkout'){for(const q of s.save){Object.assign(q.p,{x:q.x,y:q.y,vx:0,vy:0,fx:q.fx,fy:q.fy,face:Math.atan2(q.fy,q.fx),pose:null})}
     g.ref.x=s.rs.x;g.ref.y=s.rs.y;g.ref.vx=g.ref.vy=0;g.asst.forEach((a,i)=>{a.x=s.as[i].x;a.y=s.as[i].y;a.vx=a.vy=0})}
@@ -1782,6 +1814,8 @@ function sceneStep(dt){
     g.cfocus={x:CX,y:head-130}}
   if(s.kind==='trophy')trophyStep(s,dt,walk);
   if(s.kind==='leave')leaveStep(s,dt,walk);
+  if(s.kind==='back')backStep(s,dt,walk);
+  if(s.kind==='sub')subStep(s,dt,walk);
   if(s.kind==='card'){const w=s.who,r=g.ref;   // the referee runs in and raises the card; the player protests or pleads; team-mates come in with raised palms
     walk(r,w.x+8,w.y+62,200);if(!r.card&&(hyp(r.x-w.x-8,r.y-w.y-62)<8||s.t>1.2)){r.card={c:s.card,t:2};r.raise=1}   // a few metres in front of him, the card held high
     if(s.vic){s.vic.pose='ground';s.vic.poseT=.2;s.vic.vx=s.vic.vy=0}
@@ -1820,7 +1854,7 @@ function officials(dt){
 function applySubs(){
   for(const t of G.teams)if(t.subPend){t.subPend=false;
     t.players.forEach((p,k)=>{const m=t.roster[t.lineup[k]];if(p.m!==m){G.leavers.push({x:p.x,y:p.y,team:t,m:p.m,t:4});
-      ev('sub-on',t,{in:m.no,out:p.m.no});Object.assign(p,{x:CX+(t.i?40:-40),y:PT+8,vx:0,vy:0})}});
+      ev('sub-on',t,{in:m.no,out:p.m.no});if(G.closeups){const L=G.subShow||(G.subShow=[]);let q=L.find(z=>z.t===t);if(!q)L.push(q={t,pairs:[]});q.pairs.push([p,p.m])}Object.assign(p,{x:CX+(t.i?40:-40),y:PT+8,vx:0,vy:0})}});
     applyLineup(t)}
 }
 // ---------- out of play and restarts (version 4, «Με πλάγια, άουτ και φάουλ» rules) ----------
@@ -3044,7 +3078,7 @@ const cam={i:1,x:CX,yn:B+60};
 let VW=960,SCALE=1;   // the logical width follows the window (540 × aspect, 4:3 to 21:9); the logical height stays 540; SCALE = backing pixels per logical px
 function P(x,y,z){
   if(cam.pb>0){const q=cam.q,dx=x-q.ax,dy=y-q.ay,u=Math.max(-.5*q.D,dx*q.fx+dy*q.fy),k=q.Z*q.D/(q.D+u);return [VW/2+(dx*q.rx+dy*q.ry)*k,500-u*k*q.tl-(z||0)*k,k]}   // PENCAM (shortcut: a point behind the camera is clamped to a plane below the screen, not clipped; exact for lines along or across the view, slightly off for slanted ones, which only the diagonal mowing has)
-  const c=CAMS[cam.i],u=cam.yn-y,k=c.zoom*(cam.zm||1)*c.D/(c.D+u);
+  const c=CAMS[cam.i],u=Math.max(-.5*c.D,cam.yn-y),k=c.zoom*(cam.zm||1)*c.D/(c.D+u);   // behind the camera: clamped as above (a floodlight's pool there had a negative size and stopped the game, 2026-12-23)
   return [VW/2+(x-cam.x)*k,500-u*k*(c.tl||TILT)-(z||0)*k,k];
 }
 // ---------- the penalty camera (PENCAM, the user 2026-12-18): behind and a little above the taker, the goal at the top of the screen ----------
@@ -3058,10 +3092,10 @@ function festView(){
   const g=G,s=g&&g.scene,c=g&&g.celeb;if(REP||!g)return null;
   if(c&&g.phaseT>=.9&&c.t>.35)return nearView(c.sc.x,c.sc.y,c.stop?6:7,430);
   if(s&&s.kind==='trophy'){const S=s.S,t=s.t;return t<2.4?nearView((s.cap.x+S.x)/2,S.y+20,3.1):t<5.4?nearView(s.cap.x,s.cap.y,5.2,470):t<9.5?nearView(S.x-120+240*(t-5.4)/4.1,S.y,4.2,440):nearView(S.x+10,S.y+10,2.7,400)}
-  if(s&&s.kind==='leave'){const q=s.shots.find(z=>s.t<z.to)||s.shots[s.shots.length-1];return q.v()}
+  if(s&&s.shots){const q=s.shots.find(z=>s.t<z.to)||s.shots[s.shots.length-1];return q.v()}
   return null;
 }
-const fest=()=>!!(G&&(G.celeb&&cam.fest||G.scene&&(G.scene.kind==='trophy'||G.scene.kind==='leave')));   // no panels and no arrows over the picture
+const fest=()=>!!(G&&(G.celeb&&cam.fest||G.scene&&(G.scene.kind==='trophy'||G.scene.shots)));   // no panels and no arrows over the picture
 function setView(){   // where the close camera stands: {th the way it looks, ax, ay, Z, D, tl}, or null
   if(!PENCAM||!G)return null;const r=G.restart,b=G.ball,pen=d=>(cam.co=false,{th:d>0?0:-Math.PI,ax:(d>0?R:L)-d*(PEN+PCAM.back),ay:CY,Z:PCAM.zoom,D:PCAM.D,tl:PCAM.tilt});
   if(G.phase==='pens')return pen(1);
@@ -3467,8 +3501,9 @@ function celClip(p,a,v){
   if(c==='knees')return ['knees',1,0,9,null,1,p.celT];
   if(c==='leap')return ['leap',p.m&&p.m.no%2?1:-1,0,9,null,1,ph];
   if(c==='lift')return ['idle',1,0,9,'lift'];
-  if(v>1.5){if(c==='up')return ['celebrate',1,0,9];const q=gait(p,a,v,false);q[4]=c==='plane'?'plane':c==='sad'?null:c==='clap'?'clap':'fist';return q}
-  const q=gait(p,a,v,false);q[4]=c==='sad'?'hips':c==='plane'?'spread':c==='run'?null:c;return q}
+  if(c==='sit'||c==='sitdrink')return ['sit',1,0,9,c==='sit'?null:'drink'];
+  if(v>1.5){if(c==='up')return ['celebrate',1,0,9];const q=gait(p,a,v,false);q[4]=c==='plane'?'plane':c==='sad'?null:c==='clap'||c==='drink'?c:'fist';return q}
+  const q=gait(p,a,v,false);q[4]=c==='sad'?'hips':c==='plane'?'spread':c==='run'||c==='stand'?null:c;return q}
 function clipFor(p,a){
   const g=G,b=g.ball,pose=p.poseT>0?p.pose:null,v=hyp(p.vx,p.vy)/20,cur=a&&a.name,foot=p.m&&p.m.foot==='Α'?-1:1;
   if(pose&&(OLDP[pose]||pose.startsWith('trick')))return null;
@@ -3521,7 +3556,7 @@ function gait(p,a,v,own){
   if(own)return ['dribble',p.m&&p.m.foot==='Α'?-1:1,0,9];
   return [v<2.2?'walk':v<5.9?'jog':v<8.4?'run':'sprint',1,0,9]}
 // arm poses over a clip: left and right [flex, abd, rot, elbow], null = the clip's own; push: one hand to the ball (the other arm stays by him), mirrored with the dive
-const ARMS={shake:[null,null,null,null,52,0,-6,24],carry:[-8,8,-14,76,-8,8,-14,76],fists:[166,-4,0,12,166,-4,0,12],spread:[25,80,0,10,25,80,0,10],push:[null,null,null,null,45,35,0,60],wave:[null,null,null,null,165,25,0,20],
+const ARMS={drink:[null,null,null,null,66,24,-30,128],shake:[null,null,null,null,52,0,-6,24],carry:[-8,8,-14,76,-8,8,-14,76],fists:[166,-4,0,12,166,-4,0,12],spread:[25,80,0,10,25,80,0,10],push:[null,null,null,null,45,35,0,60],wave:[null,null,null,null,165,25,0,20],
   pull:[84,4,0,14,72,0,0,26],hips:[-28,46,-58,92,-28,46,-58,92],point:[null,null,null,null,86,16,0,6],clap:[62,4,-26,72,62,4,-26,72],plane:[8,86,0,6,8,86,0,6],lift:[166,12,0,10,166,12,0,10],up:[150,26,0,24,150,26,0,24],hug:[78,34,-20,38,78,34,-20,38],ear:[14,20,0,20,58,62,0,128],fist:[10,22,0,60,96,14,0,96],raise:[null,null,null,null,172,8,0,4],down:[null,null,null,null,4,14,0,8]};
 // one man (or official): pick the clip, step it by the match time, solve and project with the game's camera; returns the projected points
 function bodyPose(o,B,clip,place,yaw){
@@ -3554,6 +3589,10 @@ function drawBody(p){
   Object.assign(L,lk);L.shirt=shirt;L.shorts=t.shorts;L.socks=shirt;L.num=m.no;L.numCol=lumi(shirt)>150?'#111':'#fff';L.gloves=p.gk?'#f4f4f4':null;
   L.long=(lk.ls||0)<(p.gk?.6:.12)+(temp<8?.45:temp<14?.15:0);L.hand=clip[0]==='gk-catch'&&a.t<.4?'gk-ready':clip[4]||clip[0];
   Body.draw2d(ctx,pts,a.B,L,20);
+  if(p.board){const [on,off]=p.board[Math.floor(G.t/1.3)%p.board.length],y=sy-53*k,w=34*k,h=17*k;ctx.fillStyle='#0b0d10';ctx.strokeStyle='#e8eef2';ctx.lineWidth=.9*k;ctx.beginPath();ctx.rect(sx-w/2,y-h/2,w,h);ctx.fill();ctx.stroke();
+    ctx.font='bold '+13*k+"px 'Courier New',monospace";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#3dff5a';ctx.fillText(on,sx-w*.25,y+.5*k);ctx.fillStyle='#ff3b30';ctx.fillText(off,sx+w*.25,y+.5*k);ctx.textBaseline='alphabetic'}
+  if(clip[4]==='drink'){const w=3*BP.wrR,h=3*BP.head,x=pts[w],y=pts[w+1],a=Math.atan2(pts[h+1]-y,pts[h]-x);   // a water bottle from his hand to his mouth
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(k,k);ctx.fillStyle='#7cc7f2';ctx.strokeStyle='#1c5f8a';ctx.lineWidth=.35;ctx.beginPath();ctx.rect(-3.2,-1.1,5,2.2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(1.8,-.6,1.2,1.2);ctx.restore()}
   if(p.gk&&(clip[4]==='carry'||clip[0]==='gk-catch')&&G.ball.owner===p){const c=pts.slice();p.grip=()=>Body.draw2d.grip(ctx,c,a.B,L,20)}else p.grip=null;   // his hands go over the ball: draw() calls it after the ball
   drawTag(p,sx,Math.min(sy-46*k,pts[3*BP.head+1]-13*k));
 }
@@ -3831,7 +3870,7 @@ function drawBenches(){
   for(const t of G.teams){const bx=CX+(t.i?260:-260),cw=(G.cheer>0&&(G.scorer===t||G.conceded===t));
     vpanel(bx-115,PT-66,bx+115,PT-66,30,'#30353c');quad([[bx-115,PT-66,30],[bx+115,PT-66,30],[bx+115,PT-40,26],[bx-115,PT-40,26]],'rgba(170,190,210,.55)');   // dug-out
     ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.setLineDash([3,3]);path([[bx-90,PT-36,0],[bx+90,PT-36,0],[bx+90,PT-6,0],[bx-90,PT-6,0]],true);ctx.stroke();ctx.setLineDash([]);   // technical area
-    subsOf(t).forEach((ri,j)=>drawPerson(bx-96+j*24,PT-52,t.color,t.shorts,{sit:1,sc:.8,no:t.roster[ri].no}));
+    subsOf(t).forEach((ri,j)=>G.scene&&G.scene.seats&&G.scene.team===t&&G.scene.seats.includes(j)||drawPerson(bx-96+j*24,PT-52,t.color,t.shorts,{sit:1,sc:.8,no:t.roster[ri].no}));
     drawPerson(bx+(t.i?-1:1)*(40+30*Math.sin(G.t*.4+t.i)),PT-22,'#3a3a46','#3a3a46',{vx:Math.cos(G.t*.4)*12,wave:cw})}   // the coach
 }
 function drawPens(){
@@ -3871,11 +3910,11 @@ function draw(){
   drawStadium();if(REP)offsideLine();
   const ring=aimRing();if(ring)drawRing(ring);
   if(mode==='match')drawFeet();
-  envShadowsAll(G.scene?G.all.filter(p=>!p.gone):G.all);if(G.scene&&G.scene.kind==='leave')drawTunnel();
+  envShadowsAll(G.scene?G.all.filter(p=>!p.gone).concat(G.scene.extra||[]):G.all);if(G.scene&&(G.scene.kind==='leave'||G.scene.kind==='back'))drawTunnel();
   const nw=newGfx(),dp=nw?drawBody:drawPlayer;
-  const ents=G.all.filter(p=>!p.gone&&!(cam.fest&&G.celeb&&p!==G.celeb.sc&&p.y>G.celeb.sc.y+16)).map(p=>[depth(p.x,p.y),()=>dp(p)]);
+  const ents=G.all.filter(p=>!p.gone&&!(cam.fest&&G.celeb&&p!==G.celeb.sc&&p.y>G.celeb.sc.y+16)).concat(G.scene&&G.scene.extra||[]).map(p=>[depth(p.x,p.y),()=>dp(p)]);
   ents.push([depth(G.ball.x,G.ball.y)+.5,()=>{drawBall();const o=G.ball.owner;if(nw&&o&&o.grip)o.grip()}]);
-  if(G.rules===0&&G.ref&&!G.cprev){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
+  if(G.rules===0&&G.ref&&!G.cprev&&!(G.scene&&G.scene.kind==='sub')){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
     G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   if(G.scene&&G.scene.kind==='trophy'){const s=G.scene,S=s.S,bk=(i,c)=>vpanel(S.x-170+i*85,S.y-52,S.x-85+i*85,S.y-52,58,c);for(let i=0;i<4;i++)bk(i,i%2?'#c9a227':'#24407a');ents.push([depth(s.cap.x,s.cap.y)+.6,()=>drawTrophy(s)])}
@@ -3894,12 +3933,13 @@ function draw(){
   if(mode!=='match')return;
   if(!fest()){drawEdges();drawPanels()}
   const g=G;
-  if(g.phase==='kick'){drawEmblem(g.teams[0].ti,VW/2-150,90,96);drawEmblem(g.teams[1].ti,VW/2+150,90,96);bigText(T('Πάμε!'),150,40,'#fff')}
   if(g.phase==='goal'){const q=g.goals[g.goals.length-1];
     if(!cam.fest){bigText(T('ΓΚΟΛ!'),170,90,'#ffe14d');bigText(T(g.scorer.name),225,34,'#fff')}
     else bigText(T('ΓΚΟΛ!')+(q&&q.name?' '+PN(q.name)+(q.og?T(' (αυτ.)'):'')+' '+q.min+'′':''),505,44,'#ffe14d')}   // in the close view: under his feet, not over his face
+  if(g.scene&&g.scene.kind==='sub')g.scene.pair.forEach(({p,o},i)=>{const y=500-(g.scene.pair.length-1-i)*30,tx=(c,a,x,m)=>{ctx.font='bold 22px system-ui,sans-serif';ctx.textAlign=a;ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(m,x,y);ctx.fillStyle=c;ctx.fillText(m,x,y)};
+    tx('#ff8a7a','right',VW/2-14,PN(o.m.name)+' '+o.m.no+' ▼');tx('#8df08d','left',VW/2+14,'▲ '+p.m.no+' '+PN(p.m.name));ctx.textAlign='center'});
   if(g.scene&&g.scene.kind==='trophy'){const s=g.scene;drawConfetti(s);if(s.t>3){bigText(s.c.kind==='league'?T('ΠΡΩΤΑΘΛΗΤΕΣ!'):T('ΚΥΠΕΛΛΟΥΧΟΙ!'),452,46,'#ffe14d');bigText(T(s.team.name),490,28,'#fff')}if(s.t>1)bigText(T('Enter: συνέχεια'),522,18,'#cfe3d2')}
-  if(g.phase==='half'&&!g.scene)statsPanel(g.period===1?T('Ημίχρονο'):g.period===2?T('Ισοπαλία: παράταση!'):T('Αλλαγή γηπέδου'),g.teams[0].score+' – '+g.teams[1].score,T('Enter: συνέχεια'));
+  if(g.phase==='half'&&!g.scene&&g.phaseT>.02)statsPanel(g.period===1?T('Ημίχρονο'):g.period===2?T('Ισοπαλία: παράταση!'):T('Αλλαγή γηπέδου'),g.teams[0].score+' – '+g.teams[1].score,T('Enter: συνέχεια'));
   if(g.pen&&g.phase!=='end')drawPens();
   if(g.phase==='end'&&!g.scene){const pn=g.pen,w=pn&&pn.win!=null?pn.win:null,[a,b]=[g.teams[0].score,g.teams[1].score];
     statsPanel(T('Τέλος'),a+' – '+b+(pn?T(' (πέναλτι ')+pn.sc[0]+'-'+pn.sc[1]+')':''),g.comp?T('Enter: συνέχεια'):T('Enter: μενού'))}
@@ -4151,7 +4191,7 @@ addEventListener('keydown',e=>{
   if(mode!=='match')return;
   const m=KEYMAP[0].keys,is=a=>m[a].includes(e.code);
   if(Object.values(m).some(l=>l.includes(e.code))||['Enter','NumpadEnter','Escape','Tab'].includes(e.code))e.preventDefault();
-  if(G.scene&&!e.repeat){const k=G.scene.kind;endScene();if(k==='trophy'||k==='leave')return;if(!is('pause')&&e.code!=='Escape')return}   // any key skips a close-up
+  if(G.scene&&!e.repeat){const k=G.scene.kind;endScene();if(['trophy','leave','back','sub'].includes(k))return;if(!is('pause')&&e.code!=='Escape')return}   // any key skips a close-up
   if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return G.comp?compMatchOver():showMenu();
   if(G.celeb&&!e.repeat&&G.celeb.t>1&&G.phaseT>.89){G.phaseT=.89;return}   // any key: the joy is over, the replay (or the kick-off) comes
   if(G.phase==='half'&&['Enter','NumpadEnter'].includes(e.code)){G.phaseT=Math.min(G.phaseT,.01);return}   // half-time: Enter goes on
@@ -6560,6 +6600,15 @@ function testV5h(seed,out,fails){
    {game.start({level:1,mins:3,seed,closeups:true});G.scene=null;G.phase='play';G.kickPending=null;const kinds=[];
     for(const end of [false,true]){G.period=end?2:1;G.teams[0].score=1;end?endMatch():periodEnd();const s=G.scene,ok=!!s&&s.kind==='leave',len=s?s.dur:0;runFor(len-.5);const inn=s.line.filter(p=>p.gone).length;updateCam(1/60);const close=cam.fest===true;runFor(1);const over=!G.scene&&G.all.every(p=>!p.gone&&!p.cel)&&G.phase===(end?'end':'half');kinds.push(inn);F(ok&&inn>=3&&close&&over,'προς τα αποδυτήρια ('+(end?'τέλος':'ημίχρονο')+'): σκηνή '+ok+', μπήκαν '+inn+', κοντινή κάμερα '+close+', μετά '+over)}
     r.push('προς τα αποδυτήρια: μπήκαν στη φυσούνα '+kinds.join(' και ')+' παίκτες (ημίχρονο, τέλος)')}
+   {const err=new Set();let n=0;   // every close scene in every ground, by day and by night, in the rain and the snow: it is drawn without an error (at night the walk-out stopped the game)
+    const film=(name,k)=>{for(let i=0;i<k;i++){simStep(1/6);updateCam(1/6);try{draw();n++}catch(e){err.add(name+': '+e.message.slice(-60))}}};
+    for(let st=0;st<STADIUMS.length;st++)for(const [time,weather] of [[0,0],[1,2],[2,0],[2,4]]){const nm=STADIUMS[st].n+' '+time+'/'+weather;game.start({level:1,mins:3,seed,closeups:true,env:{stadium:st,weather,time}});mode='match';
+      film(nm+' είσοδος',5);G.scene=null;G.phase='play';G.kickPending=null;Object.assign(G.ball,{owner:null,by:G.teams[0].players[9]});goal(G.teams[0]);film(nm+' γκολ',6);G.period=1;periodEnd();film(nm+' ημίχρονο',4);endScene();nextPeriod();film(nm+' επιστροφή',4)}
+    mode='menu';r.push('κοντινές σκηνές σε όλα τα γήπεδα, μέρα και νύχτα: '+n+' καρέ, λάθη '+err.size);F(!err.size,'σκηνή που σκάει: '+[...err].slice(0,4).join(' | '))}
+   {const fresh=()=>{game.start({level:1,mins:3,seed,closeups:true});G.scene=null;G.phase='play';G.kickPending=null};   // the second half: back from the dressing rooms; a change: one goes on, one sits down; then everybody is where he was
+    fresh();G.period=1;nextPeriod();const b=G.scene&&G.scene.kind==='back',at=G.all.map(p=>[p.x,p.y]);runFor(7);const bk=b&&!G.scene&&G.all.every((p,i)=>!p.gone&&!p.cel&&hyp(p.x-at[i][0],p.y-at[i][1])<40);
+    fresh();const pl=game.plan(),bn=pl.bench.find(m=>m.zone!=='ΤΦ');game.swap(pl.pitch[7].no,bn.no);startRestart('throwin',G.teams[0],CX+300,PT-4);const x0=G.all.map(p=>[p.x,p.y]);simStep(1/60);const s=G.scene,sb=!!s&&s.kind==='sub',c0=G.clock;runFor(7.5);const sat=sb&&s.pair[0].o.sat&&s.pair[0].o.cel==='sitdrink'&&G.clock===c0;endScene();const same=!G.scene&&G.all.every((p,i)=>hyp(p.x-x0[i][0],p.y-x0[i][1])<1);
+    r.push('επιστροφή από το ημίχρονο: '+(bk?'ναι':'ΟΧΙ')+' · σκηνή αλλαγής: κάθισε στον πάγκο '+(sat?'ναι':'ΟΧΙ'));F(bk,'η σκηνή της επιστροφής δεν παίζει σωστά');F(sat&&same,'σκηνή αλλαγής: '+sb+', κάθισε '+sat+', θέσεις ίδιες '+same)}
    for(const kind of ['cup','league']){game[kind]({team:3,seed});let sc=null;for(let i=0;i<9&&!COMP.done;i++){game.next();G.scene=null;G.closeups=true;G.phase='end';G.pen=null;G.teams[0].score=9;G.teams[1].score=0;compMatchOver();sc=G.scene}
     const c=COMP,won=(kind==='cup'?c.champion:table(c)[0].ti)===3,on=!!sc&&sc.kind==='trophy'&&sc.team.ti===3;if(on){runFor(4);const up=sc.cup.z>40&&sc.cap.cel==='lift';F(up,'απονομή ('+kind+'): το κύπελλο δεν σηκώθηκε');endScene()}
     r.push('απονομή ('+kind+'): '+(on?'ναι':'ΟΧΙ')+', μετά σελίδα: '+(mode==='menu'?'ναι':'ΟΧΙ'));F(won&&on&&mode==='menu','απονομή ('+kind+'): νίκη '+won+', σκηνή '+on+', σελίδα '+mode)}
@@ -7206,8 +7255,9 @@ else{
   addEventListener('resize',()=>{layout();if(UI.cur)rerender(UI.cur)});   // resizing or rotating: the match goes on, everything re-lays out
   addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr)rerender(menuScr)});
   const frame=now=>{
+    requestAnimationFrame(frame);   // first: a frame that fails must not stop the match
     const el=Math.min(.1,Math.max(0,(now-last)/1000)),w0=performance.now();last=now;
-    if(REP){pollPad(el);repFrame(el);if(REP){requestAnimationFrame(frame);return}}   // the match waits
+    if(REP){pollPad(el);repFrame(el);if(REP)return}   // the match waits
     pollPad(el);
     if(!(mode==='match'&&(G.auto||G.paused)))for(let r=el;r>1e-6;r-=1/30)simStep(Math.min(r,1/30));
     if(mode==='match'&&!G.auto&&!G.paused){recStep();repWatch()}
@@ -7215,7 +7265,6 @@ else{
     updateCam(el);draw();hud();updateTouch(el);gfxWatch(performance.now()-w0,el);
     if(UI.cur===camScr)camScr.frame();
     if(UI.cur===menuScr){const c=$('pvw');if(c)c.getContext('2d').drawImage(cv,0,0,c.width,c.height)}   // the friendly page: a small live preview of the ground, weather and time
-    requestAnimationFrame(frame);
   };
   updateCam(1);requestAnimationFrame(frame);
 }
