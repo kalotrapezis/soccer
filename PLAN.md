@@ -2760,3 +2760,15 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Marks on the grass:** the arrow at the carrier's feet is only a head, no tail. The thin ring under the ball shows only when it is over a man's waist (with the sun the shadow lies elsewhere).
 - **Measured, not changed:** a switch of play reaches an opponent first about half the time, the same as before.
 - **Still open:** handling the ball in many ways and the trick clips; funny boards; the through ball waits for the user's word.
+
+## The match log of 2026-12-23 evening, and where a tackle goes (the user; log `~/Λήψεις/d.txt`)
+
+Λευκοί Μαδρίτης – Κυανέρυθροι Καταλονίας, Μέτριο, 10 minutes. Counted from the log (only the user's own actions are in it):
+- passes reach a mate 64 of 90 (71 %), crosses 8 of 14; the guess picked the man he pointed at in 50 of 88, another one for
+  press length 26, for a closed lane 7, for offside 5. Works.
+- **Tackles do nothing:** 33 tries to win the ball (tackle, leg stretch, body in front): 3 won it, 3 fouls, 27 nothing.
+  **The user's cause and rule:** the tackle goes where the arrow points, not at the opponent beside him. The target must be,
+  in this order: **the man with the ball > another opponent > the empty space** the arrow points to. The arrow only breaks a tie.
+- **Quick shots are weak:** 21 of 27 shots without the bar left at 16–17.6 m/s, about a pass; with the bar 25–43 m/s.
+  A shot needs a higher floor even when tapped (see «After a full match with the new shots», floaty/weak shots).
+- **Log bug:** at 65′ one goal was written twice, for Νο3 and Νο20 in the same second. Credit only the last touch.
