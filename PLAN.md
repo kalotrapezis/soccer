@@ -2844,6 +2844,23 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   takes the full height; the buttons are big cards in two groups (the team's tabs, the page's actions). During a match
   the side actions are icons only so the row fits.
 
+## The first match with the commentary (the user, 2026-12-24, 01:14; log `~/Λήψεις/podosfairo-log-2026-12-24-0129.txt`)
+
+The user: «it had its funny comments». The commentary stays as it is; more lines of that kind are welcome.
+Same teams, level and length as the two logs before (d.txt 23/12, Φ.txt 24/12 00:11), only the user's own actions:
+
+| | d.txt | Φ.txt | this one |
+|---|---|---|---|
+| passes that reached a mate | 64 of 90 (71 %) | 52 of 82 (63 %) | 43 of 85 (51 %) |
+| hard passes (over 28 m/s) | 18 | 18 | 31, 13 reached |
+| shots without a hold (first touch or in the air) | 21 of 27 | 16 of 22 | 6 of 15 |
+| tackles and stretches that won the ball | 3 of 30 | 4 of 30 | 9 of 36, 6 fouls |
+
+- **Better:** the first-touch shots went from most of them to 6 of 15; three goals (27′, 40′, 71′); tackles win more, still few.
+- **To look at:** passes reach a mate less often each time. More hard ones is part of it, but slow passes fell too (16 of 32).
+  Three matches are few: look again after a few more logs before changing anything.
+- **To look at:** when the guess left the man he pointed at because he was offside, 1 of 5 passes reached (0 of 4 in Φ.txt, 4 of 4 in d.txt).
+
 ## A match with the log, and the sound (the user, 2026-12-24, after midnight)
 - **Built, the player who jumped:** without the run key a person's man jogs, and the choice of «who gets there first»
   counted that jog as his best pace. So a mate always looked faster, and the selection jumped between two men about 13
