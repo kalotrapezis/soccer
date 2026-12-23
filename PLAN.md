@@ -2704,3 +2704,11 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - **Then the tricks:** clips for the four, real lengths (.4–1.2 s), and the ball moved by the foot. After them the croqueta, the knock and run round, the flick over.
   - The study is done: `docs/moves.md` (23 skills, from the user's video, with key frames, times and distances) and `docs/body-movements.md` (B6, C3, the chop). Start from there; look at the videos again only for the ordinary turns.
   - The ball must stay as easy to control as now: the way it looks changes, the time and the distance of the turn do not (or only by Ντρίμπλα). Test by watching, at the match camera.
+
+## The through ball feels weak: do not change it yet (the user, 2026-12-23)
+- The user played one match with a Greek team and did not like the through ball: too weak most of the time. He wants to see first how the best players play it (the Spanish and English teams), and then decide. Change nothing before he says so.
+- **Measured, for that talk** (open pitch, a mate running 12 m ahead, 60 tries each, passing 62 / 75 / 90, the passer standing or sprinting):
+  - The middle strength is the same for every passer. Ability changes only the spread: standing, the middle 80 % of the balls lie within 264–311 px/s at 62 and 286–289 at 90 (short press).
+  - The length of the press does change the strength: 288 short, 329 middle, 386 long (px/s at the kick).
+  - So a top passer is surer, not harder. If it still feels weak with him, the weight itself is low (`rollV(D,160)` in `doKick`: it arrives at 160 px/s, slower than a man runs) and must go up for all, or grow with the ability.
+  - No defenders in this test, so it does not show how many are cut out in a match.
