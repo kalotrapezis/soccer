@@ -2843,3 +2843,23 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Team page:** the player card (info and the hexagon) sits under the player list, in the room the list left; the pitch
   takes the full height; the buttons are big cards in two groups (the team's tabs, the page's actions). During a match
   the side actions are icons only so the row fits.
+
+## A match with the log, and the sound (the user, 2026-12-24, after midnight)
+- **Built, the player who jumped:** without the run key a person's man jogs, and the choice of «who gets there first»
+  counted that jog as his best pace. So a mate always looked faster, and the selection jumped between two men about 13
+  times a second. It now compares the pace each man could run at (`canRun`), and just after a change another man must be
+  half a second sooner to take over (`edge`). Measured: 780 changes a minute → 54, back to the same man 720 → 4.
+- **Built, shots from 66–83 m:** the shoot key is also «double marking». Held while defending, or pressed under a high
+  ball, it became a volley at goal from anywhere. Now from 35 m and more he clears it (our half) or takes it down. A key
+  held since before the ball came counts for nothing, and one press is one touch (six headers in a second at 61′).
+- **Built, the own goal at 0′:** a short back pass 40° off the arrow went to our own keeper at 36 m/s. The keeper is
+  chosen only when the arrow points at him (15°), and the ball reaches him slowly.
+- **Built, sound:** the crowd is many voices (a murmur and long shouts, rendered once in the browser), not filtered
+  noise, which sounded like wind. The boo had been swallowed by a comment, and every CPU card then stopped the foul
+  halfway. The speed of a carried ball had been swallowed the same way. A sound name that does not exist now fails the tests.
+- **Built, keeper:** he steps when he moves back from a placed goal kick, waves on the run, and does not glide with the
+  ball while a throw is being charged.
+- **To judge by ear (the user):** whether the crowd now sounds like people, and how loud it should be. If not, a real
+  recording with a free licence is the next step.
+- **Later:** a volley can leave at 42 m/s (a real one tops out near 35). From the same log: 33 tackles and stretches,
+  6 won the ball.
