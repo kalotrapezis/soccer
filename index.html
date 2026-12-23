@@ -1082,11 +1082,11 @@ function nextPeriod(){
 }
 // shots on target = goals + keeper saves (a shot blocked by an outfield player is not): counted once, on the shot that did it
 function onTargetBy(t){const sh=[...G.ev].reverse().find(e=>e.type==='shot'&&e.team===t.i&&G.t-e.t<4);if(sh&&!sh.counted){sh.counted=true;sh.onTarget=true;t.st.onT++}}
-function goal(t){
+function goal(t,walked){
   if(G.phase==='pens'){if(G.pen.stage==='flight')penResult(true);return}
   if(G.ball.kind==='throwin'||G.ball.indirect){const s=goalX(t)===L?-1:1;G.ball.net=0;return outOfPlay('goal',G.ball.x,G.ball.y,s)}   // no goal straight from a throw-in or an indirect free kick
   if(G.practice){if(G.practice.resetT<=0){ev('goal',t,{practice:true});G.practice.goals++;G.cheer=1.5;sfx('goal');G.practice.resetT=1.2}return}   // practice: no score, set up again
-  onTargetBy(t);   // it went in: it was on target
+  if(!walked)onTargetBy(t);   // it went in: it was on target (carried in: counted already, the shot before it does not count as well)
   {const b=G.ball,k=opp(t);if(b.svd===k){k.st.saves--;if(b.svE)b.svE.in=true}}   // a fingertip (or a parry) that still went in is a goal, not a save
   {const by=G.ball.by,og=by&&by.team!==t,pen=!!G.ball.pen;G.goals.push({team:t.i,name:by?by.m.name:'',min:footMin(),pen,og})}   // for the stats panel
   t.score++;ev('goal',t);G.added=(G.added||0)+45;applySubs();G.phase='goal';G.phaseT=2.2;G.cheer=2.6;G.scorer=t;G.conceded=opp(t);sfx('goal');
@@ -1199,7 +1199,7 @@ function ballStep(dt){
   if(o){const hands=inHands(o),d=hands?7:o.heavy>0?23:13;   // heavy touch: the ball runs away a little; in the keeper's hands: at his chest
     let ox=d,oy=0;const r=o.req;if(r&&r.hold!=null){const k=KOFF[KCL[r.plan.kind]]||KOFF.shot,u=clamp((r.t-r.h0)/Math.max(.01,r.hold-r.h0),0,1),sc=(o.m&&o.m.h||180)/180;ox=d+(k[0]*sc-d)*u;oy=k[1]*sc*u*((o.a.foot==='Α')!==(r.wf>0)?-1:1)}   // the wind-up: the ball to the kicking boot
     const inG=!o.gk&&Math.abs(b.y-CY)<GH-BR&&(o.x-CX)*o.team.dir>0;b.x=clamp(o.x+o.fx*ox+o.fy*oy,L+BR-(inG?NET:0),R-BR+(inG?NET:0));b.y=clamp(o.y+o.fy*ox-o.fx*oy,PT+BR,B-BR);b.z=hands?(o.bnc>0?18*Math.abs(Math.cos(o.bnc*Math.PI/.7)):18):0;b.vz=0;b.vx=o.vx;b.vy=o.vy;
-    if(inG&&G.phase==='play'&&(b.x-goalX(o.team))*o.team.dir>BR){b.owner=null;b.by=o;b.net=o.team.dir;b.kind='shot';b.pen=false;o.team.st.shots++;o.team.st.onT++;goal(o.team)}   // walked in
+    if(inG&&G.phase==='play'&&(b.x-goalX(o.team))*o.team.dir>BR){b.owner=null;b.by=o;b.net=o.team.dir;b.kind='shot';b.pen=false;o.team.st.shots++;o.team.st.onT++;goal(o.team,true)}   // walked in
     return}
   b.kickT+=dt;
   if(b.bend){b.vy+=b.bend.ay*dt;if((b.bend.t-=dt)<=0)b.bend=null}
