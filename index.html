@@ -53,9 +53,10 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .scr .trk u::after{content:'';position:absolute;left:var(--f);top:50%;width:.9em;height:.9em;margin:-.45em 0 0 -.45em;border-radius:50%;background:#ffe14d;box-shadow:0 0 0 2px #000}
 .scr .srow b{min-width:5.5em;text-align:right}.scr .srow span{width:5em;text-align:left}
 #pvw{width:9.6em;height:5.4em;border:2px solid #7fae8a;border-radius:.3em;background:#1f3d24}
-.kgrid{display:grid;grid-template-columns:auto auto auto auto;gap:.3em .35em}
-.scr .krow{display:flex;justify-content:space-between;gap:.8em;width:19em;font-size:.8em;text-align:left}
-.scr .kpad{width:8.5em;font-size:.8em}
+.kpage{display:flex;gap:1em;align-items:center}.kgrid{display:grid;grid-template-columns:10.5em 10.5em;gap:.35em}.kpic{display:flex;flex-direction:column;align-items:center;gap:.6em}
+.kpic .pd{width:21em}.kpic .kb{width:31em}.kpic g{cursor:pointer}.kpic text{font:bold 13px sans-serif;text-anchor:middle;fill:#111}.kpic rect,.kpic circle,.kpic path{fill:#dfe6ec;stroke:#111;stroke-width:2}.kpic .bd{fill:#2f3b45}.kpic .tp{fill:#1d262d}.kpic .m{fill:none;stroke-width:2.6}
+.kpic .on rect,.kpic .on circle,.kpic .on path:not(.m){fill:#ffd21f;stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 7px #ffd21f)}.kpic .w{animation:kw .5s infinite alternate}@keyframes kw{to{opacity:.35}}#ksay{min-height:1.3em;max-width:94%;text-align:center}#ksay b{color:#ffe14d}
+.scr .krow{font-weight:bold;padding:.3em .5em;border-radius:.6em;background:linear-gradient(#2c5237,#1a3322)}.scr .krow.sel{border-color:#ffd21f;color:#ffe14d}
 .scr button i{font-style:normal;background:#ffe14d;color:#111;border-radius:.3em;padding:0 .25em;font-weight:bold}
 .scr button em{font-style:normal;color:#9fd;display:inline-block;width:2.5em;font-size:.82em}
 .scr button b{float:right;margin-left:.45em}
@@ -183,7 +184,15 @@ const EN={
 
 "<h2>Κάμερα και εικόνα</h2><canvas id=\"cpv\" aria-hidden=\"true\"></canvas>":"<h2>Camera and picture</h2><canvas id=\"cpv\" aria-hidden=\"true\"></canvas>",
 "<h2>Κύπελλο</h2>":"<h2>Cup</h2>",
-"<h2>Πλήκτρα</h2><div class=\"kgrid\">":"<h2>Keys</h2><div class=\"kgrid\">",
+"<h2>Πλήκτρα</h2><div class=\"kpage\">":"<h2>Keys</h2><div class=\"kpage\">",
+"Προωθημένη":"Through ball",
+"Σήκωμα":"Lift",
+"Κόλπο":"Trick",
+"Επόμενη τακτική":"Next tactic",
+"Παύση":"Pause",
+"πάτα το κουμπί ή το πλήκτρο που θέλεις":"press the button or key you want",
+"Enter: άλλαξέ το":"Enter: change it",
+"Αποθηκεύτηκε σε αυτόν τον υπολογιστή":"Saved on this computer",
 "<h2>Πλευρές</h2><div class=\"shead\"><span></span><span>":"<h2>Sides</h2><div class=\"shead\"><span></span><span>",
 "<h2>Προπόνηση</h2><div class=\"tlist\">":"<h2>Practice</h2><div class=\"tlist\">",
 "<h2>Πρωτάθλημα · ":"<h2>League · ",
@@ -199,7 +208,6 @@ const EN={
 "Enter αλλάζει την επιλογή · 1·2·3 οι αποθηκευμένες τακτικές":"Enter changes the choice · 1·2·3 the saved tactics",
 "Enter σε δικό σου παίκτη, μετά στον αντίπαλο που θα μαρκάρει (ως 2)":"Enter on your player, then on the opponent he will mark (as 2)",
 "Enter σε δύο παίκτες: αλλάζουν θέσεις · Q/E: καρτέλα · Ι: σελίδα παίκτη":"Enter on two players: they swap places · Q/E: tab · I: player page",
-"Enter σε μια γραμμή, μετά πάτα το νέο πλήκτρο. Δεξιά στήλη: χειριστήριο.":"Enter on a row, then press the new key. Right column: controller.",
 "Enter σε παίκτη του γηπέδου και σε αναπληρωματικό: αλλαγή · ενέργεια στις μπάρες":"Enter on a pitch player and a substitute: swap · action on the bars",
 "Enter: μενού":"Enter: menu",
 "Enter: συνέχεια":"Enter: continue",
@@ -338,8 +346,6 @@ const EN={
 "και δική του θέση":"and his own position",
 "κουμπί ":"button ",
 "κύπελλο":"cup",
-"πάτα ένα κουμπί…":"press a button…",
-"πάτα ένα πλήκτρο…":"press a key…",
 "πρωτάθλημα":"league",
 "σταθερές":"fixed",
 "τέλος":"end",
@@ -4461,24 +4467,47 @@ const camScr={el:$('camp'),from:null,sv:null,
   back(){const s=this.sv;G=s.G;mode=s.mode;sd=s.sd;EF=s.EF;Object.assign(cam,s.cam);
     if(cam.i===s.oc)cam.i=OPT.cam;if(G)updateCam(1);show(this.from);const b=this.from.el.querySelector('[data-id="camp"]');if(b)b.focus()}};
 
-// «Πλήκτρα»: Enter on a row, then the next key (or pad button) becomes its key
-const keyScr={el:$('keys'),wait:null,
+// «Πλήκτρα» (the user, 2026-12-23: a drawn controller, not a list of letters): the chosen action lights its button on the controller and its keys on the keyboard;
+// Enter (X, click), then the wanted key or button is pressed, or clicked on the drawing
+const KSH={up:'Πάνω',down:'Κάτω',left:'Αριστερά',right:'Δεξιά',e:'Πάσα',f:'Σουτ',c:'Σέντρα',r:'Προωθημένη',sprint:'Τρέξιμο',q:'Αλλαγή',lift:'Σήκωμα',trick:'Κόλπο',stance:'Τακτική',tactic:'Επόμενη τακτική',pause:'Παύση'};
+const KEY_SVG=(()=>{let h='';const k=(c,x,y,w,t)=>{h+='<g data-k="'+c+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="26" rx="5"/><text x="'+(x+w/2)+'" y="'+(y+18)+'">'+t+'</text></g>'};
+  k('Escape',0,0,34,'Esc');'1234567890'.split('').forEach((c,i)=>k('Digit'+c,38+i*30,0,26,c));
+  'QWERTYUIOP'.split('').forEach((c,i)=>k('Key'+c,50+i*30,30,26,c));'ASDFGHJKL'.split('').forEach((c,i)=>k('Key'+c,58+i*30,60,26,c));k('Enter',328,60,46,'Enter');
+  k('ShiftLeft',0,90,68,'Shift');'ZXCVBNM'.split('').forEach((c,i)=>k('Key'+c,72+i*30,90,26,c));k('ShiftRight',282,90,60,'Shift');k('Space',96,120,150,'Space');
+  k('ArrowUp',408,90,26,'↑');k('ArrowLeft',378,120,26,'←');k('ArrowDown',408,120,26,'↓');k('ArrowRight',438,120,26,'→');
+  return '<svg class="kb" viewBox="-2 -2 468 150" aria-hidden="true">'+h+'</svg>'})();
+const PAD_SVG=(()=>{const g=(b,x)=>'<g data-b="'+b+'">'+x+'</g>',c=(b,x,y,t)=>g(b,'<circle cx="'+x+'" cy="'+y+'" r="12"/><path class="m" d="'+t+'"/>'),
+    b=(n,x,y,w,h,t)=>g(n,'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6"/><text x="'+(x+w/2)+'" y="'+(y+h/2+4.5)+'">'+t+'</text>');
+  return '<svg class="pd" viewBox="0 0 320 196" aria-hidden="true">'+b(6,48,2,56,18,'L2')+b(7,216,2,56,18,'R2')+b(4,44,24,64,16,'L1')+b(5,212,24,64,16,'R1')+
+    '<path class="bd" d="M74 44h172c34 0 48 22 56 62 8 42 14 84-14 86-22 2-30-26-46-44H78c-16 18-24 46-46 44-28-2-22-44-14-86 8-40 22-62 56-62Z"/><rect class="tp" x="118" y="52" width="84" height="42" rx="6"/>'+
+    b(8,92,50,20,13,'')+b(9,208,50,20,13,'')+
+    g(12,'<path d="M66 64h16v14l-8 8-8-8Z"/>')+g(13,'<path d="M66 118h16v-14l-8-8-8 8Z"/>')+g(14,'<path d="M47 83v16h14l8-8-8-8Z"/>')+g(15,'<path d="M101 83v16H87l-8-8 8-8Z"/>')+
+    c(3,246,67,'M246 61l6 10h-12Z')+c(1,270,91,'M276 91a6 6 0 1 0-12 0a6 6 0 1 0 12 0Z')+c(0,246,115,'M241 110l10 10M251 110l-10 10')+c(2,222,91,'M217 86h10v10h-10Z')+
+    g(10,'<circle cx="118" cy="124" r="18"/><text x="118" y="129">L3</text>')+g(11,'<circle cx="202" cy="124" r="18"/><text x="202" y="129">R3</text>')+'</svg>'})();
+const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
   render(){
-    const m=KEYMAP[0];
-    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kgrid">')+ACTS.map(([a,lab])=>
-      btn('k:'+a,'<span>'+T(lab)+'</span><b>'+(this.wait&&this.wait.a===a&&this.wait.pad===0?T('πάτα ένα πλήκτρο…'):esc(m.keys[a].map(keyName).join(' / ')))+'</b>','krow')+
-      btn('p:'+a,this.wait&&this.wait.a===a&&this.wait.pad?T('πάτα ένα κουμπί…'):esc(T(PAD_N[m.pad[a]])||T('κουμπί ')+m.pad[a]),'kpad')).join('')+'</div>'+
-      '<p class="sum">'+(this.wait?T('Esc: άκυρο'):T('Enter σε μια γραμμή, μετά πάτα το νέο πλήκτρο. Δεξιά στήλη: χειριστήριο.'))+'</p>'+
-      '<div class="row">'+btn('def',T('Προεπιλογή'))+btn('back',T('Πίσω'))+'</div>';
-    onClicks(this.el,{k:a=>{this.wait={a,pad:0};rerender(this)},p:a=>{this.wait={a,pad:1,seen:padSnap()};rerender(this)},
-      def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();rerender(this);setHints()},back:()=>this.back()});
+    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+['e','f','c','r','sprint','q','lift','trick','stance','tactic','up','down','left','right','pause'].map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')+btn('def',T('Προεπιλογή'),'krow')+'</div>'+
+      '<div class="kpic">'+PAD_SVG+KEY_SVG+'</div></div><p class="sum" id="ksay" aria-live="polite"></p><div class="row">'+btn('back',T('Πίσω'))+'</div>';
+    onClicks(this.el,{k:a=>{this.sel=a;this.wait={a,seen:padSnap()};this.light()},
+      def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();this.done(1)},back:()=>this.back()});
+    this.el.querySelectorAll('[data-id^="k:"]').forEach(b=>b.onfocus=()=>{const a=b.dataset.id.slice(2);if(this.wait&&this.wait.a!==a)this.wait=null;this.sel=a;this.light()});
+    this.el.querySelectorAll('.kpic g').forEach(g=>g.onclick=()=>{const {k,b}=g.dataset,m=KEYMAP[0];
+      if(this.wait){if(k==='Escape')return this.done();if(k)bindKey(this.wait.a,k);else bindPad(this.wait.a,+b);return this.done(1)}
+      const a=Object.keys(m.pad).find(a=>k?m.keys[a].includes(k):m.pad[a]===+b),q=a&&this.el.querySelector('[data-id="k:'+a+'"]');if(q)q.focus()});   // no action waiting: shows whose button it is
+    this.light();
   },
+  light(){const m=KEYMAP[0],a=this.sel,w=!!this.wait,ks=m.keys[a],pb=m.pad[a];
+    this.el.querySelectorAll('.kpic g').forEach(g=>g.setAttribute('class',(g.dataset.k?ks.includes(g.dataset.k):+g.dataset.b===pb)?w?'on w':'on':''));
+    this.el.querySelectorAll('.krow').forEach(b=>b.classList.toggle('sel',b.dataset.id==='k:'+a));
+    $('ksay').innerHTML=w?'<b>'+T(KSH[a])+':</b> '+T('πάτα το κουμπί ή το πλήκτρο που θέλεις')+' · '+T('Esc: άκυρο'):'<b>'+T(ACTS.find(x=>x[0]===a)[1])+'</b> · '+(ks.length?esc(ks.map(keyName).join(' / '))+' · ':'')+esc(T(PAD_N[pb])||T('κουμπί ')+pb)+' · '+T('Enter: άλλαξέ το')},
+  done(ok){this.wait=null;this.light();setHints();if(ok)$('ksay').insertAdjacentHTML('beforeend',' · <b>✓ '+T('Αποθηκεύτηκε σε αυτόν τον υπολογιστή')+'</b>')},
   onKey(e){
     if(!this.wait)return false;
-    if(e.code!=='Escape'&&!this.wait.pad)bindKey(this.wait.a,e.code);
-    this.wait=null;rerender(this);setHints();return true;
+    if(e.repeat)return true;   // the Enter that chose the action, still held
+    const ok=e.code!=='Escape';if(ok)bindKey(this.wait.a,e.code);
+    this.done(ok);return true;
   },
-  from:null,back(){show(this.from||optScr)}};
+  from:null,back(){this.wait=null;show(this.from||optScr)}};
 const padSnap=()=>padSlots().map(p=>p?p.buttons.map(b=>b.pressed):null);
 // the window: fill it (logical height 540, width 540 × aspect, 4:3 to 21:9), a sharp backing store at the chosen resolution
 function layout(w,h,force){
@@ -4505,8 +4534,8 @@ function pollPad(dt){
 function pollOne(p,i,dt){   // every controller works the menus, pauses, skips
   const now=p.buttons.map(b=>b.pressed||b.value>.5),pv=padPrev[i]||[],edge=i=>now[i]&&!pv[i];padPrev[i]=now;
   if(UI.cur){
-    if(UI.cur===keyScr&&keyScr.wait&&keyScr.wait.pad){if(!keyScr.wait.seen[i]){keyScr.wait.seen[i]=now;return}const k=now.findIndex((v,j)=>v&&!keyScr.wait.seen[i][j]);
-      if(k>=0){bindPad(keyScr.wait.a,k);keyScr.wait=null;rerender(keyScr);setHints()}else keyScr.wait.seen[i]=keyScr.wait.seen[i].map((v,j)=>v&&now[j])}
+    if(UI.cur===keyScr&&keyScr.wait){if(!keyScr.wait.seen[i]){keyScr.wait.seen[i]=now;return}const k=now.findIndex((v,j)=>v&&!keyScr.wait.seen[i][j]);
+      if(k>=0){bindPad(keyScr.wait.a,k);keyScr.done(1)}else keyScr.wait.seen[i]=keyScr.wait.seen[i].map((v,j)=>v&&now[j])}
     else if(UI.cur!==sidesScr){
       const ax=p.axes[0]||0,ay=p.axes[1]||0,dir=now[12]||ay<-.5?'ArrowUp':now[13]||ay>.5?'ArrowDown':now[14]||ax<-.5?'ArrowLeft':now[15]||ax>.5?'ArrowRight':null;
       if(dir){if((padRep[i]=(padRep[i]??-2)-dt)<=0){screenKey({code:dir,preventDefault(){}});padRep[i]=padRep[i]<-1?.35:.12}}else padRep[i]=-2;
@@ -5768,6 +5797,9 @@ function testV2(seed,out,fails){
   const kOk=KEYMAP[0].keys.e[0]==='KeyJ';loadKeys();const kKeep=KEYMAP[0].keys.e[0]==='KeyJ';
   out.push('    Πάσα/κυνήγι στο J: '+(kOk?'ναι':'όχι')+', μετά από φόρτωση: '+(kKeep?'ναι':'όχι'));
   F(kOk&&kKeep,'η αλλαγή πλήκτρου δεν κρατήθηκε');
+  // the drawing: the chosen action lights its key and its button; a click on a drawn button gives it to the action that waits, and it is kept
+  {const on=()=>[...keyScr.el.querySelectorAll('.kpic g.on')].map(g=>g.dataset.k||g.dataset.b).join(),l0=on();goTo('[data-id="k:f"]');const l1=on();key('Enter');keyScr.el.querySelector('g[data-b="7"]').dispatchEvent(new MouseEvent('click'));loadKeys();const pb=KEYMAP[0].pad;
+   out.push('    Σχέδιο: πάσα ανάβει '+l0+', σουτ '+l1+', κλικ στο R2: σουτ '+pb.f+', τακτική '+pb.stance);F(l0==='0,KeyJ'&&l1==='2,KeyA'&&pb.f===7&&pb.stance===2,'το σχέδιο χειριστηρίου δεν ανάβει ή δεν αλλάζει το κουμπί')}
   KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();
   // «Ρυθμίσεις»: a value changed with keys survives a reload
   optScr.from=menuScr;show(optScr);const lv0=game.options().level;key('ArrowRight');

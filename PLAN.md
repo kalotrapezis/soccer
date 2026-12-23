@@ -2735,6 +2735,7 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 
 ## The day of 2026-12-23, as built (the user's requests of the day)
 - **Keeper and bodies:** no gap any more between his hands and the high balls; a high ball at him under the bar is punched or tipped, a deflection follows the same rules. His arms hang, point, clap, rest on his hips when nothing can come at his goal.
+- **Deflections:** the speed left comes from how squarely the ball met the body: straight on it drops near, a graze only bends it.
 - **Defending on the pass key (S):** held, he follows and blocks. Tapped again when level with a runner: body in front of the ball. If he misses and the user insists: shoulder, then the shirt, which is a foul.
 - **Practice:** five measured drills (pass, through ball, run with a defender beside, shot, one-on-one), ten tries each, a score and a line in the log for each try.
 - **Foul and offside screens:** always shown when play stopped for them. Foul: the contact, slow, close. Offside: the pass, then a still picture with the line, the shirt number and the metres, then the flag.
@@ -2744,5 +2745,6 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - substitution: the new man warms up, the fourth official holds up the board (green number comes on, red goes off), they touch hands, the new man runs on, the other sits on the bench and drinks. A change made at half-time has no scene.
 - **Start and half-time are quiet** (the user): no «Πάμε!», no emblems; after the walk-out a plain cut to the centre spot. With close-ups on, half-time shows no figures: they come at the end of the match. With close-ups off, the half-time panel stays.
 - **Menu:** big cards with pictures from the game and drawn signs; the inner pages have the same pictures behind, a sign beside the title, and the drills are cards. Pictures in `menu/*.webp`. Look at every page after adding one: `DRESS` says which picture and sign it gets.
+- **Keys page** (the user: a controller, not a list of letters): a drawn controller and keyboard; the chosen action lights its button and keys, Enter / X / click, then the wanted button or key is pressed or clicked on the drawing. Kept in the browser (`soccer-keys-v2`), and the page says so.
 - **Bug found by playing with real keys, not by the tests:** in a night match the walk-out stopped the game for good. A floodlight's pool of light lay behind the close camera and got a negative size. `P()` now holds such points at the camera, and the frame loop asks for the next frame first, so one failed frame cannot stop a match. testC draws every scene in every ground by day, night, rain and snow.
 - **Still open:** handling the ball in many ways and the trick clips; funny boards; the through ball waits for the user's word.
