@@ -2676,7 +2676,7 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 ## Later (the user, 2026-12-22)
 - **Funny advertising boards.** The boards are only colour now. Put invented, humorous advertisements on them (made-up shops and products, no real brand), readable at the default camera, in Greek and English, a few that change. After the game itself is right: the engine comes first.
 
-## Keeper's arms and solid bodies (the user, 2026-12-23, for later)
+## Keeper's arms and solid bodies (the user, 2026-12-23; built the same day except «Handling the ball in many ways», see the last section)
 - **The ball went through the keeper's head** (clip `podosfairo-fasi-2026-12-23-054312-lepto90.webm`: a long dropping shot, 90′). Cause found, not fixed yet: in `keeperTouch` his hands end at z 28 (`zl`) and the high balls start at z 32, so between 28 and 32 (1.4–1.6 m, his head) no rule meets a shot. Measured with a keeper standing in its way: of 60 slowly dropping shots that arrive at z 30, 48 were goals; at z 6–28 and 34–36, none.
   - **It is worse for a deflection, and the clip is one** (the user: «δεν ήταν shoot, ήταν κόντρα»). A deflected ball has no `kind`, and for such a ball the keeper has no rule at all above z 28, up to the bar. Same scene with a deflected ball: z 10–26 no goals, z 30 26 of 60, z 34 and 38 **60 of 60**, straight through a keeper who stands there. For a struck shot at z 34 and 38: none.
   - What the user wants: he does not mind that it was not caught, he minds that it went through. A ball coming right at a keeper who stands under the bar: he gets there and punches it away, he need not hold it. Further from him, when he has to jump sideways, it is harder and may go in.
@@ -2713,7 +2713,7 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - So a top passer is surer, not harder. If it still feels weak with him, the weight itself is low (`rollV(D,160)` in `doKick`: it arrives at 160 px/s, slower than a man runs) and must go up for all, or grow with the ability.
   - No defenders in this test, so it does not show how many are cut out in a match.
 
-## Practice drills with a log, and the defender's body (the user, 2026-12-23, for later)
+## Practice drills with a log, and the defender's body (the user, 2026-12-23; built the same day, see the last section)
 - **Drills that write the log** (adds to item 7, «Practice drills that log everything»). The user plays them and the log shows how long he held the key and what came of it.
   - Pass: to the 1st, the 2nd and the 3rd man in a line.
   - Through ball: the same, 1st / 2nd / 3rd runner, on the ground and lifted.
@@ -2732,3 +2732,17 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - Knocks and close control must differ: a long knock is faster but open to anyone who gets there first; close to the feet is slower, safe from a poke, but the defender catches up and gets his body in. A man should not cross half the pitch with a defender beside him.
   - By level: «Εύκολο» seldom and late, «Μέτριο» after some 10–15 m level with him, «Δύσκολο» sooner and cleaner than today. The same move for the person when he defends, on the key he already has for pressing.
   - It needs its own clip: the step across, the lean, the carrier losing his balance.
+
+## The day of 2026-12-23, as built (the user's requests of the day)
+- **Keeper and bodies:** no gap any more between his hands and the high balls; a high ball at him under the bar is punched or tipped, a deflection follows the same rules. His arms hang, point, clap, rest on his hips when nothing can come at his goal.
+- **Defending on the pass key (S):** held, he follows and blocks. Tapped again when level with a runner: body in front of the ball. If he misses and the user insists: shoulder, then the shirt, which is a foul.
+- **Practice:** five measured drills (pass, through ball, run with a defender beside, shot, one-on-one), ten tries each, a score and a line in the log for each try.
+- **Foul and offside screens:** always shown when play stopped for them. Foul: the contact, slow, close. Offside: the pass, then a still picture with the line, the shirt number and the metres, then the flag.
+- **Close scenes** (option «Κοντινά πλάνα», people's matches only; any key skips; the clock stands still):
+  - goal: five celebrations; cup and league: prize-giving with the cup, gold or silver; half-time and the end: the walk to the dressing rooms.
+  - back from half-time: some drink water at the line, the teams come out of the tunnel.
+  - substitution: the new man warms up, the fourth official holds up the board (green number comes on, red goes off), they touch hands, the new man runs on, the other sits on the bench and drinks. A change made at half-time has no scene.
+- **Start and half-time are quiet** (the user): no «Πάμε!», no emblems; after the walk-out a plain cut to the centre spot. With close-ups on, half-time shows no figures: they come at the end of the match. With close-ups off, the half-time panel stays.
+- **Menu:** big cards with pictures from the game and drawn signs; the inner pages have the same pictures behind, a sign beside the title, and the drills are cards. Pictures in `menu/*.webp`. Look at every page after adding one: `DRESS` says which picture and sign it gets.
+- **Bug found by playing with real keys, not by the tests:** in a night match the walk-out stopped the game for good. A floodlight's pool of light lay behind the close camera and got a negative size. `P()` now holds such points at the camera, and the frame loop asks for the next frame first, so one failed frame cannot stop a match. testC draws every scene in every ground by day, night, rain and snow.
+- **Still open:** handling the ball in many ways and the trick clips; funny boards; the through ball waits for the user's word.
