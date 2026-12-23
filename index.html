@@ -493,7 +493,7 @@ const EN={
 "Κοντινά πλάνα":"Close-ups",
 "Επαναλήψεις":"Replays",
 "Μόνο γκολ":"Goals only",
-"ΕΠΑΝΑΛΗΨΗ":"REPLAY","ΟΦΣΑΪΝΤ":"OFFSIDE","ΦΑΟΥΛ":"FOUL","Νο":"No.",
+"ΕΠΑΝΑΛΗΨΗ":"REPLAY","ΟΦΣΑΪΝΤ":"OFFSIDE","ΠΡΩΤΑΘΛΗΤΕΣ!":"CHAMPIONS!","ΚΥΠΕΛΛΟΥΧΟΙ!":"CUP WINNERS!","ΦΑΟΥΛ":"FOUL","Νο":"No.",
 "αποθήκευση βίντεο":"save the video",
 "κάθε άλλο πλήκτρο: συνέχεια":"any other key: go on",
 "Ο browser δεν γράφει βίντεο":"This browser cannot record video",
@@ -1057,8 +1057,8 @@ function practiceStep(dt){
 // ---------- simulation: pure, no drawing ----------
 function step(dt){
   const g=G;
+  if(g.scene){g.t+=dt;g.cheer=Math.max(0,g.cheer-dt);sceneStep(dt);return}   // a close-up: the match waits (the clock does not run)
   if(g.phase==='end')return;
-  if(g.scene){g.t+=dt;sceneStep(dt);return}   // a close-up: the match waits (the clock does not run)
   g.t+=dt;g.dt=dt;g.cheer=Math.max(0,g.cheer-dt);g.msgT-=dt;
   for(const t of g.teams){t.stanceT=(t.stanceT||0)-dt;if(t.human!=null)for(const q of t.ppl){const st=!!(INPUT[q.human]&&INPUT[q.human].stance);if(st&&!q.stPrev)setStance(t,t.stance+1);q.stPrev=st}}   // R2 / 1: round the five stages, at any time
   if(g.phase==='kick'){for(const t of g.teams)if(t.human!=null)for(const q of t.ppl){const inp=INPUT[q.human]||{};   // a kick key pressed before the whistle is remembered
@@ -1070,9 +1070,9 @@ function step(dt){
   if(g.phase==='pens')return penStep(dt);
   if(g.phase==='set')return setStep(dt);
   if(g.phase==='goal'){
-    for(const p of g.all){p.wx=p.wy=0;p.sprint=false}
+    if(g.celeb)celebStep(dt);else for(const p of g.all){p.wx=p.wy=0;p.sprint=false}
     move(dt);ballStep(dt);
-    if((g.phaseT-=dt)<=0){if(g.clock<=0&&g.addT!=null&&g.addT<=0)periodEnd();else kickoff(g.conceded)}
+    if((g.phaseT-=dt)<=0){if(g.celeb)endCeleb();if(g.clock<=0&&g.addT!=null&&g.addT<=0)periodEnd();else kickoff(g.conceded)}
     return;
   }
   g.playT+=dt;
@@ -1113,7 +1113,8 @@ function addedStep(dt){const g=G;
   g.addT-=dt;if(g.addT>0)return false;
   if(liveAttack()&&g.addT>-20/60*realMin())return false;
   periodEnd();return true}
-function endMatch(){G.phase='end';sfx('whistleFull');ev('whistle');ev('full-time')}
+function endMatch(){G.phase='end';sfx('whistleFull');ev('whistle');ev('full-time');endLeave()}
+function endLeave(){if(!(G.comp&&COMP&&COMP.kind==='cup'&&COMP.stage===2))leaveScene(true)}   // after a cup final they stay for the cup
 // end of a period: half-time, extra time, penalties or the end
 function periodEnd(){
   const g=G,draw=g.teams[0].score===g.teams[1].score;
@@ -1123,7 +1124,7 @@ function periodEnd(){
   g.phase='half';g.phaseT=7;
   if(g.period===1)for(const p of g.all)p.fit=Math.min(1,p.fit+.1);
   if(g.period<3)for(const t of g.teams)if(t.auto)autoSubs(t);
-  applySubs();
+  applySubs();if(g.period===1)leaveScene(false);
 }
 function nextPeriod(){
   const g=G;g.period++;
@@ -1134,6 +1135,87 @@ function nextPeriod(){
 }
 // shots on target = goals + keeper saves (a shot blocked by an outfield player is not): counted once, on the shot that did it
 function onTargetBy(t){const sh=[...G.ev].reverse().find(e=>e.type==='shot'&&e.team===t.i&&G.t-e.t<4);if(sh&&!sh.counted){sh.counted=true;sh.onTarget=true;t.st.onT++}}
+// ---------- joy after a goal (with close-ups on): the scorer runs to the corner in his own way, the nearest mates come to him, the others go back with their heads down (the user, 2026-12-23) ----------
+const CELEB=['up','knees','plane','leap','ear'],CELT=5.2;
+function startCeleb(t){
+  const g=G,by=g.ball.by,b=g.ball,out=t.players.filter(p=>!p.off&&!p.gk),sc=by&&by.team===t&&!by.off?by:out.slice().sort((a,c)=>dist(a,b)-dist(c,b))[0];if(!sc)return;
+  const mates=out.filter(p=>p!==sc).sort((a,c)=>dist(a,sc)-dist(c,sc)).slice(0,5);
+  g.phaseT=CELT;g.cheer=CELT;g.celeb={sc,mates,t:0,style:CELEB[(sc.m.no*3+g.goals.length)%CELEB.length],x:goalX(t)-t.dir*150,y:Math.min(B-60,Math.max(sc.y+260,CY+120))};   // his style goes with the man: no random numbers of the match are used
+  for(const p of g.all){p.cel=null;p.celT=0;p.req=null;p.pose=null;p.poseT=0}
+}
+function endCeleb(){const g=G;for(const p of g.all){p.cel=null;p.wx=p.wy=0}g.celeb=null}
+function celebStep(dt){
+  const g=G,c=g.celeb,s=c.sc,to=(p,x,y,v)=>{const dx=x-p.x,dy=y-p.y,d=hyp(dx,dy)||1,k=d>8?Math.min(v,d*4):0;p.wx=dx/d*k;p.wy=dy/d*k;return d};
+  c.t+=dt;for(const p of g.all){p.sprint=false;p.wx=p.wy=0}
+  const run=c.style==='knees'?1.3:1.9,far=hyp(c.x-s.x,c.y-s.y);
+  if(!c.stop&&(c.t>run||far<30))c.stop=c.t;
+  if(!c.stop){to(s,c.x,c.y,175);s.cel=c.style==='plane'||c.style==='up'?c.style:'run'}
+  else{const u=c.t-c.stop;s.celT=u;
+    if(c.style==='knees'){s.cel='knees';const v=Math.max(0,170-150*u);s.wx=s.fx*v;s.wy=s.fy*v}
+    else{s.cel=c.style==='plane'?'up':c.style;setFace(s,s.face+clamp(angD(Math.PI/2,s.face),-6*dt,6*dt))}}   // he turns to the camera and the people
+  c.mates.forEach((p,i)=>{const a=(i-2)*.68-Math.PI/2,R=c.stop?36+5*(i%2):70,d=to(p,s.x+Math.cos(a)*R,s.y+Math.sin(a)*R*.8,190);
+    p.cel=c.stop&&d<20?(i%3===0?'leap':i%3===1?'up':'hug'):'run';if(c.stop&&d<20)setFace(p,Math.atan2(s.y-p.y,s.x-p.x))});
+  for(const t of g.teams)for(const p of t.players){if(p.off||p===s||c.mates.includes(p))continue;
+    if(t===s.team){p.cel=p.gk?'leap':'up';if(!p.gk)to(p,s.x,s.y,60)}else{p.cel='sad';if(!p.gk&&c.t>.8)to(p,ownX(t)+t.dir*p.hx*.62*PL,CY+p.hy*(B-PT)/2*.85,45)}}
+}
+// ---------- to the dressing rooms: at half-time and at the end (with close-ups on) ----------
+function leaveScene(end){
+  const g=G;if(!g.closeups||g.scene)return;const [a,b]=g.teams,d=a.score-b.score,pn=g.pen,w=end?(pn&&pn.win!=null?g.teams[pn.win]:d>0?a:d<0?b:null):null,lead=d>0?a:d<0?b:null;
+  const men=t=>t.players.filter(p=>!p.off),A=men(a),C=men(b),X=CX-520,Y=PT+190;
+  g.restart=null;g.leavers=[];Object.assign(g.ball,{x:CX,y:CY,z:0,vx:0,vy:0,vz:0,owner:null,by:null});
+  for(const p of g.all)Object.assign(p,{vx:0,vy:0,wx:0,wy:0,req:null,pose:null,poseT:0,stun:0,stumT:0,fallT:0,lunge:0,diving:false,dive:0,jock:0,pullT:0,leanT:0,biT:0,cel:'sad',gone:false});
+  const joy=w?men(w).slice(-5):[],pair=end?[A.find(p=>!joy.includes(p)&&!p.gk),C.find(p=>!joy.includes(p)&&!p.gk)]:[];
+  joy.forEach((p,i)=>{p.x=X-280+(i-2)*30;p.y=Y+(i%2?-16:6);p.cel=['leap','up','fist','clap','up'][i];setFace(p,Math.PI/2)});
+  pair.forEach((p,i)=>{p.x=X+(i?13:-13);p.y=Y;p.cel='shake';setFace(p,i?Math.PI:0)});
+  const line=[];for(let i=0;i<11;i++)for(const M of [A,C])if(M[i]&&!joy.includes(M[i])&&!pair.includes(M[i]))line.push(M[i]);
+  const off=[g.ref,...g.asst];g.ref.card=null;g.ref.arms=0;for(const o of off){o.vx=o.vy=0;if(o.flag)o.flag=0}
+  line.concat(off).forEach((p,i)=>{p.x=CX+(end?200:120)+i*25+(i%2)*6;p.y=PT+66+(i%3)*24;if(p.m){p.cel=p.team===(w||lead)&&i%3===0?'clap':'sad';setFace(p,Math.PI)}});
+  const man=line[3]||line[0],shots=[];let t=0;const add=(n,v)=>shots.push({to:t+=n,v});
+  if(joy.length)add(2.8,()=>nearView(X-280,Y,5.6));
+  if(end)add(2.6,()=>nearView(X,Y,7));else add(3,()=>nearView(man.x-10,man.y,5.4));
+  add(3.4,()=>nearView(CX+45,PT+45,3.2,410));
+  g.scene={kind:'leave',t:0,dur:t,end,line,off,shots};g.cfocus=null;if(w||lead)g.cheer=Math.max(g.cheer,end?t:2);
+}
+function leaveStep(s,dt,walk){
+  s.line.concat(s.off).forEach((p,i)=>{if(p.gone)return;const v=46+(i*7%5)*2;
+    if(p.x>CX+8)walk(p,CX+4,p.x<CX+90?PT+24:p.y,v);else{walk(p,CX+4,PT-62,v);if(p.y<PT-56){p.vx=p.vy=0;p.gone=true}}});
+}
+function drawTunnel(){vpanel(CX-30,PT-60,CX+38,PT-60,54,'#d9dee3');vpanel(CX-24,PT-59,CX+32,PT-59,47,'#10151b')}
+// ---------- the prize-giving: after the last match of a cup or a league, when the winner is on the pitch ----------
+function trophyScene(c){
+  const g=G,ch=c.kind==='league'?table(c)[0].ti:c.champion,t=g.teams.find(q=>q.ti===ch);if(!t||!g.closeups||g.scene)return false;
+  const men=t.players.filter(p=>!p.off),cap=men.filter(p=>!p.gk).sort((a,b)=>b.m.ov-a.m.ov)[0],S={x:CX,y:PT+170},row=men.filter(p=>p!==cap),o=opp(t).players.filter(p=>!p.off);
+  g.pen=null;g.restart=null;g.leavers=[];g.goals=[];Object.assign(g.ball,{x:CX-800,y:CY,z:0,vx:0,vy:0,vz:0,owner:null,by:null});
+  g.all.forEach(p=>Object.assign(p,{vx:0,vy:0,wx:0,wy:0,req:null,pose:null,poseT:0,stun:0,stumT:0,fallT:0,lunge:0,diving:false,dive:0,jock:0,pullT:0,leanT:0,biT:0,cel:null}));
+  row.forEach((p,i)=>{const k=i-(row.length-1)/2;p.x=S.x+k*26+Math.sign(k)*14;p.y=S.y-(i%2?26:8)+Math.abs(k)*1.5;p.cel='clap';setFace(p,Math.PI/2)});
+  cap.x=S.x-250;cap.y=S.y+64;cap.cel='run';setFace(cap,0);
+  o.forEach((p,i)=>{p.x=S.x+165+(i%6)*21;p.y=S.y+22+(i>5?30:0);p.cel=c.kind==='cup'?'clap':'sad';setFace(p,Math.PI*.8)});
+  g.ref.x=S.x-180;g.ref.y=S.y+30;g.ref.vx=g.ref.vy=0;g.ref.card=null;g.ref.arms=0;g.asst.forEach((a,i)=>{a.x=S.x-204-i*24;a.y=S.y+30;a.vx=a.vy=0;a.flag=0});
+  g.scene={kind:'trophy',t:0,dur:16,c,team:t,cap,row,S,cup:{x:S.x,y:S.y+34,z:20}};g.cfocus={x:S.x,y:S.y-10,z:1.6};g.cheer=20;return true;
+}
+function trophyStep(s,dt,walk){
+  const c=s.cap,S=s.S;G.cheer=Math.max(G.cheer,1);
+  if(s.t<2.4){walk(c,S.x-13,S.y+30,115);if(hyp(c.x-S.x+13,c.y-S.y-30)<=1)c.vx=c.vy=0}   // he comes for the cup, takes it, turns round and lifts it
+  else{c.x+=(S.x-c.x)*Math.min(1,dt*5);c.vx=c.vy=0;setFace(c,c.face+clamp(angD(Math.PI/2,c.face),-7*dt,7*dt));
+    const u=clamp((s.t-3)/.45,0,1),e=u*u*(3-2*u);c.cel=s.t<3?'hug':'lift';s.cup={x:c.x,y:c.y+6*(1-e)+1,z:20+26*e}}
+  if(s.t>=3.3){if(!s.up){s.up=true;sfx('goal')}s.row.forEach((p,i)=>{p.cel=['leap','up','leap','fist'][i%4]})}
+}
+const cup2=(k)=>k==='league'?['#dfe6ec','#8b98a5']:['#ffd23f','#9a6a00'];   // silver for the league, gold for the cup
+function drawTrophy(s){
+  const c=s.cup,[x,y,k]=P(c.x,c.y,c.z),[a,b]=cup2(s.c.kind),q=k*.62;
+  if(s.t<2.4){const [tx,ty]=P(s.S.x,s.S.y+34,0);ctx.fillStyle='#1d2a55';ctx.fillRect(tx-14*k,ty-20*k,28*k,20*k);ctx.fillStyle='#fff';ctx.fillRect(tx-14*k,ty-20*k,28*k,3*k)}   // the table
+  ctx.save();ctx.translate(x,y);ctx.scale(q,q);ctx.lineJoin='round';ctx.strokeStyle=b;ctx.lineWidth=1.4;
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(-7,-5,14,5);ctx.fillStyle=a;ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(-2,-9);ctx.lineTo(-2,-13);ctx.bezierCurveTo(-11,-17,-11,-26,-10,-33);ctx.lineTo(10,-33);ctx.bezierCurveTo(11,-26,11,-17,2,-13);ctx.lineTo(2,-9);ctx.lineTo(5,-5);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.lineWidth=2.6;ctx.strokeStyle=a;for(const d of [-1,1]){ctx.beginPath();ctx.moveTo(10*d,-30);ctx.bezierCurveTo(18*d,-31,17*d,-20,7*d,-18);ctx.stroke()}
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(-6,-30,2.4,11);
+  ctx.lineWidth=2.2;for(const [d,col] of [[-1,s.team.color],[1,s.team.shorts]]){ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(8*d,-17);ctx.lineTo((10+1.5*Math.sin(G.t*6+d))*d,-3);ctx.stroke()}   // ribbons
+  ctx.restore();
+}
+function drawConfetti(s){   // drawing only
+  if(s.t<3.3)return;const u=s.t-3.3,cols=[s.team.color,s.team.shorts,'#ffd23f','#ffffff'],hs=(i,n)=>{const v=Math.sin(i*12.9898+n*78.233)*43758.5453;return v-Math.floor(v)};
+  for(let i=0;i<160;i++){const y=-20+(u-hs(i,1)*2.2)*(70+50*hs(i,2)),f=((y%580)+580)%580;if(u<hs(i,1)*2.2)continue;
+    ctx.fillStyle=cols[i%4];const x=hs(i,3)*VW+14*Math.sin(u*2+i);ctx.fillRect(x,f-20,6,2+6*Math.abs(Math.sin(u*5+i)))}
+}
 function goal(t,walked){
   if(G.phase==='pens'){if(G.pen.stage==='flight')penResult(true);return}
   if(G.ball.kind==='throwin'||G.ball.indirect){const s=goalX(t)===L?-1:1;G.ball.net=0;return outOfPlay('goal',G.ball.x,G.ball.y,s)}   // no goal straight from a throw-in or an indirect free kick
@@ -1141,7 +1223,7 @@ function goal(t,walked){
   if(!walked)onTargetBy(t);   // it went in: it was on target (carried in: counted already, the shot before it does not count as well)
   {const b=G.ball,k=opp(t);if(b.svd===k){k.st.saves--;if(b.svE)b.svE.in=true}}   // a fingertip (or a parry) that still went in is a goal, not a save
   {const by=G.ball.by,og=by&&by.team!==t,pen=!!G.ball.pen;G.goals.push({team:t.i,name:by?by.m.name:'',min:footMin(),pen,og})}   // for the stats panel
-  t.score++;ev('goal',t);G.added=(G.added||0)+45;applySubs();G.phase='goal';G.phaseT=2.2;G.cheer=2.6;G.scorer=t;G.conceded=opp(t);sfx('goal');
+  t.score++;ev('goal',t);G.added=(G.added||0)+45;applySubs();G.phase='goal';G.phaseT=2.2;G.cheer=2.6;if(G.closeups)startCeleb(t);G.scorer=t;G.conceded=opp(t);sfx('goal');
   for(const u of G.teams)if(u.auto)autoSubs(u);
 }
 
@@ -1680,6 +1762,8 @@ function cardScene(sc){const g=G,red=sc.card==='red',who=red?g.leavers.find(l=>l
   if(vic){vic.x=who.x-46;vic.y=who.y+28;vic.vx=vic.vy=0}   // the fouled man sits beside them, holding his leg
   g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:'protest',mates,vic};g.ref.card=null;g.cfocus={x:who.x,y:who.y+60}}
 function endScene(){const g=G,s=g.scene;if(!s)return;
+  if(s.kind==='leave'){if(s.t<.8)return;for(const p of g.all){p.cel=null;p.gone=false;p.vx=p.vy=0}for(const o of s.off)o.gone=false;g.scene=null;return}   // then the stats panel
+  if(s.kind==='trophy'){if(s.t<1)return;g.scene=null;g.cfocus=null;return showComp(s.c)}
   if(s.kind==='walkout'){for(const q of s.save){Object.assign(q.p,{x:q.x,y:q.y,vx:0,vy:0,fx:q.fx,fy:q.fy,face:Math.atan2(q.fy,q.fx),pose:null})}
     g.ref.x=s.rs.x;g.ref.y=s.rs.y;g.ref.vx=g.ref.vy=0;g.asst.forEach((a,i)=>{a.x=s.as[i].x;a.y=s.as[i].y;a.vx=a.vy=0})}
   if(s.kind==='card'){for(const q of [s.who,...s.mates,...(s.vic?[s.vic]:[])])if(q.k!=null)q.poseT=0;if(s.red&&s.who.hold)s.who.hold=0;g.ref.raise=0;g.ref.card=null}
@@ -1691,6 +1775,8 @@ function sceneStep(dt){
     for(const t of g.teams)t.players.filter(p=>!p.off).forEach((p,k)=>{p.x=CX+(t.i?18:-18);p.y=head-34-k*24;p.vx=0;p.vy=moving?92:0;setFace(p,Math.PI/2)});
     g.ref.x=CX;g.ref.y=head;g.asst.forEach((a,i)=>{a.x=CX+(i?-40:40);a.y=head-8});for(const o of [g.ref,...g.asst]){o.vx=0;o.vy=moving?92:0}
     g.cfocus={x:CX,y:head-130}}
+  if(s.kind==='trophy')trophyStep(s,dt,walk);
+  if(s.kind==='leave')leaveStep(s,dt,walk);
   if(s.kind==='card'){const w=s.who,r=g.ref;   // the referee runs in and raises the card; the player protests or pleads; team-mates come in with raised palms
     walk(r,w.x+8,w.y+62,200);if(!r.card&&(hyp(r.x-w.x-8,r.y-w.y-62)<8||s.t>1.2)){r.card={c:s.card,t:2};r.raise=1}   // a few metres in front of him, the card held high
     if(s.vic){s.vic.pose='ground';s.vic.poseT=.2;s.vic.vx=s.vic.vy=0}
@@ -2071,7 +2157,7 @@ function penStep(dt){
     if(gk.penDec&&!b.net&&!b.owner&&(gk.penDec.save&&dist(gk,b)<48||!gk.diving&&dist(gk,b)<PR&&b.z<37)){b.kind='shot';take(gk);penResult(false)}
     else if(!b.net&&(pn.t>2.5||b.vx<0||hyp(b.vx,b.vy)<30))penResult(false);
   }else if(pn.t>1.5){
-    if(pn.win!=null){g.phase='end';sfx('whistleFull');ev('whistle');ev('full-time');return}
+    if(pn.win!=null){g.phase='end';sfx('whistleFull');ev('whistle');ev('full-time');endLeave();return}
     pn.turn=1-pn.turn;penSetup();
   }
   move(dt);
@@ -2961,6 +3047,16 @@ const PENCAM=true;   // false: the old top view at penalties (and up / down pick
 const PCAM={zoom:2.6,D:420,tilt:.75,back:45},FCAM={zoom:2.9,D:380,tilt:.56,back:62},   // the view's zoom, depth scale, tilt; the bottom of the screen 45 px behind the penalty spot; FCAM: our free kicks (the user, 2026-12-22); CCAM: our corners, a little higher and wider, so the whole box is in the picture
   CCAM={zoom:2.3,D:420,tilt:.6,back:70},GCAM={zoom:2.6,D:420,tilt:.5,back:62};   // GCAM: our goal kicks, from behind the keeper (the user, 2026-12-22)
 const fkView=()=>{const r=G&&G.restart;return PENCAM&&G.phase==='set'&&r&&(isFk(r)||isGk(r)||r.kind==='corner')&&r.team.human!=null&&!G.scene&&!(r.su&&!r.su.done)?r:null};   // our free kick, set up: seen from behind the taker
+// joy, prize-giving, the walk to the dressing rooms: nobody plays, so the camera stands close and low, at a man's height, with the crowd behind (the user, 2026-12-23)
+const nearView=(x,y,k,fy=420,back=150)=>({th:-Math.PI/2,ax:x,ay:y+back,Z:k*(300+back)/300,D:300,tl:Math.max(.107,(500-fy)/(back*k))});   // k: pixels for a pixel of the pitch at him; fy: where his feet are on the screen (never so low that the grass ends above the bottom edge)
+function festView(){
+  const g=G,s=g&&g.scene,c=g&&g.celeb;if(REP||!g)return null;
+  if(c&&g.phaseT>=.9&&c.t>.35)return nearView(c.sc.x,c.sc.y,c.stop?6:7,430);
+  if(s&&s.kind==='trophy'){const S=s.S,t=s.t;return t<2.4?nearView((s.cap.x+S.x)/2,S.y+20,3.1):t<5.4?nearView(s.cap.x,s.cap.y,5.2,470):t<9.5?nearView(S.x-120+240*(t-5.4)/4.1,S.y,4.2,440):nearView(S.x+10,S.y+10,2.7,400)}
+  if(s&&s.kind==='leave'){const q=s.shots.find(z=>s.t<z.to)||s.shots[s.shots.length-1];return q.v()}
+  return null;
+}
+const fest=()=>!!(G&&(G.celeb&&cam.fest||G.scene&&(G.scene.kind==='trophy'||G.scene.kind==='leave')));   // no panels and no arrows over the picture
 function setView(){   // where the close camera stands: {th the way it looks, ax, ay, Z, D, tl}, or null
   if(!PENCAM||!G)return null;const r=G.restart,b=G.ball,pen=d=>(cam.co=false,{th:d>0?0:-Math.PI,ax:(d>0?R:L)-d*(PEN+PCAM.back),ay:CY,Z:PCAM.zoom,D:PCAM.D,tl:PCAM.tilt});
   if(G.phase==='pens')return pen(1);
@@ -2972,7 +3068,8 @@ function setView(){   // where the close camera stands: {th the way it looks, ax
   cam.fk=null;return null;
 }
 function penCam(dt){   // blends cam.q from the normal view (yaw −90°) to the close view and back; cam.pb = 0 … 1
-  const v=setView();if(v){cam.v=v;cam.pd=Math.cos(v.th)>=0?1:-1}cam.pb=clamp((cam.pb||0)+(v?1:-1)*Math.min(dt,1)*2,0,1);if(!cam.pb||!cam.v)return;
+  const fv=festView();if(fv){Object.assign(cam,{v:fv,fest:true,pb:1,pd:1,co:false,fk:null})}else if(cam.fest){cam.fest=false;cam.pb=0;cam.v=null}   // a cut, as on television
+  const v=fv||setView();if(v){cam.v=v;cam.pd=Math.cos(v.th)>=0?1:-1}cam.pb=clamp((cam.pb||0)+(v?1:-1)*Math.min(dt,1)*2,0,1);if(!cam.pb||!cam.v)return;
   const w=cam.v,e=cam.pb*cam.pb*(3-2*cam.pb),c=CAMS[cam.i],th=-Math.PI/2+angD(w.th,-Math.PI/2)*e,lp=(a,b)=>a+(b-a)*e,fx=Math.cos(th),fy=Math.sin(th);
   cam.q={fx,fy,rx:-fy,ry:fx,ax:lp(cam.x,w.ax),ay:lp(cam.yn,w.ay),Z:lp(c.zoom*(cam.zm||1),w.Z),D:lp(c.D,w.D),tl:lp(c.tl||TILT,w.tl)};
 }
@@ -2999,7 +3096,7 @@ const FARZ=1.65;
 function updateCam(dt){
   if(G){penCam(dt);if(cam.pb>=1)return}   // PENCAM: the penalty view is fixed
   const f=G&&G.cfocus,r=G&&G.restart,far=r&&r.kind==='corner'&&G.ball.y<CY?Math.min(1,FARZ/CAMS[cam.i].zoom):1;   // a far-side corner: the closest camera pulls back a little, so that the taker and the goal mouth both fit
-  cam.zm=(cam.zm||1)+((f?1.9:far)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
+  cam.zm=(cam.zm||1)+((f?f.z||1.9:far)-(cam.zm||1))*Math.min(1,dt*4);   // a close-up: about 2× on the action
   if(f){const c=CAMS[cam.i],Z=c.zoom*cam.zm,u=200*c.D/Math.max(50,Z*c.D*(c.tl||TILT)-200),e=Math.min(1,dt*4);cam.x+=(f.x-cam.x)*e;cam.yn+=(f.y+u-cam.yn)*e;return}
   const [tx,ty]=camTarget(),e=Math.min(1,dt*5);
   cam.x+=(tx-cam.x)*e;cam.yn+=(ty-cam.yn)*e;
@@ -3329,7 +3426,8 @@ function drawPlayer(p){
 // whose man he is: yellow for one person alone; with more, each has a colour and P1…P4 (the user: blue, red, yellow, purple)
 const PCOL=['#3d8bff','#ff4a3d','#ffd400','#b05cff','#2ed573'],pNo=u=>{const l=users();return l.length>1?l.indexOf(u)+1:0},pCol=u=>{const n=pNo(u);return n?PCOL[n-1]:'#ffe14d'};
 function pLabel(n,x,y){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('P'+n,x,y);ctx.fillText('P'+n,x,y);ctx.textAlign='left'}
-function drawTag(p,sx,y){
+function drawTag(...a){if(!fest())drawTag1(...a)}
+function drawTag1(p,sx,y){
   const h=manOf(p);if(!h||mode==='replay')return;const n=pNo(h.human);ctx.fillStyle=pCol(h.human);
   if(n)pLabel(n,sx,y-12);
   ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3358,6 +3456,14 @@ const OLDP={dive:1,overhead:1};   // no clip yet (diving header, overhead kick) 
 const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,header:1,chest:.85,tackle:.8,bodyin:.7,'throw-in':1.25,'gk-roll':1.2,'gk-throw':1,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
 const KICKC={shoot:'shot',shot:'shot',chip:'lofted',cross:'lofted',clear:'lofted',lob:'lofted',long:'lofted',throw:'gk-roll'};
 // the clip for the man's state (body/README «Mapping from the game's state to clips»): [name, side, start t, hold t at most, arms, rate]; null = today's drawing
+// how a man shows his joy (or not): p.cel is set by celebStep and by the trophy scene
+function celClip(p,a,v){
+  const c=p.cel,ph=(G.t+(p.m?p.m.no*.137:0))%1;
+  if(c==='knees')return ['knees',1,0,9,null,1,p.celT];
+  if(c==='leap')return ['leap',p.m&&p.m.no%2?1:-1,0,9,null,1,ph];
+  if(c==='lift')return ['idle',1,0,9,'lift'];
+  if(v>1.5){if(c==='up')return ['celebrate',1,0,9];const q=gait(p,a,v,false);q[4]=c==='plane'?'plane':c==='sad'?null:c==='clap'?'clap':'fist';return q}
+  const q=gait(p,a,v,false);q[4]=c==='sad'?'hips':c==='plane'?'spread':c==='run'?null:c;return q}
 function clipFor(p,a){
   const g=G,b=g.ball,pose=p.poseT>0?p.pose:null,v=hyp(p.vx,p.vy)/20,cur=a&&a.name,foot=p.m&&p.m.foot==='Α'?-1:1;
   if(pose&&(OLDP[pose]||pose.startsWith('trick')))return null;
@@ -3382,6 +3488,7 @@ function clipFor(p,a){
   if(pose==='spread')return ['gk-ready',1,0,9,'spread'];
   if(pose==='wave')return ['idle',1,0,9,'wave'];
   if(pose==='protest'||pose==='plead'||pose==='palms')return ['protest',1,0,9];
+  if(p.cel&&(g.phase==='goal'||g.scene))return celClip(p,a,v);
   if(g.phase==='goal'&&g.scorer===p.team&&p.m){const q=g.goals[g.goals.length-1];if(q&&!q.og&&q.name===p.m.name)return ['celebrate',1,0,9]}
   if(p.req){const r=p.req;if(r.hold!=null)return [KCL[r.plan.kind]||'shot',foot*(r.wf>0?-1:1),0,9,null,1,KC-(r.hold-r.t)];   // the wind-up: the clip reaches contact as the ball leaves
     if(r.kind==='shoot'||r.kind==='chip')return gait(p,a,v,true);   // turning to shoot: dribbling steps
@@ -3409,8 +3516,8 @@ function gait(p,a,v,own){
   if(own)return ['dribble',p.m&&p.m.foot==='Α'?-1:1,0,9];
   return [v<2.2?'walk':v<5.9?'jog':v<8.4?'run':'sprint',1,0,9]}
 // arm poses over a clip: left and right [flex, abd, rot, elbow], null = the clip's own; push: one hand to the ball (the other arm stays by him), mirrored with the dive
-const ARMS={carry:[-8,8,-14,76,-8,8,-14,76],fists:[166,-4,0,12,166,-4,0,12],spread:[25,80,0,10,25,80,0,10],push:[null,null,null,null,45,35,0,60],wave:[null,null,null,null,165,25,0,20],
-  pull:[84,4,0,14,72,0,0,26],hips:[-28,46,-58,92,-28,46,-58,92],point:[null,null,null,null,86,16,0,6],clap:[62,4,-26,72,62,4,-26,72],raise:[null,null,null,null,172,8,0,4],down:[null,null,null,null,4,14,0,8]};
+const ARMS={shake:[null,null,null,null,52,0,-6,24],carry:[-8,8,-14,76,-8,8,-14,76],fists:[166,-4,0,12,166,-4,0,12],spread:[25,80,0,10,25,80,0,10],push:[null,null,null,null,45,35,0,60],wave:[null,null,null,null,165,25,0,20],
+  pull:[84,4,0,14,72,0,0,26],hips:[-28,46,-58,92,-28,46,-58,92],point:[null,null,null,null,86,16,0,6],clap:[62,4,-26,72,62,4,-26,72],plane:[8,86,0,6,8,86,0,6],lift:[166,12,0,10,166,12,0,10],up:[150,26,0,24,150,26,0,24],hug:[78,34,-20,38,78,34,-20,38],ear:[14,20,0,20,58,62,0,128],fist:[10,22,0,60,96,14,0,96],raise:[null,null,null,null,172,8,0,4],down:[null,null,null,null,4,14,0,8]};
 // one man (or official): pick the clip, step it by the match time, solve and project with the game's camera; returns the projected points
 function bodyPose(o,B,clip,place,yaw){
   const a=o.anim,dt=clamp(G.t-(a.lt??G.t),0,.1),[name,side,t0,hold,arms,rate]=clip,v=hyp(o.vx||0,o.vy||0)/20;a.lt=G.t;
@@ -3759,13 +3866,14 @@ function draw(){
   drawStadium();if(REP)offsideLine();
   const ring=aimRing();if(ring)drawRing(ring);
   if(mode==='match')drawFeet();
-  envShadowsAll(G.all);
+  envShadowsAll(G.scene?G.all.filter(p=>!p.gone):G.all);if(G.scene&&G.scene.kind==='leave')drawTunnel();
   const nw=newGfx(),dp=nw?drawBody:drawPlayer;
-  const ents=G.all.map(p=>[depth(p.x,p.y),()=>dp(p)]);
+  const ents=G.all.filter(p=>!p.gone&&!(cam.fest&&G.celeb&&p!==G.celeb.sc&&p.y>G.celeb.sc.y+16)).map(p=>[depth(p.x,p.y),()=>dp(p)]);
   ents.push([depth(G.ball.x,G.ball.y)+.5,()=>{drawBall();const o=G.ball.owner;if(nw&&o&&o.grip)o.grip()}]);
   if(G.rules===0&&G.ref&&!G.cprev){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
     G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
+  if(G.scene&&G.scene.kind==='trophy'){const s=G.scene,S=s.S,bk=(i,c)=>vpanel(S.x-170+i*85,S.y-52,S.x-85+i*85,S.y-52,58,c);for(let i=0;i<4;i++)bk(i,i%2?'#c9a227':'#24407a');ents.push([depth(s.cap.x,s.cap.y)+.6,()=>drawTrophy(s)])}
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus){const r=G.restart;drawArrow(r);   // the arrow: set pieces only
     if(r.autoIn>0&&r.autoIn<=10)bigText((r.kind==='penalty'?T('Εκτέλεση σε '):T('Καθυστέρηση: '))+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
@@ -3779,13 +3887,16 @@ function draw(){
   drawWeather();
   {const E=G.env,tint=E.time===1?'rgba(255,128,48,.09)':E.time===2?null:E.weather?'rgba(80,90,100,.1)':null;if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,540)}}   // dusk warm, night cool, a grey sky dull
   if(mode!=='match')return;
-  drawEdges();drawPanels();
+  if(!fest()){drawEdges();drawPanels()}
   const g=G;
   if(g.phase==='kick'){drawEmblem(g.teams[0].ti,VW/2-150,90,96);drawEmblem(g.teams[1].ti,VW/2+150,90,96);bigText(T('Πάμε!'),150,40,'#fff')}
-  if(g.phase==='goal'){bigText(T('ΓΚΟΛ!'),170,90,'#ffe14d');bigText(T(g.scorer.name),225,34,'#fff')}
-  if(g.phase==='half')statsPanel(g.period===1?T('Ημίχρονο'):g.period===2?T('Ισοπαλία: παράταση!'):T('Αλλαγή γηπέδου'),g.teams[0].score+' – '+g.teams[1].score,T('Enter: συνέχεια'));
+  if(g.phase==='goal'){const q=g.goals[g.goals.length-1];
+    if(!cam.fest){bigText(T('ΓΚΟΛ!'),170,90,'#ffe14d');bigText(T(g.scorer.name),225,34,'#fff')}
+    else bigText(T('ΓΚΟΛ!')+(q&&q.name?' '+PN(q.name)+(q.og?T(' (αυτ.)'):'')+' '+q.min+'′':''),505,44,'#ffe14d')}   // in the close view: under his feet, not over his face
+  if(g.scene&&g.scene.kind==='trophy'){const s=g.scene;drawConfetti(s);if(s.t>3){bigText(s.c.kind==='league'?T('ΠΡΩΤΑΘΛΗΤΕΣ!'):T('ΚΥΠΕΛΛΟΥΧΟΙ!'),452,46,'#ffe14d');bigText(T(s.team.name),490,28,'#fff')}if(s.t>1)bigText(T('Enter: συνέχεια'),522,18,'#cfe3d2')}
+  if(g.phase==='half'&&!g.scene)statsPanel(g.period===1?T('Ημίχρονο'):g.period===2?T('Ισοπαλία: παράταση!'):T('Αλλαγή γηπέδου'),g.teams[0].score+' – '+g.teams[1].score,T('Enter: συνέχεια'));
   if(g.pen&&g.phase!=='end')drawPens();
-  if(g.phase==='end'){const pn=g.pen,w=pn&&pn.win!=null?pn.win:null,[a,b]=[g.teams[0].score,g.teams[1].score];
+  if(g.phase==='end'&&!g.scene){const pn=g.pen,w=pn&&pn.win!=null?pn.win:null,[a,b]=[g.teams[0].score,g.teams[1].score];
     statsPanel(T('Τέλος'),a+' – '+b+(pn?T(' (πέναλτι ')+pn.sc[0]+'-'+pn.sc[1]+')':''),g.comp?T('Enter: συνέχεια'):T('Enter: μενού'))}
   if(g.paused){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(0,0,VW,540)}
 }
@@ -4035,8 +4146,9 @@ addEventListener('keydown',e=>{
   if(mode!=='match')return;
   const m=KEYMAP[0].keys,is=a=>m[a].includes(e.code);
   if(Object.values(m).some(l=>l.includes(e.code))||['Enter','NumpadEnter','Escape','Tab'].includes(e.code))e.preventDefault();
-  if(G.scene&&!e.repeat){endScene();if(!is('pause')&&e.code!=='Escape')return}   // any key skips a close-up
+  if(G.scene&&!e.repeat){const k=G.scene.kind;endScene();if(k==='trophy'||k==='leave')return;if(!is('pause')&&e.code!=='Escape')return}   // any key skips a close-up
   if(G.phase==='end'&&['Enter','NumpadEnter','Escape'].includes(e.code))return G.comp?compMatchOver():showMenu();
+  if(G.celeb&&!e.repeat&&G.celeb.t>1&&G.phaseT>.89){G.phaseT=.89;return}   // any key: the joy is over, the replay (or the kick-off) comes
   if(G.phase==='half'&&['Enter','NumpadEnter'].includes(e.code)){G.phaseT=Math.min(G.phaseT,.01);return}   // half-time: Enter goes on
   if((is('pause')||e.code==='Escape')&&!e.repeat)return pauseGame(0);
   if(is('tactic')&&!e.repeat)nextTac(teamOf(0));
@@ -4349,6 +4461,7 @@ function pollOne(p,i,dt){   // every controller works the menus, pauses, skips
     }
   }else if(mode==='match'){const m=KEYMAP[0].pad;
     if(G.scene&&now.some((v,i)=>v&&!pv[i])){endScene();return}
+    if(G.celeb&&G.celeb.t>1&&G.phaseT>.89&&(edge(0)||edge(1)||edge(2)||edge(3)))G.phaseT=.89;
     if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(padUser(i));else if(edge(m.tactic)&&teamOf(padUser(i)))nextTac(teamOf(padUser(i)))}
   if(now.some(Boolean))audio();   // a pad button is a gesture too
 }
@@ -4647,7 +4760,8 @@ function compMatchOver(left){
   c.prep={form:t.form,lineup:t.lineup.slice(),tac:Object.assign({},t.tac),stance:t.stance,marks:(t.marks||[]).slice()};
   addHist(c,out);   // who played: the eleven at the end and the men taken off
   c.ban=left?[]:g.cardsGiven.filter(q=>q.team===0&&q.card==='red').map(q=>q.no);   // sent off: out of the next match (the last ban is served)
-  g.comp=false;recordMine(c,m);showComp(c);
+  g.comp=false;recordMine(c,m);if(!left&&c.done&&trophyScene(c))return;   // the last match, and the winner is here: the cup first
+  showComp(c);
 }
 function showComp(c){COMP=c;mode='menu';demo();if(joy){joy.hide();tbtn.hide()}show(c.kind==='league'?leagueScr:cupScr)}
 
@@ -6425,6 +6539,14 @@ function testV5h(seed,out,fails){
   // 2b: a press during the set-up finishes it and counts; close-ups are off without the option
   {game.start({level:1,mins:3,seed,closeups:true});G.scene=null;G.phase='play';G.kickPending=null;const t=G.teams[0];startRestart('corner',t,goalX(t)-t.dir*4,B-4);simStep(1/60);simStep(1/60);
    const mid=G.restart.su&&!G.restart.su.done;game.input({pass:true});for(let i=0;i<10;i++)simStep(1/60);game.input();for(let i=0;i<10;i++)simStep(1/60);const tk=!G.restart;
+   {game.start({level:1,mins:3,seed,closeups:true});G.scene=null;G.phase='play';G.kickPending=null;const t=G.teams[0],s=t.players[9];s.x=goalX(t)-t.dir*150;Object.assign(G.ball,{owner:null,by:s});goal(t);const long=G.phaseT>4&&!!G.celeb;runFor(3);const near=G.celeb.mates.filter(p=>dist(p,s)<70).length,at=G.phase==='goal';key('KeyX');key('KeyX','keyup');runFor(1.1);const back=G.phase==='kick'&&!G.celeb&&!G.cfocus&&G.all.every(p=>!p.cel);
+    r.push('πανηγυρισμός: '+near+' συμπαίκτες δίπλα στον σκόρερ, πλήκτρο τον κόβει: '+(back?'ναι':'ΟΧΙ'));F(long&&at&&near>=3&&back,'πανηγυρισμός: μάκρος '+long+', δίπλα '+near+', σέντρα μετά '+back)}
+   {game.start({level:1,mins:3,seed,closeups:true});G.scene=null;G.phase='play';G.kickPending=null;const kinds=[];
+    for(const end of [false,true]){G.period=end?2:1;G.teams[0].score=1;end?endMatch():periodEnd();const s=G.scene,ok=!!s&&s.kind==='leave',len=s?s.dur:0;runFor(len-.5);const inn=s.line.filter(p=>p.gone).length;updateCam(1/60);const close=cam.fest===true;runFor(1);const over=!G.scene&&G.all.every(p=>!p.gone&&!p.cel)&&G.phase===(end?'end':'half');kinds.push(inn);F(ok&&inn>=3&&close&&over,'προς τα αποδυτήρια ('+(end?'τέλος':'ημίχρονο')+'): σκηνή '+ok+', μπήκαν '+inn+', κοντινή κάμερα '+close+', μετά '+over)}
+    r.push('προς τα αποδυτήρια: μπήκαν στη φυσούνα '+kinds.join(' και ')+' παίκτες (ημίχρονο, τέλος)')}
+   for(const kind of ['cup','league']){game[kind]({team:3,seed});let sc=null;for(let i=0;i<9&&!COMP.done;i++){game.next();G.scene=null;G.closeups=true;G.phase='end';G.pen=null;G.teams[0].score=9;G.teams[1].score=0;compMatchOver();sc=G.scene}
+    const c=COMP,won=(kind==='cup'?c.champion:table(c)[0].ti)===3,on=!!sc&&sc.kind==='trophy'&&sc.team.ti===3;if(on){runFor(4);const up=sc.cup.z>40&&sc.cap.cel==='lift';F(up,'απονομή ('+kind+'): το κύπελλο δεν σηκώθηκε');endScene()}
+    r.push('απονομή ('+kind+'): '+(on?'ναι':'ΟΧΙ')+', μετά σελίδα: '+(mode==='menu'?'ναι':'ΟΧΙ'));F(won&&on&&mode==='menu','απονομή ('+kind+'): νίκη '+won+', σκηνή '+on+', σελίδα '+mode)}
    game.start({level:1,mins:3,seed,auto:true});const off=!G.closeups&&!G.scene;
    r.push('πάτημα στο στήσιμο: '+(mid&&tk?'εκτελείται':'ΟΧΙ')+' · χωρίς την επιλογή: '+(off?'χωρίς κοντινά':'ΜΕ ΚΟΝΤΙΝΑ'));F(mid&&tk,'πάτημα πλήκτρου στο στήσιμο δεν εκτελεί τη στημένη φάση');F(off,'κοντινά σε αγώνα game.start χωρίς την επιλογή')}
   // 3: goal kick «everybody up»
