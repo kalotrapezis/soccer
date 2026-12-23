@@ -27,7 +27,8 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .scr{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;
   background:rgba(8,22,12,.88);font-size:var(--fs);box-sizing:border-box;padding:.4em}
 .scr h1{margin:0 0 .2em;font-size:2.4em;letter-spacing:2px;color:#ffe14d;text-shadow:3px 3px 0 #000}
-.scr h2{margin:0 0 .2em;font-size:1.6em;color:#ffe14d}
+.scr h2{margin:0 0 .2em;font-size:1.6em;color:#ffe14d;display:flex;align-items:center;gap:.4em;text-shadow:2px 2px 0 #000}.scr h2 svg{width:1.7em;height:1.7em;flex:none}
+.scr [data-id=play]{font-size:1.4em;padding:.25em 1.6em;background:#1f8a3a}.lg>*{background:rgba(4,14,8,.6);border-radius:.5em;padding:.4em .6em}
 .scr button{font:inherit;color:#fff;background:#24412c;border:2px solid #7fae8a;border-radius:.45em;padding:.25em .6em;cursor:pointer}
 .scr button:focus{outline:.22em solid #fff;outline-offset:2px;box-shadow:0 0 0 .4em #000;position:relative;z-index:3}
 .scr svg{display:block}
@@ -47,7 +48,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .env{gap:.6em}.ecol{display:flex;flex-direction:column;gap:.3em}.scr .erow{width:17em;font-size:.85em;padding:.15em .5em}
 #camp{justify-content:flex-start;gap:.2em;padding-top:.2em}#camp h2{margin:0;font-size:1.3em}.scr#camp .orow{font-size:.88em;padding:.1em .6em}
 #cpv{flex:1 1 0;min-height:0;width:100%;background:none}
-.scr .srow{align-items:center}.scr button .trk{flex:1;position:relative;align-self:stretch;min-height:1.2em;background:none;padding:0;cursor:ew-resize;touch-action:none}
+.scr button.srow{display:flex}.scr .srow{align-items:center}.scr button .trk{flex:1;position:relative;align-self:stretch;min-height:1.2em;background:none;padding:0;cursor:ew-resize;touch-action:none}
 .scr .trk u{position:absolute;left:.5em;right:.5em;top:50%;height:.3em;margin:-.15em 0 0}
 .scr .trk u::after{content:'';position:absolute;left:var(--f);top:50%;width:.9em;height:.9em;margin:-.45em 0 0 -.45em;border-radius:50%;background:#ffe14d;box-shadow:0 0 0 2px #000}
 .scr .srow b{min-width:5.5em;text-align:right}.scr .srow span{width:5em;text-align:left}
@@ -92,7 +93,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .mc svg{width:2.9em;height:2.9em;flex:none;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.7))}.mc small{display:block;font-weight:normal;font-size:.72em;color:#cfe3d2}.big .mc span{font-size:1.6em}
 .scr .mc.s{background:linear-gradient(#2c5237,#1a3322)}.mc.s span{top:0;padding:.3em .5em;background:none;font-size:1.08em}.mc.s svg{width:2.6em;height:2.6em}.mc:hover{border-color:#fff}
 .tlist{display:flex;flex-direction:column;gap:.45em}
-.tlist.two{display:grid;grid-template-columns:1fr 1fr}
+.dgrid{display:grid;grid-template-columns:repeat(4,12.4em);grid-auto-rows:5.2em;gap:.5em}.scr .dgrid .mc.s span{font-size:.98em}
 .scr .tb{width:11em;font-size:1.35em;padding:.3em}
 .emb{display:inline-block;vertical-align:middle;margin:0 .3em}
 .emb svg{display:inline-block}
@@ -4322,10 +4323,17 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function show(sc){
   for(const s of SCREENS)s.el.style.display=s===sc?'':'none';
   UI.cur=sc;document.body.classList.toggle('menu',!!sc);   // the key help shows in menus and the pause, never over the match
-  if(sc){sc.render();const f=sc.el.querySelector(sc.focus||'button');if(f)f.focus()}
+  if(sc){sc.render();dress(sc);const f=sc.el.querySelector(sc.focus||'button');if(f)f.focus()}
+}
+// the inner pages look like the first one: its picture behind (over a match the pitch stays in view) and its sign beside the title
+const DRESS={menu:['kick','ball'],grid:['kick','ball'],sides:['kick','pad'],league:['league','podium'],cup:['cup','cup'],prac:['wall','cone'],opts:['kick','gear'],keys:['kick','pad'],camp:[null,'video']};
+function dress(sc){
+  const id=sc.el.id,d=DRESS[id==='pick'?sc.kind:id];if(!d)return;
+  sc.el.style.background=d[0]&&mode==='menu'?'linear-gradient(rgba(6,18,10,.74),rgba(6,18,10,.88)),url(menu/'+d[0]+'.webp?v='+ASSET_V+') center/cover':'';
+  const h=sc.el.querySelector('h2');if(h)h.insertAdjacentHTML('afterbegin',MI[d[1]]);
 }
 function rerender(sc){   // keep the focus on the same item
-  const id=document.activeElement&&document.activeElement.dataset.id;sc.render();
+  const id=document.activeElement&&document.activeElement.dataset.id;sc.render();dress(sc);
   const f=id&&sc.el.querySelector('[data-id="'+id+'"]');if(f)f.focus();else{const b=sc.el.querySelector(sc.focus||'button');if(b)b.focus()}
 }
 function screenKey(e){
@@ -4820,6 +4828,18 @@ const MI=(()=>{const v=h=>'<svg viewBox="0 0 64 64" aria-hidden="true" stroke-li
   video:v('<rect x="4" y="18" width="38" height="30" rx="5" fill="#e8eef2" stroke="#111" stroke-width="3"/><path d="M42 29l17-9v26l-17-9Z" fill="#e8eef2" stroke="#111" stroke-width="3"/><circle cx="14" cy="27" r="4" fill="#e33"/>'),
   gear:v('<g fill="#dfe6ec" stroke="#111" stroke-width="3">'+teeth+'</g><circle cx="32" cy="32" r="19" fill="#dfe6ec"/><circle cx="32" cy="32" r="8" fill="#1d3a26" stroke="#111" stroke-width="3"/>'),
   pad:v('<path d="M19 17h26c10 0 15 11 16 23 .5 8-7 11-12 5l-6-7H21l-6 7C10 51 2.500 48 3 40c1-12 6-23 16-23Z" fill="#e8eef2" stroke="#111" stroke-width="3"/><path d="M20 23v10M15 28h10" stroke="#111" stroke-width="4"/><circle cx="43" cy="24" r="3" fill="#e33"/><circle cx="49" cy="29" r="3" fill="#2a7de1"/>'),
+  // the drills
+  throwin:v('<path d="M24 58V34q0-5 8-5t8 5v24Z" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/><path d="M25 35L20 14M39 35l5-21" stroke="#111" stroke-width="8"/><path d="M25 35L20 14M39 35l5-21" stroke="#e8b48a" stroke-width="4.500"/><circle cx="32" cy="23" r="6" fill="#e8b48a" stroke="#111" stroke-width="2.5"/><circle cx="32" cy="8" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  corner:v('<path d="M18 58V6" stroke="#111" stroke-width="7"/><path d="M18 58V6" stroke="#fff" stroke-width="3.500"/><path d="M20 7l30 10-30 11Z" fill="#e33" stroke="#111" stroke-width="2.5"/><path d="M6 58h52M34 58a16 16 0 0 0-16-16" fill="none" stroke="#fff" stroke-width="3.500"/><circle cx="44" cy="50" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  freekick:v('<circle cx="14" cy="10" r="6" fill="#e8eef2" stroke="#111" stroke-width="2.5"/><path d="M6 37v-9q0-9 8-9t8 9v9Z" fill="#e8eef2" stroke="#111" stroke-width="2.5"/><circle cx="32" cy="10" r="6" fill="#e8eef2" stroke="#111" stroke-width="2.5"/><path d="M24 37v-9q0-9 8-9t8 9v9Z" fill="#e8eef2" stroke="#111" stroke-width="2.5"/><circle cx="50" cy="10" r="6" fill="#e8eef2" stroke="#111" stroke-width="2.5"/><path d="M42 37v-9q0-9 8-9t8 9v9Z" fill="#e8eef2" stroke="#111" stroke-width="2.5"/><circle cx="32" cy="53" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  penalty:v('<path d="M6 46V14h52v32" fill="none" stroke="#111" stroke-width="8"/><path d="M6 46V14h52v32" fill="none" stroke="#fff" stroke-width="4.500"/><circle cx="32" cy="50" r="8" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  crosses:v('<path d="M10 48Q22 6 46 16" fill="none" stroke="#111" stroke-width="8"/><path d="M43 6l14 14-19 4Z" fill="#ffe14d" stroke="#111" stroke-width="2.5"/><path d="M10 48Q22 6 46 16" fill="none" stroke="#ffe14d" stroke-width="4.500"/><circle cx="10" cy="50" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="50" cy="34" r="6" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/><path d="M42 61v-9q0-9 8-9t8 9v9Z" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/>'),
+  free:v('<circle cx="32" cy="32" r="20" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M32 23l8.500 6-3 10h-11l-3-10Z" fill="#111"/>'),
+  dpass:v('<path d="M14 32H44" fill="none" stroke="#111" stroke-width="8"/><path d="M42 22l14 10-14 10Z" fill="#ffe14d" stroke="#111" stroke-width="2.5"/><path d="M14 32H44" fill="none" stroke="#ffe14d" stroke-width="4.500"/><circle cx="10" cy="32" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  dthrough:v('<circle cx="18" cy="26" r="6" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/><path d="M10 53v-9q0-9 8-9t8 9v9Z" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/><path d="M30 40Q40 40 46 24" fill="none" stroke="#111" stroke-width="8"/><path d="M37 25l12-15 6 19Z" fill="#ffe14d" stroke="#111" stroke-width="2.5"/><path d="M30 40Q40 40 46 24" fill="none" stroke="#ffe14d" stroke-width="4.500"/><circle cx="30" cy="53" r="6" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  drun:v('<circle cx="22" cy="16" r="6" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/><path d="M14 43v-9q0-9 8-9t8 9v9Z" fill="#3ccf6a" stroke="#111" stroke-width="2.5"/><circle cx="42" cy="16" r="6" fill="#e33" stroke="#111" stroke-width="2.5"/><path d="M34 43v-9q0-9 8-9t8 9v9Z" fill="#e33" stroke="#111" stroke-width="2.5"/><circle cx="12" cy="52" r="6" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  dshoot:v('<path d="M6 46V14h52v32" fill="none" stroke="#111" stroke-width="8"/><path d="M6 46V14h52v32" fill="none" stroke="#fff" stroke-width="4.500"/><path d="M20 56L36 36" fill="none" stroke="#111" stroke-width="8"/><path d="M29 32l16-7-5 17Z" fill="#ffe14d" stroke="#111" stroke-width="2.5"/><path d="M20 56L36 36" fill="none" stroke="#ffe14d" stroke-width="4.500"/><circle cx="17" cy="56" r="6" fill="#fff" stroke="#111" stroke-width="2.5"/>'),
+  done:v('<path d="M16 58V34L10 24q-1-5 4-5l6 7V10q0-4 4-4t4 4v-2q0-4 4-4t4 4v3q0-4 4-4t4 4v4q0-3 3.500-3t3.500 4v22q0 10-6 14v6Z" fill="#ffd23f" stroke="#111" stroke-width="3"/><path d="M16 50h29" stroke="#111" stroke-width="3"/>'),
   full:v('<rect x="5" y="11" width="54" height="42" rx="4" fill="#24507a" stroke="#111" stroke-width="3"/><path d="M14 28v-9h9M50 28v-9h-9M14 36v9h9M50 36v9h-9" fill="none" stroke="#fff" stroke-width="5"/>'),
   globe:v('<circle cx="32" cy="32" r="26" fill="#4aa3e8" stroke="#111" stroke-width="3"/><path d="M6 32h52M32 6c-15 14-15 38 0 52M32 6c15 14 15 38 0 52" fill="none" stroke="#fff" stroke-width="3.500"/>')}})();
 const titleScr={el:$('title'),focus:'[data-id="friendly"]',
@@ -4838,8 +4858,8 @@ const titleScr={el:$('title'),focus:'[data-id="friendly"]',
 // practice: pick a drill (your team from the friendly match settings)
 const pracScr={el:$('prac'),focus:'[data-id="d:throwin"]',
   render(){
-    this.el.innerHTML=T('<h2>Προπόνηση</h2><div class="tlist">').replace('tlist','tlist two')+DRILLS.map(([k,n])=>'<div class="row">'+btn('d:'+k,T(n),'tb')+'</div>').join('')+
-      '<div class="row">'+btn('back',T('Πίσω'),'tb')+T('</div></div><p class="sum">Χωρίς χρόνο και χωρίς σκορ. Esc: πίσω στη λίστα.</p>')+(PRLAST?'<p class="sum" id="prlast">'+PRLAST+'</p>':'');
+    this.el.innerHTML=T('<h2>Προπόνηση</h2><div class="tlist">').replace('tlist','dgrid')+DRILLS.map(([k,n])=>btn('d:'+k,'<span>'+MI[k]+'<strong>'+T(n)+'</strong></span>','mc s')).join('')+
+      btn('back','<span><strong>'+T('Πίσω')+'</strong></span>','mc s')+T('</div></div><p class="sum">Χωρίς χρόνο και χωρίς σκορ. Esc: πίσω στη λίστα.</p>').replace('</div></div>','</div>')+(PRLAST?'<p class="sum" id="prlast">'+PRLAST+'</p>':'');
     onClicks(this.el,{d:k=>{BOT=null;VPAD={};TAPS.length=0;COMP=null;game.practice(k,{seed:Date.now()%1e9})},back:()=>this.back()});
   },back(){show(titleScr)}};
 // pick your team for a new league or cup
