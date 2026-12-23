@@ -2864,6 +2864,12 @@ tricks, as FIFA and PES had. With the player's stats, as you move, he does the t
 
 - **What decides it:** his Ντρίμπλα, Κοντρόλ, acceleration and balance against the defender's reading and balance, and the
   moment: too early and the defender follows, too late and he takes the ball. The timing is the player's skill, the way is the man's.
+- **Speed decides what he can do (the user):** you cannot sprint and do tricks. Standing or walking: the sole, the drag-back, the
+  roulette, the croqueta. Jogging: the step-over, the feint, the chop. At a full sprint: only the knock and run round, or a small
+  change of line. To do a trick he slows down first, and that costs him the speed he had.
+- **The others close in (the user):** while he does tricks, the opponents around gather on him. The first holds him up, a second
+  and a third come nearer with every second he keeps it. One move and away is the reward; three in a row and he is surrounded.
+  That leaves a mate free somewhere, so tricks that draw men in and then a pass are a real way to play.
 - **Rules:** he goes where the arrow says, always: a trick changes how he gets there, never where. Nothing happens far from a
   defender. A weak dribbler does not try what he cannot do. The showy ones (roulette, flick over) about 1 in 10, for the big players.
   The CPU has the same moves. The defence's pressure stays: standing still still loses the ball.
