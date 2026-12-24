@@ -474,14 +474,16 @@ const EN={
 "πάσα στον χώρο / έξοδος τερματοφύλακα":"pass into space / keeper off his line",
 "Τρέξιμο (με μπάλα: πατήματα = την ανοίγει, όσο πιο γρήγορα τόσο πιο μακριά)":"Sprint (with the ball: tap to knock it ahead, the faster the farther)",
 "τρέξιμο / πέταγμα":"sprint / flick",
-"Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)":"Team tactic (one step more attacking, after the start)",
+"Τακτική ομάδας, μία βαθμίδα πιο επιθετική (στον μοχλό ο σταυρός κάτω: πιο αμυντική)":"Team tactic, one step more attacking (on the controller, D-pad down: more defensive)",
+"Αριστερό στικ":"Left stick",
 "τακτική":"tactic",
-"Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)":"Next saved tactic (1 · 2 · 3)",
+"Επόμενη αποθηκευμένη τακτική 1 · 2 · 3 (στον μοχλό ο σταυρός αριστερά: η προηγούμενη)":"Next saved tactic 1 · 2 · 3 (on the controller, D-pad left: the one before)",
 "τακτικές 1·2·3":"tactics 1·2·3",
 "Παύση και ομάδα":"Pause and team",
 "παύση":"pause",
 "Χ":"X",
 "Κύκλος":"Circle",
+"Μάθε τον μοχλό":"Teach it your controller",
 "Τετράγωνο":"Square",
 "Τρίγωνο":"Triangle",
 "Σταυρός πάνω":"D-pad up",
@@ -1084,7 +1086,7 @@ function step(dt){
   if(g.phase==='end')return;
   g.t+=dt;g.dt=dt;g.cheer=Math.max(0,g.cheer-dt);g.msgT-=dt;
   boysOff(dt);
-  for(const t of g.teams){t.stanceT=(t.stanceT||0)-dt;if(t.human!=null)for(const q of t.ppl){const st=!!(INPUT[q.human]&&INPUT[q.human].stance);if(st&&!q.stPrev)setStance(t,t.stance+1);q.stPrev=st}}   // R2 / 1: round the five stages, at any time
+  for(const t of g.teams){t.stanceT=(t.stanceT||0)-dt;if(t.human!=null)for(const q of t.ppl){const i=INPUT[q.human]||{},st=!!i.stance,dn=!!i.stDn;if(st&&!q.stPrev&&!(i.stUp&&t.stance===4))setStance(t,t.stance+1);if(dn&&!q.dnPrev&&t.stance>0)setStance(t,t.stance-1);q.stPrev=st;q.dnPrev=dn}}   // R / 1: round the five stages, at any time; d-pad ↑ ↓: one up, one down, stops at the ends
   if(g.phase==='kick'){for(const t of g.teams)if(t.human!=null)for(const q of t.ppl){const inp=INPUT[q.human]||{};   // a kick key pressed before the whistle is remembered
       if(['pass','through','shoot','cross'].some(k=>inp[k]&&!q.prev[k]))q.koPress=true;q.prev=Object.assign({},inp)}
     if((g.phaseT-=dt)<=0){g.phase='play';sfx('whistle');ev('whistle');if(g.ref)g.ref.arms=1;
@@ -3904,7 +3906,7 @@ function drawPanels(){
   ctx.closePath();ctx.stroke()}ctx.restore()}}
   if(G.msgT>0)bigText(G.msg,118,20,'#fff');
   const km=hum&&KEYMAP[0],pad=hum&&(hum.human>0||users().length===1&&padList().length>0),
-    kn=a=>{const l={pass:'e',shoot:'f',cross:'c',through:'r',change:'q'}[a];return !km?'':pad?T(PAD_N[km.pad[l]])||'':keyName(km.keys[l][0])};
+    kn=a=>{const l={pass:'e',shoot:'f',cross:'c',through:'r',change:'q'}[a];return !km?'':pad?padName(l):keyName(km.keys[l][0])};
   if(G.practice&&hum){const pn=G.practice.name,h=pn==='crosses'?T('Η μπάλα έρχεται ψηλά: ')+kn('pass')+T(' πάσα, ')+kn('shoot')+T(' σουτ / κεφαλιά'):MDRILL[pn]?measureHint(kn):
       '';   // set pieces already show their own key line
     if(h)bigText(h,400,20,'#fff');if(MDRILL[pn]){const sc=measureScore();if(sc)bigText(sc,64,18,G.practice.tries.length===NTRY?'#ffe14d':'#cfe3d2')}
@@ -3957,7 +3959,7 @@ function setBar(r,z){   // the small bar under the taker
   [['#2a6fdb',0,z.g0],['#2fbf4a',z.g0,z.g1],['#f2c21b',z.g1,z.r0],['#d8342a',z.r0,1]].forEach(([col,a,bb])=>{ctx.fillStyle=col;ctx.fillRect(X(a),y,X(bb)-X(a),7)});
   if(r.charging){ctx.fillStyle='#fff';ctx.fillRect(X(r.charge)-1.5,y-3,3,13)}}
   if(r.kind==='penalty')return;
-  const km=KEYMAP[0],pad=padList().length>0,kn=l=>pad?T(PAD_N[km.pad[l]])||'':keyName(km.keys[l][0]);
+  const km=KEYMAP[0],pad=padList().length>0,kn=l=>pad?padName(l):keyName(km.keys[l][0]);
   bigText(isFk(r)?T('Βελάκια: στόχος και ύψος')+' · '+kn('f')+T(' σουτ')+' · '+kn('e')+T(' πάσα')+' · '+kn('c')+T(' σέντρα')+' · '+kn('q')+T(' φάλτσο'):isGk(r)?T('Βελάκια: πού κοιτάει')+' · '+kn('e')+T(' πάσα')+' · '+kn('c')+T(' μακριά'):T(SET_N[r.kind])+T(': βελάκια = στόχος και ύψος · κράτα και άφησε το πλήκτρο'),56,17,'#ffe14d');   // at the top, never over the box
 }
 // people around the pitch: referee and assistants (black), substitutes and coaches by the far touchline
@@ -4072,7 +4074,7 @@ function draw(){
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   if(G.restart&&G.restart.team.human!=null&&!G.scene&&!G.cfocus){const r=G.restart;drawArrow(r);   // the arrow: set pieces only
     if(r.autoIn>0&&r.autoIn<=10)bigText((r.kind==='penalty'?T('Εκτέλεση σε '):T('Καθυστέρηση: '))+Math.ceil(r.autoIn)+'…',86,24,'#fff');   // the referee's countdown before it is taken for us (the engine sets autoIn)
-    if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?T(PAD_N[km.pad.sprint]):keyName(km.keys.sprint[0]))+T(': όλοι μπροστά'),r.autoIn>0&&r.autoIn<=10?112:86,17,'#cfe3d2')}}
+    if(goalKickPush(r)){const km=KEYMAP[0],pad=padList().length>0;bigText((pad?padName('sprint'):keyName(km.keys.sprint[0]))+T(': όλοι μπροστά'),r.autoIn>0&&r.autoIn<=10?112:86,17,'#cfe3d2')}}
   if(G.env.weather===4)envBanks(1);
   // the near boards; they fade out while the ball is at the near touchline for a throw-in or a corner, so they do not fill the bottom of the picture (the user, 2026-12-22)
   {const rs=G.restart,near=rs&&(rs.kind==='throwin'||rs.kind==='corner')&&rs.y>CY;cam.nb=clamp((cam.nb??1)+(near?-.06:.04),0,1);
@@ -4237,17 +4239,21 @@ const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['
   ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / πίεση','πάσα / πίεση'],
   ['f','Σουτ / διπλό μαρκάρισμα','σουτ / διπλό μαρκάρισμα'],['c','Σέντρα / χωρίς μπάλα: πάτημα = πόδι, κράτημα = τάκλιν','σέντρα / τάκλιν'],
   ['r','Πάσα στον χώρο / έξοδος τερματοφύλακα','πάσα στον χώρο / έξοδος τερματοφύλακα'],['sprint','Τρέξιμο (με μπάλα: πατήματα = την ανοίγει, όσο πιο γρήγορα τόσο πιο μακριά)','τρέξιμο / πέταγμα'],
-  ['stance','Τακτική ομάδας (μία βαθμίδα πιο επιθετική, μετά από την αρχή)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική (1 · 2 · 3)','τακτικές 1·2·3'],['pause','Παύση και ομάδα','παύση']];
+  ['stance','Τακτική ομάδας, μία βαθμίδα πιο επιθετική (στον μοχλό ο σταυρός κάτω: πιο αμυντική)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική 1 · 2 · 3 (στον μοχλό ο σταυρός αριστερά: η προηγούμενη)','τακτικές 1·2·3'],['pause','Παύση και ομάδα','παύση']];
 const DEF_KEYS={up:['ArrowUp'],down:['ArrowDown'],left:['ArrowLeft'],right:['ArrowRight'],   // the user 2026-12-19: one player has the whole keyboard, the arrows move, the letters act
   q:['KeyQ'],lift:[],trick:['KeyG'],e:['KeyS'],f:['KeyA'],c:['KeyD'],r:['KeyE'],sprint:['KeyW','Space','ShiftLeft','ShiftRight'],stance:['KeyR','Digit1'],tactic:['Digit2'],pause:['Escape','KeyP']};
-const DEF_PAD={up:12,down:13,left:14,right:15,q:4,lift:6,trick:11,e:0,f:2,c:1,r:3,sprint:5,stance:7,tactic:10,pause:9};   // no camera key: the camera is a choice in Ρυθμίσεις only
+const DEF_PAD={up:-1,down:-1,left:-1,right:-1,q:4,lift:6,trick:11,e:0,f:2,c:1,r:3,sprint:5,stance:12,tactic:15,pause:9};   // -1: no button, the left stick moves. The d-pad is the tactics (the user, 2026-12-24): ↑ ↓ the stance, → ← the saved ones   // no camera key: the camera is a choice in Ρυθμίσεις only
 const PAD_N={0:'Χ',1:'Κύκλος',2:'Τετράγωνο',3:'Τρίγωνο',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3',12:'Σταυρός πάνω',13:'Σταυρός κάτω',14:'Σταυρός αριστερά',15:'Σταυρός δεξιά'};
+const PAD_X={0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',6:'LT',7:'RT',8:'Back',9:'Start',10:'LS',11:'RS'};   // an Xbox controller and every other with A B X Y; a Sony one keeps its shapes
+const xbPad=()=>{const p=padList()[0];return !!(p&&p.id&&!/054c|playstation|dualshock|dualsense|^wireless controller/i.test(p.id))};
+const padName=a=>{const n=KEYMAP[0].pad[a];return n<0?(/^(up|down|left|right)$/.test(a)?T('Αριστερό στικ'):'—'):xbPad()&&PAD_X[n]||T(PAD_N[n])||T('κουμπί ')+n};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const KEYMAP=[];   // one entry per input index: {keys:{action:[codes]}, pad:{action:button}}
 function loadKeys(){
   let s=store.get('soccer-keys-v2');const m={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};
   if(s&&s.keys)for(const a in DEF_KEYS)if(Array.isArray(s.keys[a])&&s.keys[a].length)m.keys[a]=s.keys[a].map(String);
   if(s&&s.pad&&s.pad.lift==null&&s.pad.power===6)delete s.pad.power;   // an old map: L2 was the power key, it is the lift now
+  if(s&&s.pad&&s.pad.stance===7&&s.pad.tactic===10&&['up','down','left','right'].every((a,i)=>s.pad[a]===12+i))for(const a of ['up','down','left','right','stance','tactic'])delete s.pad[a];   // the old defaults: the d-pad moved
   if(s&&s.pad)for(const a in DEF_PAD)if(Number.isInteger(s.pad[a]))m.pad[a]=s.pad[a];
   KEYMAP[0]=m;   // v1 (the old W A S D layout) is ignored: every computer gets the new defaults once
 }
@@ -4263,13 +4269,28 @@ function bindPad(a,btn){const m=KEYMAP[0].pad;for(const b in m)if(m[b]===btn)m[b
 const keyName=c=>c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):
   ({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Shift',ShiftRight:T('Shift δεξί'),Space:'Space',Escape:'Esc',Enter:'Enter',
     Tab:'Tab',ControlLeft:'Ctrl',ControlRight:T('Ctrl δεξί'),AltLeft:'Alt',Backspace:'Backspace'})[c]||c.replace('Numpad','Num ');
-const padSlots=()=>{try{return navigator.getGamepads?[...navigator.getGamepads()].slice(0,4):[]}catch(e){return []}};   // by the browser's place, so a controller that drops out does not hand its man to the next one
+// a controller the browser has no table for (mapping ''), with the common 16 buttons (A B C X Y Z L1 R1 L2 R2 …) and the d-pad on axes 6 / 7: into the standard order. shortcut: only this layout, add another when someone brings one
+const STD_RAW=[0,1,3,4,6,7,8,9,10,11,13,14];
+let PADMAP={};   // the maps made by controller.html, one per controller id: b[standard button] and x[standard axis] = ['b', button] or ['a', axis, direction]
+const loadPadMap=()=>{const m=store.get('soccer-pad-v1');PADMAP=m&&typeof m==='object'?m:{}};
+addEventListener('storage',e=>{if(e.key==='soccer-pad-v1')loadPadMap()});   // made in another tab while the game is open
+function stdPad(p){
+  const M=p&&PADMAP[p.id];
+  if(M&&Array.isArray(M.b)&&Array.isArray(M.x)){const val=h=>!h?0:h[0]==='b'?(p.buttons[h[1]]?Math.max(p.buttons[h[1]].value,+p.buttons[h[1]].pressed):0):(p.axes[h[1]]||0)*h[2];
+    return {index:p.index,id:p.id,connected:p.connected,mapping:'standard',axes:[0,1,2,3].map(i=>val(M.x[i])),buttons:[...Array(17)].map((_,i)=>{const v=clamp(val(M.b[i]),0,1);return {pressed:v>.5,value:v}})}}
+  if(!p||p.mapping==='standard'||p.buttons.length!==16||p.axes.length!==8)return p;
+  const ax=p.axes,on=v=>({pressed:v,value:v?1:0}),bt=STD_RAW.map(i=>p.buttons[i]);
+  if(ax[5]>.2)bt[6]=on(true);if(ax[4]>.2)bt[7]=on(true);   // triggers that only move their axis
+  return {index:p.index,id:p.id,connected:p.connected,mapping:'standard',axes:[ax[0],ax[1],ax[2],ax[3]],buttons:bt.concat([on(ax[7]<-.5),on(ax[7]>.5),on(ax[6]<-.5),on(ax[6]>.5),p.buttons[12]])};
+}
+const padSlots=()=>{try{return navigator.getGamepads?[...navigator.getGamepads()].slice(0,4).map(stdPad):[]}catch(e){return []}};   // by the browser's place, so a controller that drops out does not hand its man to the next one
 const padList=()=>padSlots().filter(Boolean);
 // the people: 0 = the keyboard (and touch), 1–4 = the controllers. The keyboard's person alone in the match also plays with any controller: whichever they touch
 const alone=()=>{const u=users();return !u.length||u.length===1&&u[0]===0},padUser=i=>alone()?0:i+1;
 const padOn=(pad,b)=>!!(pad&&pad.buttons[b]&&(pad.buttons[b].pressed||pad.buttons[b].value>.5));
 const down={},TOUCH={},TAPS=[];
 let joy=null,VPAD={},BOT=null,botT=0,botA=null;
+const padFree=b=>!Object.values(KEYMAP[0].pad).includes(b);
 function readInputs(){
   const slots=padSlots(),solo=alone(),m=KEYMAP[0];
   const read=(i,pads)=>{const raw={},kb=i===0;
@@ -4283,7 +4304,7 @@ function readInputs(){
     const kq=kb&&m.keys.q.some(c=>down[c]);   // keyboard Q: change player and, with the ball, the lift (pad: L1 change, L2 lift)
     INPUT[i]={x,y,sprint:j('sprint','sprint'),change:j('q','change'),lift:!!(raw.lift||kq||v.lift||kb&&TOUCH.q),trick:!!(raw.trick||v.trick),pass:j('e','pass'),chase:j('e','chase'),shoot:j('f','shoot'),
       chase2:j('f','chase2'),cross:j('c','cross'),slide:j('c','slide'),through:j('r','through'),
-      push:!!v.push,stance:!!(raw.stance||v.stance),pause:!!raw.pause};
+      push:!!v.push,stance:!!(raw.stance||v.stance),stUp:m.pad.stance===12&&pads.some(p=>padOn(p,12)),stDn:m.pad.stance===12&&padFree(13)&&pads.some(p=>padOn(p,13)),pause:!!raw.pause};
   };
   read(0,solo?slots.filter(Boolean):[]);
   for(const u of users())if(u>0&&u<5)read(u,slots[u-1]?[slots[u-1]]:[]);   // unplugged: nothing pressed
@@ -4356,7 +4377,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()
 addEventListener('gamepaddisconnected',e=>{if(G&&(teamOf(e.gamepad.index+1)||alone()))autoPause()});   // a controller of someone who plays: the match waits
 function autoPause(){if(TEST||!G||mode!=='match'||G.paused||UI.cur||G.phase==='end'||G.practice)return;pauseGame(0)}   // the user, 2026-12-20: the match must never play on while he is away (another window, another tab)
 function hintText(){   // one short line: the keys of the match (the pad's buttons when one is connected)
-  const m=KEYMAP[0],pad=padList().length>0,k=a=>pad?T(PAD_N[m.pad[a]]):keyName(m.keys[a][0]),S={e:'πάσα',f:'σουτ',c:'σέντρα',r:'κάθετη',q:'αλλαγή',sprint:'τρέξιμο',stance:'στρατηγική',pause:'παύση'},mv=['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join('');
+  const m=KEYMAP[0],pad=padList().length>0,k=a=>pad?padName(a):keyName(m.keys[a][0]),S={e:'πάσα',f:'σουτ',c:'σέντρα',r:'κάθετη',q:'αλλαγή',sprint:'τρέξιμο',stance:'στρατηγική',pause:'παύση'},mv=['up','left','down','right'].map(a=>keyName(m.keys[a][0])).join('');
   return (pad?T('Μοχλός: κίνηση'):T('Κίνηση: ')+(mv==='↑←↓→'?T('βελάκια'):mv+T(' ή βελάκια')))+Object.keys(S).map(a=>' · '+k(a)+' '+T(S[a])).join('');
 }
 
@@ -4458,10 +4479,10 @@ function useTac(t,n){
   return T('Τακτική ')+(n+1)+': '+s.form+' · '+T(STANCE[s.stance][0])+(ok?'':T(' (δεν φτάνουν οι αλλαγές: άλλαξε μόνο το σχήμα)'));
 }
 // in a match: the next saved slot after the current one, empty ones skipped; the CPU never calls this
-function nextTac(t){
+function nextTac(t,d=1){   // d -1: the one before
   if(!t||!G||G.practice||G.phase==='end'||G.phase==='pens')return;
-  const c=t.tSlot==null?-1:t.tSlot;
-  for(let i=1;i<=3;i++){const n=(c+i)%3;if(tacOf(t,n)){G.msg=useTac(t,n);G.msgT=2;return}}
+  const c=t.tSlot==null?(d>0?-1:3):t.tSlot;
+  for(let i=1;i<=3;i++){const n=(c+d*i+6)%3;if(tacOf(t,n)){G.msg=useTac(t,n);G.msgT=2;return}}
 }
 const optSummary=()=>[T(LEVELS[OPT.level]),MINS[OPT.mins]+T(' λεπτά'),T(RULES[OPT.rules]).toLowerCase(),OPT.subs?T('αλλαγές χωρίς όριο'):T('3 αλλαγές')].join(' · ');
 function matchOpts(){return {rules:OPT.rules,offside:OPT.offside===0,offLine:OPT.offLine===0,cards:OPT.cards===0,level:OPT.level,mins:MINS[OPT.mins],
@@ -4649,20 +4670,20 @@ const KEY_SVG=(()=>{let h='';const k=(c,x,y,w,t)=>{h+='<g data-k="'+c+'"><rect x
   k('ShiftLeft',0,90,68,'Shift');'ZXCVBNM'.split('').forEach((c,i)=>k('Key'+c,72+i*30,90,26,c));k('ShiftRight',282,90,60,'Shift');k('Space',96,120,150,'Space');
   k('ArrowUp',408,90,26,'↑');k('ArrowLeft',378,120,26,'←');k('ArrowDown',408,120,26,'↓');k('ArrowRight',438,120,26,'→');
   return '<svg class="kb" viewBox="-2 -2 468 150" aria-hidden="true">'+h+'</svg>'})();
-const PAD_SVG=(()=>{const g=(b,x)=>'<g data-b="'+b+'">'+x+'</g>',c=(b,x,y,t)=>g(b,'<circle cx="'+x+'" cy="'+y+'" r="12"/><path class="m" d="'+t+'"/>'),
-    b=(n,x,y,w,h,t)=>g(n,'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6"/><text x="'+(x+w/2)+'" y="'+(y+h/2+4.5)+'">'+t+'</text>');
-  return '<svg class="pd" viewBox="0 0 320 196" aria-hidden="true">'+b(6,48,2,56,18,'L2')+b(7,216,2,56,18,'R2')+b(4,44,24,64,16,'L1')+b(5,212,24,64,16,'R1')+
+const padSVG=x=>{const g=(b,h)=>'<g data-b="'+b+'">'+h+'</g>',c=(b,cx,cy,t)=>g(b,'<circle cx="'+cx+'" cy="'+cy+'" r="12"/>'+(x?'<text x="'+cx+'" y="'+(cy+5)+'">'+PAD_X[b]+'</text>':'<path class="m" d="'+t+'"/>')),
+    b=(n,l,y,w,h,t)=>g(n,'<rect x="'+l+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6"/><text x="'+(l+w/2)+'" y="'+(y+h/2+4.5)+'">'+t+'</text>');
+  return '<svg class="pd" viewBox="0 0 320 196" aria-hidden="true">'+b(6,48,2,56,18,x?'LT':'L2')+b(7,216,2,56,18,x?'RT':'R2')+b(4,44,24,64,16,x?'LB':'L1')+b(5,212,24,64,16,x?'RB':'R1')+
     '<path class="bd" d="M74 44h172c34 0 48 22 56 62 8 42 14 84-14 86-22 2-30-26-46-44H78c-16 18-24 46-46 44-28-2-22-44-14-86 8-40 22-62 56-62Z"/><rect class="tp" x="118" y="52" width="84" height="42" rx="6"/>'+
     b(8,92,50,20,13,'')+b(9,208,50,20,13,'')+
     g(12,'<path d="M66 64h16v14l-8 8-8-8Z"/>')+g(13,'<path d="M66 118h16v-14l-8-8-8 8Z"/>')+g(14,'<path d="M47 83v16h14l8-8-8-8Z"/>')+g(15,'<path d="M101 83v16H87l-8-8 8-8Z"/>')+
     c(3,246,67,'M246 61l6 10h-12Z')+c(1,270,91,'M276 91a6 6 0 1 0-12 0a6 6 0 1 0 12 0Z')+c(0,246,115,'M241 110l10 10M251 110l-10 10')+c(2,222,91,'M217 86h10v10h-10Z')+
-    g(10,'<circle cx="118" cy="124" r="18"/><text x="118" y="129">L3</text>')+g(11,'<circle cx="202" cy="124" r="18"/><text x="202" y="129">R3</text>')+'</svg>'})();
+    g(10,'<circle cx="118" cy="124" r="18"/><text x="118" y="129">'+(x?'LS':'L3')+'</text>')+g(11,'<circle cx="202" cy="124" r="18"/><text x="202" y="129">'+(x?'RS':'R3')+'</text>')+'</svg>'};
 const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
   render(){
-    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+KGRP.map(l=>l.map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')).join('<div class="kgap"></div>')+btn('def',T('Προεπιλογή'),'krow')+'</div>'+
-      '<div class="kpic">'+PAD_SVG+KEY_SVG+'</div></div><p class="sum" id="ksay" aria-live="polite"></p>';
+    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+KGRP.map(l=>l.map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')).join('<div class="kgap"></div>')+btn('def',T('Προεπιλογή'),'krow')+btn('learn',T('Μάθε τον μοχλό'),'krow')+'</div>'+
+      '<div class="kpic">'+padSVG(xbPad())+KEY_SVG+'</div></div><p class="sum" id="ksay" aria-live="polite"></p>';
     onClicks(this.el,{k:a=>{this.sel=a;this.wait={a,seen:padSnap()};this.light()},
-      def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();this.done(1)},back:()=>this.back()});
+      def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();this.done(1)},learn:()=>open('controller.html'),back:()=>this.back()});
     this.el.querySelectorAll('[data-id^="k:"]').forEach(b=>b.onfocus=()=>{const a=b.dataset.id.slice(2);if(this.wait&&this.wait.a!==a)this.wait=null;this.sel=a;this.light()});
     this.el.querySelectorAll('.kpic g').forEach(g=>g.onclick=()=>{const {k,b}=g.dataset,m=KEYMAP[0];
       if(this.wait){if(k==='Escape')return this.done();if(k)bindKey(this.wait.a,k);else bindPad(this.wait.a,+b);return this.done(1)}
@@ -4670,9 +4691,9 @@ const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
     this.light();
   },
   light(){const m=KEYMAP[0],a=this.sel,w=!!this.wait,ks=m.keys[a],pb=m.pad[a];
-    this.el.querySelectorAll('.kpic g').forEach(g=>g.setAttribute('class',(g.dataset.k?ks.includes(g.dataset.k):+g.dataset.b===pb)?w?'on w':'on':''));
+    this.el.querySelectorAll('.kpic g').forEach(g=>g.setAttribute('class',(g.dataset.k?ks.includes(g.dataset.k):+g.dataset.b===(pb<0?/^(up|down|left|right)$/.test(a)?10:-1:pb))?w?'on w':'on':''));
     this.el.querySelectorAll('.krow').forEach(b=>b.classList.toggle('sel',b.dataset.id==='k:'+a));
-    $('ksay').innerHTML=w?'<b>'+T(KSH[a])+':</b> '+T('πάτα το κουμπί ή το πλήκτρο που θέλεις')+' · '+T('Esc: άκυρο'):'<b>'+T(ACTS.find(x=>x[0]===a)[1])+'</b> · '+(ks.length?esc(ks.map(keyName).join(' / '))+' · ':'')+esc(T(PAD_N[pb])||T('κουμπί ')+pb)+' · '+T('Enter: άλλαξέ το')},
+    $('ksay').innerHTML=w?'<b>'+T(KSH[a])+':</b> '+T('πάτα το κουμπί ή το πλήκτρο που θέλεις')+' · '+T('Esc: άκυρο'):'<b>'+T(ACTS.find(x=>x[0]===a)[1])+'</b> · '+(ks.length?esc(ks.map(keyName).join(' / '))+' · ':'')+esc(padName(a))+' · '+T('Enter: άλλαξέ το')},
   done(ok){this.wait=null;this.light();setHints();if(ok)$('ksay').insertAdjacentHTML('beforeend',' · <b>✓ '+T('Αποθηκεύτηκε σε αυτόν τον υπολογιστή')+'</b>')},
   onKey(e){
     if(!this.wait)return false;
@@ -4717,7 +4738,7 @@ function pollOne(p,i,dt){   // every controller works the menus, pauses, skips
   }else if(mode==='match'){const m=KEYMAP[0].pad;
     if(G.scene&&now.some((v,i)=>v&&!pv[i])){endScene();return}
     if(G.celeb&&G.celeb.t>1&&G.phaseT>.89&&(edge(0)||edge(1)||edge(2)||edge(3)))G.phaseT=.89;
-    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(padUser(i));else if(edge(m.tactic)&&teamOf(padUser(i)))nextTac(teamOf(padUser(i)))}
+    if(G.phase==='end'&&(edge(0)||edge(m.pause)))G.comp?compMatchOver():showMenu();else if(G.phase==='half'&&edge(0))G.phaseT=Math.min(G.phaseT,.01);else if(edge(m.pause))pauseGame(padUser(i));else if(edge(m.tactic)&&teamOf(padUser(i)))nextTac(teamOf(padUser(i)));else if(m.tactic===15&&padFree(14)&&edge(14)&&teamOf(padUser(i)))nextTac(teamOf(padUser(i)),-1)}
   if(now.some(Boolean))audio();   // a pad button is a gesture too
 }
 
@@ -5993,8 +6014,8 @@ function testV2(seed,out,fails){
   out.push('    Πάσα/κυνήγι στο J: '+(kOk?'ναι':'όχι')+', μετά από φόρτωση: '+(kKeep?'ναι':'όχι'));
   F(kOk&&kKeep,'η αλλαγή πλήκτρου δεν κρατήθηκε');
   // the drawing: the chosen action lights its key and its button; a click on a drawn button gives it to the action that waits, and it is kept
-  {const on=()=>[...keyScr.el.querySelectorAll('.kpic g.on')].map(g=>g.dataset.k||g.dataset.b).join(),l0=on();goTo('[data-id="k:f"]');const l1=on();key('Enter');keyScr.el.querySelector('g[data-b="7"]').dispatchEvent(new MouseEvent('click'));loadKeys();const pb=KEYMAP[0].pad;
-   out.push('    Σχέδιο: πάσα ανάβει '+l0+', σουτ '+l1+', κλικ στο R2: σουτ '+pb.f+', τακτική '+pb.stance);F(l0==='0,KeyJ'&&l1==='2,KeyA'&&pb.f===7&&pb.stance===2,'το σχέδιο χειριστηρίου δεν ανάβει ή δεν αλλάζει το κουμπί')}
+  {const on=()=>[...keyScr.el.querySelectorAll('.kpic g.on')].map(g=>g.dataset.k||g.dataset.b).join(),l0=on();goTo('[data-id="k:f"]');const l1=on();key('Enter');keyScr.el.querySelector('g[data-b="6"]').dispatchEvent(new MouseEvent('click'));loadKeys();const pb=KEYMAP[0].pad;
+   out.push('    Σχέδιο: πάσα ανάβει '+l0+', σουτ '+l1+', κλικ στο L2: σουτ '+pb.f+', σήκωμα '+pb.lift);F(l0==='0,KeyJ'&&l1==='2,KeyA'&&pb.f===6&&pb.lift===2,'το σχέδιο χειριστηρίου δεν ανάβει ή δεν αλλάζει το κουμπί')}
   KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();
   // «Ρυθμίσεις»: a value changed with keys survives a reload
   openOpts(menuScr);key('Enter');const lv0=game.options().level;key('ArrowRight');   // the first card, «Αγώνας», then its first row
@@ -6037,6 +6058,23 @@ function testV2(seed,out,fails){
     F(plain>100,'ο μοχλός δεν κινεί τον παίκτη');F(spr&&fast>plain+20,'το R1 δεν κάνει σπριντ');
     game.start({level:1,mins:3,seed,auto:true});padPrev=[];pollPad(1/60);press(9,true);pollPad(1/60);press(9,false);pollPad(1/60);
     padRes.push('Start: '+(G.paused?'παύση':'ΤΙΠΟΤΑ'));F(!!G.paused,'το Start δεν έκανε παύση');resumeGame();
+    // a controller without a table (the user's, 2026-12-24): every raw button and the d-pad reach their standard place
+    {const raw={index:0,connected:true,mapping:'',axes:[0,0,0,0,-1,-1,0,0],buttons:[...Array(16)].map(()=>({pressed:false,value:0}))},bad=[],got=()=>stdPad(raw).buttons.map((x,i)=>x.pressed?i:-1).filter(i=>i>=0).join();
+      if(got()!=='')bad.push('ήρεμο → '+got());
+      [[0,0],[1,1],[3,2],[4,3],[6,4],[7,5],[8,6],[9,7],[10,8],[11,9],[13,10],[14,11],[12,16]].forEach(([r,s])=>{raw.buttons[r]={pressed:true,value:1};if(got()!==String(s))bad.push(r+' → '+got());raw.buttons[r]={pressed:false,value:0}});
+      [[7,-1,12],[7,1,13],[6,-1,14],[6,1,15],[5,1,6],[4,1,7]].forEach(([x,v,s])=>{const o=raw.axes[x];raw.axes[x]=v;if(got()!==String(s))bad.push('άξονας '+x+' → '+got());raw.axes[x]=o});
+      // a map made by controller.html wins, for this controller only
+    {const q={index:0,id:'x',connected:true,mapping:'',axes:[0,0,.8],buttons:[...Array(9)].map((_,i)=>({pressed:i===8,value:i===8?1:0}))},k=PADMAP;PADMAP={x:{b:[['b',8],['a',2,1],['a',2,-1]],x:[['a',2,-1]]}};const s=stdPad(q);PADMAP=k;
+      if(s.buttons.map(b=>+b.pressed).slice(0,3).join()!=='1,1,0'||s.axes[0]!==-.8||stdPad(q)!==q)bad.push('χάρτης της σελίδας')}
+    padRes.push('άγνωστος μοχλός: '+(bad.length?bad.join(', '):'σωστή σειρά'));F(!bad.length,'μοχλός χωρίς πίνακα: '+bad.join(', '))}
+    // the names: A B X Y for an Xbox-like controller, the shapes for a Sony one; a map saved with the old defaults gets the d-pad tactics, a changed one stays
+    {const k0=KEYMAP[0],v=localStorage.getItem('soccer-keys-v2');KEYMAP[0]={keys:k0.keys,pad:Object.assign({},DEF_PAD)};pad.id='Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e)';const x=hintText();show(keyScr);const dx=keyScr.el.querySelector('.pd').textContent;
+      pad.id='Sony Interactive Entertainment Wireless Controller (STANDARD GAMEPAD Vendor: 054c)';const s=hintText();show(null);
+      const old={up:12,down:13,left:14,right:15,q:4,lift:6,trick:11,e:0,f:2,c:1,r:3,sprint:5,stance:7,tactic:10,pause:9},load=o=>{store.set('soccer-keys-v2',{keys:{},pad:o});loadKeys();return KEYMAP[0].pad};
+      const mig=load(old),m1=mig.stance===12&&mig.tactic===15&&mig.up===-1,own=load(Object.assign({},old,{stance:8})),m2=own.stance===8&&own.up===12;
+      KEYMAP[0]=k0;v==null?localStorage.removeItem('soccer-keys-v2'):localStorage.setItem('soccer-keys-v2',v);
+      const nx=['A πάσα','X σουτ','B σέντρα','Y κάθετη'].every(w=>x.includes(w))&&/LT.*RT.*LB.*RB.*Y.*B.*A.*X/.test(dx),ns=['Χ πάσα','Τετράγωνο σουτ','Κύκλος σέντρα','Τρίγωνο κάθετη'].every(w=>s.includes(w));
+      padRes.push('ονόματα Xbox '+(nx?'ναι':'ΟΧΙ')+', PlayStation '+(ns?'ναι':'ΟΧΙ')+', παλιός χάρτης '+(m1&&m2?'ναι':'ΟΧΙ'));F(nx&&ns,'λάθος ονόματα κουμπιών: '+x+' | '+dx+' | '+s);F(m1&&m2,'ο παλιός χάρτης του μοχλού δεν πέρασε στον νέο')}
   }finally{navigator.getGamepads=orig}
   out.push('    Χειριστήριο: '+padRes.join(' · '));
   // 'runner' over 4 seeds
@@ -6452,13 +6490,13 @@ function testV5a(seed,out,fails){
      ' · αντίπαλος στα 15 px '+(1-press.acc).toFixed(2)+' · με φόρα δύναμη '+run.pw.toFixed(2));
    F(feet.pw<base.pw*.85,'σουτ με την μπάλα κάτω από τα πόδια δεν είναι πιο αδύναμο');F(1-turn.acc>=3*X,'σουτ με γύρισμα 150° δεν είναι πολύ πιο άστοχο');
    F(1-press.acc>=1.6*X,'σουτ με αντίπαλο κολλητά δεν είναι πιο άστοχο');F(run.pw>base.pw,'το σουτ με φόρα δεν είναι πιο δυνατό')}
-  // the stance strip: R2 (pad) and key 1 go round the five stages
+  // the stance strip: key 1 goes round the five stages; the d-pad goes up and down and stops at the ends
   {game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0],s0=t.stance;
    key('Digit1');simStep(1/60);key('Digit1','keyup');simStep(1/60);const k1=t.stance;
-   const real=navigator.getGamepads;let b7=false;const pad={axes:[0,0],buttons:Array.from({length:17},(_,i)=>({get pressed(){return i===7&&b7},get value(){return i===7&&b7?1:0}}))};
-   navigator.getGamepads=()=>[pad];const seen=[];for(let i=0;i<5;i++){b7=true;simStep(1/60);b7=false;simStep(1/60);seen.push(t.stance+1)}navigator.getGamepads=real;
-   out.push('    Τακτική: αρχή '+(s0+1)+', πλήκτρο 1 → '+(k1+1)+', R2 πέντε φορές → '+seen.join(', '));
-   F(k1===(s0+1)%5,'το πλήκτρο 1 δεν ανεβάζει την τακτική');F(seen.join()===[1,2,3,4,5].map(i=>(k1+i)%5+1).join(),'το R2 δεν ανεβάζει την τακτική ή δεν γυρίζει από το 5 στο 1')}
+   const real=navigator.getGamepads;let b7=-1;const pad={axes:[0,0],buttons:Array.from({length:17},(_,i)=>({get pressed(){return i===b7},get value(){return i===b7?1:0}}))};
+   navigator.getGamepads=()=>[pad];const seen=[];for(const b of [12,12,12,12,12,13,13,13,13,13]){b7=b;simStep(1/60);b7=-1;simStep(1/60);seen.push(t.stance+1)}navigator.getGamepads=real;
+   out.push('    Τακτική: αρχή '+(s0+1)+', πλήκτρο 1 → '+(k1+1)+', σταυρός πέντε πάνω, πέντε κάτω → '+seen.join(', '));
+   F(k1===(s0+1)%5,'το πλήκτρο 1 δεν ανεβάζει την τακτική');F(seen.join()===[1,2,3,4,5].map(i=>Math.min(5,k1+1+i)).concat([4,3,2,1,1]).join(),'ο σταυρός του μοχλού δεν ανεβοκατεβάζει την τακτική')}
   // what each stage does: back line and forwards with and without the ball, time to move up 300 px, width
   {const rows=[],ups=[];let past1=0,n1=0,line5=null;
    for(let s=1;s<=5;s++){{game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;G.teams[0].human=null;game.stance(s,0);game.stance(3,1);
@@ -6557,13 +6595,13 @@ function testTac(seed,out,fails){
   slot(2,forms[1],1);game.tactic(1);const two=t.form===forms[1]&&t.stance===1&&t.lineup.join()===TACS[t.ti][0].lineup.join()&&t.subsLeft===1;
   out.push('    Όριο αλλαγών: 4 νέοι → '+(over?'μόνο σχήμα, «'+om+'»':'ΛΑΘΟΣ')+' · 2 νέοι → '+(two?'έγιναν, μένει 1 αλλαγή':'ΛΑΘΟΣ'));
   F(over,'τακτική πάνω από το όριο αλλαγών δεν άλλαξε μόνο σχήμα και τακτική');F(two,'τακτική με δύο νέους δεν μέτρησε δύο αλλαγές');
-  // pad L3 (button 10) does what key 2 does
+  // d-pad right does what key 2 does, left goes back
   TACS[t.ti]=[{form:forms[0],stance:0,defence:0,lineup:t.lineup.slice()},null,{form:forms[2],stance:4,defence:1,lineup:t.lineup.slice()}];game.tactic(1);
-  const real=navigator.getGamepads;let b10=false;const pad={axes:[0,0],buttons:Array.from({length:17},(_,i)=>({get pressed(){return i===10&&b10},get value(){return i===10&&b10?1:0}}))};
+  const real=navigator.getGamepads;let b10=-1;const pad={axes:[0,0],buttons:Array.from({length:17},(_,i)=>({get pressed(){return i===b10},get value(){return i===b10?1:0}}))};
   navigator.getGamepads=()=>[pad];padPrev=[];const pseq=[];
-  try{for(let i=0;i<2;i++){b10=true;pollPad(1/60);b10=false;pollPad(1/60);pseq.push(t.tSlot+1+(t.form===forms[t.tSlot]?'':'!'))}}finally{navigator.getGamepads=real}
-  out.push('    L3 στο χειριστήριο: 1→'+pseq.join('→')+', state().tacticSlot '+game.state().tacticSlot);
-  F(pseq.join()==='3,1'&&game.state().tacticSlot===1,'το L3 του χειριστηριού δεν κάνει ό,τι το πλήκτρο 2');
+  try{for(const b of [15,15,14,14]){b10=b;pollPad(1/60);b10=-1;pollPad(1/60);pseq.push(t.tSlot+1+(t.form===forms[t.tSlot]?'':'!'))}}finally{navigator.getGamepads=real}
+  out.push('    Σταυρός δεξιά, δεξιά, αριστερά, αριστερά: 1→'+pseq.join('→')+', state().tacticSlot '+game.state().tacticSlot);
+  F(pseq.join()==='3,1,3,1'&&game.state().tacticSlot===1,'ο σταυρός του μοχλού δεν αλλάζει την αποθηκευμένη τακτική');
   TACS=JSON.parse(keep);saveTacs();
 }
 function testV5b(seed,out,fails){
@@ -7535,13 +7573,13 @@ function testC(seed,out,fails){
   out.push('    '+r.join('\n    '));
 }
 
-loadKeys();loadOpts();document.title=T('Ποδόσφαιρο');document.documentElement.lang=LANG?'en':'el';document.body.classList.toggle('touch',!!(window.TouchControls&&TouchControls.isTouch));layout();
+loadKeys();loadPadMap();loadOpts();document.title=T('Ποδόσφαιρο');document.documentElement.lang=LANG?'en':'el';document.body.classList.toggle('touch',!!(window.TouchControls&&TouchControls.isTouch));layout();
 if(TEST){show(null);runTest()}
 else{
   showMenu();setHints();
   let last=performance.now(),pads=0;
   addEventListener('resize',()=>{layout();if(UI.cur)rerender(UI.cur)});   // resizing or rotating: the match goes on, everything re-lays out
-  addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr)rerender(menuScr)});
+  addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr||UI.cur===keyScr&&!keyScr.wait)rerender(UI.cur)});
   const frame=now=>{
     requestAnimationFrame(frame);   // first: a frame that fails must not stop the match
     const el=Math.min(.1,Math.max(0,(now-last)/1000)),w0=performance.now();last=now;

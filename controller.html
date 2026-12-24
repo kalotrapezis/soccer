@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Μάθε τον μοχλό</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0f2a1a;color:#fff;font:20px/1.4 Verdana,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px;text-align:center}
+h1{font-size:24px;margin:0}#see{background:#17402a;border:2px solid #3f7a57;border-radius:10px;padding:8px 16px;max-width:900px}#see.no{background:#5a3a00;border-color:#ffb52e}
+#ask{font-size:34px;font-weight:bold;color:#ffe14d;min-height:48px}svg{width:min(620px,94vw);height:auto}
+svg *{vector-effect:non-scaling-stroke}.bd{fill:#e9eef0;stroke:#111;stroke-width:2}g rect,g circle,g path{fill:#2d3b44;stroke:#111;stroke-width:1.5}g text{fill:#fff;font:bold 12px Verdana,sans-serif;text-anchor:middle}
+g.ok rect,g.ok circle,g.ok path{fill:#1f8f46}g.now rect,g.now circle,g.now path{fill:#ffe14d}g.now text{fill:#111}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}button,a.b{font:inherit;color:#111;background:#ffe14d;border:2px solid #111;border-radius:10px;padding:8px 16px;cursor:pointer;text-decoration:none}button:focus,a.b:focus{outline:4px solid #fff}
+#raw{font:15px/1.4 monospace;color:#cfe3d2;min-height:22px}textarea{width:min(900px,94vw);height:110px;font:14px monospace;background:#0a1d12;color:#fff;border:2px solid #3f7a57;border-radius:8px;padding:8px}[hidden]{display:none!important}
+</style></head><body>
+<h1>Μάθε τον μοχλό</h1>
+<div id="see" class="no" role="status"></div>
+<div id="ask" aria-live="polite"></div>
+<div id="pic"></div>
+<div id="raw"></div>
+<div class="row"><button id="back">← Πίσω</button><button id="skip">Δεν το έχει →</button><button id="again">Από την αρχή</button></div>
+<div id="end" hidden><p>Αν κάτι δεν πάει καλά, αντίγραψε αυτό και δώσ' το στον Claude:</p><textarea id="txt" readonly></textarea><div class="row" style="margin-top:10px"><button id="copy">Αντιγραφή</button><a class="b" id="play" href="index.html">Στο παιχνίδι</a></div></div>
+<script>
+// one button at a time: the page asks, the person presses, the raw button or axis is kept. The game reads the result (stdPad in index.html).
+const $=i=>document.getElementById(i),KEY='soccer-pad-v1';
+// [name, what it asks, standard place]: b = button, x = axis (press it to the right / down)
+const STEPS=[['A','Πάτα το A','b',0],['B','Πάτα το B','b',1],['X','Πάτα το X','b',2],['Y','Πάτα το Y','b',3],['LB','Πάτα το πάνω αριστερό (LB)','b',4],['RB','Πάτα το πάνω δεξί (RB)','b',5],
+  ['LT','Πάτα την αριστερή σκανδάλη (LT)','b',6],['RT','Πάτα τη δεξιά σκανδάλη (RT)','b',7],['Back','Πάτα το μικρό αριστερό κουμπί (Back)','b',8],['Start','Πάτα το μικρό δεξί κουμπί (Start)','b',9],
+  ['↑','Πάτα το βελάκι πάνω','b',12],['↓','Πάτα το βελάκι κάτω','b',13],['←','Πάτα το βελάκι αριστερά','b',14],['→','Πάτα το βελάκι δεξιά','b',15],
+  ['L→','Σπρώξε το αριστερό joystick δεξιά','x',0],['L↓','Σπρώξε το αριστερό joystick κάτω','x',1],['LS','Πάτα προς τα μέσα το αριστερό joystick','b',10],
+  ['R→','Σπρώξε το δεξί joystick δεξιά','x',2],['R↓','Σπρώξε το δεξί joystick κάτω','x',3],['RS','Πάτα προς τα μέσα το δεξί joystick','b',11]];
+const g=(b,h)=>'<g data-b="'+b+'">'+h+'</g>',c=(b,x,y,r,t)=>g(b,'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/><text x="'+x+'" y="'+(y+4.5)+'">'+t+'</text>'),r=(b,x,y,w,h,t)=>g(b,'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6"/><text x="'+(x+w/2)+'" y="'+(y+h/2+4.5)+'">'+t+'</text>');
+$('pic').innerHTML='<svg viewBox="0 0 320 196" role="img" aria-label="Ο μοχλός με το κουμπί που θέλουμε κίτρινο">'+r(6,48,2,56,18,'LT')+r(7,216,2,56,18,'RT')+r(4,44,24,64,16,'LB')+r(5,212,24,64,16,'RB')+
+  '<path class="bd" d="M74 44h172c34 0 48 22 56 62 8 42 14 84-14 86-22 2-30-26-46-44H78c-16 18-24 46-46 44-28-2-22-44-14-86 8-40 22-62 56-62Z"/>'+r(8,118,58,36,14,'Back')+r(9,166,58,36,14,'Start')+
+  g(12,'<path d="M66 64h16v14l-8 8-8-8Z"/>')+g(13,'<path d="M66 118h16v-14l-8-8-8 8Z"/>')+g(14,'<path d="M47 83v16h14l8-8-8-8Z"/>')+g(15,'<path d="M101 83v16H87l-8-8 8-8Z"/>')+
+  c(3,246,67,12,'Y')+c(1,270,91,12,'B')+c(0,246,115,12,'A')+c(2,222,91,12,'X')+c(10,118,124,18,'L')+c(11,202,124,18,'R')+'</svg>';
+let at=0,got=[],pad=null,base=null,wait=true,cand=null,since=0,done=false;
+const pads=()=>[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean),down=p=>p.buttons.map((b,i)=>b.pressed||b.value>.5?i:-1).filter(i=>i>=0);
+const place=s=>s[2]==='b'?s[3]:s[3]<2?10:11;
+function paint(){
+  document.querySelectorAll('g[data-b]').forEach(e=>{const b=+e.dataset.b,now=!done&&place(STEPS[at])===b;e.setAttribute('class',now?'now':STEPS.some((s,i)=>got[i]&&place(s)===b)?'ok':'')});
+  $('ask').textContent=done?'Έτοιμο! Το παιχνίδι ξέρει τον μοχλό σου.':(at+1)+' / '+STEPS.length+' · '+STEPS[at][1];$('end').hidden=!done;$('skip').disabled=done}
+function go(n){at=Math.max(0,n);done=at>=STEPS.length;if(done){at=STEPS.length-1;save()}wait=true;cand=null;paint();if(done)$('play').focus()}
+function save(){
+  const m={b:Array(16).fill(null),x:Array(4).fill(null)};STEPS.forEach((s,i)=>{if(got[i])m[s[2]][s[3]]=got[i]});
+  if(pad){let all={};try{all=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}all[pad.id]=m;try{localStorage.setItem(KEY,JSON.stringify(all))}catch(e){$('ask').textContent='Ο browser δεν με αφήνει να το κρατήσω.'}}
+  $('txt').value=(pad?pad.id+' | mapping "'+pad.mapping+'" | '+pad.buttons.length+' κουμπιά, '+pad.axes.length+' άξονες\n':'κανένας μοχλός\n')+STEPS.map((s,i)=>s[0]+': '+(got[i]?got[i].join(' '):'–')).join(' · ')}
+// the raw thing that is pressed now: ['b', button] or ['a', axis, direction]
+function pressed(p){
+  const s=STEPS[at],b=down(p).filter(i=>!base.b.includes(i));if(b.length&&s[2]==='b')return ['b',b[0]];
+  let best=null,m=.5;p.axes.forEach((v,i)=>{const d=v-base.a[i],trig=s[3]===6||s[3]===7;if(Math.abs(d)>m&&Math.abs(v)>.5&&!(s[2]==='b'&&trig&&v<0)){m=Math.abs(d);best=['a',i,Math.sign(v)]}});return best}
+function look(){
+  const all=pads();pad=all.find(p=>down(p).length)||all.find(p=>pad&&p.index===pad.index)||all[0]||null;
+  $('see').className=pad?'':'no';$('see').textContent=pad?'Βλέπω: '+pad.id:'Δεν βλέπω μοχλό ακόμα. Πάτα ένα οποιοδήποτε κουμπί του. Αν δεν αλλάξει τίποτα, βγάλε και ξαναβάλε το καλώδιο.';
+  if(!pad){base=null;return}
+  const d=down(pad),t=performance.now();$('raw').textContent='κουμπιά: '+(d.join(' ')||'–')+' · άξονες: '+pad.axes.map(v=>v.toFixed(1)).join(' ');
+  if(!base||base.i!==pad.index){if(!d.length)base={i:pad.index,b:[],a:[...pad.axes]};return}
+  if(done)return;
+  if(wait){   // everything let go before the next one; a trigger may rest at −1 after its first press
+    const still=!d.length&&pad.axes.every((v,i)=>Math.abs(v-base.a[i])<.3||v<-.9&&at>0&&(STEPS[at-1][3]===6||STEPS[at-1][3]===7)&&STEPS[at-1][2]==='b');
+    if(!still)since=t;else if(t-since>150){base={i:pad.index,b:[],a:[...pad.axes]};wait=false}return}
+  const h=pressed(pad),k=h&&h.join();if(!h){cand=null;return}
+  if(cand!==k){cand=k;since=t;return}
+  if(t-since>90){got[at]=h;since=t;go(at+1)}   // held a moment: not a tremble
+}
+$('back').onclick=()=>go(done?STEPS.length-1:at-1);$('skip').onclick=()=>{got[at]=null;go(at+1)};$('again').onclick=()=>{got=[];go(0)};
+$('copy').onclick=()=>{$('txt').select();(navigator.clipboard?navigator.clipboard.writeText($('txt').value):Promise.reject()).catch(()=>document.execCommand('copy')).then(()=>{$('copy').textContent='✓ Αντιγράφηκε'})};
+addEventListener('keydown',e=>{const k={ArrowLeft:'back',ArrowRight:'skip',Home:'again'}[e.code];if(k&&document.activeElement!==$('txt')&&!$(k).disabled){e.preventDefault();$(k).click()}});
+paint();setInterval(look,16);
+</script></body></html>

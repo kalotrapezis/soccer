@@ -2844,19 +2844,25 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   takes the full height; the buttons are big cards in two groups (the team's tabs, the page's actions). During a match
   the side actions are icons only so the row fits.
 
-## A controller the browser does not know (the user, 2026-12-24; not fixed yet)
+## Controllers: Xbox layout, unknown models, tactics on the d-pad (the user, 2026-12-24; done)
 
-The user plugged in a controller (Zikway HID gamepad, 3537:1041) and the game did not take it as one.
-
-- **Checked:** Linux sees it (js0, 16 buttons, 8 axes). Chrome 159 gives it to the page after the first button press, but with
-  `mapping: ''`: it has no table for this model. Tested with an imitation of it (same id and layout) in a headless Chrome.
-- **Ours:** `padSlots` hands every pad on as if it were `standard`. For this one the numbers differ:
-  A 0, B 1, X 3, Y 4, L1 6, R1 7, L2 8, R2 9, Select 10, Start 11, stick presses 13 / 14, and the d-pad is axes 6 / 7, not buttons.
-  So the left stick, A and B are right, and the rest do something else or nothing.
-- **Fix:** in `padSlots`, turn a pad with an empty mapping and this layout into the standard order, once, for the menus and the match.
-  Other unknown pads stay as now. Check with the imitation and then with the real one, by the user.
-- **Not known:** in which browser the user tried it, and whether a button was pressed first (no browser shows a pad before that).
-  The Firefox snap on this laptop has no permission for controllers.
+- **The user's controller** (GameSir T4N Lite as the user says; it shows itself as Zikway, 3537:1041; A B X Y): Linux sees it, Chrome gives it with `mapping: ''`. The game took every pad as
+  `standard`, so X, Y, the shoulders, Start and the d-pad were wrong. `stdPad` puts this layout (16 buttons, 8 axes) in order.
+  Pressed by the user and read from the device: A 0, B 1, X 3, Y 4, LB 6, RB 7. The user then played locally: it works.
+- **With its USB adapter:** the laptop shows «HID zk» (3537:2106) and no controller until the two have paired. Not the game's.
+  From its manual (doc.xiaoji.com, t4nlite): yellow light = Android mode, green = receiver mode. With the controller off, X + Home until the
+  green light flashes fast, and the button on the adapter; both lights then stay on.
+- **`controller.html`, «Μάθε τον μοχλό»** (the user's idea): asks for the buttons one by one and keeps a map for that controller id in
+  `soccer-pad-v1`; `stdPad` reads it first. For any other odd controller. A button in Πλήκτρα opens it. Greek only.
+- **Layout (the user):** A = ✕ pass, X = □ shot, B = ○ cross / tackle, Y = △ through. The names and the drawing follow the first
+  controller: shapes for a Sony one, A B X Y for the rest.
+- **D-pad = tactics:** ↑ more attacking, ↓ more defensive, stops at the ends; → ← the saved ones. Only the left stick moves.
+  Maps saved with the old defaults move over, changed ones stay.
+- **Free now:** R2 / RT, L3 and the right stick (its press is the trick key). What they do: the user's word.
+- **Two people:** two controllers of different makes, or the keyboard and a controller, checked with imitations, in opposite teams and in
+  the same one. With two different makes on, the names on the screen follow the first.
+- **Claude's own browser pane** also acts on the controller's buttons itself; play in an ordinary browser.
+- **Not checked:** a real PlayStation controller, and two real ones together.
 
 ## Going past a defender: tricks without a button (the user, 2026-12-24; not built, waits for their videos)
 
