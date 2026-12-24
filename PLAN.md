@@ -3147,6 +3147,15 @@ From the user's own three matches on «Μέτριο» (logs 0011, 0129, 1353) an
   return when the key is let go (9 of 10).
 
 ## The through ball: nobody runs on to it, and the mates do not open up (the user, 2026-12-24)
+**BUILT (2026-12-24), for a person's team only; the computer's team plays exactly as before.** Check: `testRun`.
+- **Through ball** (`kickTarget`, `thruCut`, `runsOn`, `chase`): the receiver sprints to the point and lets the ball roll past him; nobody stops it early. If an opponent cuts out the straight way, the ball goes to the nearest gap: up to 9 m to the
+  side, or a little shorter. No gap at all: he comes to meet it, as before. In the run of play (60 through balls, level Μέτριο): **to our man 14 → 24, still ours 2 s later 8 → 19**; 9 offside (was 5).
+- **Mates** (`openUp`, `makeRoom`): twice a second each looks for a spot with an open lane and no marker; whoever is within 8 m of the carrier's way in the next second leaves early.
+  Within 5 m of him: standing with the ball 70 % → 0 %; in play 42 % → 7 %. Nobody free ahead: 84 % → 63 % (**wanted 50 %, not reached**).
+- **The log** writes «κάθετη» and how far ahead of the man it was aimed.
+- **Still open:** the through ball is lost in 27 of 60, mostly when the man chosen is marked by two; choosing the other man in the cone when only he has a gap would help, but «the press picks the man» is the user's rule: ask first.
+  The block moving up with every pass was not built: measured, the team already moves up 20 m in the first 4 s.
+
 **What he means by «προωθημένη»** (the through ball, E / △): the ball goes ahead of the man, and **he runs by himself** to catch it, gets in front and scores. The person does not steer him there. Pressing hard means «farther ahead,
 let it go, so that he can run on to it». It does not mean «there are many men in front».
 
@@ -3179,6 +3188,11 @@ let it go, so that he can run on to it». It does not mean «there are many men 
 **Order:** 1 first (small, one place, and it is what spoils his game most), then 2.
 
 ## The ball knocked ahead: the arrow must not take him away from it (the user, 2026-12-24)
+**BUILT (2026-12-24)** (`human`, the `kOn` branch; check `testRun`): gets it back at every angle, both skills; then turns to the arrow; when an opponent takes it the arrow steers him at once.
+An arrow within 60° of the ball still bends his run a little: without that bend a good dribbler (85) lost the ball to a defender 72 times in 120 instead of 21 (`testV6` caught it).
+**Tests after the three changes (seed 7, 15 sections with a person's team):** 11 pass. At the edge: the 64 man's feint 20 % (limit 20–30) and the keeper's return, both as before; the CPU's shots on Εύκολο 4.4 (limit 4; 4.3 before);
+new: the CPU's fouls on a simple player just under .8 in 5 minutes (limit .8; 1.0 before, about ten fouls in the whole sample). Watch it in real matches: the user does not want few fouls.
+
 **His words:** when he opens the ball with the run key held, the man must not lose control of it «από το πουθενά». The person should not have to steer him to where the ball is going. The arrow may turn, but the man does not:
 he has to go to the ball. The order waits until he reaches it. **When he has lost the ball, we go back to normal.**
 
