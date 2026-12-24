@@ -5309,29 +5309,46 @@ if(!TEST&&window.TouchControls&&TouchControls.isTouch){
   TouchControls.requireLandscape();
   joy=TouchControls.joystick({anchorTo:cv,corner:'bl',size:150});
   tbtn=TouchControls.group();
-  [['f',14,14],['e',88,14],['c',162,14],['r',14,88],['q',88,88],['sprint',162,88]]
-    .forEach(([k,ix,iy])=>TB[k]=tbtn.button({label:'',anchorTo:cv,corner:'br',insetX:ix,insetY:iy,size:66,fontSize:12,
-      onDown:()=>{TOUCH[k]=true},onUp:()=>{TOUCH[k]=false}}));
+  // [button, colour, centre from the bottom right corner x, y, diameter], in sizes of the pass button: the pad's diamond (pass below, shot left, cross right, through above), the bigger the more it is used
+  const u=clamp(Math.min(innerWidth,innerHeight)*.155,76,132);
+  [['e','20,185,70',1.35,.6,1],['f','140,50,235',2.2,1.3,.92],['c','230,30,40',.5,1.3,.76],['r','245,195,0',1.35,1.8,.76],['q','25,110,245',.44,.45,.7],['sprint','250,115,0',2.4,.45,.74]]
+    .forEach(([k,rgb,x,y,d])=>{TB[k]=tbtn.button({label:'',anchorTo:cv,corner:'br',insetX:(x-d/2)*u,insetY:(y-d/2)*u,size:d*u,bg:`rgba(${rgb},.72)`,bgActive:`rgb(${rgb})`,
+      onDown:()=>{TOUCH[k]=true},onUp:()=>{TOUCH[k]=false}})});
 }
+// the symbols on the touch buttons (64×64, white): one per word of touchLabels
+const TBICON=(()=>{
+  const ball=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="none"/>`,l=d=>`<path d="${d}"/>`,
+    man=(x,y)=>ball(x,y,8)+`<path d="M${x-12} ${y+30}v-7a12 12 0 0 1 24 0v7z" fill="#fff" stroke="none"/>`;
+  const pass=ball(13,32,9)+l('M29 32H56M45 20L57 32L45 44'),cross=ball(11,48,8)+l('M15 34C22 8 46 8 53 40M41 33L54 44L60 28'),high=ball(32,51,9)+l('M32 35V9M19 21L32 8L45 21'),
+    run=l('M12 12L30 32L12 52M34 12L52 32L34 52'),head=ball(32,15,9)+`<circle cx="32" cy="42" r="14"/>`,
+    set='<circle cx="32" cy="32" r="22"/><path d="M32 22L42 29L38 41H26L22 29Z" fill="#fff"/>'+l('M32 22V11M42 29L52 26M38 41L44 50M26 41L20 50M22 29L12 26'),
+    goal=l('M7 53V13H57V53')+ball(32,40,11);
+  return {'Πάσα':pass,'Σουτ':goal,'Σέντρα':cross,'Κάθετη':ball(11,38,9)+ball(53,38,9)+l('M32 58V8M20 20L32 7L44 20'),'Ψηλά':high,'Τρέξιμο':run,'Όλοι μπροστά':run,
+    'Ρίξιμο':pass,'Βολέ':cross,'Κοντινή':ball(20,32,9)+l('M34 32H46M38 23L47 32L38 41'),'Κεφαλιά':head,'Στο τέρμα':goal,'Διώξιμο':high,
+    'Πίεση':'<g transform="translate(-10 -8) scale(1.3)">'+man(24,17)+ball(48,40,7)+'</g>','Διπλό':man(18,17)+man(46,17),'Τάκλιν':'<path d="M8 9H26V29L43 38V52H8Z" fill="#fff" stroke-width="4"/>'+ball(55,44,8),
+    'Έξοδος ΤΦ':l('M18 58V34L9 25M18 34V14M28 32V8M38 32V10M48 34V18M48 34V46L42 58H18'),'Αλλαγή':l('M10 22H52M41 10L53 22L41 34M54 44H12M23 32L11 44L23 56'),
+    set};
+})();
 const goalKickPush=r=>!!r&&(r.kind==='goalkick'||r.kind==='goal-kick')&&'pushed' in r&&!r.pushed;   // our goal kick before the push-up: the run key sends everyone up (once the engine has it)
 // what each touch button really does now: with the ball, defending, at our set piece, with the keeper's ball (read from human(), keeper(), setPiece())
 function touchLabels(){
-  const t=G&&teamOf(0),L={e:T('Πάσα'),f:T('Σουτ'),c:T('Σέντρα'),r:T('Κάθετη'),q:T('Ψηλά'),sprint:T('Τρέξιμο')},none={e:'—',f:'—',c:'—',r:'—',q:'—',sprint:'—'};
+  const t=G&&teamOf(0),L={e:'Πάσα',f:'Σουτ',c:'Σέντρα',r:'Κάθετη',q:'Ψηλά',sprint:'Τρέξιμο'},none={e:'—',f:'—',c:'—',r:'—',q:'—',sprint:'—'};
   if(!t||G.phase==='end'||G.phase==='half')return L;
   const b=G.ball,r=G.restart,kick=n=>Object.assign({},none,{e:n,f:n,c:n,r:n});
-  if(G.phase==='pens')return G.pen.kicker.team===t?Object.assign({},none,{f:T('Σουτ')}):none;   // our keeper: the stick dives
-  if(r&&r.team===t)return Object.assign(kick({freekick:T('Φάουλ'),ifreekick:T('Φάουλ'),corner:T('Κόρνερ'),throwin:T('Πλάγιο'),goalkick:T('Άουτ'),penalty:T('Πέναλτι')}[r.kind]||T('Εκτέλεση')),goalKickPush(r)?{sprint:T('Όλοι μπροστά')}:{});   // any kick key takes it
-  if(G.kickPending===t)return kick(T('Πάσα'));   // the kick-off: any kick key passes to the mate beside him
-  if(b.owner&&b.owner.gk&&!b.owner.feet&&b.owner.team===t)return Object.assign({},none,{e:T('Ρίξιμο'),c:T('Βολέ'),r:T('Κοντινή')});
+  if(G.phase==='pens')return G.pen.kicker.team===t?Object.assign({},none,{f:'Σουτ'}):none;   // our keeper: the stick dives
+  if(r&&r.team===t)return Object.assign(kick({freekick:'Φάουλ',ifreekick:'Φάουλ',corner:'Κόρνερ',throwin:'Πλάγιο',goalkick:'Άουτ',penalty:'Πέναλτι'}[r.kind]||'Εκτέλεση'),goalKickPush(r)?{sprint:'Όλοι μπροστά'}:{});   // any kick key takes it
+  if(G.kickPending===t)return kick('Πάσα');   // the kick-off: any kick key passes to the mate beside him
+  if(b.owner&&b.owner.gk&&!b.owner.feet&&b.owner.team===t)return Object.assign({},none,{e:'Ρίξιμο',c:'Βολέ',r:'Κοντινή'});
   if(!b.owner&&b.z>30&&game.state().aerial){const box=Math.abs(b.x-goalX(t))<PBD&&Math.abs(b.y-CY)<PBH;   // a high ball our man goes for (once the engine exposes it): headers
-    return Object.assign({},L,box?{e:T('Κεφαλιά'),f:T('Στο τέρμα'),c:T('Κεφαλιά')}:{e:T('Κεφαλιά'),f:T('Διώξιμο'),c:T('Διώξιμο')})}
+    return Object.assign({},L,box?{e:'Κεφαλιά',f:'Στο τέρμα',c:'Κεφαλιά'}:{e:'Κεφαλιά',f:'Διώξιμο',c:'Διώξιμο'})}
   if(ourBall(t))return L;   // ours (a team-mate's ball: the first-time kick when it arrives); Q held: the high versions
-  return {e:T('Πίεση'),f:T('Διπλό'),c:T('Τάκλιν'),r:T('Έξοδος ΤΦ'),q:T('Αλλαγή'),sprint:T('Τρέξιμο')};
+  return {e:'Πίεση',f:'Διπλό',c:'Τάκλιν',r:'Έξοδος ΤΦ',q:'Αλλαγή',sprint:'Τρέξιμο'};
 }
-function updateTouch(dt){   // new labels show once the state has been different for .25 s, so they never flicker
+function updateTouch(dt){   // new symbols show once the state has been different for .25 s, so they never flicker
   if(!tbtn)return;const n=touchLabels(),k=JSON.stringify(n);
   if(k===TL.key){TL.t=0;return}
-  if((TL.t+=dt)>=.25||TL.key==null){TL.key=k;TL.t=0;for(const a in TB)TB[a].textContent=n[a]}
+  if((TL.t+=dt)>=.25||TL.key==null){TL.key=k;TL.t=0;for(const a in TB){const w=n[a],b=TB[a];b.setAttribute('aria-label',w==='—'?'':T(w));b.style.opacity=w==='—'?.3:1;
+    b.innerHTML=w==='—'?'':`<svg viewBox="0 0 64 64" width="70%" height="70%" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;filter:drop-shadow(0 1px 2px #000a)">${TBICON[w]||TBICON.set}</svg>`}}
 }
 
 // ---------- remote control: window.game ----------

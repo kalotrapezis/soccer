@@ -3223,3 +3223,12 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
 - **Now:** the dive ends when the ball is his; he is down for 1 s, gets up through the clip and walks with the ball against his chest. Seen in pictures
   before and after; the check stands beside the one for the back pass («έπιασε πάσα πίσω»).
 - **Still so, by design:** while the long kick is being charged (key held) he stands still. If that feels like a plank too: let him walk while he charges.
+
+## Touch buttons: symbols, colours, size by importance (the user, 2026-12-25, playing on the tablet) — BUILT
+
+- He asked: symbols instead of words, some big and some small by importance, see-through, coloured (pass green, shot purple, cross red…), bigger: they
+  were 66 px whatever the screen, small on a tablet.
+- **Now:** pass 120 px on his tablet, shot 111, cross and through 91, run 89, high ball / change of man 84 (on a phone 76 to 53). Same places as the pad's four
+  buttons: pass below, shot left, cross right, through above. Through yellow, high blue, run orange. The symbol follows what the button does now
+  (defending: press, second man, tackle, keeper out, change); a button that does nothing is faded and empty. Drawn in `TBICON`, sizes at the touch set-up.
+- Seen in pictures at tablet and phone size; not tried with fingers. The stick on the left is still 150 px.
