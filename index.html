@@ -2275,7 +2275,7 @@ const airBall=t=>{const b=G.ball;return !b.owner&&!b.net&&(b.z>12||b.vz>150*VF)&
 // the pace a man could run at, for choosing whom a person gets: with sp() the controlled man (an easy jog without the run key) always looked slower than a mate,
 // so the choice jumped between two men about 13 times a second (the user, 2026-12-24)
 const canRun=p=>145*spdOf(p)*(p.slow>0?.4:1)*spdF(p.energy);
-const edge=q=>G.t-(q.swT??-9)<.7?.5:.15;   // seconds sooner another man must be there to take over: more just after a change
+const edge=q=>.15,fresh=q=>G.t-(q.swT??-9)<.8;   // edge: seconds sooner another man must be there to take over. fresh: the game has just changed his man, it leaves him alone (the user, 2026-12-24: «you changed him, fine, now let him be»)
 function dropPoint(p,v){const b=G.ball,s0=(v||sp(p))*1.3;let last={x:b.x,y:b.y};
   for(let k=1;k<=90;k++){const tt=k/30,z=b.z+b.vz*tt-GR/2*tt*tt,{x,y}=ballIn(tt);last={x,y};if(z<=0)break;if(z<=55&&b.vz-GR*tt<0&&hyp(x-p.x,y-p.y)/s0<=tt+.1)return {x,y}}
   return last}
@@ -2309,32 +2309,36 @@ function selectCo(t){
   for(const q of t.ppl)if(ok(q.sel)){const v=tm(q.sel);if(v<ft){ft=v;f=q}}
   for(const p of t.players)if(ok(p)){const v=tm(p);if(v<mt){mt=v;m=p}}
   if(!f)return;t.cur=f;
-  if(G.autoSwitch&&f.lock<=0&&m!==f.sel&&mt<ft-edge(f))f.sel=m;
+  if(G.autoSwitch&&f.lock<=0&&!fresh(f)&&m!==f.sel&&mt<ft-edge(f))f.sel=m;
 }
-function select(t){   // the automatic change; swF, swT: whom it took from a person and when (Q right then does not give him back)
-  const s0=t.ppl.map(q=>q.sel);selectAuto(t);t.ppl.forEach((q,i)=>{if(s0[i]&&q.sel!==s0[i]){q.swF=s0[i];q.swT=G.t}});
+function select(t){   // the automatic change; swF, swT: whom it took from a person and when (Q right then keeps the new man)
+  const s0=t.ppl.map(q=>q.sel);selectAuto(t);t.ppl.forEach((q,i)=>{if(s0[i]&&q.sel!==s0[i]&&q.sel!==G.ball.owner&&!(t.passT>0&&q.sel===t.passTo)){q.swF=s0[i];q.swT=G.t}});   // following our own ball is not a change of mind
 }
 const airT=p=>dist(p,dropPoint(p,canRun(p)))/canRun(p);
 function selectAuto(t){
   if(t.ppl.length>1)return selectCo(t);
   const b=G.ball;
+  if(b.owner)t.qOff=null;   // qOff: the pass's man the person has just left with Q
   if(b.owner&&b.owner.team===t){t.sel=b.owner;return}
-  if(t.passT>0&&t.passTo&&!b.owner){t.sel=t.passTo;return}
-  if(t.human!=null&&G.autoSwitch&&t.lock<=0&&airBall(t)&&b.lastTeam!==t&&b.z>25){let bs=null,bt=1e9;for(const p of t.players)if(!p.gk&&!p.off&&p.stun<=0){const tt=airT(p);if(tt<bt){bt=tt;bs=p}}if(bs){const c=t.sel;if(!c||c.gk||c.stun>0||bt<airT(c)-edge(t.ppl[0]))t.sel=bs;return}}   // a cross or corner in the air: the man best placed to meet it
+  if(t.passT>0&&t.passTo&&!b.owner&&t.passTo!==t.qOff){t.sel=t.passTo;return}
+  if(t.human!=null&&G.autoSwitch&&t.lock<=0&&!fresh(t.ppl[0])&&airBall(t)&&b.lastTeam!==t&&b.z>25){let bs=null,bt=1e9;for(const p of t.players)if(!p.gk&&!p.off&&p.stun<=0){const tt=airT(p);if(tt<bt){bt=tt;bs=p}}if(bs){const c=t.sel;if(!c||c.gk||c.stun>0||bt<airT(c)-edge(t.ppl[0]))t.sel=bs;return}}   // a cross or corner in the air: the man best placed to meet it
   let best=null,bd=1e9;
   for(const p of t.players)if(!p.gk&&!p.off&&p.stun<=0){const d=reachT(p)*300;if(d<bd){bd=d;best=p}}   // a loose ball: whoever gets to it soonest (where it will stop)
   if(!best){t.sel=t.players[4];return}
-  const c=t.sel,hold=t.lock>0||t.human!=null&&!G.autoSwitch;   // Q just changed player, or automatic change is off
+  const c=t.sel,hold=t.lock>0||t.human!=null&&(!G.autoSwitch||fresh(t.ppl[0]));   // Q just changed player, or automatic change is off
   if(!c||c.gk||c.stun>0||!hold&&bd<(reachT(c)-edge(t.ppl[0]))*300)t.sel=best;
 }
 // Q: every press gives another man (the user, 2026-12-19): the four best placed (time to the goal-side point, a bonus between ball and goal), first one he has not just had, else the one he left longest ago
+const NEARX=400,NEARY=280;   // 20 m along, 14 m across from the ball: inside the default picture
 function changeSel(t){
+  if(t.cur.swF&&t.cur.swF!==t.sel&&G.t-t.cur.swT<.25){t.cur.swF=null;t.lock=2.5;t.qAt=G.t;return}   // the game changed him a moment before the press: nobody can have seen it yet, so the press asked for that very change. A second press gives the next man
   const b=G.ball,gx=ownX(t),c=b.owner||b,ours=t.ppl.length>1&&b.owner&&b.owner.team===t,d=hyp(gx-c.x,CY-c.y)||1,gs={x:c.x+(gx-c.x)/d*28,y:c.y+(CY-c.y)/d*28},bg=hyp(b.x-gx,b.y-CY);
   const sc=p=>ours?dist(p,b):dist(p,gs)/canRun(p)-(hyp(p.x-gx,p.y-CY)<bg?.5:0),free=t.players.filter(p=>!p.gk&&!p.off&&p.stun<=0&&!t.ppl.some(q=>q!==t.cur&&q.sel===p));   // never a man another person has
-  if(!t.qList||G.t-(t.qAt??-9)>2.5||t.qList.some(p=>!free.includes(p))){const ok=lim=>free.filter(p=>ours||(p.x-b.x)*t.dir<=lim);   // on a counter, when nobody is back, the ones racing back
-    t.qList=(ok(250).length>=3?ok(250):ok(500).length>=3?ok(500):free).sort((a,q)=>sc(a)-sc(q)).slice(0,4)}
+  if(!t.qList||G.t-(t.qAt??-9)>.6||t.qList.some(p=>!free.includes(p))){const ok=lim=>free.filter(p=>ours||(p.x-b.x)*t.dir<=lim);   // on a counter, when nobody is back, the ones racing back
+    const near=ok(500).filter(p=>Math.abs(p.x-b.x)<=NEARX&&Math.abs(p.y-b.y)<=NEARY);   // men on the picture first: a change to one outside it looks like no change (the user, 2026-12-24)
+    t.qList=(near.filter(p=>p!==t.sel).length>=2?near:ok(250).length>=3?ok(250):ok(500).length>=3?ok(500):free).sort((a,q)=>sc(a)-sc(q)).slice(0,4)}
   const had=t.qHad=G.t-(t.qAt??-9)>6?new Map():t.qHad||new Map();if(t.sel)had.set(t.sel,G.t);
-  const sw=t.cur.swF&&G.t-t.cur.swT<.3?t.cur.swF:null,l=t.qList.filter(p=>p!==t.sel&&p!==sw);if(!l.length)return;
+  const l=t.qList.filter(p=>p!==t.sel);if(!l.length)return;
   t.sel=l.find(p=>!had.has(p))||l.reduce((a,q)=>had.get(q)<had.get(a)?q:a);
   t.qAt=G.t;had.set(t.sel,G.t);t.lock=2.5;ev('change',t);
 }
@@ -2366,6 +2370,7 @@ function control(t,dt){
     else if(mi>=0&&!hum&&b.owner&&b.owner.team!==t&&b.owner.gk&&!b.owner.feet)formation(p,t);   // their keeper has it in his hands: back into shape, nobody crowds him
     else if(p===hang&&!(mi>=0&&hum)){const q=dropPoint(p);go(p,q.x,q.y,true)}
     else if(mi>=0){t.cur=t.ppl[mi];if(p===hang&&hum&&!t.airKey&&hyp(INPUT[t.human].x,INPUT[t.human].y)<.3)t.airKey={k:'pass',t:G.t};hum?human(p,t,dt):cpu(p,t,dt);t.cur=lead}
+    else if(hum&&p===t.qOff&&p===t.passTo&&!b.owner)chase(p,p.energy>.35);   // the pass is his and the person has gone to another man: he goes on to meet it
     else if(p===helper)b.owner&&b.owner.team!==t?press(p,b.owner,t.sel):chase(p,p.energy>.35);
     else if(p===t.anchor)anchor(p,t,dt);
     else formation(p,t,jobs.get(p));
@@ -2388,6 +2393,8 @@ function human(p,t,dt){
     const m=t.players[NP-2];
     if(['pass','through','shoot','cross'].some(k=>inp[k]&&!pr[k]))request(p,'pass',.3,m.x-p.x,m.y-p.y,0);
     return}
+  // Q / L1 without the ball always gives another man (the user, 2026-12-24): also with our pass on its way (its man goes on to it by himself), under a high ball, or with the pass key held. Not while his own knock-on runs in front of him
+  if(!own&&inp.change&&!pr.change&&!(b.kind==='touch'&&b.lastTeam===t&&!b.owner&&p.kOn)&&(t.ppl.length<2||b.owner||!mine)){p.charging=null;t.airKey=null;t.aerial=null;if(!b.owner&&t.passTo)t.qOff=t.passTo;changeSel(t);return}
   if(airBall(t)&&!own&&b.lastTeam!==t){const k=inp.pass&&!pr.pass?'pass':inp.shoot&&!pr.shoot?'shoot':inp.cross&&!pr.cross?'cross':null;if(k)t.airKey={k,t:G.t}}   // a high ball: E, F or C = go for it in the air
   if(t.airKey&&(b.owner||G.t-t.airKey.t>3||b.z<=0&&G.t-t.airKey.t>.3))t.airKey=null;
   t.aerial=t.airKey&&!b.owner?p:null;
@@ -2416,7 +2423,6 @@ function human(p,t,dt){
       if(key==='shoot'&&own&&((b.x-ownX(t))*t.dir<PL/2||hyp(goalX(t)-b.x,CY-b.y)>.55*PL)){request(p,'shoot',.45,inp.x,inp.y,0);break}   // our half: the clearance goes on key-down
       const hi=inp.lift&&own&&{shoot:'chip',through:'loft',pass:'hpass'}[key];   // lift held (Q / L2): the high versions
       p.charging=hi||key;p.chKey=key;p.charge=SHOTK[hi||key]?dt/SBAR.fill:0;p.pre=!own;break}   // a shot's bar counts the key-down frame too: the hold time is the choice
-    if(!own&&t.ppl.length>1&&b.owner&&inp.change&&!pr.change)changeSel(t);   // a team-mate's person has the ball: Q takes another man
     if(own&&!p.charging&&inp.trick&&!pr.trick)trick(p,inp.x,inp.y);
     // Shift / Space / R1 with the ball: held = a steady run with the ball close; tapped again within .4 s = knock it on (πέταγμα)
     // the rhythm of the taps is the length of the knock; with the ball at his feet the next tap knocks it on, also from close control
@@ -2431,7 +2437,6 @@ function human(p,t,dt){
     if(inp.slide&&!pr.slide)t.cAt=G.t;
     if(inp.slide&&t.cAt!=null&&G.t-t.cAt>=.18){t.cAt=null;tackleAimed(p,inp.x||p.fx,inp.y||(inp.x?0:p.fy))}
     if(!inp.slide&&pr.slide&&t.cAt!=null){t.cAt=null;legPoke(p)}
-    if(inp.change&&!pr.change)changeSel(t);
   }
 }
 // a touch ahead: at most .22 s of his sprint (.46 s for the first of a chain), longer and less straight for a loose dribbler; the ball is free until he gets there
@@ -6032,7 +6037,7 @@ function testV2(seed,out,fails){
   p=labV2(seed);let q=G.teams[1].players[6];Object.assign(q,{stun:0,x:p.x+250,y:p.y,hold:9});take(q);ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};
   let d0=dist(p,q);key(kE);runFor(.6);key(kE,'keyup');let d1=dist(p,q);
   keyJob.push(nE+' χωρίς μπάλα: απόσταση '+Math.round(d0)+' → '+Math.round(d1));F(d1<d0-60,'το '+nE+' χωρίς μπάλα δεν πλησίασε τον αντίπαλο');
-  p=labV2(seed);for(const x of G.teams[0].players)x.stun=0;Object.assign(G.ball,{owner:null,x:CX,y:PT+20,vx:0,vy:0});runFor(.1);
+  p=labV2(seed);for(const x of G.teams[0].players)x.stun=0;Object.assign(G.ball,{owner:null,x:CX,y:PT+20,vx:0,vy:0});runFor(.4);   // past the .25 s in which Q keeps the man the game has just given
   const s0=G.teams[0].sel;key('KeyQ');runFor(.05);key('KeyQ','keyup');const s1=G.teams[0].sel;
   keyJob.push('Q χωρίς μπάλα: '+(s0!==s1?'άλλος παίκτης':'ίδιος'));F(s0!==s1,'το Q χωρίς μπάλα δεν άλλαξε παίκτη');
   p=labV2(seed);q=G.teams[1].players[6];Object.assign(q,{stun:0,x:L+600,y:CY-60,hold:9});take(q);ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};   // a carrier at 30 m: the keeper's own logic stays home
@@ -6754,6 +6759,14 @@ function testV5c(seed,out,fails){
    p=labV2(seed);Object.assign(p,{x:CX,y:CY,vx:0,vy:0});setFace(p,0);take(p);p.hold=0;ballStep(0);pad.axes=[1,0];held=new Set([5]);for(let i=0;i<40;i++)simStep(1/60);const run=p.sprint&&G.ball.owner===p;pad.axes=[0,0];held=new Set();simStep(1/60);
    p=labV2(seed);Object.assign(G.ball,{owner:null,x:CX,y:PT+40,vx:0,vy:0});G.teams[0].players.forEach(q=>q.stun=0);const s0=G.teams[0].sel;held=new Set([4]);simStep(1/60);held=new Set();simStep(1/60);const ch=G.teams[0].sel!==s0;
    p=labV2(seed);Object.assign(p,{x:CX-100,y:CY,vx:0,vy:0});setFace(p,0);take(p);p.hold=0;ballStep(0);pad.axes=[1,0];held=new Set([4]);simStep(1/60);held=new Set([4,0]);for(let i=0;i<14;i++)simStep(1/60);held=new Set([4]);let top=0;for(let i=0;i<50;i++){simStep(1/60);top=Math.max(top,G.ball.z||0)}pad.axes=[0,0];held=new Set();simStep(1/60);
+   // L1 with our own pass on its way: another man at once, and the pass still finds its man
+   let chP=0,arr=0;for(let s=0;s<8;s++){game.start({level:1,mins:3,seed:300+s,auto:true});setSide(0,0);G.phase='play';G.kickPending=null;const u=G.teams[0],m=u.players[5+s%4];Object.assign(m,{x:CX-150,y:CY+(s%5-2)*50});take(m);m.hold=0;ballStep(0);held=new Set();for(let i=0;i<20;i++)simStep(1/60);
+    pad.axes=[u.dir,0];held=new Set([0]);for(let i=0;i<7;i++)simStep(1/60);held=new Set();for(let i=0;i<30&&G.ball.owner;i++)simStep(1/60);pad.axes=[0,0];for(let i=0;i<6;i++)simStep(1/60);const w=u.sel;held=new Set([4]);simStep(1/60);held=new Set();if(u.sel!==w)chP++;for(let i=0;i<150&&!G.ball.owner;i++)simStep(1/60);if(G.ball.owner&&G.ball.owner.team===u)arr++}
+   // the game has just given another man: L1 at that moment keeps him, a second L1 gives the next
+   let keep=0,next=0;for(let s=0;s<6;s++){game.start({level:1,mins:3,seed:340+s,auto:true});setSide(0,0);G.phase='play';G.kickPending=null;held=new Set();const u=G.teams[0],e=G.teams[1].players[6];Object.assign(e,{x:CX,y:CY});take(e);e.hold=9;for(let i=0;i<5;i++)simStep(1/60);
+    const w=u.sel;u.lock=0;u.ppl[0].swF=u.players.find(q=>!q.gk&&q!==w);u.ppl[0].swT=G.t;held=new Set([4]);simStep(1/60);held=new Set();if(u.sel===w)keep++;simStep(1/60);held=new Set([4]);simStep(1/60);held=new Set();if(u.sel!==w)next++}
+   F(keep===6&&next===6,'L1 αμέσως μετά από αυτόματη αλλαγή: έμεινε '+keep+'/6, δεύτερο πάτημα άλλαξε '+next+'/6');
+   F(chP>=7&&arr>=5,'L1 με την πάσα στον δρόμο: άλλαξε '+chP+'/8, έφτασε '+arr+'/8');
    navigator.getGamepads=real;F(top>25,'L1 + ✕ δεν κάνει ψηλή πάσα ('+Math.round(top)+' px)');
    out.push('    Χειριστήριο: L2 + □ '+(chip?'κρεμαστό':'ΟΧΙ κρεμαστό')+' · R1 '+(run?'τρέξιμο με την μπάλα':'ΟΧΙ τρέξιμο')+' · L1 '+(ch?'αλλαγή παίκτη':'ΟΧΙ αλλαγή'));
    F(chip&&run&&ch,'το χειριστήριο δεν κάνει L2+□ κρεμαστό, R1 τρέξιμο ή L1 αλλαγή παίκτη')}

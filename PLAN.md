@@ -2861,7 +2861,17 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **«My controller is broken» (the user, after a match with it):** it is not. LB sent 22 clean presses, LT 7. LB + A gave no high pass (0 / 10,
   28 passes in the match and none high), because the lift was only on LT; on the keyboard Q does both. Now LB is as Q: with the ball
   it lifts (10 / 10), LT too. LB changes the man whenever the opponent has the ball or it is loose (47 / 47), and never while his own
-  man has it (0 / 76): that is by design, and it is what felt like «sometimes it does not».
+  man has it (0 / 76).
+- **«Sometimes it does not change» (the user again: they have no ball when they press it).** They were right. A clumsy imitated person, LB at odd
+  moments without the ball at the man's feet: 22 % of the presses ignored (our pass on its way, a high ball, the pass key held), and of
+  the changes 35 % went to a man outside the picture, which looks like no change. Now 1 % and 9 %: LB always changes, the pass's man
+  goes on to the ball by himself (60 / 60 still arrive), men within 20 × 14 m of the ball come first, and the list is made anew
+  at each press. The automatic change (the user's guess) is not to blame: 700–900 a minute before the flicker was stopped, about 29 now, and
+  never a man over .6 s later than the best.
+- **«You changed him, fine, now let him be» (the user):** the trouble was the game, not the key: L1 for one man, and at the same moment the
+  game went to another. Measured on 152 presses: 13 moved on twice (the game, then the key), 10 lost the man again within 2 s. Now 0 and 2:
+  a press within .25 s of the game's own change keeps that man (the second press gives the next), and after its own change the game
+  leaves him for .8 s, after a press for 2.5 s. The person is left with a late man 3 % of the time, .8 s at the most.
 - **Free now:** R2 / RT, L3 and the right stick (its press is the trick key). What they do: the user's word.
 - **Two people:** two controllers of different makes, or the keyboard and a controller, checked with imitations, in opposite teams and in
   the same one. With two different makes on, the names on the screen follow the first.
