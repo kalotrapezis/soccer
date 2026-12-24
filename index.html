@@ -458,7 +458,7 @@ const EN={
 "Κάτω":"Down",
 "Αριστερά":"Left",
 "Δεξιά":"Right",
-"Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)":"Switch player (keyboard; with the ball: lob, together with pass, shot, through)",
+"Αλλαγή παίκτη (με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)":"Switch player (with the ball: lob, together with pass, shot, through)",
 "αλλαγή παίκτη":"switch player",
 "Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)":"Lob, together with pass, shot, through (controller)",
 "σήκωμα":"lob",
@@ -4236,7 +4236,7 @@ addEventListener('pointerdown',e=>{if(REP&&!REP.rec&&REP.age>.4){e.preventDefaul
 // ---------- input: actions -> keys / pad buttons -> per-player inputs named by job ----------
 // [action, name on the «Πλήκτρα» screen, short hint]
 const ACTS=[['up','Πάνω'],['down','Κάτω'],['left','Αριστερά'],['right','Δεξιά'],
-  ['q','Αλλαγή παίκτη (στο πληκτρολόγιο, με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / πίεση','πάσα / πίεση'],
+  ['q','Αλλαγή παίκτη (με τη μπάλα: σήκωμα μαζί με πάσα, σουτ, κάθετη)','αλλαγή παίκτη'],['lift','Σήκωμα, μαζί με πάσα, σουτ, κάθετη (χειριστήριο)','σήκωμα'],['trick','Κόλπο με τη μπάλα (η κατεύθυνση διαλέγει)','κόλπο'],['e','Πάσα / πίεση','πάσα / πίεση'],
   ['f','Σουτ / διπλό μαρκάρισμα','σουτ / διπλό μαρκάρισμα'],['c','Σέντρα / χωρίς μπάλα: πάτημα = πόδι, κράτημα = τάκλιν','σέντρα / τάκλιν'],
   ['r','Πάσα στον χώρο / έξοδος τερματοφύλακα','πάσα στον χώρο / έξοδος τερματοφύλακα'],['sprint','Τρέξιμο (με μπάλα: πατήματα = την ανοίγει, όσο πιο γρήγορα τόσο πιο μακριά)','τρέξιμο / πέταγμα'],
   ['stance','Τακτική ομάδας, μία βαθμίδα πιο επιθετική (στον μοχλό ο σταυρός κάτω: πιο αμυντική)','τακτική'],['tactic','Επόμενη αποθηκευμένη τακτική 1 · 2 · 3 (στον μοχλό ο σταυρός αριστερά: η προηγούμενη)','τακτικές 1·2·3'],['pause','Παύση και ομάδα','παύση']];
@@ -4301,8 +4301,8 @@ function readInputs(){
     if(kb){x+=v.x||0;y+=v.y||0;if(joy){const j=joy.value();x+=j.x;y+=j.y}}
     const l=hyp(x,y);if(l>1){x/=l;y/=l}
     const j=(r,n)=>!!(raw[r]||v[n]);
-    const kq=kb&&m.keys.q.some(c=>down[c]);   // keyboard Q: change player and, with the ball, the lift (pad: L1 change, L2 lift)
-    INPUT[i]={x,y,sprint:j('sprint','sprint'),change:j('q','change'),lift:!!(raw.lift||kq||v.lift||kb&&TOUCH.q),trick:!!(raw.trick||v.trick),pass:j('e','pass'),chase:j('e','chase'),shoot:j('f','shoot'),
+    // Q / L1: change player and, with the ball, the lift, on the keyboard and on the controller (the user, 2026-12-24: LB + A was held for a high pass); L2 is the lift alone
+    INPUT[i]={x,y,sprint:j('sprint','sprint'),change:j('q','change'),lift:!!(raw.lift||raw.q||v.lift),trick:!!(raw.trick||v.trick),pass:j('e','pass'),chase:j('e','chase'),shoot:j('f','shoot'),
       chase2:j('f','chase2'),cross:j('c','cross'),slide:j('c','slide'),through:j('r','through'),
       push:!!v.push,stance:!!(raw.stance||v.stance),stUp:m.pad.stance===12&&pads.some(p=>padOn(p,12)),stDn:m.pad.stance===12&&padFree(13)&&pads.some(p=>padOn(p,13)),pause:!!raw.pause};
   };
@@ -6753,7 +6753,8 @@ function testV5c(seed,out,fails){
    let e0=G.ev.length;held=new Set([6]);simStep(1/60);held=new Set([6,2]);for(let i=0;i<6;i++)simStep(1/60);held=new Set();for(let i=0;i<20;i++)simStep(1/60);const chip=G.ev.slice(e0).some(e=>e.type==='chip');
    p=labV2(seed);Object.assign(p,{x:CX,y:CY,vx:0,vy:0});setFace(p,0);take(p);p.hold=0;ballStep(0);pad.axes=[1,0];held=new Set([5]);for(let i=0;i<40;i++)simStep(1/60);const run=p.sprint&&G.ball.owner===p;pad.axes=[0,0];held=new Set();simStep(1/60);
    p=labV2(seed);Object.assign(G.ball,{owner:null,x:CX,y:PT+40,vx:0,vy:0});G.teams[0].players.forEach(q=>q.stun=0);const s0=G.teams[0].sel;held=new Set([4]);simStep(1/60);held=new Set();simStep(1/60);const ch=G.teams[0].sel!==s0;
-   navigator.getGamepads=real;
+   p=labV2(seed);Object.assign(p,{x:CX-100,y:CY,vx:0,vy:0});setFace(p,0);take(p);p.hold=0;ballStep(0);pad.axes=[1,0];held=new Set([4]);simStep(1/60);held=new Set([4,0]);for(let i=0;i<14;i++)simStep(1/60);held=new Set([4]);let top=0;for(let i=0;i<50;i++){simStep(1/60);top=Math.max(top,G.ball.z||0)}pad.axes=[0,0];held=new Set();simStep(1/60);
+   navigator.getGamepads=real;F(top>25,'L1 + ✕ δεν κάνει ψηλή πάσα ('+Math.round(top)+' px)');
    out.push('    Χειριστήριο: L2 + □ '+(chip?'κρεμαστό':'ΟΧΙ κρεμαστό')+' · R1 '+(run?'τρέξιμο με την μπάλα':'ΟΧΙ τρέξιμο')+' · L1 '+(ch?'αλλαγή παίκτη':'ΟΧΙ αλλαγή'));
    F(chip&&run&&ch,'το χειριστήριο δεν κάνει L2+□ κρεμαστό, R1 τρέξιμο ή L1 αλλαγή παίκτη')}
   // Q + F: the chip, against a keeper 6 m off his line and against one on his line

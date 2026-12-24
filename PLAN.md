@@ -2858,6 +2858,10 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   controller: shapes for a Sony one, A B X Y for the rest.
 - **D-pad = tactics:** ↑ more attacking, ↓ more defensive, stops at the ends; → ← the saved ones. Only the left stick moves.
   Maps saved with the old defaults move over, changed ones stay.
+- **«My controller is broken» (the user, after a match with it):** it is not. LB sent 22 clean presses, LT 7. LB + A gave no high pass (0 / 10,
+  28 passes in the match and none high), because the lift was only on LT; on the keyboard Q does both. Now LB is as Q: with the ball
+  it lifts (10 / 10), LT too. LB changes the man whenever the opponent has the ball or it is loose (47 / 47), and never while his own
+  man has it (0 / 76): that is by design, and it is what felt like «sometimes it does not».
 - **Free now:** R2 / RT, L3 and the right stick (its press is the trick key). What they do: the user's word.
 - **Two people:** two controllers of different makes, or the keyboard and a controller, checked with imitations, in opposite teams and in
   the same one. With two different makes on, the names on the screen follow the first.
