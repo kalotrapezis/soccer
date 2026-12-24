@@ -3178,6 +3178,28 @@ let it go, so that he can run on to it». It does not mean «there are many men 
 
 **Order:** 1 first (small, one place, and it is what spoils his game most), then 2.
 
+## The ball knocked ahead: the arrow must not take him away from it (the user, 2026-12-24)
+**His words:** when he opens the ball with the run key held, the man must not lose control of it «από το πουθενά». The person should not have to steer him to where the ball is going. The arrow may turn, but the man does not:
+he has to go to the ball. The order waits until he reaches it. **When he has lost the ball, we go back to normal.**
+
+**Measured** (nobody near, the knock with the run key, then the arrow turned and held; 16 tries each):
+| Arrow turned by | Gets it back, skill 62 | Gets it back, skill 88 |
+|---|---|---|
+| 0° | 16/16, 1.2 s | 16/16, 1.0 s |
+| 45° | 11/16 | 16/16 |
+| 90° | **0/16** | **0/16** |
+| 120° and 180° | **0/16** | **0/16** |
+
+With the run key only held (no knock) he keeps it in all 160 tries, whatever the turn. So it is only the knock.
+
+- **Cause:** `human()`, the `kOn` branch: the arrow bends his run by .35 of its strength each moment, and past 90° from the ball he leaves it on purpose («only a turn of more than 90° leaves it»). After 2.5 s the branch ends in any case.
+- **To do:** while his own knock rolls free, he runs straight to the ball; the arrow does not steer him. The last arrow held is kept, and he turns that way **with his first touch**, by his Κοντρόλ and Ντρίμπλα (a poor one a little wider).
+  Pass, shot, cross and through pressed meanwhile already wait for the touch: keep that.
+- **It ends** when an opponent has the ball, it goes out, or play stops: then the arrows steer again at once, with the defending keys.
+- Another man may still be nearer to the ball than he is; an opponent can take it as today. Only the steering changes, not the length of the knock (item 6a, still open).
+- **Checks:** the table again: 16/16 at every angle for both; on the first touch he leaves within 30° of the arrow; after an opponent takes it the arrow moves him within .1 s.
+- **Order:** small and in one place, so together with the through ball: both are «he must run to the ball by himself».
+
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
   ball in his hands, walking up to throw it.
