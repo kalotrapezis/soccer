@@ -3171,6 +3171,11 @@ let it go, so that he can run on to it». It does not mean «there are many men 
   With every pass that arrives the block moves up a few metres together; the back line follows only up to its stage (`ST.lineOn`), as he said: the defenders need not reach the attack.
 - **Checks to write:** the receiver takes a through ball at least 70 % of the aimed distance ahead; a mate within 5 m under 15 % of the time; at least one free man ahead in half of the samples. The defence's pressure stays as it is.
 
+- **The rule, in his words (2026-12-24):** «ό,τι και να κάνουν οι συμπαίχτες, δεν υπάρχει δικαιολογία για να είναι ακριβώς δίπλα μου». A mate who sees him coming with the ball **moves away early, from far off, and makes room**
+  for a pass. One walked into him while he had the ball, and he lost it. It may happen now and then, as in real football, but rarely.
+  - Look ahead along the carrier's run (about 1 s): whoever stands on it or within 8 m of it leaves it sideways and forward, to a place with an open lane. He never crosses in front of the ball.
+  - Check: a mate touches our carrier less than once in a match, and the ball is not lost by it.
+
 **Order:** 1 first (small, one place, and it is what spoils his game most), then 2.
 
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
