@@ -3082,6 +3082,14 @@ moments; then ten saves at 9–20 a second and the cone drills at 25. Times belo
 **The order with these (a proposal):** 1. the keeper meets a back pass. 2. Control for everybody: high balls and the tight ball in turns. 3. The long kick's body and the keeper's throws with their whole
 movement. 4. Second saves. 5. The tricks past a defender.
 
+**Has the body enough freedom for this style?** (the user, 2026-12-24: «the way he turns his body, opens his arms».) Yes. Tried on the body model itself, outside the game: the long kick, the high save
+and the turn round a cone, each beside today's; every pose stays inside the joint limits. The joints are there, the poses are missing:
+- **The lean in a turn is already in the model** (`o.lat`, `o.w` in `body/skeleton.js`) but `bodyPose` never passes it, so nobody leans when he runs a curve. The cheapest first step: pass the
+  sideways acceleration, smoothed. Then arms by turn: the inside arm low, the outside arm out.
+- **Key poses tried** (strike, or the middle of the move; same format as `ACTIONS`): long kick `r:[-.1,.31,.87,-10,-25,4], sp:[-10,-14,-6], aL:[30,100,0,10], aR:[-40,70,0,15]`, standing foot
+  `fL:[.18,.3,0,5,0]`; high save `r:[0,1.2,1.42,0,58,12], sp:[-14,20,12], aL:[165,25,0,4], aR:[172,-10,0,4]`; turn `r:[0,.22,.82,14,24,14], sp:[14,-10,16], aL:[-25,30,0,55], aR:[25,72,0,35]`.
+- **Joints that could be added, only if a close-up asks for it:** shoulders that rise with a raised arm, a second bend in the back, wrists. At match size they do not show.
+
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
   ball in his hands, walking up to throw it.
