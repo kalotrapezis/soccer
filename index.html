@@ -2309,8 +2309,15 @@ function selectCo(t){
   for(const q of t.ppl)if(ok(q.sel)){const v=tm(q.sel);if(v<ft){ft=v;f=q}}
   for(const p of t.players)if(ok(p)){const v=tm(p);if(v<mt){mt=v;m=p}}
   if(!f)return;t.cur=f;
-  if(G.autoSwitch&&f.lock<=0&&!fresh(f)&&m!==f.sel&&mt<ft-edge(f))f.sel=m;
+  if(G.autoSwitch&&!stay(f)&&!fresh(f)&&m!==f.sel&&mt<ft-edge(f))f.sel=m;
 }
+// the game gives one man and leaves him: while the ball is within 10 m of him only the person changes him; when it goes away the game chooses again (the user, 2026-12-24).
+// A man picked with Q farther off (lim, set in changeSel) stays while the ball does not get farther from him. A ball on its way counts where it will be in .3 s
+const STAY=200;
+const farB=p=>{const b=G.ball,at=b.owner?b:ballIn(.3);return hyp(p.x-at.x,p.y-at.y)};
+function stay(q){if(q.lock>1.5)return true;   // just picked with Q: his for a second whatever the ball does
+  const d=farB(q.sel);if(q.limP!==q.sel)q.lim=0;
+  q.lim=Math.max(STAY,Math.min(q.lim||STAY,d+60));return d<=q.lim}
 function select(t){   // the automatic change; swF, swT: whom it took from a person and when (Q right then keeps the new man)
   const s0=t.ppl.map(q=>q.sel);selectAuto(t);t.ppl.forEach((q,i)=>{if(s0[i]&&q.sel!==s0[i]&&q.sel!==G.ball.owner&&!(t.passT>0&&q.sel===t.passTo)){q.swF=s0[i];q.swT=G.t}});   // following our own ball is not a change of mind
 }
@@ -2325,22 +2332,22 @@ function selectAuto(t){
   let best=null,bd=1e9;
   for(const p of t.players)if(!p.gk&&!p.off&&p.stun<=0){const d=reachT(p)*300;if(d<bd){bd=d;best=p}}   // a loose ball: whoever gets to it soonest (where it will stop)
   if(!best){t.sel=t.players[4];return}
-  const c=t.sel,hold=t.lock>0||t.human!=null&&(!G.autoSwitch||fresh(t.ppl[0]));   // Q just changed player, or automatic change is off
+  const c=t.sel,hold=t.human!=null?!G.autoSwitch||c&&stay(t.ppl[0])||fresh(t.ppl[0]):t.lock>0;
   if(!c||c.gk||c.stun>0||!hold&&bd<(reachT(c)-edge(t.ppl[0]))*300)t.sel=best;
 }
 // Q: every press gives another man (the user, 2026-12-19): the four best placed (time to the goal-side point, a bonus between ball and goal), first one he has not just had, else the one he left longest ago
-const NEARX=400,NEARY=280;   // 20 m along, 14 m across from the ball: inside the default picture
 function changeSel(t){
   if(t.cur.swF&&t.cur.swF!==t.sel&&G.t-t.cur.swT<.25){t.cur.swF=null;t.lock=2.5;t.qAt=G.t;return}   // the game changed him a moment before the press: nobody can have seen it yet, so the press asked for that very change. A second press gives the next man
   const b=G.ball,gx=ownX(t),c=b.owner||b,ours=t.ppl.length>1&&b.owner&&b.owner.team===t,d=hyp(gx-c.x,CY-c.y)||1,gs={x:c.x+(gx-c.x)/d*28,y:c.y+(CY-c.y)/d*28},bg=hyp(b.x-gx,b.y-CY);
   const sc=p=>ours?dist(p,b):dist(p,gs)/canRun(p)-(hyp(p.x-gx,p.y-CY)<bg?.5:0),free=t.players.filter(p=>!p.gk&&!p.off&&p.stun<=0&&!t.ppl.some(q=>q!==t.cur&&q.sel===p));   // never a man another person has
-  if(!t.qList||G.t-(t.qAt??-9)>.6||t.qList.some(p=>!free.includes(p))){const ok=lim=>free.filter(p=>ours||(p.x-b.x)*t.dir<=lim);   // on a counter, when nobody is back, the ones racing back
-    const near=ok(500).filter(p=>Math.abs(p.x-b.x)<=NEARX&&Math.abs(p.y-b.y)<=NEARY);   // men on the picture first: a change to one outside it looks like no change (the user, 2026-12-24)
-    t.qList=(near.filter(p=>p!==t.sel).length>=2?near:ok(250).length>=3?ok(250):ok(500).length>=3?ok(500):free).sort((a,q)=>sc(a)-sc(q)).slice(0,4)}
-  const had=t.qHad=G.t-(t.qAt??-9)>6?new Map():t.qHad||new Map();if(t.sel)had.set(t.sel,G.t);
+  if(!t.qList||G.t-(t.qAt??-9)>.6||t.qList.some(p=>!free.includes(p))){
+    // the men gathered round the ball first; when they have it, none who is up the pitch from it (the user, 2026-12-24: «I defend and it gives me a midfielder or a forward»). Wider only when fewer than two others are there
+    const def=b.owner?b.owner.team!==t:b.lastTeam!==t,at=(r,up)=>free.filter(p=>ours||(p.x-b.x)*t.dir<=up&&dist(p,b)<=r),two=l=>l.filter(p=>p!==t.sel).length>1;
+    t.qList=((def?[[240,60],[400,60],[600,60],[400,250]]:[[240,250],[400,250]]).concat([[1e9,250],[1e9,500]]).map(a=>at(...a)).find(two)||free).sort((a,q)=>sc(a)-sc(q)).slice(0,4)}
+  const had=t.qHad=G.t-(t.qAt??-9)>2.5?new Map():t.qHad||new Map();if(t.sel)had.set(t.sel,G.t);if(!b.owner&&b.by&&b.by.team===t)had.set(b.by,G.t);   // nor the one who has just played it
   const l=t.qList.filter(p=>p!==t.sel);if(!l.length)return;
   t.sel=l.find(p=>!had.has(p))||l.reduce((a,q)=>had.get(q)<had.get(a)?q:a);
-  t.qAt=G.t;had.set(t.sel,G.t);t.lock=2.5;ev('change',t);
+  t.qAt=G.t;had.set(t.sel,G.t);t.lock=2.5;t.cur.limP=t.sel;t.cur.lim=farB(t.sel)+60;ev('change',t);
 }
 function control(t,dt){
   {const s=t.stance,has=ourBall(t),tg=has?ST.lineOn[s]:ST.lineOff[s];if(t.line==null)t.line=ST.lineOff[s];   // the block moves up gradually in possession, drops back faster
@@ -6766,6 +6773,12 @@ function testV5c(seed,out,fails){
    let keep=0,next=0;for(let s=0;s<6;s++){game.start({level:1,mins:3,seed:340+s,auto:true});setSide(0,0);G.phase='play';G.kickPending=null;held=new Set();const u=G.teams[0],e=G.teams[1].players[6];Object.assign(e,{x:CX,y:CY});take(e);e.hold=9;for(let i=0;i<5;i++)simStep(1/60);
     const w=u.sel;u.lock=0;u.ppl[0].swF=u.players.find(q=>!q.gk&&q!==w);u.ppl[0].swT=G.t;held=new Set([4]);simStep(1/60);held=new Set();if(u.sel===w)keep++;simStep(1/60);held=new Set([4]);simStep(1/60);held=new Set();if(u.sel!==w)next++}
    F(keep===6&&next===6,'L1 αμέσως μετά από αυτόματη αλλαγή: έμεινε '+keep+'/6, δεύτερο πάτημα άλλαξε '+next+'/6');
+   // the game leaves the man it gave while the ball is within 10 m of him, though another is nearer; ball away = another at once. Q in defence: nobody up the pitch from the ball
+   {game.start({level:1,mins:3,seed:360,auto:true});setSide(0,0);G.phase='play';G.kickPending=null;held=new Set();const u=G.teams[0],e=G.teams[1].players[6],[a,b1,c1,d1,f1]=u.players.filter(q=>!q.gk),put=(q,x,y)=>Object.assign(q,{x:CX+u.dir*x,y:CY+y,vx:0,vy:0,stun:0});
+    for(const q of u.players)if(!q.gk)put(q,-900,300);put(e,0,0);take(e);ballStep(0);put(a,-150,0);put(b1,-60,60);put(c1,-200,-90);put(d1,120,20);put(f1,150,-30);const pp=u.ppl[0];pp.sel=a;pp.lock=0;pp.swT=-9;pp.lim=0;select(u);const kept=u.sel===a;
+    pp.qList=null;pp.qHad=null;pp.qAt=-9;u.cur=pp;const up=[];for(let i=0;i<4;i++){changeSel(u);up.push((u.sel.x-G.ball.x)*u.dir>60)}
+    pp.sel=a;pp.lock=0;pp.swT=-9;pp.limP=null;put(e,600,0);put(d1,560,0);ballStep(0);Object.assign(G.ball,{x:e.x,y:e.y});select(u);
+    F(kept&&u.sel===d1,'αυτόματη αλλαγή: κοντά στην μπάλα έμεινε '+kept+', όταν έφυγε η μπάλα άλλαξε '+(u.sel===d1));F(!up.some(Boolean),'το Q στην άμυνα έδωσε παίκτη μπροστά από την μπάλα')}
    F(chP>=7&&arr>=5,'L1 με την πάσα στον δρόμο: άλλαξε '+chP+'/8, έφτασε '+arr+'/8');
    navigator.getGamepads=real;F(top>25,'L1 + ✕ δεν κάνει ψηλή πάσα ('+Math.round(top)+' px)');
    out.push('    Χειριστήριο: L2 + □ '+(chip?'κρεμαστό':'ΟΧΙ κρεμαστό')+' · R1 '+(run?'τρέξιμο με την μπάλα':'ΟΧΙ τρέξιμο')+' · L1 '+(ch?'αλλαγή παίκτη':'ΟΧΙ αλλαγή'));

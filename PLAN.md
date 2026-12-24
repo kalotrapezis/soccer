@@ -2872,6 +2872,15 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   game went to another. Measured on 152 presses: 13 moved on twice (the game, then the key), 10 lost the man again within 2 s. Now 0 and 2:
   a press within .25 s of the game's own change keeps that man (the second press gives the next), and after its own change the game
   leaves him for .8 s, after a press for 2.5 s. The person is left with a late man 3 % of the time, .8 s at the most.
+- **«Something in between» (the user, after trying it; passed on by another session, 2026-12-24).** «I am defending and it gives me a man in
+  midfield or attack.» «Pick one who is near, give him and be done. While the ball is about there, do not change him, I will. If it goes away,
+  automatic again.» Now: the game leaves its man while the ball is within 10 m of him, and chooses again when it is farther. A man picked with Q
+  stays at least 1 s, then until the ball gets 3 m farther from him than it was (or 10 m). Q goes through the men gathered round the ball
+  (12 m, then 20, then 30), in defence nobody more than 3 m up the pitch from it while two others are there; after 2.5 s without a press it starts from
+  the best one again. Measured in defence: automatic changes 24 → 8 a minute, with the ball still near the man 61 of 79 → 4 of 39;
+  Q men up the pitch 30 of 179 → 7 of 154, over 12.5 m up 10 → 0. The price: the person's man is late a little more often (3 → 4–7 % of the time).
+- **Speed in Firefox (for later, the user: «we do not care, let it play in Chrome»):** a match runs much too fast in Firefox, right in Chrome.
+- **Commentary:** half the commentators' lines are ready for «that's what she said» (the user: «never mind»). Nothing to do.
 - **Free now:** R2 / RT, L3 and the right stick (its press is the trick key). What they do: the user's word.
 - **Two people:** two controllers of different makes, or the keyboard and a controller, checked with imitations, in opposite teams and in
   the same one. With two different makes on, the names on the screen follow the first.
