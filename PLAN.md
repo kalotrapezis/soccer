@@ -3090,6 +3090,23 @@ and the turn round a cone, each beside today's; every pose stays inside the join
   `fL:[.18,.3,0,5,0]`; high save `r:[0,1.2,1.42,0,58,12], sp:[-14,20,12], aL:[165,25,0,4], aR:[172,-10,0,4]`; turn `r:[0,.22,.82,14,24,14], sp:[14,-10,16], aL:[-25,30,0,55], aR:[25,72,0,35]`.
 - **Joints that could be added, only if a close-up asks for it:** shoulders that rise with a raised arm, a second bend in the back, wrists. At match size they do not show.
 
+### Eight moves from the user's pictures (2026-12-24; nothing built yet)
+What the user showed, in their words, and what the game has today (read in the code):
+
+| The move | Today | What is missing |
+|---|---|---|
+| **1. The defender takes it standing, back turned, body against body:** a long leg across in front of the attacker to the ball | `legPoke` (a stretched leg, chance by Τάκλιν against Ντρίμπλα) and the body in front (`bodyin`) are two separate moves | one move: the body turns side-on or back, holds the man off, the leg goes across in front of him. The clip, and that he can come away with the ball, not only knock it loose |
+| **2. The sliding one:** he stretches the leg and goes down in front of him | the slide exists, one clip, always at full length | a shorter one from standing: one knee down, the other leg out, up again quickly. For a ball close to him |
+| **3. The overhead kick** («ανάποδο ψαράκι») from a cross | exists: back to goal (more than 110°), ball low enough. By the CPU 3 / 6 / 12 % of such balls; no clip, the old flat drawing | its clip; that it is a real choice from a cross when the ball comes behind him; 1 in 10 for the big teams |
+| **4. The attacker puts his body in between** | only for a moment: when he wins a ball near a man, holds off a body, or in the roulette (`shieldT`). In a plain turn with the arrows, nothing | **turning with the arrows near a defender, he turns on the side that keeps his body between man and ball**, and the ball goes to the far foot. No new button. By Δύναμη, balance and Ντρίμπλα |
+| **5. Control of a high ball, a cross: the thigh** | only the chest | the thigh at waist height: raised, drops with the ball, the ball falls at his feet (`docs/body-movements.md` C5) |
+| **6. The ball passed behind the standing leg** («κουνάκι»), so that the defender cannot reach it easily | missing (B7, the Cruyff turn, in the same file) | when he turns sharply with a man in front: the ball goes behind the standing foot, the body stays in between. «He can still take it, but not so easily»: it lowers the chance, it does not make it zero |
+| **7. The diving header** to get there first | exists for a low ball 25–60 px ahead; no clip, the old flat drawing | its clip; also from a cross, when one more step would be too late |
+| **8. Jumping over a man on the ground** | he only steps over him: loses a third of his pace, and an opponent at full pace may stumble | he sees him and **jumps**: a hop with almost no pace lost. Late or tired: today's stumble. By acceleration, balance and how early he sees him. The same over a sliding tackle that comes a moment late, a way to beat it |
+
+- **Together with the other lists:** 4 and 6 are the «tricks without a button» (what he does when the arrows turn near a man); 5 is «control for everybody»; 1 belongs to «The defender uses his body».
+- **Order (a proposal):** 8 first (small, seen in every match), then 4 with 6 (they change how it feels to keep the ball), 5, 1 with 2, and the clips of 3 and 7.
+
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
   ball in his hands, walking up to throw it.
