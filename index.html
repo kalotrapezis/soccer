@@ -2838,7 +2838,8 @@ const foeBall=(b,t)=>b.lastTeam!==t||b.kind==null&&b.svd!==t;
 function keeper(p,t,dt){
   const b=G.ball,lx=ownX(t),d=t.dir,hum=t.human!=null,ow=b.owner,inp=hum&&INPUT[t.human],spd=b.owner?0:hyp(b.vx,b.vy);
   p.outT=(p.outT||0)-dt;
-  if(ow===p)return p.feet&&hum?human(p,t,dt):keeperHands(p,t,dt);
+  if(ow===p){if(p.diving||p.dive>0){p.stun=Math.max(p.stun,p.down||0,1);p.dive=p.down=0;p.diving=false;p.sm=null;p.pose='gkdive';p.poseT=.2}   // caught in a dive: the dive ends here. It used to go on for as long as he had the ball: he slid about lying stiff (the user, 2026-12-24)
+    return p.feet&&hum?human(p,t,dt):keeperHands(p,t,dt)}
   p.feet=false;
   if(p.low&&G.t>=p.low){if(G.t-p.low<.1&&!p.diving)p.stun=Math.max(p.stun,.4);p.low=0}   // down on a knee or in the split: he needs a moment to get up again
   if(p.sm){const c=dist(p,b),q=p.sm.q;   // diving at a man's feet: the hands meet the ball, or it is past him
@@ -6273,6 +6274,9 @@ function testV3b(seed,out,fails){
   const bp=G.ev.slice(e0).some(e=>e.type==='back-pass');
   out.push('    Πάσα πίσω στον τερματοφύλακα: '+(held?'την έπιασε (ΛΑΘΟΣ)':bp?'την έπαιξε με τα πόδια':'δεν την έφτασε'));
   F(!held,'ο τερματοφύλακας έπιασε πάσα πίσω');
+  // caught in a dive, then walked by the person: the dive is over, his legs walk
+  {game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const u=G.teams[0],k=u.players[0];Object.assign(k,{x:ownX(u)+u.dir*30,y:CY,stun:0,diving:true,dive:.2,dx:ownX(u)+u.dir*30,dy:CY+40});take(k);simStep(1/60);const down=k.stun>.5;game.input({x:u.dir});const x0=k.x;for(let n=0;n<150;n++){simStep(1/60);if(G.ball.owner!==k)break}
+   const go2=(k.x-x0)*u.dir,c=clipFor(k,k.anim);game.input();F(down&&!k.diving&&go2>60&&c&&['walk','jog'].includes(c[0]),'ο τερματοφύλακας που έπιασε με βουτιά δεν περπατά: '+(c&&c[0])+', '+Math.round(go2)+' px')}
   // man to man: distance to the man and goal-side; and the shape for each press setting
   let n=0,dsum=0,gside=0,far=0,nd=0,gd=0,rec=0,recD=0;
   for(let k=0;k<8;k++){game.start({level:1,mins:3,seed:seed*100+k,auto:true});G.teams[0].human=null;game.tactics({defence:1},1);game.stance(2,1);   // 8 matches on seeds of their own (v5, fourth play-test: 3 overlapping ones were too noisy)   // three matches: one alone is noisy; «Αμυντική» (v5: «Κανονική» now holds a higher line by plan)

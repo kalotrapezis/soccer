@@ -2992,4 +2992,60 @@ Same teams, level and length as the two logs before (d.txt 23/12, Φ.txt 24/12 0
 - **Control for all of them, «and whatever else the attackers can do»:** every player, the keeper and the defenders too, can really control a ball: inside of the foot, sole,
   thigh, chest, a first touch into the run. How well: by Κοντρόλ, the pace and height of the ball, and pressure. Together with «Going past a
   defender: tricks without a button» and the first-touch notes above (receiving on the run; .5–.7 s from the reach to the ball settled).
-- **Waits for the user's videos of ball control.**
+- The user's videos came the same day: see the next section.
+
+### What the user's five videos show (2026-12-24; watched picture by picture, nothing built yet)
+Files in `~/Λήψεις`: The Art of Ball Control, NEXT LEVEL Ball Control, THE BASICS OF DRIBBLING, GOALKEEPER WITH SKILLS, How Pro Goalkeepers REALLY
+Throw the Ball. Times marked ~ are read from the pictures; some shots are slowed down, so take them as a guide. The techniques themselves are in
+`docs/body-movements.md`, C1–C8.
+
+**1. High balls taken down with one touch.** One rule in all of them: the foot goes up early to meet the ball, touches it high and comes
+down together with it, so the ball stays on it. Never a foot that waits on the ground.
+| What | How it looks | Time |
+|---|---|---|
+| Outstretched foot at chest height, by the touchline | he leans back on the standing leg, arms out, the leg nearly straight; the ball comes down with the foot, and the body turns to the pitch in the same movement | ~.15 s up, ~.25 s down |
+| In the air | he jumps, meets it at hip height with the knee bent, lands with the ball at his feet | ~.4 s from the jump to the touch |
+| Foot as high as his head, a man beside him | only a tall, supple man of a big team: the 1 in 10 | — |
+| Ball dropping behind him | he does not turn: the lower leg behind him takes the pace off, it drops, then he turns to it | ~.6 s |
+| A mark on his back | he holds the man off with back and arms, takes it on the chest or head, keeps it up for more than 1 s, turns away when a second man comes | 1–2 s |
+| On the run | one touch from the air straight into his stride, with the defender 2 m behind | no stop at all |
+| A ball going out | he slides, stops it on the line with the foot, gets up and plays on | ball saved in ~.2 s, on his feet ~1.5 s later |
+
+**For the game (a proposal):** the way is picked by the height of the ball (foot, thigh, chest, outstretched foot), its pace, where it drops (in front, beside,
+behind) and who is near; the arrow says where the first touch goes. Κοντρόλ decides how far the ball gets from him; a poor one is a ball that
+runs 1–3 m away, not a ball that sticks. The keeper and the defenders use the same rules.
+
+**2. Dribbling (the tutorial).** Many small steps on the toes, knees bent, low; mostly the outside of the foot; the ball one step ahead, never under the
+body; both feet, and the foot changes when the direction changes; slow into the turn, fast out of it. «A foot in the air can do nothing»: that is why small steps react.
+- **For the game:** near a defender the steps get shorter and quicker and the ball stays within a step; in space longer strides and longer touches.
+  The burst comes out of the turn. This is the base for «Going past a defender: tricks without a button», and it needs no trick clip.
+
+**3. The keeper with his feet.** A loose ball after a claim: he puts his body between it and the striker, runs it out of the goal area, stops, stands over it with his arms out
+and waits. When the striker comes near: sole on the ball, a small pull, the toe under it, and a lob over him (~.7 s from the pull to the kick). So: he is never in a
+hurry, and he plays only when the man comes.
+- **For the game:** he can meet a pass, shield it, stand with it and play; the flick over the striker only for a keeper with good Κοντρόλ, 1 in 10.
+
+**4. The keeper's throws.**
+| | Roll | Overarm throw |
+|---|---|---|
+| When | short, no pressure, to a full back or centre back | farther or quicker: a counter, the wing, over a line of men |
+| Body | ball in both hands, one arm swings back, the opposite foot steps, the back knee nearly on the grass, let go at the grass | the other arm points at the target, the opposite foot steps, the arm goes over the head close to the ear |
+| Ball | on the ground at once, no bounce, easy in one touch | flat and straight; let go early = high, over a man; late = down to the feet; sideways it bends round a man and is harder to control |
+| Time | ~.8 s from the arm back to the release | ~1.3 s in all, ~.6 s from arms spread to the release |
+- **Today:** the roll and the throw have their clips (`gk-roll`, `gk-throw`), but the ball leaves the moment the key is pressed: the clip starts at the
+  release, so the swing is never seen. The roll leaves a little in the air.
+- **For the game:** the key starts the swing, the ball leaves with the hand (.35–.5 s, not the full 1.3 s, or it feels slow); he may walk into it (the user: «walk to get
+  ready to throw»), so no standing still while the key is held; the roll goes along the grass; the throw is flat, higher by itself when an opponent is on the line.
+
+**Order (a proposal):** 1. the keeper meets a back pass (the own goal). 2. The throws with their swing. 3. The control of high balls, for everybody. 4. The small steps near
+a defender, then the tricks.
+
+## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
+- **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
+  ball in his hands, walking up to throw it.
+- **Cause:** when he caught the ball in a dive, the dive never ended: `keeper()` left for `keeperHands()` before the lines that count the dive
+  down, so `diving` stayed true for as long as he had the ball. He slid at 4.7 m/s in the last picture of the dive, legs still, one arm up. After a
+  catch on his feet all was well: that is why it seemed random.
+- **Now:** the dive ends when the ball is his; he is down for 1 s, gets up through the clip and walks with the ball against his chest. Seen in pictures
+  before and after; the check stands beside the one for the back pass («έπιασε πάσα πίσω»).
+- **Still so, by design:** while the long kick is being charged (key held) he stands still. If that feels like a plank too: let him walk while he charges.
