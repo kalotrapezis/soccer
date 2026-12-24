@@ -3037,8 +3037,50 @@ hurry, and he plays only when the man comes.
 - **For the game:** the key starts the swing, the ball leaves with the hand (.35–.5 s, not the full 1.3 s, or it feels slow); he may walk into it (the user: «walk to get
   ready to throw»), so no standing still while the key is held; the roll goes along the grass; the throw is flat, higher by itself when an opponent is on the line.
 
-**Order (a proposal):** 1. the keeper meets a back pass (the own goal). 2. The throws with their swing. 3. The control of high balls, for everybody. 4. The small steps near
-a defender, then the tricks.
+Order: see the end of the next section.
+
+### Four more videos the same day: the long kick and the great saves (nothing built yet)
+Files: 4 Steps To A PERFECT Goalkick, GOAL KICK TUTORIAL, Long Ball pass Goalkeeper kick, Most IMPOSSIBLE Goalkeeper Saves Ever. None is there twice; the first three teach the same
+kick. **How they were looked at** (the user: one picture every 5 s shows nothing when the ball flies like a bullet): the whole save film at 2 pictures a second only to find the
+moments; then ten saves at 9–20 a second and the cone drills at 25. Times below come only from those, at full speed, ±.1 s. Replays are slowed down: their times are not used.
+
+**1. The body in a long kick, for every player, not only the keeper** (the user: «useful for how we shoot, control, and the long pass»).
+- He comes at the ball at an angle, with a long last step. The standing foot lands beside the ball with a gap between them. Arms wide: the opposite one high and back, the other low and forward.
+  The whole body leans away over the standing foot, ankle locked, the laces hit the ball low. Then a step or two after it. Last step to the strike ~.3 s, strike to standing ~.4 s.
+- **Today:** the keeper takes three steps back and runs at it almost straight, .55 s. A long kick is the clip `lofted`: body nearly upright (8° of roll), the `cross` clip already has 20°.
+- **For the game:** goal kick, long pass and switch of play share one better `lofted`: slanted run-up, more lean, wider arms, a step after it. Only the look; the distance stays.
+- **The hard shot is the opposite:** the body stays over the ball (`docs/shots.md`), leaning back sends it over the bar. Wide arms, the gap for the standing foot and the locked ankle are common to both.
+
+**2. The ball through the cones (the dribbling tutorial, 3:44–4:27), three drills.**
+| Drill | What the feet do |
+|---|---|
+| To and fro over a line of two cones | one foot rolls it across with the inside, the other is already there and takes it: ~.4 s across, a touch every ~.4–.6 s although he goes slowly; the hips hardly move, only the feet |
+| In and out of a row of cones | the foot changes at every cone; the ball never leaves his feet by more than about a ball's width; after the last cone one push with the outside and he is gone |
+| Zigzag, slow–fast | he slows before the cone, puts the foot on the far side of the ball, brings it round close in 2–3 small touches with the body leaning well into the turn (~20–25°), then pushes it ahead and accelerates; the turn ~1 s |
+- **For the game:** one rule for all three. Turning or near a man: ball glued, a touch every step, alternate feet, the body leans into the turn and slows. Coming out: one longer touch and
+  the burst. How tight and how quick by Ντρίμπλα and Κοντρόλ. First measure what we have: touches a second and distance of the ball, straight, turning and near a defender.
+
+**3. The great saves.** Measured one by one:
+| Save | What happens |
+|---|---|
+| Keeper in yellow, high ball coming across his goal | waits ~.2 s, two quick steps, takes off, both hands reach it ~.6 s after the ball was struck, body fully stretched in the air; he pushes it away, does not hold it |
+| Keeper in yellow, header from a few metres that has already gone past him | he falls back along the line, one hand behind him under the ball, scoops it out from the goal line with the arm straight |
+| Header from about 5 m | hand on the ball ~.2–.25 s after the header, one arm; no step at all |
+| Curled shot from the edge of the area | .9 s in the air: steps first, half of the time, then the flight, one hand, over the bar |
+| Lob from about 25 m, keeper well off his line | 1 s: runs back half turned for ~.8 s, then throws himself backwards |
+| Free kick, then the rebound | first save, falls by the post, second ball ~1 s later: still lying, he lifts a leg |
+| Penalty, then the rebound | on hands and knees after ~.9 s, in a crouch at 1.1 s, second save with a hand at ~1.5 s |
+| Three shots from close | second save ~1.8 s after the first, again with the legs while he lies |
+- **What is common:** for a far ball there are always one or two steps before the flight; for a near one only the hand or the leg moves. After the first save he never stands up straight:
+  he goes on from the knees or lying.
+- **The game today, measured** (40 rebounds to the other side and 40 to the same, from 11 m, 23 m/s, up to 2.5 m from the middle, .7–1.6 s after the first save): **all 80 saved**. The second save
+  exists and it is too easy, the opposite of what it seems. The shots were placed by hand, not into the corners, so first repeat it with real rebounds from matches.
+- **For the game:** the second save by time: under ~1 s only a leg or a hand near him, 1–1.5 s from the knees with half the reach, later as usual; by Αντανακλαστικά. In the picture: from the ground,
+  not from standing. New clips: the leg while lying, the hand behind him on the line, the backward flight for the lob (`gk-dive` is one for all heights, `docs/keeper-technique.md` 8).
+- **After a great save (1 in 10):** the shooter with his hands on his head, the coach on his knees, team-mates pulling the keeper up. 1–2 s, only when the ball has gone out.
+
+**The order with these (a proposal):** 1. the keeper meets a back pass. 2. Control for everybody: high balls and the tight ball in turns. 3. The long kick's body and the keeper's throws with their whole
+movement. 4. Second saves. 5. The tricks past a defender.
 
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
