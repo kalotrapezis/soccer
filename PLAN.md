@@ -3107,6 +3107,27 @@ What the user showed, in their words, and what the game has today (read in the c
 - **Together with the other lists:** 4 and 6 are the «tricks without a button» (what he does when the arrows turn near a man); 5 is «control for everybody»; 1 belongs to «The defender uses his body».
 - **Order (a proposal):** 8 first (small, seen in every match), then 4 with 6 (they change how it feels to keep the ball), 5, 1 with 2, and the clips of 3 and 7.
 
+### The dribbling clip (2026-12-24, the user: «one more for dribbles, and that's it»; nothing built yet)
+15 s, nine moments, watched whole at 15 pictures a second. Some may be slowed down, so the times are a guide only.
+
+| Moment | What he does |
+|---|---|
+| 0:00 | shows one side, takes the ball to the other; the defender goes down in front of him and he **hops over his legs** (move 8 above) |
+| 0:01 | running, the ball goes behind his standing leg to one side of the defender, he goes round the other side (move 6 above) |
+| 0:02 | almost standing still, waits for the defender to come close, then one quick touch across, past the defender's foot |
+| 0:04 | the snake: outside of the foot one way, at once the inside the other way, the ball hardly leaves his foot |
+| 0:05 | the defender holds him by the arm; the sole pulls the ball back, it goes behind him, he turns with his body in between |
+| 0:07 | the keeper has come out, the ball is bouncing: a flick **over his head**, round him, into the empty net |
+| 0:10 | at pace, small touches; two men close in, one longer touch **between the two** and he is through |
+| 0:12 | the ball never lands: head, thigh, body, then a flick with the foot behind him |
+| 0:13 | chest, lets it drop, flicks it **over the defender**, takes it on the chest behind him |
+
+- **What is common to nearly all:** he slows down first and lets the defender come. The move itself is one or two touches, some tenths of a second. The ball goes on one side and the man on the other, or over. Then he runs.
+- **For the «tricks without a button» (the table above), three ways to add:** defender very close and the arrows turn → behind the standing leg; two men closing in, straight on → the long touch between them;
+  a bouncing or high ball with a man or the keeper in front → the flick over him.
+- **How often:** the everyday ones (the change of side, behind the leg, the touch between two) by Ντρίμπλα, for everybody sometimes. The snake and the flicks over a man only for the best, about 1 in 10. When it
+  fails the ball stays with the defender: that is the price.
+
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
   ball in his hands, walking up to throw it.
