@@ -2706,6 +2706,7 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   - The ball must stay as easy to control as now: the way it looks changes, the time and the distance of the turn do not (or only by Ντρίμπλα). Test by watching, at the match camera.
 
 ## The through ball feels weak: do not change it yet (the user, 2026-12-23)
+- **The wait is over (2026-12-24):** he has now played with a top Spanish team and with a Greek one and it is the same, «δεν φταίει η ομάδα». What he wants and the cause are in «The through ball: nobody runs on to it» below.
 - The user played one match with a Greek team and did not like the through ball: too weak most of the time. He wants to see first how the best players play it (the Spanish and English teams), and then decide. Change nothing before he says so.
 - **Measured, for that talk** (open pitch, a mate running 12 m ahead, 60 tries each, passing 62 / 75 / 90, the passer standing or sprinting):
   - The middle strength is the same for every passer. Ability changes only the spread: standing, the middle 80 % of the balls lie within 264–311 px/s at 62 and 286–289 at 90 (short press).
@@ -3140,9 +3141,37 @@ From the user's own three matches on «Μέτριο» (logs 0011, 0129, 1353) an
 | **Keeper** | 4 goals from 38 shots | 80 of 80 second shots saved (placed by hand, not in the corners); back passes: 23 of 216 own goals | with the defence |
 | **Attack** | 38 shots, 4 goals, 12 saved, 15 taken by an opponent; crosses 21 of 33 to our man | 1.9–2.1 goals per match, alone with the keeper 41–46 % | stands; needs variety (tricks, moves), not strength |
 
+- **Correction:** the log writes the through ball as «πάσα» too, so the 195 are passes and through balls together. The old notes «no through ball at all, «κάθετη» 0 times» rest on the same mistake: that count proves nothing.
 - The sample is small (three matches), and why a pass is lost is not separated yet: who chose badly, the ball too hard, or nobody free. **First step: look at the 75 lost ones one by one in the log**, then change one thing.
 - **At the edge of their limits, seeds decide:** the feint of an 84 / 64 man (54 / 23 % or 51 / 20 %, limits 45–55 / 20–30); passes forward 33 / square 48 / back 20 % (limit for back 10–20); the keeper's
   return when the key is let go (9 of 10).
+
+## The through ball: nobody runs on to it, and the mates do not open up (the user, 2026-12-24)
+**What he means by «προωθημένη»** (the through ball, E / △): the ball goes ahead of the man, and **he runs by himself** to catch it, gets in front and scores. The person does not steer him there. Pressing hard means «farther ahead,
+let it go, so that he can run on to it». It does not mean «there are many men in front».
+
+**1. The receiver spoils it (measured, a mate 15 m ahead, 40 tries each)**
+| The mate | Aimed ahead of him (short / middle / long press) | Where he really takes it |
+|---|---|---|
+| standing | 4 / 7 / 11 m | **−1.5 / −0.9 / 0.1 m: where he stood**, the ball still at 13–17 m/s |
+| running, a defender close | 8 / 11 / 15 m | about 2 m on |
+| running, nobody close | 8 / 11 / 15 m | 5–7 m on |
+
+- The aim is right and the length of the press does count. But `chase` sends the receiver to the **first point of the ball's path he can reach**, so he stops the ball as it goes by. The rule «on to the point, not back to meet it»
+  (`passAt`) works only for a man already running at 4.5 m/s or more with no opponent within 4.5 m, which is exactly when a through ball is not needed.
+- **To do:** a through ball always gets its point; the receiver turns and sprints there with the kick, whoever is near, and does not touch the ball before it. He goes to meet it only when an opponent would cut it out first.
+- **Then the strength:** weighed so that he and the ball arrive together, from his pace and the defender's; a longer press = farther ahead. Measure again before touching the numbers: part of «weak» is the ball being stopped early.
+- **The log:** write «κάθετη» for a through ball, whom it was meant for, how far ahead it was aimed and where it was taken.
+
+**2. The mates (measured)**
+- The man with the ball stands still (24 tries): the mates do move up at first, but after 3 s one is **within 5 m of him in 70 %** of the tries. Two are sent to stand 7–10 m from him and end up closer. This is «ήρθε δίπλα μου και περπατούσε».
+- Free men ahead with an open lane: 2.0 at the start, **0.2–0.7 from the 2nd second on**. By the 6th second a third of them stand or walk: they reach their place and wait there.
+- In play (8 matches started, 50 s with the ball): a mate within 5 m 42 % of the time; nobody free ahead 84 %.
+- **To do:** nobody but a man called for a short pass comes nearer than about 8 m, and he keeps moving off his marker instead of waiting; the next two open wide and ahead, into a free lane; whoever has just passed goes on forward.
+  With every pass that arrives the block moves up a few metres together; the back line follows only up to its stage (`ST.lineOn`), as he said: the defenders need not reach the attack.
+- **Checks to write:** the receiver takes a through ball at least 70 % of the aimed distance ahead; a mate within 5 m under 15 % of the time; at least one free man ahead in half of the samples. The defence's pressure stays as it is.
+
+**Order:** 1 first (small, one place, and it is what spoils his game most), then 2.
 
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
