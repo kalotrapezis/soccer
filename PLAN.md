@@ -3130,6 +3130,20 @@ What the user showed, in their words, and what the game has today (read in the c
 - **How often:** the everyday ones (the change of side, behind the leg, the touch between two) by Ντρίμπλα, for everybody sometimes. The snake and the flicks over a man only for the best, about 1 in 10. When it
   fails the ball stays with the defender: that is the price.
 
+### Defence, midfield, attack: which one needs support (2026-12-24, the user's question)
+From the user's own three matches on «Μέτριο» (logs 0011, 0129, 1353) and today's test numbers:
+
+| Part | The user's matches | Tests | Verdict |
+|---|---|---|---|
+| **Midfield** | **195 passes, 112 to our man (57 %)**, 75 to an opponent. The arrow's man chosen: 63 % arrive; the game chose another: 48 %. Hard ones (30 m/s and more) 42 %, from 12 to 30 m/s 66 % | computer 71–83 %, a simple player 57–59 % | **first** |
+| **Defence** | slide 7 of 42 and leg stretch 6 of 29 won the ball: **18 %**; 4 fouls | two men on the carrier stop him 2 times in 60, one man 0 in 60; marking man between opponent and goal 63 % (limit 60) | second |
+| **Keeper** | 4 goals from 38 shots | 80 of 80 second shots saved (placed by hand, not in the corners); back passes: 23 of 216 own goals | with the defence |
+| **Attack** | 38 shots, 4 goals, 12 saved, 15 taken by an opponent; crosses 21 of 33 to our man | 1.9–2.1 goals per match, alone with the keeper 41–46 % | stands; needs variety (tricks, moves), not strength |
+
+- The sample is small (three matches), and why a pass is lost is not separated yet: who chose badly, the ball too hard, or nobody free. **First step: look at the 75 lost ones one by one in the log**, then change one thing.
+- **At the edge of their limits, seeds decide:** the feint of an 84 / 64 man (54 / 23 % or 51 / 20 %, limits 45–55 / 20–30); passes forward 33 / square 48 / back 20 % (limit for back 10–20); the keeper's
+  return when the key is let go (9 of 10).
+
 ## The keeper who is sometimes a block of wood (the user, 2026-12-24; found and fixed)
 - **What the user saw:** «Sometimes the keeper works, he walks and so on, and sometimes he does not move, a plank. No particular moments.» With the
   ball in his hands, walking up to throw it.
