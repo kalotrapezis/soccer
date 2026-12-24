@@ -3688,8 +3688,10 @@ function bodyPose(o,B,clip,place,yaw){
   const a=o.anim,dt=clamp(G.t-(a.lt??G.t),0,.1),[name,side,t0,hold,arms,rate]=clip,v=hyp(o.vx||0,o.vy||0)/20;a.lt=G.t;
   a.wy=dt>0?angD(yaw,a.yaw??yaw)/dt:a.wy||0;a.yaw=yaw;
   const v0=a.pv??v,acc=dt>0?(v-v0)/dt:0;a.pv=v;a.acc=(a.acc||0)+(clamp(acc,-8,8)-(a.acc||0))*Math.min(1,dt*6);
+  // the lean into a turn: the acceleration to his left (m/s²), eased in over about .25 s; under 2 he is only steering and stays upright; at most 22° (the cone drill in the user's video: 20–25°)
+  const vx=o.vx||0,vy=o.vy||0,la=dt>0?((vx-(a.vx0??vx))*Math.sin(yaw)-(vy-(a.vy0??vy))*Math.cos(yaw))/20/dt:0;a.vx0=vx;a.vy0=vy;a.lat=(a.lat||0)+(clamp(la,-12,12)-(a.lat||0))*Math.min(1,dt*4);
   a.br=clamp((a.br||0)+(acc<-6&&v0>1.5?dt*15:-dt*2.4),0,1);   // braking: quickly in, then he settles for a third of a second
-  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):Math.max(.4,Math.min(12,v))):undefined,side,acc:a.acc,brake:a.br};
+  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):Math.max(.4,Math.min(12,v))):undefined,side,acc:a.acc,brake:a.br,lat:Math.sign(a.lat)*clamp((Math.abs(a.lat)-2)*.8,0,5)*(side<0?-1:1)};   // a mirrored clip mirrors the lean too
   if(name!==a.name){a.play(name,o2,a.fresh?0:ACT_END[name]&&clip[6]!=null?.05:undefined);if(t0)a.t=t0}else a.o=o2;const fr=a.fresh;a.fresh=false;
   if(clip[6]!=null)a.t=Math.max(0,clip[6]-dt*(rate||1));   // a kick's wind-up: the clip time follows the engine
   const cyc=Body.isCycle(name);if(!cyc&&a.t>hold)a.t=hold;
@@ -5747,6 +5749,11 @@ function testGfx(seed,out,fails){
     ['ψαλιδάκι (σημερινό σχέδιο)',null,p,{pose:'overhead',poseT:.3}],['κόλπο (σημερινό σχέδιο)',null,p,{pose:'trick-feint',poseT:.3}]];
   const wrong=[];for(const [n,w,q,s,pre] of want){const c=C(q,s,pre);G.phase=ph0;G.goals.length=0;if(c!==w)wrong.push(n+': '+c+' αντί για '+w)}
   r.push('κλιπ ανά κατάσταση: '+(wrong.length?'ΛΑΘΟΣ '+wrong.join(', '):'όλα σωστά ('+want.length+')'));F(!wrong.length,'λάθος κλιπ: '+wrong.join(', '));
+  // the lean into a turn: running a 7 m circle at 7 m/s he leans in, to his left and to his right, also with the ball at a left foot (a mirrored clip); straight on he stays upright
+  {const lean=(w,q)=>{Object.assign(q,zero);const an=q.anim;let s=0,n=0;for(let i=0;i<90;i++){const y=w*i/60;q.vx=140*Math.cos(y);q.vy=140*Math.sin(y);setFace(q,y);G.t+=1/60;b.owner=q===lf?q:null;bodyPose(q,an.B,clipFor(q,an),{x:q.x/20,y:q.y/20,yaw:y},y);if(i>45){s+=an.q[4];n++}}return s/n};
+   const lf=G.teams[0].players[6];lf.m=Object.assign({},lf.m,{foot:'Α'});b.owner=null;draw();const L=lean(-1,p),R=lean(1,p),S=lean(0,p),M=lean(-1,lf);b.owner=null;
+   r.push('κλίση στη στροφή (7 m/s σε κύκλο 7 m): αριστερά '+L.toFixed(0)+'°, δεξιά '+(-R).toFixed(0)+'°, ευθεία '+Math.abs(S).toFixed(0)+'°, αριστεροπόδαρος με την μπάλα '+M.toFixed(0)+'°');
+   F(L>12&&L<26&&R<-12&&R>-26&&Math.abs(S)<3&&M>12&&M<26,'λάθος κλίση στη στροφή: '+[L,R,S,M].map(x=>x.toFixed(0)).join('/'))}
   // a real match drawn every frame: every pose finite
   game.start({level:1,mins:3,seed,auto:true});G.teams[0].human=null;let bad=0;
   for(let i=0;i<900;i++){simStep(1/60);updateCam(1/60);if(i%3===0){draw();for(const q of G.all)if(q.anim&&!q.anim.q.every(Number.isFinite))bad++}}
