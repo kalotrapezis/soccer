@@ -2977,3 +2977,19 @@ Same teams, level and length as the two logs before (d.txt 23/12, Φ.txt 24/12 0
 - **If a crowd in the background is wanted again:** only a real recording with a free licence, never a synthetic one.
 - **Later:** a volley can leave at 42 m/s (a real one tops out near 35). From the same log: 31 tackles and stretches,
   4 won the ball.
+
+## Ball control for everybody, and the back pass that became an own goal (the user, 2026-12-24)
+- **What the user saw** (clip `podosfairo-fasi-2026-12-24-152033-lepto35.mp4`): «I gave a pass to the keeper and it went in, because the keeper
+  did not control the ball.» In the clip the ball rolls about a metre past him, he does not step to it, and it goes in beside him.
+- **Why (measured, nothing changed yet):** 216 back passes with the real pass button, arrow at most 8° off: 23 own goals. From 10 m 0 of 72, from
+  16 m 6 of 72, from 24 m 17 of 72 (key held .6 s: 11 of 24). In the ones listed the ball was meant for him and he was the selected man. Two reasons:
+  1. `keeper()` has no rule for a pass of his own team: he goes to such a ball only when it is slower than 7.5 m/s and within 5.5 m, otherwise
+     he keeps his place on the line ball–goal. An outfield man steps on to the line of the pass (`chase`), the keeper does not. A person cannot
+     steer him either until he has it at his feet.
+  2. The pass comes at 17–27 m/s. That is a shot, not a back pass.
+- **To do:** he comes to meet a team-mate's pass like any other man and controls it with his feet (no hands, Law 12); a person can steer him
+  while it is on its way; a back pass has the pace of a back pass. Check: the same 216 passes, no own goal with the arrow within 8°.
+- **Control for all of them, «and whatever else the attackers can do»:** every player, the keeper and the defenders too, can really control a ball: inside of the foot, sole,
+  thigh, chest, a first touch into the run. How well: by Κοντρόλ, the pace and height of the ball, and pressure. Together with «Going past a
+  defender: tricks without a button» and the first-touch notes above (receiving on the run; .5–.7 s from the reach to the ball settled).
+- **Waits for the user's videos of ball control.**
