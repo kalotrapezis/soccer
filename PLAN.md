@@ -3122,6 +3122,8 @@ What the user showed, in their words, and what the game has today (read in the c
 | 0:12 | the ball never lands: head, thigh, body, then a flick with the foot behind him |
 | 0:13 | chest, lets it drop, flicks it **over the defender**, takes it on the chest behind him |
 
+- **This is the style the user wants** (the same day, after the clip): «Κάπως έτσι φανταζόμουν να το κάνεις όταν αλλάζω κατεύθυνση και προσπαθώ να αποφύγω αμυντικούς». So the trigger is the change of
+  direction near a defender, no button: the «tricks without a button» above, together with moves 4 and 6 of the pictures. One piece of work, not three.
 - **What is common to nearly all:** he slows down first and lets the defender come. The move itself is one or two touches, some tenths of a second. The ball goes on one side and the man on the other, or over. Then he runs.
 - **For the «tricks without a button» (the table above), three ways to add:** defender very close and the arrows turn → behind the standing leg; two men closing in, straight on → the long touch between them;
   a bouncing or high ball with a man or the keeper in front → the flick over him.
