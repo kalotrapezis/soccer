@@ -2844,6 +2844,20 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
   takes the full height; the buttons are big cards in two groups (the team's tabs, the page's actions). During a match
   the side actions are icons only so the row fits.
 
+## A controller the browser does not know (the user, 2026-12-24; not fixed yet)
+
+The user plugged in a controller (Zikway HID gamepad, 3537:1041) and the game did not take it as one.
+
+- **Checked:** Linux sees it (js0, 16 buttons, 8 axes). Chrome 159 gives it to the page after the first button press, but with
+  `mapping: ''`: it has no table for this model. Tested with an imitation of it (same id and layout) in a headless Chrome.
+- **Ours:** `padSlots` hands every pad on as if it were `standard`. For this one the numbers differ:
+  A 0, B 1, X 3, Y 4, L1 6, R1 7, L2 8, R2 9, Select 10, Start 11, stick presses 13 / 14, and the d-pad is axes 6 / 7, not buttons.
+  So the left stick, A and B are right, and the rest do something else or nothing.
+- **Fix:** in `padSlots`, turn a pad with an empty mapping and this layout into the standard order, once, for the menus and the match.
+  Other unknown pads stay as now. Check with the imitation and then with the real one, by the user.
+- **Not known:** in which browser the user tried it, and whether a button was pressed first (no browser shows a pad before that).
+  The Firefox snap on this laptop has no permission for controllers.
+
 ## Going past a defender: tricks without a button (the user, 2026-12-24; not built, waits for their videos)
 
 The user: now that the defence is right, the other side: how attackers get past a man. «I do not want a special button for the
