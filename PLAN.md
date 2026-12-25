@@ -3234,3 +3234,57 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
 - Seen in pictures at tablet and phone size; not tried with fingers.
 - **The stick appears under the finger** (the user, the same day: «όπου πατήσω το δάχτυλο»): anywhere on the left half of the pitch. It follows a finger that goes past
   its edge, so turning back answers at once, and goes away when the finger lifts. Until the first touch it shows faintly in its old corner. `float` in `touch-controls.js`.
+
+## Two clips from the user's match, and what comes next (the user, 2026-12-25; for the plan, nothing built)
+
+**Good enough, leave them (the user):** the through ball («sometimes good, sometimes not, it does not matter»), tackling. **The defence is «expert».** Next the
+**attackers** have to become expert, then the **midfielders**.
+
+### 1. Their pass goes to the striker and he still has the midfielder (clip `093432-lepto5`)
+- **The user:** «It should have given him to me the moment the attacker passed. Or some defender.» There was only one there.
+- **Seen, picture by picture:** two of ours are on the man at the centre circle, he lays it off, the second man hits it 25 m through the middle to the striker, goal. Our number 16 is alone in
+  the middle; the ball **rolls right past his legs** (.6 s after the kick) and he puts no foot out: he runs up as if to meet it, and on past it.
+- **Why he keeps the midfielder:** the rule of 24 December, `stay()`: while the ball is within 10 m of his man (looked at .3 s ahead) nobody else is given; and `fresh()`: for .8 s after a change the game changes nothing.
+  A pass does not break either of them. When it does choose, it takes who reaches the ball's line soonest (`reachT`), which is again a man near the kick, not the one who stands before the striker.
+- **Measured (staged, 27 m pass past his man, 48 tries):** the change came after .1 to 2 s, in 21 of 48 not within 2.5 s or not at all before the ball was somebody's; it gave a midfielder or a forward nearly always, a defender never.
+- **To do:** an opponent's pass that leaves his man behind is «the ball goes away»: choose **at the kick**, no `stay`, no `fresh`. Give the man who can cut that pass, else the one goal-side of the receiver; only if nobody is
+  there, leave it. A short pass that stays within reach of his man changes nothing (the rule of the 24th stands). Q pressed within the last second still wins. The arrow he is holding was meant for the old man:
+  the new one ignores it for a moment (about .3 s, or until it changes), or he runs away from the ball.
+- **Also to look at:** why 16 lets a ball roll by at arm's length. Not known from a clip: either the computer had him and does not stretch a leg at a pass, or the change had just come and the arrow took him past it. Write the
+  controlled man into the replay (the small triangle), so a clip shows it.
+- **Check:** the same 48 tries: a man between ball and own goal within .15 s of the kick in 45 of 48; no more changes than now on passes under 8 m.
+
+### 2. The net is made of iron (clip `094258-lepto84`)
+- **The user:** «Nets do not work like that. They must be elastic. Their whole job is to absorb the ball's force. The ball mostly stays in the goal; it does not shoot out.»
+- **Why:** in `ballStep` the back of the net is a wall that sends the ball back with 30 % of its speed (`b.vx*=-.3`, the sides and the roof the same), and once it is over the line again nothing holds it. `drawGoal` draws a stiff grid: it never moves.
+- **Measured (shot from 8 m):**
+
+| Shot | Comes back at | Out over the line after | Rolls out to |
+|---|---|---|---|
+| 12 m/s | 2–3 m/s | .7–1.8 s | 0–1.5 m |
+| 18 m/s | 4–5 m/s | .4–.5 s | 2.5–4.6 m |
+| 24 m/s | 6–7 m/s | .3 s | 5–8 m |
+| 30 m/s | 7–8.5 m/s | .2 s | 7–10 m |
+
+- **To do:** the net is a soft spring with much loss: the ball goes on into it (up to ~.5 m for a hard shot), slows to nothing in about .15 s, comes back at 3–5 % and drops; then it rolls a little and lies in the goal. Low
+  shots stay in the bottom of the net. Draw the bulge: the lines near the ball are pulled out with it, and one or two small waves run through the net for half a second. The side net and the roof the same, and from the outside too (a shot into the side
+  netting). Posts and bar stay hard.
+- **Check:** at 12–30 m/s the ball does not come back over the line in 9 of 10 goals; seen in pictures from behind and from the side. The goal still counts at the same moment.
+- **Seen in the same clip, to look at:** the keeper stays on his feet while the ball passes about 2 m beside him (he takes one step).
+
+### 3. No tricks yet, and the user looked for them
+- «While I was trying to get away from the defenders I did not see the players do any dribble. The way they turned the ball did not change.» Right: «Going past a defender: tricks without a button» and the notes from the
+  videos of 24 December are written here but **not built**. This is the heart of «expert attackers». Order: a) the change of direction near a defender (outside–inside, behind the standing leg), with the ball moved by the foot; b) the burst after it; c) the long
+  touch between two men; d) the showy ones, about 1 in 10.
+- With it the forward **without** the ball: goes one way first and then the other (loses his marker), starts when the passer lifts his head, runs across the defender, near post and far post.
+
+### 4. What makes a professional midfielder (a proposal, to be seen in videos with the user)
+| What he does | In the game |
+|---|---|
+| looks over his shoulder before the ball comes | he knows where the free side is: the first touch goes there by itself, by his Κοντρόλ and awareness, when the arrow agrees or is let go |
+| takes it half turned, not with his back to the goal | body open to the pitch as he waits; one touch and he faces forward |
+| decides before he has it | a pass pressed early leaves with the first touch, clean for a good one |
+| always offers an angle | two mates on the diagonal of the carrier, never in the marker's shadow (began on the 24th: nobody free ahead 84 → 63 % of the time, goal 50) |
+| changes the pace | slow, slow, then the quick pass between the lines; the CPU plays everything at one pace |
+| finds the third man | A to B, B first time to C who is already running |
+- **Videos that would help:** in the answer to the user; the same rule as before: the whole move with the 2–3 s before the ball comes, from high or from the side, not cut to the beat.
