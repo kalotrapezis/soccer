@@ -1138,7 +1138,7 @@ function step(dt){
     if(t.sel)t.st.run+=hyp(t.sel.vx,t.sel.vy)*dt;
   }
   if(g.phase==='play'){const pt=g.ball.owner?g.ball.owner.team:g.ball.lastTeam||g.possTeam;if(pt)pt.st.poss+=dt}   // possession: play time with the ball, a loose ball for the last team to touch it
-  for(const t of g.teams){select(t);control(t,dt)}
+  for(const t of g.teams){readPass(t);select(t);control(t,dt)}
   for(const p of g.all)if(p.biT>0)bodyRun(p);
   if(g.phase==='play')stampStep(dt);
   if(g.practice&&g.practice.men)measureHold();
@@ -2447,6 +2447,9 @@ function selectAuto(t){
   if(b.owner)t.qOff=null;   // qOff: the pass's man the person has just left with Q
   if(b.owner&&b.owner.team===t){t.sel=b.owner;return}
   if(t.passT>0&&t.passTo&&!b.owner&&t.passTo!==t.qOff){t.sel=t.passTo;return}
+  // their pass leaves his man behind (it will be taken farther than 10 m from him, and he cannot cut it): at the kick he gets the defender who deals with it (readPass), whatever stay and fresh say. Q in the last second wins (the user, 2026-12-25)
+  {const q=t.rp;if(q&&q.p&&!q.seen&&!b.owner){q.seen=true;const c=t.sel;
+    if(t.human!=null&&G.autoSwitch&&t.lock<=1.5&&(!c||c.gk||c.stun>0||dist(c,q.m)>STAY&&meetBall(c,.15).s>q.m.s-25)){const i=INPUT[t.human];t.sel=q.p;q.gave=true;q.ax=i.x;q.ay=i.y;t.cur.limP=q.p;t.cur.lim=farB(q.p)+60;return}}}
   if(t.human!=null&&G.autoSwitch&&t.lock<=0&&!fresh(t.ppl[0])&&airBall(t)&&b.lastTeam!==t&&b.z>25){let bs=null,bt=1e9;for(const p of t.players)if(!p.gk&&!p.off&&p.stun<=0){const tt=airT(p);if(tt<bt){bt=tt;bs=p}}if(bs){const c=t.sel;if(!c||c.gk||c.stun>0||bt<airT(c)-edge(t.ppl[0]))t.sel=bs;return}}   // a cross or corner in the air: the man best placed to meet it
   let best=null,bd=1e9;
   for(const p of t.players)if(!p.gk&&!p.off&&p.stun<=0){const d=reachT(p)*300;if(d<bd){bd=d;best=p}}   // a loose ball: whoever gets to it soonest (where it will stop)
@@ -2468,6 +2471,41 @@ function changeSel(t){
   t.sel=l.find(p=>!had.has(p))||l.reduce((a,q)=>had.get(q)<had.get(a)?q:a);
   t.qAt=G.t;had.set(t.sel,G.t);t.lock=2.5;t.cur.limP=t.sel;t.cur.lim=farB(t.sel)+60;ev('change',t);
 }
+// ---------- the defender nobody controls (the user, 2026-12-25: «he did nothing all the time the ball was travelling, and then it was too late») ----------
+// where a man first gets to a rolling ball before it does (s along its way, t when the ball is there); else where it stops
+function meetBall(p,late){
+  const b=G.ball,v=hyp(b.vx,b.vy)||1,D=rollDist(v),s0=canRun(p)*1.3;let q=null;
+  for(let s=0;;s+=20){const e=s>=D;if(e)s=D;const x=b.x+b.vx/v*s,y=b.y+b.vy/v*s,tp=late+Math.max(0,hyp(x-p.x,y-p.y)-PR)/s0,tb=e?9:rollT(v,s);q={x,y,s,t:Math.min(tb,Math.max(tp,e?0:tb))};if(e||tp<=tb)return q}}
+// where p can stand before the receiver r when the ball gets there: on the line to our goal, 1.4 m from him or as near as his legs allow (k px); far too late, he stands off. null: he is not goal-side of him
+function standOff(p,r,late){
+  const t=p.team,m=meetBall(r,0),gx=ownX(t),md=hyp(gx-m.x,CY-m.y)||1,ux=(gx-m.x)/md,uy=(CY-m.y)/md,a=(p.x-m.x)*ux+(p.y-m.y)*uy;if(a<-10||a>md+20||md>700)return null;
+  let k=28;while(k<md-60&&hyp(m.x+ux*k-p.x,m.y+uy*k-p.y)-8>canRun(p)*1.3*(m.t-late))k+=10;
+  const f=k>110?Math.min(k+30,Math.max(110,md-60)):k;return {k,x:m.x+ux*f,y:m.y+uy*f}}
+// their pass on the ground to a man (never a cross): at the kick one of a person's mates is chosen, once. He cuts it if he is on its way before the receiver; else he closes the receiver goal-side while the ball
+// travels (standOff). t.rp: {by, kt: the kick, r: the receiver, m: where he gets it, t0, p: our man, cut, x, y}; he starts after his own reading delay
+function readPass(t){
+  const b=G.ball,o=opp(t),R0=t.rp;
+  if(t.human==null)return;
+  if(R0&&(b.owner?b.owner===R0.by?b.kickT>0:b.owner===R0.r&&R0.p&&G.t-R0.t0<6:b.by===R0.by&&b.lastTeam===o&&b.kickT>=R0.kt)){R0.kt=b.owner?0:b.kickT;return}
+  t.rp=null;const r=o.passTo,gx=ownX(t);
+  if(b.owner||b.lastTeam!==o||b.kind!=='pass'||b.kickT>.2||!r||r.gk||r===b.by||hyp(b.vx,b.vy)<120)return;
+  const m=meetBall(r,.1),ok=t.players.filter(p=>!p.gk&&!p.off&&!(p.stun>0)&&!t.ppl.some(q=>q.sel===p));let best=null,bv=1e9;
+  if((m.x-gx)*t.dir<PL*.55)for(const p of ok){const lag=lagOf(p,'rd'),c=meetBall(p,.1+lag+rr(0,1)*Math.max(0,.9-p.a.rd)*.5);   // a weak reader sees fewer of them
+    if(c.s<m.s-25&&c.t<9&&c.t<bv){bv=c.t;best={p,cut:true,x:c.x,y:c.y}}}
+  if(!best)for(const p of ok){const c=standOff(p,r,lagOf(p,'rd'));if(c&&c.k<bv){bv=c.k;best={p,cut:false,x:c.x,y:c.y}}}
+  t.rp=Object.assign({by:b.by,kt:b.kickT,r,m,t0:G.t,p:null},best)}
+// what that man does now; false: nothing more, he is one of the shape again
+function lastMan(p,t){
+  const b=G.ball,q=t.rp;if(!q||q.p!==p||p.stun>0)return false;
+  if(!b.owner){if(b.kickT<lagOf(p,'rd'))return go(p,p.x+p.vx*.2,p.y+p.vy*.2),true;   // he has not read it yet: he does not start for his place in the shape
+    const d=dist(p,b);if(q.cut&&(d<60||hyp(b.vx,b.vy)<120)){if(d>PR+9&&d<PR+25&&b.z<16&&(p.x-b.x)*b.vx+(p.y-b.y)*b.vy<0&&!(p.noBall>0)&&!q.leg){q.leg=true;legPoke(p)}   // it is going past him within a stride: a leg out
+      chase(p,true);return true}
+    if(!q.cut){const c=standOff(p,q.r,-.15);if(c){q.x=c.x;q.y=c.y}}   // the receiver comes to meet it, or lets it run: the place goes with him, not with his speed of the moment
+    if(!q.cut&&dist(p,q)<14&&dist(b,q.r)>60){p.jock=.1;p.jockA=Math.atan2(b.y-p.y,b.x-p.x)}   // there: low, side-on
+    go(p,q.x,q.y,dist(p,q)>16&&p.energy>.2);return true}
+  const w=b.owner,gx=ownX(t),shot=w.charging==='shoot'||w.req&&w.req.kind==='shoot';
+  if(w!==q.r||hyp(gx-p.x,CY-p.y)>hyp(gx-w.x,CY-w.y)+6||hyp(gx-w.x,CY-w.y)>760){q.p=null;return false}   // given away, or gone past him
+  jockey(p,w,shot||dist(b,w)>18?0:20);return true}   // some 2 m from him, goal-side, side-on, backing off; the shot or a loose touch: right up to the ball
 function control(t,dt){
   {const s=t.stance,has=ourBall(t),tg=has?ST.lineOn[s]:ST.lineOff[s];if(t.line==null)t.line=ST.lineOff[s];   // the block moves up gradually in possession, drops back faster
    t.line+=clamp(tg-t.line,-Math.max(.08,1.5*ST.up[s])*dt,ST.up[s]*dt)}
@@ -2487,7 +2525,7 @@ function control(t,dt){
     for(const p of t.players)if(!p.gk&&p!==t.sel&&Math.abs(p.x-ox)<bd){bd=Math.abs(p.x-ox);t.anchor=p}}
   if(!hum&&!t.tacFixed&&(t.tacT-=dt)<=0){t.tacT=5;cpuTactics(t)}
   for(const p of t.players)p.job=null;
-  const free=t.players.filter(p=>!p.gk&&!p.off&&p!==helper&&p!==t.anchor&&!men.includes(p)),jobs=planShape(t,free);
+  const free=t.players.filter(p=>!p.gk&&!p.off&&p!==helper&&p!==t.anchor&&!men.includes(p)&&!(t.rp&&t.rp.p===p)),jobs=planShape(t,free);
   t.helper=helper;
   for(const p of t.players){
     if(p.off){p.wx=p.wy=0;continue}
@@ -2499,6 +2537,7 @@ function control(t,dt){
     else if(hum&&p===t.qOff&&p===t.passTo&&!b.owner)chase(p,p.energy>.35);   // the pass is his and the person has gone to another man: he goes on to meet it
     else if(p===helper)b.owner&&b.owner.team!==t?press(p,b.owner,t.sel):chase(p,p.energy>.35);
     else if(p===t.anchor)anchor(p,t,dt);
+    else if(hum&&lastMan(p,t));
     else formation(p,t,jobs.get(p));
   }
   if(hum)for(const q of t.ppl)q.prev=Object.assign({},INPUT[q.human]);
@@ -2531,6 +2570,7 @@ function human(p,t,dt){
   else if(t.passT>0&&p===t.passTo&&!b.owner)chase(p,run);
   else if(!mine&&inp.chase&&p.lunge<=0)chase(p,run||p.energy>.35);
   else if(!mine&&inp.chase2&&b.owner&&b.owner.team!==t&&hyp(inp.x,inp.y)<.1&&p.lunge<=0)jockey(p,b.owner);   // F held: he blocks goal-side while the helper presses
+  else if(p.lunge<=0&&t.rp&&t.rp.gave&&(hyp(inp.x,inp.y)<.2||G.t-t.rp.t0<.3&&hyp(inp.x-t.rp.ax,inp.y-t.rp.ay)<.4)&&lastMan(p,t));   // just given to him: he goes on with what he was doing until the arrow says something new (the one held at the kick was meant for the other man)
   else if(p.lunge<=0)steer(p,inp.x,inp.y,run||p.knockT>0);   // after a knock-on he sprints after it
   if(!inp.chase&&pr.chase)t.chaseRel=G.t;
   const tap=!mine&&(inp.chase&&!pr.chase||inp.push&&!pr.push),since=G.t-(p.chAt??-9),again=since<(p.chBody?1.2:.5),rc=tap&&!(p.biT>0)&&!again&&(inp.push||G.t-(t.chaseRel||-9)<1.2)?runner():null,press=tap&&!(p.biT>0)&&(inp.push||again||G.t-(t.chaseRel||-9)<.6);
@@ -3235,7 +3275,7 @@ function planShape(t,free){
   for(const p of free)jobs.set(p,Object.assign(spot(p,t),{spr:false}));
   const ow=b.owner;
   if(!has){
-    const foes=o.players.filter(q=>!q.gk&&!q.off&&q!==ow).sort((a,c)=>dist(a,goal)-dist(c,goal)),marked=new Set();   // not a man sent off
+    const foes=o.players.filter(q=>!q.gk&&!q.off&&q!==ow).sort((a,c)=>dist(a,goal)-dist(c,goal)),rp=t.rp&&t.rp.p&&!free.includes(t.rp.p)?t.rp:null,marked=new Set(rp&&!rp.cut?[rp.r]:[]);   // not a man sent off; rp: one of ours has the receiver
     const mark=(p,q)=>{const beat=hyp(p.x-gx,p.y-CY)>hyp(q.x-gx,q.y-CY),la=beat?.9:.8,qx=q.x+q.vx*la,qy=q.y+q.vy*la,d=hyp(gx-qx,CY-qy)||1,m=((d<400?60:80)+(beat?40:0))*gsF(p)*1.3;   // goal-side of where he is going (in the shape a little further than a fixed marker); beaten: cut back deeper
       jobs.set(p,{x:qx+(gx-qx)/d*m,y:qy+(CY-qy)/d*m,spr:true,man:q});marked.add(q)};
     if(t.tac.defence===1){   // man to man: a fixed opponent each, refreshed every 3 s
@@ -3256,10 +3296,14 @@ function planShape(t,free){
     if(danger&&ow)for(const p of free)if(!jobs.get(p).man){const mx=ow.x+(danger.x-ow.x)*.55,my=ow.y+(danger.y-ow.y)*.55,d=hyp(gx-mx,CY-my)||1;
       jobs.set(p,{x:mx+(gx-mx)/d*20,y:my+(CY-my)/d*20,spr:false});break}
     // a carrier running at us with nobody in his way: the nearest man goal-side stands in it, a second covers behind him (the user, 2026-12-22: one man could run through a whole team)
-    if(ow&&!ow.gk&&(ow.x-gx)*t.dir<PL*.62){const od=dist(ow,goal)||1,ux=(gx-ow.x)/od,uy=(CY-ow.y)/od,gs=free.filter(p=>!(p.stun>0)&&!jobs.get(p).fix&&p.zone!=='ΕΠ'&&(p.x-ow.x)*ux+(p.y-ow.y)*uy>-10).sort((a,c)=>dist(a,ow)-dist(c,ow)),n=t.human!=null?1:COVER[G.level];
-      gs.slice(0,n).forEach((p,i)=>{const k=Math.min(od-60,[70,190][i]);if(k<20)return;jobs.set(p,{x:ow.x+ow.vx*.35+ux*k,y:ow.y+ow.vy*.35+uy*k,spr:true,cov:true})})}
+    if(ow&&!ow.gk&&(ow.x-gx)*t.dir<PL*.62){const od=dist(ow,goal)||1,ux=(gx-ow.x)/od,uy=(CY-ow.y)/od,gs=free.filter(p=>!(p.stun>0)&&!jobs.get(p).fix&&p.zone!=='ΕΠ'&&(p.x-ow.x)*ux+(p.y-ow.y)*uy>-10).sort((a,c)=>dist(a,ow)-dist(c,ow)),n=t.human!=null?1:COVER[G.level],i0=rp&&!rp.cut&&ow===rp.r?1:0;   // the last man stands before him already: this one covers behind
+      gs.slice(0,n).forEach((p,i)=>{const k=Math.min(od-60,[70,190][i+i0]);if(k<20)return;jobs.set(p,{x:ow.x+ow.vx*.35+ux*k,y:ow.y+ow.vy*.35+uy*k,spr:true,cov:true})})}
     // the last line stays 180–260 px from goal unless marking
     for(const p of free){const j=jobs.get(p);if(p.zone==='ΑΜ'&&!j.man&&!j.cov){const dx=(j.x-gx)*t.dir;j.x=gx+t.dir*clamp(dx,180,Math.max(260,dx))}}
+    // the keeper is out or down and the goal empty: the nearest man leaves everything and runs to the line, where the ball will cross it (the user, 2026-12-25)
+    {const k=t.players[0],c=ow||b,cd=dist(c,goal),v=-b.vx*t.dir;if(!b.net&&cd<450&&(dist(k,goal)>cd+10||k.stun>0||k.diving&&ow)){
+      const y=!ow&&v>60?b.y+b.vy*(b.x-gx)*t.dir/v:CY+(c.y-CY)*.3,at={x:gx+t.dir*9,y:clamp(y,CY-GH+8,CY+GH-8)},p=free.filter(p=>!(p.stun>0)&&dist(p,goal)<cd+40).sort((a,c)=>dist(a,at)-dist(c,at))[0];
+      if(p)jobs.set(p,{x:at.x,y:at.y,spr:true,man:c,line:true})}}
   }else{
     const c=ow||t.passTo||t.sel;if(!c)return jobs;
     const prog=q=>(q.x-gx)*t.dir,fwd=c.fx*t.dir>.5;
@@ -3336,6 +3380,7 @@ function formation(p,t,j){
   // CPU helpers close to the opposing carrier step in too (none on Εύκολο), so a straight dribble is not a sure goal
   if((t.human==null||t.tac.defence===3)&&b.owner&&!has&&dist(p,b.owner)<LV.press[G.level]+(t.tac.defence===3?70:0)&&(b.owner.x-ownX(t))*t.dir<PL*(t.tac.defence===3?1:ST.capF[stn(t)]+.02))return go(p,b.x,b.y,p.energy>.35);
   j=j||spot(p,t);p.job=j;
+  if(j.line&&!b.owner&&b.z<16){const d=dist(p,b);if(d>=PR+9&&d<PR+25&&!(p.noBall>0)&&(p.x-b.x)*b.vx+(p.y-b.y)*b.vy<hyp(b.vx,b.vy)*12&&hyp(b.vx,b.vy)>60){if(rnd()<.35*p.a.tck)legPoke(p);else{p.pose='leg';p.poseT=.35}p.noBall=.5}}   // on the line and it passes beside him: a leg out, it gets there now and then
   // awareness: off the ball his target follows the job with a lag (lagOf: .35 s at 60, .08 s at 90) — × .6 when he follows a fixed man, .5 marking in the shape, .25 holding his zone (Αμυντική αντίληψη); in attack .6 on a run, .15 otherwise (Επιθετική)
   const l=p.lj,k=Math.min(1,(G.dt||1/60)/(lagOf(p,ourBall(t)?'mov':'rd')*(ourBall(t)?(j.run?.6:.15):j.fix?.6:j.man?.5:.25)));
   if(!l||G.t-l.t>.1||!ourBall(t)&&p.zone!=='ΑΜ'&&(p.x-j.x)*t.dir>150)p.lj={x:j.x,y:j.y,t:G.t};else{l.x+=(j.x-l.x)*k;l.y+=(j.y-l.y)*k;l.t=G.t}   // a midfielder or forward far upfield of his place without the ball heads straight back
@@ -3763,7 +3808,8 @@ const PCOL=['#3d8bff','#ff4a3d','#ffd400','#b05cff','#2ed573'],pNo=u=>{const l=u
 function pLabel(n,x,y){ctx.font='bold 13px Verdana,Tahoma,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('P'+n,x,y);ctx.fillText('P'+n,x,y);ctx.textAlign='left'}
 function drawTag(...a){if(!fest())drawTag1(...a)}
 function drawTag1(p,sx,y){
-  const h=manOf(p);if(!h||mode==='replay')return;const n=pNo(h.human);ctx.fillStyle=pCol(h.human);
+  if(mode==='replay'){const w=REP&&REP.who&&REP.who.find(w=>w[0]===p);if(w){ctx.fillStyle=pCol(w[1]);ctx.beginPath();ctx.moveTo(sx-4,y-6);ctx.lineTo(sx+4,y-6);ctx.lineTo(sx,y);ctx.closePath();ctx.fill()}return}   // whom he had at that moment, small
+  const h=manOf(p);if(!h)return;const n=pNo(h.human);ctx.fillStyle=pCol(h.human);
   if(n)pLabel(n,sx,y-12);
   ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx-6,y-8);ctx.lineTo(sx+6,y-8);ctx.lineTo(sx,y);ctx.closePath();ctx.fill();ctx.stroke();
 }
@@ -4368,7 +4414,7 @@ const own1=o=>Object.assign({},o,{anim:null,grip:null,req:o.req?Object.assign({}
 function recStep(){   // called once per screen frame of a running match
   const g=G;if(recG!==g){recG=g;REC=[];REPM=[];recE=g.ev.length;repAt=-99}
   if(!REC.length||g.t-REC[REC.length-1].t>=1/31){
-    REC.push({t:g.t,b:Object.assign({},g.ball),p:g.all.map(p=>[p,own1(p)]),r:g.ref&&own1(g.ref),a:(g.asst||[]).map(own1),cheer:g.cheer,goal:g.phase==='goal',sc:g.scorer});if(REC.length>RECN)REC.shift()}
+    REC.push({t:g.t,b:Object.assign({},g.ball),p:g.all.map(p=>[p,own1(p)]),r:g.ref&&own1(g.ref),a:(g.asst||[]).map(own1),cheer:g.cheer,goal:g.phase==='goal',sc:g.scorer,who:g.teams.flatMap(t=>t.ppl.filter(q=>q.human!=null).map(q=>[q.sel,q.human]))});if(REC.length>RECN)REC.shift()}
   for(;recE<g.ev.length;recE++){const e=g.ev[recE],b=g.ball;let why=RANK[e.type]?e.type:null;
     if(e.type==='save'&&e.kind==='catch')why=null;
     if(e.type==='out'){const sh=g.ev.slice(-14).find(q=>q.type==='shot'&&g.t-q.t<2.2);why=sh&&e.oy!=null&&g.ev[recE+1]&&g.ev[recE+1].type!=='throw-in'&&Math.abs(e.oy)<GH+70&&e.oz<BAR+60?'near':null}
@@ -4418,7 +4464,7 @@ function repFrame(el){
   live.push([g.ball,Object.assign({},g.ball)]);Object.assign(g.ball,A.b);lp(g.ball,A.b,Z.b);
   A.p.forEach(([p,a],k)=>put(p,a,Z.p[k]&&Z.p[k][0]===p?Z.p[k][1]:a));if(g.ref&&A.r)put(g.ref,A.r,Z.r||A.r);(g.asst||[]).forEach((o,k)=>A.a[k]&&put(o,A.a[k],Z.a[k]||A.a[k]));
   Object.assign(g,{t:R0.t,phase:A.goal?'goal':'play',scorer:A.sc,restart:null,scene:null,cfocus:null,leavers:[],pen:null,cheer:A.cheer,paused:null});
-  repCam(R0,c,g.ball,el);
+  R0.who=A.who;repCam(R0,c,g.ball,el);
   try{mode='replay';draw();repLabel(R0)}
   finally{mode=m0;for(const p of g.all.concat(g.ref||[],g.asst||[]))if(p.anim)R0.an.set(p,p.anim);for(const [o,l] of live)Object.assign(o,l);Object.assign(g,G0)}
 }
@@ -7127,6 +7173,13 @@ function testRun(seed,out,fails){
       for(let k=0;k<300&&!G.ball.owner;k++)simStep(1/60);if(G.ball.owner===m){own++;ah+=(m.x-x0)*d/20}}return {own,ah:ah/Math.max(1,own)}});
    r.push('προωθημένη χωρίς αντίπαλο στον δρόμο: την παίρνει '+g[0].own+' και '+g[1].own+' στις 10, '+g[0].ah.toFixed(1)+' m μπροστά με μικρό πάτημα, '+g[1].ah.toFixed(1)+' m με μεγάλο');
    F(g[0].own+g[1].own>=17&&g[0].ah>=3&&g[1].ah>=9,'στην προωθημένη ο συμπαίκτης δεν τρέχει να προλάβει την μπάλα μπροστά του')}
+  // the defender nobody controls: he cuts a pass that goes 1–3 m beside him; on a ball to the striker he closes, goal-side, and his person gets him at the kick
+  {let cut=0,near=0,gave=0;for(let i=0;i<24;i++){const box=i%2;labV2(OS(seed,1100,i));const t=G.teams[0],o=G.teams[1],d=t.dir,gx=ownX(t),k=t.players[2],c=t.players[6],a=o.players[6],r=o.players[8],y=CY+rr(-100,100),b=G.ball;
+    const put=(q,x,y)=>{Object.assign(q,{x,y,vx:0,vy:0,stun:0,noBall:0});q.lj=null};put(a,gx+d*900,y);put(r,gx+d*(box?300:400),y);put(k,gx+d*(box?200:600),y+(box?10:20*(1+i%3)));put(c,gx+d*800,y+(box?60:400));t.sel=c;G.autoSwitch=!!box;
+    b.owner=null;Object.assign(b,{x:a.x-d*14,y,z:0});kick(a,-d,0,500,0,'pass');o.passTo=r;o.passT=2;for(let n=0;n<150&&!b.owner;n++){simStep(1/60);if(n===8&&box&&t.sel===k)gave++}
+    if(!box)cut+=b.owner===k;else near+=dist(k,r)<70&&(r.x-k.x)*d>0}
+   G.autoSwitch=true;r.push('ο αμυντικός που δεν έχει κανείς: κόβει '+cut+'/12, κλείνει τον επιθετικό '+near+'/12, δίνεται στην κλοτσιά '+gave+'/12');
+   F(cut>=10&&near>=10&&gave>=10,'ο τελευταίος αμυντικός: κόβει '+cut+', κλείνει '+near+', δίνεται '+gave+' από 12')}
   // he stands with the ball for 6 s: nobody comes beside him
   {let n=0,near=0;for(let i=0;i<8;i++){game.start({level:1,mins:3,seed:seed*100+50+i});for(let k=0;k<840;k++)simStep(1/60);if(G.phase!=='play')continue;G.restart=null;G.kickPending=null;const t=G.teams[0],c=t.players[6+i%3];Object.assign(c,{x:CX-t.dir*150,y:CY+(i%5-2)*120,vx:0,vy:0});
      for(let k=0;k<360&&G.phase==='play';k++){c.stun=0;t.sel=c;Object.assign(G.ball,{owner:c,x:c.x+t.dir*12,y:c.y,z:0,vx:0,vy:0,vz:0,kind:null,lastTeam:t});simStep(1/60);if(k>60&&k%10===0){n++;if(t.players.some(q=>q!==c&&!q.gk&&!q.off&&dist(q,c)<100))near++}}}
