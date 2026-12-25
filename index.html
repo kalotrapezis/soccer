@@ -2976,7 +2976,7 @@ function goDown(p,ow){
   if(hyp(tx-p.x,ty-p.y)>20+18*p.a.out)return false;
   const e=(rnd()+rnd()-1)*Math.max(8,SME[0]+SME[1]*(ow.a.dri-p.a.out)),dx=tx+ux*e,dy=ty+uy*e;
   Object.assign(p,{dx,dy,diveSpd:clamp(hyp(dx-p.x,dy-p.y)/(SMT-.1),40,300),dive:SMT+.04,diving:true,sm:{q:ow,ux,uy,ax,ay},lie:[ux,uy],pose:'smother',poseT:.8});ev('dive',t);return true}
-const hops=q=>q.hopE>G.t,hop=(q,T)=>{q.hopL=T;q.hopE=G.t+T};
+const hops=q=>q.hopE>G.t,leap=(q,T)=>{q.hopL=T;q.hopE=G.t+T};
 // is the ball where his hands are, or his body? hands: it is his, the arms close round it; his legs: it comes off them
 function smothered(p){
   const b=G.ball,m=p.sm,ow=b.owner,t=p.team;
@@ -2985,7 +2985,7 @@ function smothered(p){
   if(f<-8){if(!m.out){m.out=true;ev('keeper-beaten',t)}return false}
   if(f>SMH[1]+r||s<-17||s>SMH[0]+r)return false;
   const q=ow||m.q,v=hyp(b.vx,b.vy);loose();p.hitT=G.t+.4;
-  if(q&&dist(q,p)<60&&q.stun<=0){if(hyp(q.vx,q.vy)>60&&!hops(q))hop(q,.42);q.stumT=Math.max(q.stumT,.8);q.noBall=.6}   // he cannot stop: over him and stumbling on; no foul, the keeper played the ball
+  if(q&&dist(q,p)<60&&q.stun<=0){if(hyp(q.vx,q.vy)>60&&!hops(q))leap(q,.42);q.stumT=Math.max(q.stumT,.8);q.noBall=.6}   // he cannot stop: over him and stumbling on; no foul, the keeper played the ball
   if(s>-7&&v<460){b.kind='shot';b.lastTeam=opp(t);b.saveKind='smother';Object.assign(p,{dive:0,diving:false,wx:0,wy:0});take(p);p.pose='smother';p.poseT=.7;p.stun=.9;return true}
   const k=rr(50,130)+v*.15,l=rr(60,150);Object.assign(b,{vx:-m.ax*k-m.ux*l,vy:-m.ay*k-m.uy*l,vz:0,kind:null,lastTeam:t,svd:t,kickT:0});sfx('body',.5);ev('deflect',t);return true}
 // nobody runs through a keeper on the ground (the user, 2026-12-25): who comes over him at a run jumps, who is slow stops at him
@@ -2994,7 +2994,7 @@ function hurdle(k){
   for(const q of G.all){if(q.gk||q.off||q.stun>0||q.fallT>0||hops(q))continue;
     const dx=q.x-k.x,dy=q.y-k.y,s=dx*ux+dy*uy,n=dy*ux-dx*uy,w=q.vy*ux-q.vx*uy;
     if(s<-20||s>24||Math.abs(n)>18||w*n>0)continue;
-    if(Math.abs(w)>60)hop(q,clamp((Math.abs(n)+14)/Math.abs(w),.24,.5));
+    if(Math.abs(w)>60)leap(q,clamp((Math.abs(n)+14)/Math.abs(w),.24,.5));
     else if(Math.abs(n)<13){const e=(n<0?-1:1)*Math.min(13-Math.abs(n),1.5);q.x-=uy*e;q.y+=ux*e}}
 }
 const OUTD=640;   // a man alone with the ball within 32 m of goal: the keeper leaves his line
