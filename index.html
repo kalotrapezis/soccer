@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261225m';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261225n';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -1920,7 +1920,7 @@ function hurt(p,b){
   else if(z<30){part='chest';set('hitchest',hard?.65:.4);p.slow=Math.max(p.slow,hard?.25:.12)}
   else{part='face';if(hard&&fr){const w=rnd();down=w<.5;const t=down?2.2:w<.7?.95:.4;set('hitface',down?2.9:w<.7?1:.45,down?9:w<.7?.72:.3);out(t);p.fcT=down?0:t+.9;if(down)p.fallT=t-.4}else{set('hitface',.25,.1);p.slow=Math.max(p.slow,.2)}}
   if(hard&&!p.mk){p.vx=p.vx*.6+b.vx*.05;p.vy=p.vy*.6+b.vy*.05}   // half a step with it
-  ev('hurt',p.team,{part,hard,down,no:p.m.no});if(down&&G.walks&&!G.practice&&!G.injN&&!p.gk&&rnd()<.04)G.injP=p;if(logOn(p))logAct(p,'τον βρήκε η μπάλα')}
+  ev('hurt',p.team,{part,hard,down,no:p.m.no});if(down&&G.walks&&!G.practice&&!G.injN&&!p.gk&&rnd()<.12)G.injP=p;if(logOn(p))logAct(p,'τον βρήκε η μπάλα')}
 // ---------- bodies (version 5): balance, collisions, shoulder to shoulder, push and shirt pull ----------
 const mass=p=>.83+.25*p.a.str+.15*(p.a.w-55)/30;   // Δύναμη and Βάρος
 const air=p=>(p.a.jmp+(p.a.h-150)/45)/2;   // reach for a high ball: Άλμα and Ύψος (about .55–.95)
@@ -2055,7 +2055,7 @@ function cardRisk(off,vic,type){if(!G.cards||G.rules)return null;const ft=vic.te
 function foul(off,vic,type){
   const g=G,ft=vic.team,ot=off.team,lx=ownX(ot),inBox=Math.abs(vic.x-lx)<PBD&&Math.abs(vic.y-CY)<PBH;
   vic.stun=Math.max(vic.stun,1);vic.fit=Math.max(.15,vic.fit-.03);vic.charging=null;vic.req=null;
-  if(g.walks&&!g.practice&&!g.injN&&!vic.gk&&rnd()<(type==='behind'?.05:.012))g.injP=vic;   // about one match in five (never in the test suite)
+  if(g.walks&&!g.practice&&!g.injN&&!vic.gk&&rnd()<(type==='behind'?.12:.05))g.injP=vic;   // about one match in five (never in the test suite)
   let card=null,why=null;
   if(g.cards){card=cardFor(off,vic,type,inBox);why=card&&card.why;card=card&&card.c;
     if(card==='yellow'&&off.yc){card='red';why='second'}
