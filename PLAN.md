@@ -3310,3 +3310,29 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
 | changes the pace | slow, slow, then the quick pass between the lines; the CPU plays everything at one pace |
 | finds the third man | A to B, B first time to C who is already running |
 - **Videos that would help:** in the answer to the user; the same rule as before: the whole move with the 2–3 s before the ball comes, from high or from the side, not cut to the beat.
+
+### 5. A hard ball hits a man and nothing happens to him (the user, the same day; for the plan, they will look for videos)
+- **The user:** «When I press for a cross and the ball hits a player, it is as if nothing happens. The sound is there, the thud. But the man who takes the hard ball has no consequence. Sometimes they fall, sometimes they turn their back so
+  that it does not come in their face.»
+- **Today (read in the code):** the ball flies off by how squarely it met him (`bounceOff`), and the man only cannot touch it for .25 s (`noBall`). No movement at all for him, in all the three places where it happens (`airTouch`, belly to chest,
+  legs). `chest` is played only for a soft ball he takes down. Nobody turns away before the ball comes either.
+- **A) Before the hit, if he sees it coming** (a man within about 9 m in front of a shot, cross or clearance that goes at him; from about .2 s of flight on, sooner for a good reader):
+  - a good, brave defender (Αμυντική αντίληψη, Επιθετικότητα) stays facing it, makes himself wide or slides, arms close to the body or behind his back;
+  - an ordinary one turns side on, a shoulder and a hip to the ball, head away, one knee up;
+  - a weak or timid one turns his back or ducks. Turning costs him: he does not see where the ball goes for about .3 s.
+  - Struck from 2–3 m: no time, only the reflex, eyes shut and head aside.
+- **B) After the hit, by where it met him and how hard.** The ball is light (.43 kg), so a man is not thrown back: what is seen is the reflex and the pain, and he falls when he was off balance or on one leg.
+
+| Where | Medium ball | Hard ball (about 20 m/s and more) |
+|---|---|---|
+| Foot, shin | the leg is pushed back, half a step | the leg swings away, he may turn half round; on one leg he falls |
+| Thigh, hip | nothing much | a hop on the other leg, a hand on the spot |
+| Belly | bends forward a little | folds, both hands on the belly, .5–1 s out; sometimes down on a knee |
+| Chest, back, shoulder | the shoulder goes with it | a step back, back arched |
+| Head, face | the head goes with it | hands on the face, down now and then (about 1 in 5) |
+
+- **What it costs him:** half a step (.15–.25 s) for a medium ball, .4–1 s for a hard one in the belly or face; now and then he goes down and gets up by himself. No whistle for each of them, no injury.
+  Mostly small things: the big falls stay rare, or it turns into a comedy.
+- **Reuse:** the `stumble` and `fall` that exist, `stumT` for the time; new are only the turn away and the hands on belly / face. The replay should show it, it is a moment people laugh at. The thud louder with the speed.
+- **The defence's strength must not change by it:** the ball comes off him exactly as now; only the man changes. Goals and corners per match stay in their bands.
+- **Check:** 40 hard balls at a man from 4 to 9 m: every one shows a reaction, turned away or facing by his numbers, down in 5–15 %; seen in pictures from the side.
