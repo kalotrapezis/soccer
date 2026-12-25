@@ -3635,7 +3635,7 @@ Seen as pictures (0:00–7:40, two moments at 6 a second) and read as captions; 
 
 ### Two seconds from another one-man football game (the user, 2026-12-25: «I really liked that, first time seeing it in a football game»; nothing built)
 
-Clip watched at 15 pictures a second around 1:28–1:31, all its captions read. The user has still to say which of the two they mean:
+Clip watched at 15 pictures a second around 1:28–1:31, all its captions read. **The user chose A:** «the way the guy loses his step from the clash between them, it feels natural».
 
 - **A. The ball fought for with the body, in three acts.** (1) A high ball comes to a striker with his man at his back. The marker steps round **in front of him** and meets it first, at head height, about half a metre ahead (.3 s). (2) He cannot kill it: he bends, the ball drops off him and gets away by a step (.7 s). (3) The striker does not wait: he goes at once, chest to chest, the two bodies turn round each other and swap places (.4 s), and he comes out on the ball side. A second man arrives and he bends low with his back to him and keeps him off (.6 s). Nobody falls, no foul, nothing stops: the ball changes hands twice in 1.5 s.
   - Ours today: the pieces exist one by one (`aerial-duel`, `body-in`, `shield`), each settled in one moment by one draw. Missing: stepping round in front of the striker, a poor touch after a hard-won ball, the loser reacting at once, two bodies turning round each other.
@@ -3647,3 +3647,22 @@ From the captions, worth keeping:
 - A trick beats the defender only if he believes it: distance, his speed, timing (ours works like this already).
 - About a third of the shots on target. The ball passing through a man: from once a minute to once in ten.
 - "Connected": the lag between where a man goes and what his body does, and half the pointless little turns taken out. He calls it his biggest jump. To be measured in ours.
+
+**What is missing for it (read in the code, 2026-12-25):**
+- An ordinary bump (`unbalance` with `bump` or `shoulder`) takes a little balance and **never** gives a stumble; only a trip, a body-in, a push or a head-on charge does.
+- When a man does stumble (`stumT` .35 s) there is no clip for it: he shows the beginning of `fall` and runs at .6 of his pace. So nobody is ever seen losing a step and finding it again.
+- **To do:** a clash at middling speed knocks the lighter, slower or badly placed man out of his stride: one or two short steps to the side he was pushed to, the trunk goes over, an arm out, and he is back in .3–.6 s (Ισορροπία, Δύναμη, weight, the angle). He does not fall and there is no foul. The other goes on.
+  Its own clip `stagger`, by the side of the push. The two bodies turn round each other instead of bouncing apart. A kick in those tenths goes off to that side (the idea from the physics game above).
+- Watch it at 15 pictures a second, and check that fouls, falls and possession stay where they are.
+
+### What is still only in this plan (the user's question, 2026-12-25)
+
+1. **The clash that costs a step** (above), and the kick that suffers from it.
+2. **Keeper:** comes to meet a back pass (no rule for it found in `keeper()`), throws and rolls with the whole swing, second saves from the ground instead of from standing.
+3. **On the ball:** a high ball taken with an outstretched foot; many small touches near a man and a long one out of the turn (measure first what we have); slow, slow, quick.
+4. **Bodies in long kicks:** slanted run-up, more lean, a step after it; the curved run-up of a free kick.
+5. **Crosses:** free defenders at near post, centre and far post (to be checked first).
+6. **Scenes:** serious injury with a stretcher, the mate who bends over the man who was hit, funny adverts on the boards, shadow of the roof on the grass.
+7. **Sound:** real roars and gasps, a chant after a goal.
+8. **The user decides:** the length of the through ball, what the right stick and RT do.
+9. **Big, later:** 3D with Three.js as an option, multiplayer over the network, speed in Firefox, a kit designer.
