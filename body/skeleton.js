@@ -581,6 +581,17 @@ const ACTIONS = {
     { t: 1.85, r: [0, 2.05, .5, 40, 15, 0], sp: [20, 0, 0], nk: [-30, 0, 0], aL: [80, 15, 0, 10], aR: [40, 20, 0, 100], fL: [.1, 2.25, 0, 10, 0], fR: [-.05, 1.88, 0, -10, 0] },
     { t: 2.2, r: [0, 2.05, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, 2.3, 0, 9, 12], fR: [0, 1.8, 0, -9, 12] },
     { t: 2.5, r: [0, 2.05, .96, 5, 0, 0], sp: [8, 0, 0], nk: [0, 0, 0], aL: [40, 25, 0, 120], aR: [40, 25, 0, 120], fL: [0, 2.16, 0, 7, 0], fR: [0, 1.94, 0, -7, 0] }] },
+  // down at a man's feet, to his left (the user, 2026-12-25: «he does not close his arms»): set low, hands by the shins; down on his side across the ball's way, hands first;
+  // the arms close round it, chin and knees over it; then up on his knees, a foot, standing, both arms on the ball all the way
+  'gk-smother': { dur: 2.1, ground: [.26, 1.05], ball: (t, H) => t < .28 ? toward([1.6, .5, .11], H(), t / .28) : H(), keys: [
+    { t: 0, r: [0, 0, .74, 20, 0, 0], sp: [26, 0, 0], nk: [-34, 0, 0], aL: [30, 24, 0, 14], aR: [30, 24, 0, 14], fL: [0, .27, 0, 12, 12], fR: [0, -.27, 0, -12, 12] },
+    { t: .14, r: [0, .1, .42, 22, 38, 0], sp: [30, 6, 0], nk: [-30, 0, 0], aL: [84, 26, 0, 12], aR: [92, -16, 0, 18], lL: [70, 20, 0, 112, -20, 0], lR: [42, 18, 0, 76, -20, 0] },
+    { t: .28, r: [0, .2, .17, 8, 84, 0], sp: [24, 4, 0], nk: [-18, 8, 0], aL: [98, 6, 0, 14], aR: [102, -28, 0, 22], lL: [48, 6, 0, 66, -20, 0], lR: [40, 14, 0, 62, -20, 0] },
+    { t: .48, r: [0, .2, .17, 8, 86, 0], sp: [44, 0, 0], nk: [30, 0, 0], aL: [58, 4, -34, 108], aR: [58, 4, -34, 108], lL: [88, 4, 0, 104, -20, 0], lR: [98, 6, 0, 112, -20, 0] },
+    { t: 1.05, r: [0, .2, .17, 10, 84, 0], sp: [46, 0, 0], nk: [32, 0, 0] },
+    { t: 1.4, r: [0, .15, .5, 30, 10, 0], sp: [30, 0, 0], nk: [0, 0, 0], aL: [20, 6, -20, 98], aR: [20, 6, -20, 98], lL: [34, 10, 0, 98, -45, 0], lR: [34, 10, 0, 98, -45, 0] },
+    { t: 1.7, r: [.05, .05, .58, 18, 0, 0], sp: [22, 0, 0], nk: [-8, 0, 0], aL: [0, 7, -16, 90], aR: [0, 7, -16, 90], fL: [.36, .14, 0, 8, 0], lR: [8, 8, 0, 100, -45, 0] },
+    { t: 2.1, r: [.2, 0, .96, 4, 0, 0], sp: [6, 0, 0], nk: [0, 0, 0], aL: [-12, 8, -14, 78], aR: [-12, 8, -14, 78], fL: [.34, .12, 0, 8, 0], fR: [.16, -.13, 0, -8, 0] }] },
   'gk-catch': { dur: 1.3, ball: (t, H) => t < .3 ? toward([3, 0, 1.2], H(), t / .3) : H(), keys: [
     { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .2, 0, 9, 12], fR: [0, -.2, 0, -9, 12] },
     { t: .28, r: [.05, 0, .86, 12, 0, 0], sp: [8, 0, 0], nk: [-10, 0, 0], aL: [78, 12, -20, 28], aR: [78, 12, -20, 28] },
@@ -670,7 +681,7 @@ for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted',
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
-for (const n of ['gk-dive', 'gk-catch', 'gk-roll', 'gk-throw', 'place', 'throw-in']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['gk-dive', 'gk-smother', 'gk-catch', 'gk-roll', 'gk-throw', 'place', 'throw-in']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.celebrate = { kind: 'gait', c: GAITS.celebrate };
 CLIPS.protest = { kind: 'stand', c: STANDS.protest };
 const NAMES = Object.keys(CLIPS);

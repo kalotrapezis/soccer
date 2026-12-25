@@ -125,7 +125,7 @@ const same = c => c;
 // [turn of the forearm (0 = palm to his body, 90 = palm down / forward), wrist bent back, how far the fingers spread, how far they close], degrees; the left hand, then the right one if it differs
 const REST = [25, 0, 8, 36], OPEN = [85, 50, 34, 14], WIDE = [80, 30, 48, 4], FIST = [60, 0, 0, 150], WRAP = [10, 2, 26, 26], FLAT = [90, 0, 6, 8], POINT = [70, 0, 0, 151];   // 151: closed, the first finger straight
 const HANDS = {
-  'gk-ready': [OPEN], 'gk-catch': [WRAP], carry: [WRAP], hold: [WRAP], fists: [FIST], spread: [WIDE], 'gk-dive': [OPEN], push: [WIDE], 'gk-roll': [[30, 0, 14, 30]], 'throw-in': [OPEN],
+  'gk-ready': [OPEN], 'gk-catch': [WRAP], carry: [WRAP], hold: [WRAP], fists: [FIST], spread: [WIDE], 'gk-dive': [OPEN], 'gk-smother': [WRAP], push: [WIDE], 'gk-roll': [[30, 0, 14, 30]], 'throw-in': [OPEN],
   point: [REST, POINT], pointL: [POINT, REST], raise: [REST, FLAT], arms: [[-80, 10, 10, 12]], card: [REST, FIST], red: [POINT, FIST], flag: [FIST], place: [WRAP], 'gk-throw': [[60, 20, 20, 20]],
 };
 const HD = new Float64Array(8);
