@@ -3594,3 +3594,13 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - Code: `blockIn`, `shotAtHim`, `bodyReact`, `hurt` (called from `deflected`), clips in `body/skeleton.js`; check in testV5f.
 - Numbers, 160 computer matches: shots 7.7 → 7.8, goals .62 → .79 (the other way on other seeds: no change), corners .99 → .71 (a blocked ball now drops near the man; part of the fall is unexplained; the dial is `rnd()<.6` in `contact`). Low shots straight at a man 3 m in front: all stopped before, 81 % now.
 - Not done: the mate who bends over him, the shooter who lifts a hand, the gag at the celebration; a fast ball still passes over a man lying down.
+
+### The last defender whom nobody controls, as built (2026-12-25; 1 and 1b)
+
+- At the kick of a ground pass (not a cross) one of the person's defenders decides **once**, after his own reading delay (Αμυντική αντίληψη): he cuts the pass if he is on its line before the ball, else he closes the receiver goal-side while the ball travels; far too late, he stands off. After the first touch: about 2 m, side-on, backing off; right up to the ball at a loose touch or a shot. The next man covers behind.
+- **You get him at the kick**, if the pass leaves your man behind; he carries on by himself until your arrow says something new. Q in the last second still wins. The replay shows a small triangle over the man you had.
+- **Empty goal** (keeper out or down): the nearest man runs to where the ball will cross the line, a leg out. Both teams.
+- Code: `readPass`, `lastMan`, `standOff`, `meetBall`; check in testRun.
+- Numbers (48 balls to the striker): goals 24 / 12 → 0 / 1; distance at the first touch 6.5 → 2.6 m (wanted 2: he sprints all the way, only faster legs would do it); the right man at the kick 0 → 44 / 42; passes 1–3 m beside him cut 0 → 24 of 24; empty goal conceded 37 / 34 → 21 / 21. Whole matches on Μέτριο: conceded 1.80 → 1.50, scored .65 → .85.
+- For the user to judge: is a lone striker against a set defender now too easy to stop?
+- Left: several people in one team do not get the change at the kick; the computer's own defenders cut and close as before.
