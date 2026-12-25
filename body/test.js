@@ -69,7 +69,7 @@ function drift(name, o, body) {
   }
   return [worst, stances];
 }
-for (const [n, o] of [['walk', {}], ['jog', {}], ['run', {}], ['sprint', {}], ['turn', {}], ['turn', { side: -1 }], ['backpedal', {}], ['jockey', {}], ['dribble', {}], ['run', { speed: 6.5 }], ['run', { acc: 3 }], ['walk', { speed: 1 }], ['walk', { speed: 2.1 }], ['jog', { speed: 5.3 }], ['sprint', { speed: 11 }], ['jog', { speed: 4, brake: 1 }]]) {
+for (const [n, o] of [['walk', {}], ['jog', {}], ['run', {}], ['sprint', {}], ['turn', {}], ['turn', { side: -1 }], ['backpedal', {}], ['jockey', {}], ['dribble', {}], ['stagger', {}], ['stagger', { speed: 4, dir: 20 }], ['run', { speed: 6.5 }], ['run', { acc: 3 }], ['walk', { speed: 1 }], ['walk', { speed: 2.1 }], ['jog', { speed: 5.3 }], ['sprint', { speed: 11 }], ['jog', { speed: 4, brake: 1 }]]) {
   const [w, st] = drift(n, o);
   ok(st >= 2 && w < .01, 'planted foot ' + n + ' ' + JSON.stringify(o) + ': drift ' + (w * 100).toFixed(2) + ' cm over ' + st + ' stances');
 }

@@ -266,6 +266,9 @@ const GAITS = {
   turn: { v: 4, turn: true, f: 4.2, duty: .5, H: .07, crouch: .93, width: .13, lean: 6, armA: 12, elbow: 45, bob: .006, p1: 12 },
   dribble: { v: 4.5, touch: true, spine: 8, neck: [18, 0, 0] },
   shoulder: { v: 4.6, dir: 8, roll: 12, spLat: 8, arms: 'bar' },
+  // knocked out of his stride toward his left: short quick steps where he really goes (o.dir, degrees from ahead to his left), the trunk over that way (o.tip, 0–1) or forward (o.nod, −1–1),
+  // the far arm thrown out; o.amp 0–1 how far into it he is
+  stagger: { v: 2.6, dir: 70, f: 4.6, duty: .4, H: .1, crouch: .9, width: .15, p0: 10, p1: 30, lean: 5, spine: 6, elbow: 60, arms: 'save', twist: .4 },
   celebrate: { v: 3.4, arms: 'up', spine: -8, neck: [-15, 0, 0] },
 };
 // how a man runs at each speed (m/s): steps a second, share of the stride a foot is on the ground, swing height (m), lean, arm swing, elbow, toe-off, spine.
@@ -295,7 +298,7 @@ function gaitParams(B, c, o) {
   const f = (c.f || p[1]) / Math.sqrt(sc), wk = g_.wk = 1 - smooth((v - 1.8) / .8);   // wk: 1 walking (one foot always down), 0 running
   g_.v = v; g_.w = w; g_.f = f; g_.T = 2 / f; g_.br = br;
   g_.duty = c.duty || p[2];
-  const dir = (c.dir || 0) * RAD; g_.vx = v * Math.cos(dir); g_.vy = v * Math.sin(dir);
+  const dir = (o && o.dir != null ? o.dir : c.dir || 0) * RAD; g_.vx = v * Math.cos(dir); g_.vy = v * Math.sin(dir);
   g_.H = (c.H || p[3]) * sc;
   g_.crouch = (c.crouch || .995 - .008 * Math.min(v, 9)) - .06 * br;
   g_.bob = (c.bob != null ? c.bob : lerp(-.026, .014, wk)) * sc;   // walking: highest at mid-stance; running: lowest (about 5 cm up and down)
@@ -332,6 +335,8 @@ function gaitSample(B, c, t, o, q) {
   const lat = g.v * g.w + ((o && o.lat) || 0);
   q[4] = -lerp(2, 3.5, g.wk) * Math.cos(TAU * (psL - duty / 2)) + Math.atan2(lat, 9.81) * DEG * .8 + (c.roll || 0);
   q[5] = g.twist * armWave(psL, duty);
+  const amp = c.arms === 'save' ? (o && o.amp != null ? o.amp : 1) : 0;
+  if (amp) { q[4] += 22 * amp * (o && o.tip != null ? o.tip : 1); q[3] += 28 * amp * ((o && o.nod) || 0); }
   q[2] = B.hipH * g.crouch + g.bob * Math.cos(TAU * 2 * (ph - duty / 2));
   // feet
   // where the stance is centred: walking a little ahead (heel strike well ahead, toe-off under the hip; the ankle, not the toes, under him in the middle),
@@ -371,13 +376,14 @@ function gaitSample(B, c, t, o, q) {
   }
   for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
   // trunk, head, arms
-  q[6] = g.spine; q[7] = c.spLat || 0;
+  q[6] = g.spine + 8 * amp; q[7] = (c.spLat || 0) + 18 * amp * (o && o.tip != null ? o.tip : 1);
   q[8] = -2.3 * q[5];
   const nk = c.neck || [0, 0, 0];
   q[9] = clamp(nk[0] - .6 * (q[3] + q[6]), -55, 45); q[10] = nk[1] - .5 * (q[4] + q[7]); q[11] = nk[2] - (q[5] + q[8]);
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, b = i ? 16 : 12, wv = armWave(i ? psR : psL, duty);
     if (c.arms === 'out') { q[b] = 15 + 8 * wv; q[b + 1] = 35; q[b + 2] = 0; q[b + 3] = 45; }
+    else if (amp) { q[b] = lerp(g.armA * wv, s > 0 ? 38 : -8, amp); q[b + 1] = lerp(12, s > 0 ? 34 : 88, amp); q[b + 2] = 0; q[b + 3] = lerp(g.elbow, s > 0 ? 52 : 34, amp); }
     else if (c.arms === 'up') { q[b] = 150 + 15 * wv; q[b + 1] = 35; q[b + 2] = 10; q[b + 3] = 20 + 10 * wv; }
     else if (c.arms === 'bar' && s > 0) { q[b] = 15; q[b + 1] = 28; q[b + 2] = -10; q[b + 3] = 80; }
     else {   // the upper arm swings about a point a little behind the trunk while jogging (the hands stay low), about the trunk at a sprint
@@ -863,7 +869,7 @@ function keySample(B, c, t, o, q) {
 // ---------- the clip list ----------
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
-for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
+for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble', 'stagger']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
 for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
