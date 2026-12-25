@@ -3431,3 +3431,47 @@ He does not try anything on the way. Only inside his own box, when the man slows
   - **Check:** 24 two-against-one breaks with a low or waist-high cross from the side: how many he cuts, today and after; and that he looks as if he meant it.
 - A high ball at the edge of the box: one hop to get his feet right, then cleared first time, on the full, the way he faces. No control inside the box.
 - He wins it as the deepest man, gives it, and does not stop: he runs all the way and is at the far post when the goal is scored. For «attackers and midfielders» of 3–4: **the man who gives the ball from deep may keep running**, now and then, if he has the legs.
+
+### 5d. The foot stamped down, and the ball turned with the rear foot (the user, 2026-12-25; three clips about crosses, nothing built)
+The user: «the coach says how the defender nails one foot to the ground so that he can turn in time, if the attacker turns instead of crossing. And look at the attacker too, how he turns the ball with the rear foot. That was among the dribbles I showed you
+yesterday: how I want the attackers to turn the ball round their feet when the player changes direction.»
+
+**One scene, both men** (training, normal speed, 10 pictures a second; the coach's words read from the clip's subtitles). 0 = the attacker plants his foot beside the ball:
+
+| Time | Attacker | Defender |
+|---|---|---|
+| before | small touches, 2–3 m from him | sideways on, short quick steps, arms out, gets onto the line of the cross |
+| 0 | left foot beside the ball, the arm out, the right leg drawn back **as if to cross** | one long step toward the line of the ball |
+| +.3 | the right foot comes through, but **round the ball**: no kick | the foot is in the air for ~.3 s |
+| +.4 | the inside of that rear foot pulls the ball **behind the standing leg** | **stamps the foot down**, wide, knees bent, low |
+| +.5–.9 | the body turns over the standing leg; his back is now to the defender, the ball on the far side | already pushes off the stamped foot, back the other way |
+| +1.2 | goes off where he came from | right behind him again, about half a second late |
+
+**A) The attacker: this is move 6 of the pictures, and B7 in `docs/body-movements.md` (the Cruyff turn, status: missing).** It joins «tricks without a button»; it is the first of them to build.
+- **Today (read in the code):** the ball is fixed to a point in front of his body and swings round with him like a stick, whichever way he turns, even through the defender's feet. `turnRate`: 420° a second walking or jogging, 220° sprinting. No foot moves it.
+  Only the turn before a shot looks where the defender is.
+- **What it should be:** the arrow turns more than ~110° and a defender is within ~3 m → the ball does not swing round the front. It goes the short way, **behind the standing leg**, and he turns on the side that keeps his body between man and ball.
+  - under 110°: inside or outside of the foot, small touches, the ball goes to the foot far from the defender (move 4);
+  - at a sprint it does not happen: first one braking step, as the user has said about tricks;
+  - nobody near: the plain turn of today, no show.
+- **What decides:** Ντρίμπλα and balance for how close the ball stays and how long it takes (.4 s good, .7 s weak). It lowers the chance of the steal while the body is in between (`shieldT` exists for this), never to zero.
+- **As a fake cross or shot (a proposal, to ask the user before building):** he has pressed the cross, the leg is going back, and he pulls the arrow the other way before the ball leaves → the kick becomes this turn. No new button. A defender who has gone to block is a step late.
+- **Needs a real clip** where the foot moves the ball (~.9 s, both feet mirrored). Without it, it will again be the stick.
+
+**B) The defender against the cross: «block, and stamp that foot down, because you may have to turn».** What the coach asks, in our words:
+1. gets quickly onto the line of the cross, with **short** steps;
+2. the leg goes up to block, but does not stay stretched in the air: it **comes down at once**, hard, on the ball side;
+3. from that foot he pushes off the other way if the man turns, gets tight again and forces him to play **backwards**;
+4. eyes on the ball, not turned away;
+5. «The attacker always has the head start»: what counts is how fast he goes from one movement to the next.
+- **This is the third block, beside the two in 5c:** against a **shot** near the goal, the knee on the grass (he gives everything); against a **cross** on the wing, standing, leg up and stamped (he may have to turn). Knee down on the wing would be a mistake: one turn and he is out.
+- **For the game:** the opponent winds up a cross and the defender is within ~3 m → a leg out toward the line, .3 s, then the stamp. If the ball is kicked: a chance to block it by distance and Αμυντική αντίληψη. If the man turns: he loses `.3–.7` s by balance and acceleration, not a whole second, and does not fall.
+  For the person: C while the opponent winds up a cross = this, as in 5c. The tap that exists (`legPoke`, standing) is close to it already; the stamp and the push-off are what is missing.
+- **A and B belong together:** without B the turn would beat everybody; without A the stamp is never needed. Build and test them as a pair.
+- **Check:** 24 one-against-ones at the side, the attacker turning at 2 m: good dribbler against an average defender keeps the ball about 17 times and gains half a second; the defender is up against him again within 1 s in most. And **watch it**: does the foot move the ball?
+
+**C) Defending the cross in the middle** (short clip with captions): three men, **near post, centre, far post, about 8 m from the goal line**; they look at the runner and not only at the ball, call to each other, stand half-open to see both, on their toes, and the one who goes, goes for real.
+- To check in ours: who stands where when a cross comes from the side. `mark()` gives men, not places; when there are fewer attackers than defenders, the free ones should take these three places.
+
+**D) The full-back who goes forward** (short clip with captions): takes the ball, second touch wide to the winger, **and runs at once into the space inside**, past the man who was watching him. Two against one, he gets it back, low ball to a mate in the box.
+- Together with the winger of 5c: **give and go.** After a pass he does not stop to look. By stance, by energy, and only if somebody covers behind him. For 4 (the midfielders) and the attack.
