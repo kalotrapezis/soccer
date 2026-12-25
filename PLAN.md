@@ -3694,9 +3694,9 @@ The user: «I like the idea of having a dribbling training and ball control trai
 
   Out of slow close steps he starts a little sharper (`slT`).
 - **High balls:** a ball out of the air is met where it is and comes down with the foot (`take`, clip `trap`); it jumped to his feet before. Foot, thigh or chest goes up to it a moment early (`preTrap`). Just out of reach: the leg stretched out, leaning back (`reachTrap`, clip `reach`); at head height only from Κοντρόλ 85, one time in ten.
-  A ball over his chest is no longer pulled down from 2 m: he lets it drop. A poor touch runs 1.5 to 3.5 m the way the arrow points (`trapMiss`, `looseTouch`): of 60 balls just out of reach, 17 at Κοντρόλ 50, 11 at 75, 2 at 92; of 60 played at him, 7, 2 and 0. A ball tossed to him (10 m/s) is no trouble.
+  A ball over his chest is no longer pulled down from 2 m: he lets it drop. A poor touch runs 1.5 to 3.5 m the way the arrow points (`trapMiss`, `looseTouch`): of 60 balls just out of reach, 17 at Κοντρόλ 50, 11 at 75, 2 at 92; of 60 played at him, 7, 2 and 0. A ball tossed to him (up to 10 m/s) he always takes.
 - **Long kicks:** clip `lofted` leans further away, one arm high, a step after it; the cross key from more than 31 m uses it too. Goal kick: slanted run-up from the middle of the goal, the leg goes back before the ball leaves. Free kick with curl: a curved run from four steps back, the same for both corners;
   it starts with the press, so after a short press the ball leaves up to about .2 s later than before.
-- **Unchanged:** «Εύκολο» with the simulated child, 96 matches: 67 wins (70 before), goals 1.19 – 0.09 (1.16 – 0.16). One man against one, 240 runs: past him 27 times, as before.
+- **Unchanged:** «Εύκολο» with the simulated child, 96 matches: 66 wins (70 before), goals 1.21 – 0.17 (1.16 – 0.16). One man against one, 240 runs: past him 27 times, as before.
 - Checks: testV5a (drills, touches, the ball from the net), `body/test.js`.
 - Left: the computer's free kicks have no run-up (only a person's with curl); the planted foot slides a little in the last step of a run-up; the drag of the standing foot after a curler; the drills have not been tried with a real controller or on a phone.

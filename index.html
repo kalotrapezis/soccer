@@ -1739,7 +1739,7 @@ function airTouch(){
     {const m=p.team.passTo;if(b.lastTeam===p.team&&p.team.human!=null&&m&&m!==p&&(m.x-b.x)*b.vx+(m.y-b.y)*b.vy>120*sp)continue}   // it is going over him to the man behind
     if(b.kind==='cross'&&p.team!==b.lastTeam&&b.kickT<.35){   // struck a moment ago, from 2–4 m: he cannot bring it down on his chest or head it clear, at most it hits him (now and then)
       if(dist(p,b)<PR+9&&b.z<38&&b.blockTry!==p){b.blockTry=p;if(rnd()<.3){deflected(p,b);bounceOff(b,p,blockTilt(p,b));b.lastTeam=p.team;b.kind=null;b.svd=null;p.noBall=.25;ev('deflect',p.team);return true}}continue}
-    const d=dist(p,b),k=airIntent(p);if(!k&&(d>PR+3||b.z>38&&sp<280))continue;   // nothing to head it for: he lets it come to his chest, or to his foot
+    const d=dist(p,b),k=airIntent(p);if(!k&&b.lastTeam===p.team&&(d>PR+3||b.z>38&&sp<280))continue;   // a ball of ours, nothing to head it for: he lets it come to his chest, or to his foot; one of theirs he goes up for
     const ahead=d>1&&((b.x-p.x)*p.fx+(b.y-p.y)*p.fy)/d>.5;
     if(b.z>=30&&b.z<=34+20*air(p)&&!(b.kind==='shot'&&b.kickT<.55&&sp>400&&!(p.wallT>0))&&d<(p.wallT>0?PR+4:PR+7+13*air(p)))cand.push({p,d,k,m:'head'});
     else if(b.z<30&&k==='shoot'&&d<PR+9)cand.push({p,d,k,m:'low'});
@@ -1769,7 +1769,7 @@ function airTouch(){
     if(w.k==='clear'){const a=manOf(p)?Math.atan2((Math.sign(p.y-CY)||1)*.55,t.dir)+rr(-.35,.35):Math.atan2(0,t.dir)+rr(-.6,.6);b.owner=null;const z=b.z;kick(p,Math.cos(a),Math.sin(a),rr(330,450),rr(180,280)*VF,'clear');G.ball.z=z;ev('clear-header',t);p.pose='header';p.poseT=.45;return true}
     // a clearance header goes upfield (the human's, by key: toward the near touchline)
     // nobody pressed: he cushions it on his chest, it drops at his feet
-    {const h=b.z>38;b.vx=b.vx*(h?.2:.12)+p.vx*.7;b.vy=b.vy*(h?.2:.12)+p.vy*.7;b.vz=Math.min(0,b.vz*.2);b.lastTeam=t;b.kind=null;p.noBall=.1;p.pose=h?'header':'chest';p.poseT=.3}   // over his chest: down with his head
+    {const h=b.z>38;b.vx=b.vx*.08+p.vx*.9;b.vy=b.vy*.08+p.vy*.9;b.vz=h?-150:-70;b.lastTeam=t;b.kind=null;p.noBall=.1;p.pose=h?'header':'chest';p.poseT=.3}   // over his chest: down with his head
     ev('chest',t);return true}
   if(w.m==='dive'){airKick(p,'diving-header',Math.max(320,sp*.5)+220*p.a.hdr+165,.75,rr(-40,40)*VF);p.stun=.7;return true}
   // low and arriving, goal in front: a volley
