@@ -3717,3 +3717,12 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - **All of it joined** (version 20261225p): 21 of 23 test sections pass. testV5g: too many passes forward, as before. testV5h: on Εύκολο the computer has ~5 shots a match (wanted 2–4), as before, and the child won fewer than half in that section; 96 other matches on the same seeds, before → after the clash work: 70 → 64 wins, 5 → 3 defeats, goals 1.14-.15 → 1.22-.16, so Εύκολο is not harder.
 
 **From the user (2026-12-25), fixed in version 20261225q:** «Πίσω» had to be pressed twice: the first press gave it the focus, the focus style made it `position:relative`, so it ran from the top left to under the page and the click was lost. On every page. testScenes checks that no button moves when it gets the focus.
+
+### The moment of a trick, as built (2026-12-25, night)
+- **The user:** a sharp change of the arrow, left–right or up–down, does a trick, to get away from a tackle or a defender. Then: «it could have a timing component: not that the player cannot do it, but that the timing was not good and the dribble failed».
+- **Their log of the drill** (88 tries, Ντρίμπλα 73): past him 22 times, all with a trick; none of the 36 without one. The defender bought 17 of 83. Measured: it was the same 1 in 5 whenever he turned, plain luck, and with both men running the whole distance where a trick could start went by in .14 s.
+- **Now, for a person** (`timing`, `tryMove`): a sharp turn (50° or more) near a man is always a trick, at a sprint too, after a braking step; it starts from further off when the man comes fast (up to 6 m).
+  On time: the man is .06 to .2–.3 s from reaching him (more for a fine dribbler), or stands 1 to 2.3 m off, or has thrown himself in. Then he buys it 45–92 %, by Ντρίμπλα against his reading and balance. Early he sees it and follows, late he is on the ball: 12 %, and late the ball is lost more often.
+- A man who charges and buys it runs on past him; he used to turn back toward his goal and was in front again.
+- Practice says «Στην ώρα!», «Νωρίς», «Αργά»; the match log too, with the distance.
+- Measured, one sharp turn at a man who charges, 30 each: on time 24 past him, early 0, late 10; on time with Ντρίμπλα 50: 5. «Εύκολο», the simulated child, 96 matches: 66 wins before and after. The computer's own tricks are as they were. Check in testV5a.
