@@ -3250,9 +3250,31 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
 - **To do:** an opponent's pass that leaves his man behind is «the ball goes away»: choose **at the kick**, no `stay`, no `fresh`. Give the man who can cut that pass, else the one goal-side of the receiver; only if nobody is
   there, leave it. A short pass that stays within reach of his man changes nothing (the rule of the 24th stands). Q pressed within the last second still wins. The arrow he is holding was meant for the old man:
   the new one ignores it for a moment (about .3 s, or until it changes), or he runs away from the ball.
-- **Also to look at:** why 16 lets a ball roll by at arm's length. Not known from a clip: either the computer had him and does not stretch a leg at a pass, or the change had just come and the arrow took him past it. Write the
-  controlled man into the replay (the small triangle), so a clip shows it.
+- Write the controlled man into the replay (the small triangle), so a clip shows whom he had.
 - **Check:** the same 48 tries: a man between ball and own goal within .15 s of the kick in 45 of 48; no more changes than now on passes under 8 m.
+
+### 1b. More important than 1: the defender whom nobody controls did not know what to do (the user, the same day, about the same clip)
+- **The user:** «It did not necessarily bother me that it did not give him to me. He simply did not work as a defender, even without me. The computer did not know what to do there: once he went back, once forward. When he
+  started to block the ball it was already too late.» And: «With balls played ahead toward the box the defenders always try, when they are in a position to, to cut the ball before it reaches the striker. Here they were not. That does happen in our
+  game, and it is right.» So: **keep the cutting that exists**; what is missing is the decision of the man left alone.
+- **Why (read in `control()`):** in a person's team only the man the person has goes for a loose ball. All the others run `formation()`, also while an opponent's pass is on its way: they go to a place in the shape, which moves with the ball
+  and with the marking, so he goes back, then forward. A helper comes only when an opponent already **has** the ball (`dbl`) or on F. The computer's own team has its `sel`, who does go: that is the cutting the user sees.
+- **Measured (staged, everybody else moved away; a 25 m/s pass, the defender 15 m from the kick, 24 tries each):**
+
+| Defender beside the ball's line | Mate of the person cuts it | Computer's team cuts it |
+|---|---|---|
+| 1 m | 0/24 (runs off to his place) | **0/24** (to look at: he steps off the line) |
+| 2 m | 0/24 | 24/24 |
+| 3 m | 0/24 | 24/24 |
+
+- **To do:** when an opponent plays the ball, one defender of ours decides **once**, after his reading delay (`lagOf`), and keeps to it until the ball is somebody's:
+  1. he can be on the line before the ball → he goes and cuts it (the leg stretched if it passes within a stride);
+  2. he cannot, but arrives together with it → he goes tight on the receiver, so that he cannot turn;
+  3. neither → **he does not go forward.** He drops between the striker and the goal, slows him down, shows him to the side and waits for help; from about 16 m he steps out to block the shot.
+  The second defender covers behind him, never the same choice as the first. A weak reader (Αμυντική αντίληψη) sometimes chooses wrong or late: that is where mistakes should come from.
+- The person's own man stays his own; when the game gives him this defender, the plan goes on until he touches the arrows. **The pressure of the defence stays as it is.**
+- **Look first at** the 0/24 at 1 m of the computer's team: probably the same back-and-forward, the shape for the first moments and then the chase.
+- **Check:** the same table, mates of the person at 1–3 m: 20 of 24 or more; one change of direction at most while the ball is on its way; goals per match stay in the band.
 
 ### 2. The net is made of iron (clip `094258-lepto84`)
 - **The user:** «Nets do not work like that. They must be elastic. Their whole job is to absorb the ball's force. The ball mostly stays in the goal; it does not shoot out.»
