@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261225n';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261225o';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -1004,7 +1004,7 @@ function take(p,kind){
   if(!p.gk){const o=opp(t).players.find(q=>!q.off&&!q.gk&&dist(q,p)<60);if(o&&b.lastTeam!==t)setFace(p,Math.atan2(p.y-o.y,p.x-o.x))}   // a ball won right under a man's nose: he turns his back to him and shields it
   if(!p.gk&&!p.mk){const dx=b.x-p.x,dy=b.y-p.y;p.bz=0;if(hyp(dx,dy)<34){const h=z0>4;   // he meets it where it is and brings it down with his foot, it does not jump to his feet
     Object.assign(p,{bx:dx*p.fx+dy*p.fy-13,by:dx*p.fy-dy*p.fx,bz:h?z0:0,bt:G.t,bD:kind?.34:h?.17+z0/160:.12,tcD:13});
-    if(h)b.z=z0;if(h||kind){if(!p.pre){p.pose=kind?'reach':'trap';p.poseT=p.bD+.08;p.trS=Math.abs(p.by)<3?p.a.foot==='Α'?-1:1:p.by<0?-1:1}ev('trap',t,{kind:kind||'foot',z:Math.round(z0)})}}}
+    if(h)b.z=z0;if(h||kind){if(!p.pre){p.pose=kind||z0>=12&&hyp(dx,dy)>=17.5&&p.bx>-17?'reach':'trap';p.poseT=p.bD+.08;p.trS=Math.abs(p.by)<3?p.a.foot==='Α'?-1:1:p.by<0?-1:1}ev('trap',t,{kind:kind||'foot',z:Math.round(z0)})}}}
   p.rush=false;for(const q of G.all)q.tried2=false;p.think=p.gk?.7:0;if(!p.pre)p.charging=null;p.req=null;
   for(const t of G.teams){t.passT=0;t.passTo=null}
 }
@@ -2464,7 +2464,7 @@ function setStep(dt){
   // where he waits and how he comes to the ball, back and to the side of it (look only). A goal kick: three steps back, slantwise, from the middle of the goal (clear of the post). A free kick with curl:
   // four steps back on the side of his kicking foot, a little further out first, then he turns in; the same run whichever corner he means. It starts with the press, so that the ball leaves at most a moment after the release
   const RT=.55,cr=isFk(r)&&r.sw&&r.key!=='pass'&&r.taker?r.taker.a.foot==='Α'?-1:1:0;if(cr)r.ru=r.go?(r.ru||0)+dt/RT:r.charging&&shotLike(r)?Math.min(.8,(r.ru||0)+dt/RT):0;
-  const u=cr?Math.min(1,r.ru):r.go?Math.min(1,r.go.t/RT):0,run=u>0,far=isGk(r)?[72-54*u,((72-54*u)*.5+2)*(Math.sign((b.y-CY)*Math.cos(r.angle))||1)]:cr?[72-54*u,cr*(5+31*(1-u)+16*Math.sin(Math.PI*Math.min(1,u*1.25)))]:[30,22];
+  const u=cr?Math.min(1,r.ru):r.go?Math.min(1,r.go.t/RT):0,run=u>0,far=isGk(r)?[72-65*u,32*(1-u)*(Math.sign((b.y-CY)*Math.cos(r.angle))||1)+(r.taker&&r.taker.a.foot==='Α'?-2:2)]:cr?[72-65*u,cr*(2+34*(1-u)+16*Math.sin(Math.PI*Math.min(1,u*1.25)))]:[30,22];
   const p=r.taker,pk=PENCAM&&(r.kind==='penalty'||(isFk(r)||isGk(r)||r.kind==='corner')&&hum);if(r.su&&!r.su.done)setUp(r,dt);else{let [bk,sd]=pk?far:[13,0];if(pk&&!run&&r.rb&&isFk(r)){const k=Math.min(1,5*dt);bk=r.rb[0]+(bk-r.rb[0])*k;sd=r.rb[1]+(sd-r.rb[1])*k}   // he changed his mind about the curl: he steps to the other place
     const c=Math.cos(r.angle),s=Math.sin(r.angle),o=r.rb||[bk,sd],vb=(o[0]-bk)/dt,vs=(sd-o[1])/dt,v=dt>0&&hyp(vb,vs)<400?1:0;r.rb=pk?[bk,sd]:null;
     Object.assign(p,{x:b.x-c*bk+s*sd,y:b.y-s*bk-c*sd,vx:(c*vb+s*vs)*v,vy:(s*vb-c*vs)*v});setFace(p,run?r.angle+angD(Math.atan2(p.vy,p.vx),r.angle)*v*(1-u):r.angle)}
