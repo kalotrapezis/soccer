@@ -3382,3 +3382,44 @@ did nothing. A little forward, a little back, and when the ball got to the feet 
 - **The keeper is out or beaten:** the nearest defender leaves his man and runs **to the goal line**; from there he clears with whatever he has: a foot high behind him, a leg out in a jump, the body. After the first save he gets up at once and goes for the second ball.
   A quick search of the code found no such rule for our defenders: to be checked, and added. Few things in football are more romantic.
 - **Check:** keeper beaten, 24 balls at the empty goal, a defender 6 m from the line: he is on it in at least 18, and clears about a third.
+
+### 5c. The right block with the leg, and two more clips (the user, 2026-12-25; the blocks watched at 6–14 pictures a second)
+The user: «here there is also a “right block” with the leg, which looks like what we have together with the tackle.»
+
+**Right and wrong, side by side** (a coaching clip, slow motion; its advice: stay low, make yourself big, block; watch the hips, not the ball):
+
+| | Right | Wrong |
+|---|---|---|
+| Before | two short steps in, knees bent, facing the ball | stands upright |
+| As the shooter's leg comes down | **one knee drops to the grass beside the other heel**, the front foot stays planted: no gap under him | lifts one leg in the air, turns his body away |
+| Arms | low, close to the body or behind the back (no handball) | both hands before the face |
+| Eyes | on the ball | shut, head turned |
+| The ball | hits shin and thigh, and drops dead in front of him | goes past the lifted leg |
+| After | he is on one knee, up at once | off balance, out of the play |
+
+The same clip shows it in a match: the defender runs level with the striker, looks at the hips, and when the leg goes back he throws his near leg across and goes down on the other knee; he is up again in under a second.
+
+**What we have (looked at in the body viewer, and in the code):**
+- C tapped (`legPoke`, pose `leg` → clip `tackle`): **standing**, one foot forward. Good for taking the ball from a man's feet. It is not this block: legs open, hips high.
+- C held: the slide, one full length.
+- **The right block already exists, but only the keeper has it:** clip `gk-k` (one knee down, no gap). For the wide ball there is `gk-split`. An outfield man needs the same with the arms in.
+- The leg stretch counts only at the moment of the press, within 1.9 m of the ball. Against a shot it does nothing afterwards: whether it is blocked is the general rule (ball passes within 1 m of him, 65 %), with no pose at all.
+  So he blocks shots without being seen to do it. That is half of what the user calls «as if nothing happens».
+
+**To build (small, before the reactions of 5):**
+1. New pose `block` for outfield men: `gk-k` with arms low and in, or `gk-split` if the ball goes wide of him. About .17 s down, .4 s held, .4 s up.
+2. **When:** an opponent within ~5 m starts a shot (the wind-up is already in `req`), and the defender stands between ball and goal. The computer's men and the person's uncontrolled men do it by themselves; `Αμυντική αντίληψη` decides how early.
+3. **For the person, no new button:** C pressed while the opponent is winding up a shot, or the shot is in flight, means block, not a poke. Same idea as everywhere: guess what he means.
+4. **What it gives:** low balls 65 → ~85 % within his width, and the ball keeps little speed and falls near him. Nothing over the knee. **What it costs:** he is down; a feint instead of a shot leaves him beaten for ~.6 s.
+5. **The wrong one is also useful:** a man with low Αμυντική αντίληψη, or a forward, sometimes lifts the leg, hands to the face, and the ball goes under it. It is also the «turning away» I was looking for in 5: at 2–3 m it is a half turn with the hands up, not the back.
+- **Check:** 24 low shots from 14 m with a defender 3 m in front: blocked before / after, and **watch it**: is it seen that he goes down before the ball gets there?
+
+**The long run back and the slide in the box** (normal speed, then a replay): his own corner comes to nothing and the other team breaks. The defender starts at their box and runs the whole pitch, about 8.5 s at full speed, some 2 m behind the man all the way.
+He does not try anything on the way. Only inside his own box, when the man slows for the shot, he goes: knee down, the near leg out along the grass **past the man's leg to the ball**, toe on it ~.15 s later. The striker falls over him afterwards, the keeper gets the rest.
+- **For us:** the last man never slides at all today (`lm`, for fear of the red). He should when the shot is about to be struck in the box **and** the foot reaches the ball before the man. This is the «one knee down, the other leg out» short slide already asked for in the table of the defending clips.
+- A man who has run 80 m back must be tired: check that he has the energy to do it once or twice in a match, not every time. One of the romantic ones.
+
+**The winger who defends** (three scenes, slowed and sped up, so no times):
+- Running back toward goal, the ball comes at his chest and shoulder; he takes it on the body **without breaking stride**, looks back, runs on. So a soft or half-hard ball on the shoulder of a running man needs no reaction: keep the table of 5 for hard ones.
+- A high ball at the edge of the box: one hop to get his feet right, then cleared first time, on the full, the way he faces. No control inside the box.
+- He wins it as the deepest man, gives it, and does not stop: he runs all the way and is at the far post when the goal is scored. For «attackers and midfielders» of 3–4: **the man who gives the ball from deep may keep running**, now and then, if he has the legs.
