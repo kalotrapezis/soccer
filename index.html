@@ -1403,7 +1403,7 @@ function goal(t,walked){
   if(!walked)onTargetBy(t);   // it went in: it was on target (carried in: counted already, the shot before it does not count as well)
   {const b=G.ball,k=opp(t);if(b.svd===k){k.st.saves--;if(b.svE)b.svE.in=true}}   // a fingertip (or a parry) that still went in is a goal, not a save
   {const by=G.ball.by,og=by&&by.team!==t,pen=!!G.ball.pen;G.goals.push({team:t.i,name:by?by.m.name:'',min:footMin(),pen,og})}   // for the stats panel
-  t.score++;ev('goal',t);G.added=(G.added||0)+45;applySubs();G.phase='goal';G.phaseT=2.2;G.cheer=2.6;if(G.closeups)startCeleb(t);G.scorer=t;G.conceded=opp(t);sfx('goal');
+  t.score++;ev('goal',t,{walked:!!walked});G.added=(G.added||0)+45;applySubs();G.phase='goal';G.phaseT=2.2;G.cheer=2.6;if(G.closeups)startCeleb(t);G.scorer=t;G.conceded=opp(t);sfx('goal');
   for(const u of G.teams)if(u.auto)autoSubs(u);
 }
 
@@ -6049,7 +6049,7 @@ function pool(seed,kind,N=40){POOL=POOL&&POOL.seed===seed?POOL:{seed};if(POOL[ki
     if(kind==='cpu')G.teams[0].human=null;else game.bot(kind==='kidE'?'kid':'runner');let st=0,n=0;const sv=[0,0,0,0];while(G.phase!=='end'){const t0=performance.now();simStep(1/60);st+=performance.now()-t0;n++;
       if(n%30===0&&G.phase==='play'&&G.period<3){const f=((G.period-1)*G.mins*30+G.mins*30-Math.max(0,G.clock))/(G.mins*60),k=f<.2?0:f>.8?2:-1;if(k>=0){for(const p of G.all)if(!p.gk){sv[k]+=hyp(p.vx,p.vy);sv[k+1]++}}}}game.bot(null);
     const E=G.ev,c=k2=>E.filter(e=>e.type===k2).length;let onT=0,gl=0,reb=0;
-    E.forEach((e,j)=>{if(e.type==='goal'){gl++;const sh=E.slice(0,j).reverse().find(x=>x.type==='shot'&&x.team===e.team&&e.t-x.t<4);if(!sh||sh.onTarget)onT++}
+    E.forEach((e,j)=>{if(e.type==='goal'){gl++;const sh=E.slice(0,j).reverse().find(x=>x.type==='shot'&&x.team===e.team&&e.t-x.t<4);if(!sh||sh.onTarget||e.walked)onT++}
       if(e.type==='save'&&['parry','punch','spill','fingertip','leg','block'].includes(e.kind)||e.type==='post'||e.type==='bar'){const nx=E.slice(j+1).find(x=>x.type==='goal'||x.type==='save'||x.type==='whistle'||x.type==='out');if(nx&&nx.type==='goal'&&nx.t-e.t<3)reb++}});
     ms.push({sc:G.teams.map(t=>t.score),shots:G.teams.map(t=>t.st.shots),fouls:c('foul'),thr:c('throw-in'),cor:c('corner'),reds:E.filter(e=>e.type==='card'&&e.card==='red').length,force:E.filter(e=>e.type==='card'&&e.why==='force').length,
       cards:c('card'),falls:c('fall'),stum:c('stumble'),onT,gl,reb,head:c('header'),stepMs:st/n,
