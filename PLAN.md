@@ -3246,7 +3246,7 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
   the middle; the ball **rolls right past his legs** (.6 s after the kick) and he puts no foot out: he runs up as if to meet it, and on past it.
 - **Why he keeps the midfielder:** the rule of 24 December, `stay()`: while the ball is within 10 m of his man (looked at .3 s ahead) nobody else is given; and `fresh()`: for .8 s after a change the game changes nothing.
   A pass does not break either of them. When it does choose, it takes who reaches the ball's line soonest (`reachT`), which is again a man near the kick, not the one who stands before the striker.
-- **Measured (staged, 27 m pass past his man, 48 tries):** the change came after .1 to 2 s, in 21 of 48 not within 2.5 s or not at all before the ball was somebody's; it gave a midfielder or a forward nearly always, a defender never.
+- **Measured (staged, 27 m pass past his man, 48 tries):** in 29 the change came, after .1 to 2 s; in 19 it had not come after 2.5 s. Of the 29 it gave a defender twice, else a midfielder or a forward.
 - **To do:** an opponent's pass that leaves his man behind is «the ball goes away»: choose **at the kick**, no `stay`, no `fresh`. Give the man who can cut that pass, else the one goal-side of the receiver; only if nobody is
   there, leave it. A short pass that stays within reach of his man changes nothing (the rule of the 24th stands). Q pressed within the last second still wins. The arrow he is holding was meant for the old man:
   the new one ignores it for a moment (about .3 s, or until it changes), or he runs away from the ball.
