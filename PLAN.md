@@ -3276,6 +3276,18 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
 - **Look first at** the 0/24 at 1 m of the computer's team: probably the same back-and-forward, the shape for the first moments and then the chase.
 - **Check:** the same table, mates of the person at 1–3 m: 20 of 24 or more; one change of direction at most while the ball is on its way; goals per match stay in the band.
 
+**The man the user means is the LAST defender, number 18, not 16** (the user, again, the same day): «I was defending. The computer played a ball ahead to its striker, and all the time the ball was travelling to him my defender
+did nothing. A little forward, a little back, and when the ball got to the feet of the last striker, then he realised he had to defend: already much too late, right beside the goal.»
+- **Seen (8 pictures a second):** while the ball rolls from the edge of the box to the striker, 18 shuffles on the line of the small box, some 5 m from him, and never closes. Only with the ball at the striker's feet does he step up;
+  the striker goes past him and scores.
+- **Why (`planShape`, the defending half):**
+  - During the pass he only *marks*: his place is .8 s **ahead** of the striker's run (`la=.8`) and 4–5 m towards goal (`m` = 60–80 px × 1.3). The striker slows, or turns to meet the ball, and that place jumps some metres: a little forward, a little back.
+  - «Stand in his way» (`cov`) and the lane rule both ask for `ow`, a man who **has** the ball. With the ball on its way there is no `ow`, so nothing tells him that this striker is the one about to get it.
+- **To do (this first, it is the heart of 1b):** from the kick on, the man the ball is going to counts as the one who has it (`o.passTo`, seen after the defender's reading delay). The nearest defender goal-side of him closes **while the ball travels**: he aims to
+  be about 1.5 m from him, on the goal side, when the ball arrives, slowing for the last steps so that he is not beaten by the first touch; on the last metres he may take the ball if the touch is loose. The place is reckoned from where the ball and the
+  striker will meet, not from his speed at this moment, so it does not jump. Inside the box closer still: the shot must be blocked, not watched.
+- **Check:** 24 balls into the box to a striker with a defender 5 m from him: at the striker's first touch the defender is within 2 m and goal-side in 20 of 24 (measure today's number first); he does not change direction more than once.
+
 ### 2. The net is made of iron (clip `094258-lepto84`)
 - **The user:** «Nets do not work like that. They must be elastic. Their whole job is to absorb the ball's force. The ball mostly stays in the goal; it does not shoot out.»
 - **Why:** in `ballStep` the back of the net is a wall that sends the ball back with 30 % of its speed (`b.vx*=-.3`, the sides and the roof the same), and once it is over the line again nothing holds it. `drawGoal` draws a stiff grid: it never moves.
