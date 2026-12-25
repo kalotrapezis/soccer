@@ -2694,7 +2694,7 @@ function human(p,t,dt){
   if(t.aerial){const q=dropPoint(p);go(p,q.x,q.y,p.energy>0);t.cAt=null;return}   // he runs to where it comes down (the jump is timed for him)
   const kOn=p.kOn&&!b.owner&&b.kind==='touch'&&b.lastTeam===t&&G.t-p.kOn<5;   // his own knock-on: he runs onto it by himself; the arrow is the order for when he has it, it never turns him away (the user, 2026-12-24)
   if(kOn){const tx=b.x+b.vx*.25-p.x,ty=b.y+b.vy*.25-p.y,dd=hyp(tx,ty)||1,h=hyp(inp.x,inp.y),w=h>.3?.35*clamp(((inp.x*tx+inp.y*ty)/(h*dd))*2,0,1):0;steer(p,tx/dd+inp.x*w,ty/dd+inp.y*w,p.energy>0)}   // an arrow within 60° of the ball bends his run a little, as before (without it a good dribbler lost the ball to a defender three times as often); beyond that less and less, from 90° nothing
-  else if(t.passT>0&&p===t.passTo&&!b.owner)chase(p,run);
+  else if(t.passT>0&&p===t.passTo&&!b.owner&&!(p.gk&&p.bkS))chase(p,run||p.gk);
   else if(!mine&&inp.chase&&p.lunge<=0)chase(p,run||p.energy>.35);
   else if(!mine&&inp.chase2&&b.owner&&b.owner.team!==t&&hyp(inp.x,inp.y)<.1&&p.lunge<=0)jockey(p,b.owner);   // F held: he blocks goal-side while the helper presses
   else if(p.lunge<=0&&t.rp&&t.rp.gave&&(hyp(inp.x,inp.y)<.2||G.t-t.rp.t0<.3&&hyp(inp.x-t.rp.ax,inp.y-t.rp.ay)<.4)&&lastMan(p,t));   // just given to him: he goes on with what he was doing until the arrow says something new (the one held at the kick was meant for the other man)
@@ -2947,7 +2947,7 @@ ev('turn-shot',t,{no:p.m.no});p.pose='turn';p.poseT=.45}
   ang+=(lob?(1-acc)*.32:(1-acc)*.27+Math.max(0,.76-p.a.lps)*.5)*rr(-1,1);   // a poor passer (Χαμηλή πάσα under about 70) much more
   const jl=jolt(p,ang);ang+=jl.a;   // how well it arrives: only the passer's stats and situation (a ground pass of 5–20 m is rarely far off)
   const inBox=tg.wide||lob&&mate&&(goalX(t)-mate.x)*t.dir<PBD+40&&Math.abs(mate.y-CY)<PBH,ft=(tg.ft||.8)/VF;   // a cross into the box arrives at head height
-  const D=mate||tg.wide?tg.d:tg.space?tg.d:z.d,vz=inBox?(45+GR/2*ft*ft)/ft:lob?345*VF:0,need=inBox?flyV(D,ft):lob?flyV(D,2*vz/GR):mate?rollV(D,r.kind==='through'||mate.gk?THRV:ARR[0]+ARR[1]*D):rollV(D);   // into space: it stops there   // green: right on the receiver (a ground pass still has pace when it gets there)
+  const D=mate||tg.wide?tg.d:tg.space?tg.d:z.d,vz=inBox?(45+GR/2*ft*ft)/ft:lob?345*VF:0,need=inBox?flyV(D,ft):lob?flyV(D,2*vz/GR):mate?rollV(D,mate.gk?90:r.kind==='through'?THRV:ARR[0]+ARR[1]*D):rollV(D);   // into space: it stops there   // green: right on the receiver (a ground pass still has pace when it gets there)
   if(tg.run)r.ah=(tg.tx-mate.x)*t.dir/20;
   let spd=need*jl.v*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1));if(!lob)spd=Math.min(spd,760);   // 32 m/s of our clock: nobody passes along the ground harder than a shot   // the weight is his too: a poor passer leaves it short or overhits it
   kick(p,Math.cos(ang),Math.sin(ang),spd,vz,lob?'cross':'pass');if(tg.wide)t.passLand={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};if(mate&&!lob&&hyp(mate.vx,mate.vy)>90)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};if(tg.run)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D,run:true};   // a ball played ahead of a running man: he keeps his stride and takes it there
@@ -3181,16 +3181,22 @@ function hurdle(k){
 const OUTD=640;   // a man alone with the ball within 32 m of goal: the keeper leaves his line
 // a ball that is no pass of ours: theirs, or one that came off a body (a deflection has no kind and belongs to the man it hit; he used not to react to it at all)
 const foeBall=(b,t)=>b.lastTeam!==t||b.kind==null&&b.svd!==t;
+const sameWay=(i,k)=>{const h=hyp(i.x,i.y);return h>.3&&(i.x*k.x+i.y*k.y)/h>.7};   // the arrow still points the way the back pass went
 function keeper(p,t,dt){
   const b=G.ball,lx=ownX(t),d=t.dir,hum=t.human!=null,ow=b.owner,inp=hum&&INPUT[t.human],spd=b.owner?0:hyp(b.vx,b.vy);
   p.outT=(p.outT||0)-dt;if(!p.diving&&!(p.stun>0)){p.lie=null;if(p.sm){p.sm=null;p.smT=G.t+.3}}   // up again
   if(ow===p){if(p.diving||p.dive>0){p.stun=Math.max(p.stun,p.down||0,1);p.dive=p.down=0;p.diving=false;p.pose='gkdive';p.poseT=.2}   // caught in a dive: the dive ends here. It used to go on for as long as he had the ball: he slid about lying stiff (the user, 2026-12-24)
+    if(p.feet&&hum&&b.bk){const {x,y}=inp,k=b.bk;if(sameWay(inp,k)){inp.x=inp.y=0;human(p,t,dt);inp.x=x;inp.y=y;return}b.bk=null}   // the arrow of the back pass is still held: he stands with the ball, he does not carry it into his own goal
     return p.feet&&hum?human(p,t,dt):keeperHands(p,t,dt)}
   p.feet=false;
   if(p.low&&G.t>=p.low){if(G.t-p.low<.1&&!p.diving)p.stun=Math.max(p.stun,.4);p.low=0}   // down on a knee or in the split: he needs a moment to get up again
   if(p.sm){p.wx=p.wy=0;if(p.dive>0){if((p.dive-=dt)<=0){p.diving=false;p.stun=.55}else go(p,p.dx,p.dy,false,p.diveSpd)}return}   // down at a man's feet: smothered() does the rest
   if(p.dive>0){if((p.dive-=dt)<=0){p.diving=false;p.stun=Math.max(p.stun,p.down||.5);p.down=0}else go(p,p.dx,p.dy,false,p.diveSpd);return}
   if(p.penDec&&b.pen&&!ow&&G.t-p.penDec.t<1.5){p.wx=p.wy=0;return}   // PEN: at a penalty he went (or stayed) at the strike
+  // a pass of his own team rolling to him (or into his goal): he comes to meet it like any other man, with his feet. A person steers him meanwhile; the arrow still held from the pass itself was meant for the passer
+  if(!ow&&!b.net&&b.kind==='pass'&&b.lastTeam===t&&b.by!==p&&!(p.stun>0)&&(t.passTo===p&&t.passT>0||goalward(b,t))){p.feet=true;p.rush=false;p.gkT=null;
+    if(!hum||t.sel!==p)return chase(p,true);
+    if(hyp(inp.x,inp.y)<.2)b.bk={x:0,y:0};b.bk=b.bk||{x:b.vx/(spd||1),y:b.vy/(spd||1)};p.bkS=hyp(inp.x,inp.y)>.3&&!sameWay(inp,b.bk);return human(p,t,dt)}
   // a chip: he backpedals to where it comes down to reach height
   if(!ow&&b.chip&&b.lastTeam!==t&&b.z>0&&b.kickT>.25-.1*p.a.gpos){const tz=(b.vz+Math.sqrt(Math.max(0,b.vz*b.vz+2*GR*(b.z-45))))/GR,{x:px,y:py}=ballIn(tz);
     if(b.chDec===false&&(p.x-lx)*d<80)return go(p,p.x+d*6,p.y);   // near his line and misjudged: he stands still, it drops behind him
@@ -3541,7 +3547,7 @@ function formation(p,t,j){
 // ---------- kicks ----------
 function kick(p,dx,dy,spd,vz,kind){
   const b=G.ball,m=hyp(dx,dy)||1;
-  Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,spin:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,hi:undefined,fr:undefined,chDec:null,svd:null,dsh:false,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
+  Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,spin:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,hi:undefined,fr:undefined,bk:null,chDec:null,svd:null,dsh:false,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
   if(G.kickPending===p.team)G.kickPending=null;
   p.team.passAt=null;p.noBall=.3;p.charging=null;sfx('kick',clamp((hyp(spd,vz)-120)/600,0,1));
   if(G.log&&p.team.human!=null&&(logOn(p)||LOGR&&LOGR.set)){const rk=G.restart?G.restart.kind:LOGR&&LOGR.set;logAct(p,rk?'εκτέλεση '+SET_N[rk]:{shot:'σουτ',pass:'πάσα',cross:'σέντρα',through:'κάθετη',clear:'διώξιμο',throw:'ρίξιμο'}[kind==='pass'&&LOGR&&LOGR.kind==='through'?'through':kind]||kind||'χτύπημα')}
@@ -6727,6 +6733,12 @@ function testV3b(seed,out,fails){
   const bp=G.ev.slice(e0).some(e=>e.type==='back-pass');
   out.push('    Πάσα πίσω στον τερματοφύλακα: '+(held?'την έπιασε (ΛΑΘΟΣ)':bp?'την έπαιξε με τα πόδια':'δεν την έφτασε'));
   F(!held,'ο τερματοφύλακας έπιασε πάσα πίσω');
+  // passes back from 16 and 24 m, the arrow up to 8° off: never in his own goal, he comes to meet them; a new arrow steers him while the ball is on its way
+  {let og=0,feet=0,mv=0;const N=24;for(let i=0;i<=N;i++){const st=i===N,q=labV2(OS(seed,76,i)),t=G.teams[0],k=t.players[0],D=st?480:i%2?320:480,a=(t.dir>0?Math.PI:0)+(st?0:((i>>1)%8/7*16-8)*DEG);Object.assign(k,{x:ownX(t)+t.dir*25,y:CY});Object.assign(q,{x:k.x+t.dir*D,y:CY+(i%3-1)*40,vx:0,vy:0,energy:1});
+     setFace(q,a);G.ball.owner=null;Object.assign(G.ball,{x:q.x,y:q.y});take(q);q.hold=0;ballStep(0);const y0=k.y,h=st?.3:[.07,.3,.6][i%3];
+     for(let n=0;n<300&&G.phase==='play'&&G.ball.owner!==k;n++){const s2=st&&G.ball.by===q;game.input({x:s2?0:Math.cos(a),y:s2?1:Math.sin(a),pass:n>2&&n<2+h*60});simStep(1/60);if(s2)mv=Math.max(mv,k.y-y0)}
+     if(st)continue;if(G.goals.length)og++;if(G.ball.owner===k&&k.feet)feet++}
+   game.input();out.push('    Πάσες πίσω από 16 και 24 μ., βέλος ως 8° λάθος: αυτογκόλ '+og+'/'+N+', στα πόδια του '+feet+' · με νέο βέλος τον πας '+Math.round(mv)+' px');F(!og&&feet>=N-2,'πάσα πίσω στον τερματοφύλακα: αυτογκόλ '+og+', στα πόδια '+feet+'/'+N);F(mv>40,'ο τερματοφύλακας δεν ακούει το βέλος όσο έρχεται η πάσα')}
   // caught in a dive, then walked by the person: the dive is over, his legs walk
   {game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const u=G.teams[0],k=u.players[0];Object.assign(k,{x:ownX(u)+u.dir*30,y:CY,stun:0,diving:true,dive:.2,dx:ownX(u)+u.dir*30,dy:CY+40});take(k);simStep(1/60);const down=k.stun>.5;game.input({x:u.dir});const x0=k.x;for(let n=0;n<150;n++){simStep(1/60);if(G.ball.owner!==k)break}
    const go2=(k.x-x0)*u.dir,c=clipFor(k,k.anim);game.input();F(down&&!k.diving&&go2>60&&c&&['walk','jog'].includes(c[0]),'ο τερματοφύλακας που έπιασε με βουτιά δεν περπατά: '+(c&&c[0])+', '+Math.round(go2)+' px')}
