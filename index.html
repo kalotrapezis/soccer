@@ -1422,6 +1422,13 @@ function move(dt){
   }
 }
 const inHands=o=>o.gk&&!o.feet&&!G.restart;   // feet: the keeper has it at his feet, he is an outfield player
+// the net is a soft spring with much loss (the user, 2026-12-25: «its whole job is to absorb the force»): it gives some .5 m to a hard shot, takes its pace and lets it down at a few per cent.
+// k: the axis, g: the way out, o: how far the ball is past the net at rest. b.nk: the last hard hit, for the waves (netPt)
+function netPull(b,k,g,o,dt){
+  if(o<=0)return;const w='v'+k,v=b[w]*g,t=v>0?Math.min(dt,o/v):dt,c=v>0?50:22,e=Math.exp(-c*t);   // t: the part of this step he was in it
+  if(v>60&&t<dt)b.nk={t:G.t,k,x:b.x,y:b.y,z:b.z,a:g*v/50};
+  b[k]-=g*(v*t-v/c*(1-e));b[w]=g*(v*e-250*o*t);b.spin=b.bend=null;
+  for(const q of ['vx','vy','vz'])if(q!==w)b[q]*=Math.exp(-(v>0?9:1)*t)}
 function ballStep(dt){
   const b=G.ball,o=b.owner;
   if(o){const hands=inHands(o),d=hands?7:o.heavy>0?23:13;   // heavy touch: the ball runs away a little; in the keeper's hands: at his chest
@@ -1447,15 +1454,15 @@ function ballStep(dt){
     if((b.x-line)*s>-BR){
       if(b.net===s||(!b.net&&Math.abs(b.y-CY)<GH-BR&&b.z<BAR)){
         b.net=s;
-        const back=line+s*(NET-BR);
-        if((b.x-back)*s>0){b.x=back;b.vx*=-.3}
-        if(Math.abs(b.y-CY)>GH-BR){b.y=CY+Math.sign(b.y-CY)*(GH-BR);b.vy*=-.3}
-        if(b.z>BAR-BR){b.z=BAR-BR;b.vz=-Math.abs(b.vz)*.3}
+        netPull(b,'x',s,(b.x-line)*s-NET+BR,dt);netPull(b,'y',Math.sign(b.y-CY),Math.abs(b.y-CY)-GH+BR,dt);netPull(b,'z',1,b.z-BAR+BR,dt);
         if((G.phase==='play'||G.phase==='pens')&&(b.x-line)*s>BR)goal(G.teams.find(t=>goalX(t)===line));
       }else{if(b.z>=BAR&&Math.abs(b.y-CY)<GH)b.overBar=true;
-        if(lines){if((b.x-line)*s>BR)return outOfPlay('goal',b.x,b.y,s)}
+        const yo=Math.abs(b.y-CY)-GH-BR,yv=-b.vy*Math.sign(b.y-CY);
+        if(lines&&(b.net||yo>0&&b.z<BAR&&yv>60&&yo/yv*b.vx*s<NET-BR)){if(!b.net){b.net=2*s;b.nt=.45}   // into the side netting from outside: out, but it is seen to hit it first
+          netPull(b,'y',-Math.sign(b.y-CY),-yo,dt);if((b.nt-=dt)<=0)return outOfPlay('goal',b.x,b.y,s)}
+        else if(lines){if((b.x-line)*s>BR)return outOfPlay('goal',b.x,b.y,s)}
         else{b.x=line-s*BR;b.vx=-s*Math.abs(b.vx)*.7}}
-    }else if(b.net===s)b.net=0;
+    }else if(b.net*s>0)b.net=0;
   }
 }
 // the ball's physics (2026-12-22): real gravity at our pace, 9.81 m/s² × 1.2² (it was 45 m/s²: a cross had to leave at 50 m/s to get there); VF scales every upward speed tuned for the old one (same heights, 1.8× the time in the air)
@@ -3789,8 +3796,16 @@ function drawStadium(){
     vpanel(x+s*(NET+12),CY-GH-6,x+s*(NET+12),CY+GH+6,24,PANELS[s<0?1:5])}
   for(const s of [-1,1])drawGoal(s);
 }
+// where a knot of the net is now: pulled out with the ball that lies in it, and the waves after a hard hit (drawing only)
+function netPt(q,s){
+  const b=G.ball,k=b.nk,f=Math.min(1,Math.abs(q[0]-(s<0?L:R))/14),r=[q[0],q[1],q[2]];
+  if(b.net*s>0){const sy=Math.sign(b.y-CY),ay=Math.abs(b.y-CY)-GH,e=f*Math.exp(-((q[0]-b.x)**2+(q[1]-b.y)**2+(q[2]-b.z)**2)/450);
+    r[0]+=s*e*Math.max(0,(b.x-CX)*s-PL/2-NET+BR);r[1]+=sy*e*(b.net===s?Math.max(0,ay+BR):Math.min(0,ay-BR));r[2]+=e*Math.max(0,b.z-BAR+BR)}
+  if(k){const T=G.t-k.t,d=hyp(hyp(q[0]-k.x,q[1]-k.y),q[2]-k.z);if(T>0&&d<T*260)r['xyz'.indexOf(k.k)]+=f*k.a*.6*Math.min(1,T/.15)*Math.exp(-5*T)*Math.sin(26*T-d/10)/(1+d/60)}
+  return r}
 function drawGoal(s){
-  const x=s<0?L:R,bx=x+s*NET,sun=G.env.sun;
+  const x=s<0?L:R,bx=x+s*NET,sun=G.env.sun,nk=G.ball.nk,live=G.ball.net*s>0||nk&&(nk.x-CX)*s>0&&G.t-nk.t<.9;
+  const seg=(a,b)=>{const l=[a],n=live?Math.ceil(hyp(hyp(b[0]-a[0],b[1]-a[1]),b[2]-a[2])/8):1;for(let i=1;i<=n;i++)l.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,a[2]+(b[2]-a[2])*i/n]);path(live?l.map(q=>netPt(q,s)):l);ctx.stroke()};   // a line of the net: straight while nothing moves it
   if(sun){ctx.strokeStyle='rgba(0,0,0,'+(sun.a*.8).toFixed(3)+')';ctx.lineWidth=3*P(x,CY,0)[2];ctx.lineCap='round';   // the frame's shadow by day
     path([[x,CY-GH,0],[x+sun.dx*BAR,CY-GH+sun.dy*BAR,0],[x+sun.dx*BAR,CY+GH+sun.dy*BAR,0],[x,CY+GH,0]]);ctx.stroke()}
   quad([[bx,CY-GH,0],[bx,CY+GH,0],[bx,CY+GH,BAR],[bx,CY-GH,BAR]],'rgba(240,240,240,.18)');
@@ -5890,6 +5905,12 @@ function testShots(seed,out,fails){
    r.push('το πόδι στη μπάλα τη στιγμή που φεύγει: '+res.map(q=>q.kind+' ('+q.cl+', φόρτσωμα '+q.wu.toFixed(2)+' s) '+(q.d==null?'-':(q.d*100).toFixed(0)+' εκ.')).join(' · '));
    F(res.every(q=>q.d!=null&&q.d<=.2),'το πόδι δεν είναι στη μπάλα (ως 20 εκ.) τη στιγμή που φεύγει, σε κάποιο είδος σουτ');
    F(res.every(q=>q.wu>=.06&&q.wu<=.16),'το φόρτσωμα πριν από το χτύπημα δεν είναι .08–.14 s')}
+  // the net takes the pace: at 12–30 m/s it bulges and the ball stays in the goal; from outside into the side netting: out, not a goal
+  {let g=0,back=0,deep=0,side=0;for(let i=0;i<12;i++){const p=labV2(seed+i),t=p.team,s=t.dir,x=goalX(t),b=G.ball,v=(12+i%4*6)*24;G.teams[1].players[0].x=CX;p.x=CX;
+     Object.assign(b,{owner:null,x:x-s*100,y:CY+(i%3-1)*50,z:2,vx:s*v,vy:0,vz:i%2*GR*50/v,kind:'shot',lastTeam:t,by:p,kickT:1});
+     let m=0;for(let k=0;k<120;k++){simStep(1/60);if(G.phase==='goal'){m=Math.max(m,(b.x-x)*s);if((b.x-x)*s<-BR)back++}}if(G.phase==='goal')g++;deep=Math.max(deep,m-NET+BR);
+     if(i<3){labV2(seed+i);const c=G.ball,e0=G.ev.length;Object.assign(c,{owner:null,x:x-s*40,y:CY+GH+55,z:10,vx:s*400,vy:-300,vz:60,kind:'shot',lastTeam:G.teams[0],by:G.teams[0].players[4],kickT:1});for(let k=0;k<60;k++)simStep(1/60);const E=G.ev.slice(e0).map(e=>e.type);if(E.includes('out')&&!E.includes('goal')&&c.nk)side++}}
+   r.push('δίχτυ στα 12–30 m/s: γκολ '+g+'/12, βγήκε πίσω '+back+', φούσκωσε ως '+(deep/20).toFixed(2)+' m · στο πλαϊνό απ’ έξω: άουτ '+side+'/3');F(g===12&&!back&&deep>8&&deep<20&&side===3,'το δίχτυ δεν κρατά την μπάλα, ή το πλαϊνό δίχτυ απ’ έξω δεν βγάζει άουτ')}
   r.forEach(l=>out.push('    '+l));
 }
 // ---------- «Κάμερα και εικόνα» (the user, 2026-12-19): sliders, saving, keys, the projection, framing, the preview ----------
