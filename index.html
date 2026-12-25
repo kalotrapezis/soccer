@@ -1544,7 +1544,7 @@ function netPull(b,k,g,o,dt){
 function touchStep(p,dt){
   const v=hyp(p.vx,p.vy)/20;if(G.t-(p.tcL??-9)>.1){p.tcD=G.t-p.bt<.12?p.tcD||13:13;p.tcU=1;p.tcC=0;p.tcN=0}p.tcL=G.t;
   let near=hyp(p.wx,p.wy)>5&&Math.abs(angD(Math.atan2(p.wy,p.wx),p.face))>20*DEG;const pc=G.practice&&G.practice.cones;
-  if(!near)for(const q of opp(p.team).players)if(!q.off&&hyp(q.x-p.x,q.y-p.y)<70){near=true;break}
+  if(!near)for(const q of opp(p.team).players)if(!q.off&&hyp(q.x-p.x,q.y-p.y)<95){near=true;break}
   if(!near&&pc)for(const c of pc)if(c.dn==null&&hyp(c.x-p.x,c.y-p.y)<55){near=true;break}
   p.tcC=near?.35:p.tcC-dt;const close=p.tcC>0,h=.5*handy(p)+.5*clamp((p.a.ctl-.5)/.4,0,1);
   if(close&&v*20<.6*sp(p))p.slT=(p.slT||0)+dt;   // slow, slow, quick: out of slow close steps he goes a little sharper
@@ -1553,7 +1553,7 @@ function touchStep(p,dt){
   if(close&&p.tcK&&p.tcU<.5){p.tcK=false;p.tcT/=2;p.tcU*=2;p.tcF=-p.tcF;p.tcA*=.4}   // a man or a turn in the middle of a long touch: he shortens it
   if((p.tcU+=dt/(p.tcT||.3))>=1){const st=(1.5+.36*v)*(close?1.2:1),good=p.a.foot==='Α'?1:-1;
     p.tcU%=1;p.tcF=close?-(p.tcF||good):p.tcF===good?good:-(p.tcF||good);p.tcK=!close&&p.tcF===good;p.tcT=(p.tcK?2:1)/st;p.tcA=Math.min(8.5,.2*v*20*p.tcT*p.tcT*(1.5-.6*h)+(close?5:4)*(1-h));p.tcN++}   // the grass takes 1.6 of its pace a second
-  const d=(close?11.5:12.5)+p.tcA*4*p.tcU*(1-p.tcU);p.tcD+=(d-p.tcD)*Math.min(1,22*dt);return p.tcD}
+  const d=(close?10.8:12.5)+p.tcA*4*p.tcU*(1-p.tcU);p.tcD+=(d-p.tcD)*Math.min(1,22*dt);return p.tcD}
 function ballStep(dt){
   const b=G.ball,o=b.owner;
   if(o){const hands=inHands(o),d=hands?7:o.heavy>0?23:o.gk?13:touchStep(o,dt);   // heavy touch: the ball runs away a little; in the keeper's hands: at his chest
@@ -2401,9 +2401,15 @@ function setStep(dt){
   for(const p of o.players){if(p.off||r.kind==='penalty'&&p.gk)continue;const dx=p.x-b.x,dy=p.y-b.y,d=hyp(dx,dy)||1;if(need&&d<need){p.x=clamp(b.x+dx/d*need,L+4,R-4);p.y=clamp(b.y+dy/d*need,PT+4,B-4);p.vx=p.vy=0}
     if(r.kind==='goalkick'&&Math.abs(p.x-ownX(t))<PBD+10&&Math.abs(p.y-CY)<PBH){p.x=ownX(t)+t.dir*(PBD+12);p.vx=0}}
   if(r.go&&!(r.su&&!r.su.done))r.go.t+=dt;   // also when the person is gone meanwhile (a controller unplugged): the kick must still come
-  const far=pk0=>isGk(r)?72-54*(r.go?Math.min(1,r.go.t/.55):0):pk0;   // a goal kick: three steps back, and a run at the ball
-  const p=r.taker,pk=PENCAM&&(r.kind==='penalty'||(isFk(r)||isGk(r)||r.kind==='corner')&&hum);if(r.su&&!r.su.done)setUp(r,dt);else{const bk=pk?far(30):13,sd=pk?isGk(r)?bk*.32+4:22:0,vr=r.go?100:0;Object.assign(p,{x:b.x-Math.cos(r.angle)*bk+Math.sin(r.angle)*sd,y:b.y-Math.sin(r.angle)*bk-Math.cos(r.angle)*sd,vx:Math.cos(r.angle)*vr,vy:Math.sin(r.angle)*vr});setFace(p,r.angle)}
-  if(r.go){if(r.go.t>=.55)setKick(...r.go.a);t.prev=Object.assign({},hum?INPUT[t.human]:{});return}   // PENCAM: the penalty taker a step back and to the side
+  // where he waits and how he comes to the ball, back and to the side of it (look only). A goal kick: three steps back, slantwise, from the middle of the goal (clear of the post). A free kick with curl:
+  // four steps back on the side of his kicking foot, a little further out first, then he turns in; the same run whichever corner he means. It starts with the press, so that the ball leaves at most a moment after the release
+  const RT=.55,cr=isFk(r)&&r.sw&&r.key!=='pass'&&r.taker?r.taker.a.foot==='Α'?-1:1:0;if(cr)r.ru=r.go?(r.ru||0)+dt/RT:r.charging&&shotLike(r)?Math.min(.8,(r.ru||0)+dt/RT):0;
+  const u=cr?Math.min(1,r.ru):r.go?Math.min(1,r.go.t/RT):0,run=u>0,far=isGk(r)?[72-54*u,((72-54*u)*.5+2)*(Math.sign((b.y-CY)*Math.cos(r.angle))||1)]:cr?[72-54*u,cr*(5+31*(1-u)+16*Math.sin(Math.PI*Math.min(1,u*1.25)))]:[30,22];
+  const p=r.taker,pk=PENCAM&&(r.kind==='penalty'||(isFk(r)||isGk(r)||r.kind==='corner')&&hum);if(r.su&&!r.su.done)setUp(r,dt);else{let [bk,sd]=pk?far:[13,0];if(pk&&!run&&r.rb&&isFk(r)){const k=Math.min(1,5*dt);bk=r.rb[0]+(bk-r.rb[0])*k;sd=r.rb[1]+(sd-r.rb[1])*k}   // he changed his mind about the curl: he steps to the other place
+    const c=Math.cos(r.angle),s=Math.sin(r.angle),o=r.rb||[bk,sd],vb=(o[0]-bk)/dt,vs=(sd-o[1])/dt,v=dt>0&&hyp(vb,vs)<400?1:0;r.rb=pk?[bk,sd]:null;
+    Object.assign(p,{x:b.x-c*bk+s*sd,y:b.y-s*bk-c*sd,vx:(c*vb+s*vs)*v,vy:(s*vb-c*vs)*v});setFace(p,run?r.angle+angD(Math.atan2(p.vy,p.vx),r.angle)*v*(1-u):r.angle)}
+  if(u>0&&p.pose==='carry')p.poseT=0;   // his arms are free for the kick
+  if(r.go){if(cr?r.ru>=1:r.go.t>=RT)setKick(...r.go.a);t.prev=Object.assign({},hum?INPUT[t.human]:{});return}   // PENCAM: the penalty taker a step back and to the side
   if(r.kind==='throwin'&&r.su&&r.su.done&&!r.charging){p.pose='throwUp';p.poseT=.1;b.z=44}   // the ball held over his head (the kick puts it back on the ground)   // the ball over his head with both hands until the throw
   if(r.up&&!r.charging){p.pose='wave';p.poseT=.1}
   if(hum){const inp=INPUT[t.human],pr=t.prev;
@@ -2414,7 +2420,7 @@ function setStep(dt){
       if(isFk(r)&&inp.change&&!pr.change){const n=((r.taker.a.foot==='Α')?-1:1);r.sw=!r.sw?n:r.sw===n?-n:0}}   // Q: straight → bent with the inside of his foot → with the outside → straight
     const k=inp.pass||inp.shoot||inp.cross||inp.through;
     if(r.charging){const sl=shotLike(r),full=sl?SBAR.fill:SETFILL(r),top=sl?SBAR.top:1;if(k&&r.charge<top)r.charge=Math.min(top,r.charge+dt/full);
-      else{r.charging=false;const z=setZones(r),bd=bandOf(r.charge);if(!sl)t.flash={kind:'pass',band:bd,t:G.t};setKick(sl?sbarC(r.charge):r.key==='pass'?r.charge:(z.g0+z.g1)/2,isFk(r)?r.sw||0:Math.abs(inp.x)>.5?Math.sign(inp.x):0,sl?null:setB(r))}}   // close / middle / far by the tap
+      else{r.charging=false;const z=setZones(r),bd=bandOf(r.charge);if(!sl)t.flash={kind:'pass',band:bd,t:G.t};const a=[sl?sbarC(r.charge):r.key==='pass'?r.charge:(z.g0+z.g1)/2,isFk(r)?r.sw||0:Math.abs(inp.x)>.5?Math.sign(inp.x):0,sl?null:setB(r)];if(cr&&sl&&pk)r.go={t:0,a};else setKick(...a)}}   // close / middle / far by the tap
     else if(k&&!lying&&r.ready&&!(pr.pass||pr.shoot||pr.cross||pr.through)){if(r.su&&!r.su.done){r.su.done=true;boyOff(r.su);g.cfocus=null;g.ref.point=0}
       if(isGk(r)&&!inp.pass){const z=setZones(r);r.key='cross';return void setKick((z.g0+z.g1)/2,0,2)}   // the long goal kick has no power: he looks there and hits it
       r.key=isFk(r)?inp.shoot?'shoot':inp.pass?'pass':'cross':isGk(r)?inp.pass?'pass':'cross':null;r.charging=true;r.charge=0}   // a press during the set-up: it finishes at once and the press counts
@@ -4100,6 +4106,7 @@ function preTrap(p,foot){
   const b=G.ball,t=p.team;if(b.owner||t.passTo!==p||b.lastTeam!==t||b.kind==='shot'||p.pre||p.stun>0||b.by===p&&b.kickT<.8)return null;
   const dx=b.x-p.x,dy=b.y-p.y,d=hyp(dx,dy)||1,c=-(dx*(b.vx-p.vx)+dy*(b.vy-p.vy))/d,tt=(d-PR-7)/c,z=b.z+b.vz*tt-GR/2*tt*tt;if(c<50||tt<0||tt>.2||z<5||z>38||airIntent(p))return null;
   return z<16?['trap',foot,0,9,null,1,Math.max(.01,.18-tt)]:z<24?['thigh',foot,0,9,null,1,Math.max(.01,.2-tt)]:['chest',1,0,9,null,1,Math.max(.01,.38-tt)]}
+const crossC=p=>hyp(goalX(p.team)-p.x,CY-p.y)<620?'cross':'lofted';   // the same key from further back is a long ball: his body says so
 function clipFor(p,a){
   const g=G,b=g.ball,pose=p.poseT>0?p.pose:null,v=hyp(p.vx,p.vy)/20,cur=a&&a.name,foot=p.m&&p.m.foot==='Α'?-1:1;
   if(p.mk&&b.owner===p){const s=p.ms,u=p.mt/p.mT;   // past a man: the clip's time is the move's
@@ -4146,6 +4153,7 @@ function clipFor(p,a){
   if(pose==='stamp')return ['stamp',p.blS||1,0,9];
   if(pose==='toe'||pose==='leg')return ['tackle',foot,.12,9];
   const r=g.restart;if(pose==='throwUp'||r&&r.kind==='throwin'&&r.taker===p&&r.charging)return ['throw-in',1,0,.5];   // the ball held over his head until the throw
+  if(r&&r.go&&r.taker===p){const q=(1-(r.ru??r.go.t/.55))*.55;if(q<.15)return isGk(r)?['lofted',foot,0,9,null,1,.4-q]:[r.sw===foot?'curl':'trivela',foot,0,9,null,1,KC-q]}   // the end of his run-up: the leg goes back before the ball leaves
   if(pose==='fists')return ['gk-ready',1,0,9,'fists'];
   if(pose==='low'&&v<4)return ['gk-ready',1,0,9,'low'];
   if(pose==='spread'){const c=dist(p,b),sh=!b.owner&&b.kind==='shot'&&b.lastTeam!==p.team;   // close: the K; wide of his body: the split; before the strike, or farther away: big on his feet
@@ -4157,10 +4165,10 @@ function clipFor(p,a){
   if(g.phase==='goal'&&g.scorer===p.team&&p.m){const q=g.goals[g.goals.length-1];if(q&&!q.og&&q.name===p.m.name)return ['celebrate',1,0,9]}
   if(p.req){const r=p.req;if(r.hold!=null)return [KCL[r.plan.kind]||'shot',foot*(r.wf>0?-1:1),0,9,null,1,KC-(r.hold-r.t)];   // the wind-up: the clip reaches contact as the ball leaves
     if(r.kind==='shoot'||r.kind==='chip')return gait(p,a,v,true);   // turning to shoot: dribbling steps
-    if(r.kind==='cross')return ['cross',foot*(r.wf>0?-1:1),0,.3,null,1.8];   // the leg drawn back while he turns to the box; the ball leaves with the foot (next line)
+    if(r.kind==='cross')return [crossC(p),foot*(r.wf>0?-1:1),0,.3,null,1.8];   // the leg drawn back while he turns to the box; the ball leaves with the foot (next line)
     return [KICKC[r.kind]||'pass',foot,0,9]}
-  if(b.by===p&&b.kickT<.05&&b.kind==='cross'&&cur==='cross'&&a.t<.34)return ['cross',a.o.side,0,9,null,1,.37];
-  if(b.by===p&&b.kickT<.08&&!(cur&&ACT_END[cur]))return b.skind?[KCL[b.skind]||'shot',foot,KC,9]:[KICKC[b.kind]||'pass',foot,.3,9];   // a kick with no wind-up (a set piece): from the strike
+  if(b.by===p&&b.kickT<.05&&b.kind==='cross'&&(cur==='cross'||cur==='lofted')&&a.t<.34)return [cur,a.o.side,0,9,null,1,.37];
+  if(b.by===p&&b.kickT<.08&&!(cur&&ACT_END[cur]))return b.skind?[KCL[b.skind]||'shot',foot,KC,9]:[b.kind==='cross'?crossC(p):KICKC[b.kind]||'pass',foot,.3,9];   // a kick with no wind-up (a set piece): from the strike
   if(cur&&ACT_END[cur]&&a.t<ACT_END[cur])return [cur,a.o.side||1,0,9];   // the follow-through
   {const q=!p.gk&&g.phase==='play'&&preTrap(p,foot);if(q)return q}
   if(p.pullT>0){const q=gait(p,a,v,false);q[4]='pull';return q}   // both hands on his shirt
@@ -7136,6 +7144,18 @@ function testV5a(seed,out,fails){
     res.push(lab+' '+(set?'στήθηκε':'ΔΕΝ στήθηκε')+(name!=='free'?(again?', ξαναστήθηκε':', ΔΕΝ ξαναστήθηκε'):'')+(pr.goals?', γκολ '+pr.goals:''));
     F(set&&again,'η άσκηση «'+lab+'» δεν στήνεται ή δεν ξαναστήνεται');F(G.teams[0].score===0&&G.teams[1].score===0,'η προπόνηση μετράει σκορ')}
   out.push('    Προπόνηση: '+res.join(' · '));
+  // the ball drills played with the arrows and the pass key: a slalom on the line of the arrows knocks nothing down and ends with the net, straight at the poles knocks them; close touches near a man, longer ones in the open; a ball out of the air is met where it is
+  {const play=(name,wavy)=>{game.practice(name,{seed:7});const pr=G.practice,b=G.ball;let z=0,jump=0,lz=0;
+     for(let i=0;i<60*30&&pr.n<(wavy==null?3:2);i++){const p=pr.man,w=pr.way[pr.wi],go=(x,y)=>{const d=hyp(x-p.x,y-p.y)||1;game.input({x:(x-p.x)/d,y:(y-p.y)/d})};
+       if(w){const c=Math.cos(w.a),s=Math.sin(w.a),o=!wavy?0:(p.x-w.x)*c+(p.y-w.y)*s>-60&&((p.y-w.y)*c-(p.x-w.x)*s)*w.s<16?32:24,k=o===32?-16:8;go(w.x-s*w.s*o+c*k,w.y+c*w.s*o+s*k);if(!wavy&&pr.wi>1)break}
+       else if(pr.net.hit<0){if(b.owner===p&&!p.charging&&!p.req&&!TAPS.length){go(pr.net.x,pr.net.y);game.tap('pass',.2)}}else if(pr.gate&&b.owner===p)go(pr.gate.x+Math.sign(pr.gate.x-p.x)*30,(pr.gate.y0+pr.gate.y1)/2);else game.input({x:0,y:0});
+       const own=b.owner;lz=b.z;simStep(1/60);z=Math.max(z,b.z);if(!own&&b.owner===p)jump=Math.max(jump,Math.abs(b.z-lz))}
+     return {line:(G.ev.filter(e=>e.type==='try').pop()||{}).line||'',ok:pr.tries.length&&pr.tries.every(t=>t.ok),down:pr.cones.filter(c=>c.dn!=null).length,z,jump}};
+   const a=play('dcones',true),c=play('dcones',false),d=play('dctl');
+   const tc=(sk,near)=>{game.practice('ddrib',{seed:3});const pr=G.practice,p=pr.man,q=G.teams[1].players.find(q=>!q.gk&&!q.off);pr.name='x';p.a=Object.assign({},p.a,{dri:sk,ctl:sk,bal:sk});let n=0,s=0;const n0=p.tcN||0;for(let i=0;i<180;i++){pr.t=0;q.stun=9;q.x=p.x+(near?30:-500);q.y=p.y-42;game.input({x:1,y:0});G.ball.owner=p;simStep(1/60);if(i>30){n++;s+=dist(p,G.ball)/20}}return [(p.tcN-n0)/3,s/n]};
+   const o=tc(.92,false),k=tc(.92,true),bad=tc(.5,true);game.input();
+   out.push('    Κώνοι με τα βελάκια: '+a.line+' · ίσια πάνω στα κοντάρια: κάτω '+c.down+' · δίχτυ: η μπάλα ως '+Math.round(d.z)+' px ψηλά, '+d.line+' · επαφές το δευτερόλεπτο ελεύθερος / κοντά σε αντίπαλο '+o[0].toFixed(1)+' / '+k[0].toFixed(1)+', μπάλα '+o[1].toFixed(2)+' / '+k[1].toFixed(2)+' m, ο αδύνατος '+bad[1].toFixed(2)+' m');
+   F(a.ok&&!a.down&&c.down>0,'το σλάλομ δεν βγαίνει με τα βελάκια ή ένα κοντάρι δεν πέφτει');F(d.ok&&d.z>18&&d.jump<4,'η μπάλα από το δίχτυ δεν γυρίζει ή πηδά όταν την παίρνει');F(k[0]>1.5*o[0]&&k[1]<o[1]&&bad[1]>k[1]+.1,'οι επαφές δεν πυκνώνουν κοντά σε αντίπαλο ή ο αδύνατος δεν ξεχωρίζει')}
   game.input();
 }
 // ---------- version 5, stage 2: the ball in the air, the keeper's saves ----------
