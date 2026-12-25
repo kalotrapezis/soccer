@@ -3623,3 +3623,12 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - Numbers: a mate within 5 m of the CPU's carrier 50 → 5 %; nobody free ahead 74 → 68 % (CPU), 53 → 48 % (yours); give-and-go runs 0 → 10–15 per team per match; your passes that arrive, 24 matches, 59 → 60 %; Εύκολο: the child wins 65 → 70 of 96; Μέτριο, simple player: .23–.98 → .25–1.15.
 - **Known:** the CPU's arriving passes are now 43 / 35 / 22 % forward / square / back (wanted 30–40 / 40–50 / 10–20; it was 31 / 50 / 19), so testV5g fails on that line. The mates no longer stand beside the carrier for the short square ball. `quickMan` .35 → .1 and FWD .38 → .28 change nothing; .65 → .5 and `BACK` .75 → .4 brought it from 45 / 31 / 24. For the user to judge by playing: is the CPU too direct?
 - Left: no "slow, slow, quick"; the block does not move up with each pass; with the arrow let go he opens his body but takes no touch by himself.
+
+### A physics-only football game by one developer (the user, 2026-12-25; one clip of 8 min, nothing built)
+
+Seen as pictures (0:00–7:40, two moments at 6 a second) and read as captions; the sound itself was not heard.
+
+- **His idea:** no recorded animations. Each man learns by trial and error to swing the leg; the foot's speed and where it meets the ball decide the ball's path. A nudge just before the strike and the ball leaves off the outside of the foot. It runs in a big 3D engine, trained on rented computers overnight.
+- **His price, in his own words and on screen:** odd swings, men who fall over, weak kicks until he trained again, keepers with no dive or catch for now, dribbling slower than real. The movement does not look human yet.
+- **For us: not the method** (too heavy for the school PCs, months of work, and our clips look more human). **One idea to take:** today a man close by or lost balance makes our kick less accurate, but the miss is random. It could have a reason you can see: touched in the last ~.1 s before contact, the ball goes off to the side he was pushed to, weaker, sometimes as a slice for a goal kick. Rarer for high Ισορροπία and Δύναμη. Places: `doKick`, `accuracy`, `shotQual`, `unbalance`.
+- **Also there, for later:** a kit designer (pattern, colours, invented sponsor), and faces, hair and beards mixed so that few men look alike.
