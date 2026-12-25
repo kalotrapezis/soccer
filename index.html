@@ -3463,6 +3463,12 @@ function planShape(t,free){
       gs.slice(0,n).forEach((p,i)=>{const k=Math.min(od-60,[70,190][i+i0]);if(k<20)return;jobs.set(p,{x:ow.x+ow.vx*.35+ux*k,y:ow.y+ow.vy*.35+uy*k,spr:true,cov:true})})}
     // the last line stays 180–260 px from goal unless marking
     for(const p of free){const j=jobs.get(p);if(p.zone==='ΑΜ'&&!j.man&&!j.cov){const dx=(j.x-gx)*t.dir;j.x=gx+t.dir*clamp(dx,180,Math.max(260,dx))}}
+    // a cross is coming from the side: whoever has no man takes near post, centre and far post, 8 m off the line by the time it is struck; those who mark stay with their men
+    {const pg=((ow||b).x-gx)*t.dir;if(ow&&!ow.gk&&pg<700&&Math.abs(ow.y-CY)>210)t.wide={s:Math.sign(ow.y-CY),t:G.t};
+      if(t.wide&&(ow?t.wide.t===G.t:b.kind==='cross'&&b.lastTeam===o&&G.t-t.wide.t<2.5)){
+        const X=ow?Math.max(160,pg*.55-90):160,left=free.filter(p=>{const j=jobs.get(p);return !j.man&&!j.cov&&!j.fix&&p.zone!=='ΕΠ'&&!(p.stun>0)});
+        for(const y of [95,0,-95]){const at={x:gx+t.dir*X,y:CY+t.wide.s*y};if([...jobs.values()].some(j=>j.man&&dist(j,at)<45))continue;
+          left.sort((p,q)=>dist(p,at)-dist(q,at));const p=left[0];if(!p||dist(p,at)>520)break;left.shift();jobs.set(p,{x:at.x,y:at.y,spr:dist(p,at)>50,post:true})}}}
     // the keeper is out or down and the goal empty: the nearest man leaves everything and runs to the line, where the ball will cross it (the user, 2026-12-25)
     {const k=t.players[0],c=ow||b,cd=dist(c,goal),v=-b.vx*t.dir;if(!b.net&&cd<450&&(dist(k,goal)>cd+10||k.stun>0||k.diving&&ow)){
       const y=!ow&&v>60?b.y+b.vy*(b.x-gx)*t.dir/v:CY+(c.y-CY)*.3,at={x:gx+t.dir*9,y:clamp(y,CY-GH+8,CY+GH-8)},p=free.filter(p=>!(p.stun>0)&&dist(p,goal)<cd+40).sort((a,c)=>dist(a,at)-dist(c,at))[0];
@@ -3556,6 +3562,7 @@ function formation(p,t,j){
   // awareness: off the ball his target follows the job with a lag (lagOf: .35 s at 60, .08 s at 90) — × .6 when he follows a fixed man, .5 marking in the shape, .25 holding his zone (Αμυντική αντίληψη); in attack .6 on a run, .15 otherwise (Επιθετική)
   const l=p.lj,k=Math.min(1,(G.dt||1/60)/(lagOf(p,ourBall(t)?'mov':'rd')*(ourBall(t)?(j.run?.6:.15):j.fix?.6:j.man?.5:.25)));
   if(!l||G.t-l.t>.1||!ourBall(t)&&p.zone!=='ΑΜ'&&(p.x-j.x)*t.dir>150)p.lj={x:j.x,y:j.y,t:G.t};else{l.x+=(j.x-l.x)*k;l.y+=(j.y-l.y)*k;l.t=G.t}   // a midfielder or forward far upfield of his place without the ball heads straight back
+  if(j.post&&dist(p,j)<80){p.jock=.1;p.jockA=Math.atan2((b.y-p.y)/(dist(p,b)||1),(b.x-p.x)/(dist(p,b)||1)+t.dir)}   // there, half open: between the ball and the men in front of him
   const dj=dist(p,p.lj),calm=!j.spr&&dist(p,b)>200;   // far from the ball and nearly there: he walks or jogs, he does not run everywhere
   go(p,p.lj.x,p.lj.y,j.spr&&p.energy>.35,calm?Math.min(sp(p),Math.max(26,dj*1.2)):null);
 }
@@ -7675,6 +7682,14 @@ function testV5f(seed,out,fails){
      const e0=G.ev.length;let k=0;for(;k<150&&G.ball.lastTeam!==t&&!G.ball.owner;k++)simStep(1/60);const f1=G.ball.lastTeam===t;runFor(.1);const e=G.ev.slice(e0);if(e.some(x=>x.type==='duel-front')){fr++;if(f1)won++}if(e.some(x=>x.type==='duel-loose'))ls++}
    r.push('ψηλή μπάλα σε παίκτη που περιμένει: ο αμυντικός βγαίνει μπροστά '+fr+'/'+N+', τη βρίσκει πρώτος '+won+', κακή πρώτη επαφή '+ls);F(fr>=20&&fr<=57&&won/fr>=.5&&ls>=1&&ls<=30,'η μονομαχία για την ψηλή μπάλα δεν γίνεται σωστά ('+[fr,won,ls]+')')}
   // the kick that suffers: a pass struck just after a knock goes off to the side he was pushed to and weaker; a strong man with balance hardly feels it
+  // a cross from the side: two attackers in front of goal, the back four and nobody else: the free men stand at near post, centre and far post about 8 m off the line, half open to the ball; the marked men stay marked
+  {let cov=0,see=0,mk=0;const N=16;for(let i=0;i<N;i++){labV2(OS(seed,79,i));const o=G.teams[0],t=G.teams[1],c=o.players[9],d=t.dir,gx=ownX(t),sg=i%2?1:-1,put=(p,x,y)=>Object.assign(p,{stun:0,x:gx+d*x,y:CY+sg*y,vx:0,vy:0});G.autoSwitch=false;
+     const at=[o.players[10],o.players[8]];t.players.filter(p=>p.zone==='ΑΜ').forEach((p,j)=>put(p,400,-240+j*150));put(t.players.filter(p=>p.zone==='ΜΕ')[0],430,60);const hold=()=>{put(c,330,330);put(at[0],210,-20);put(at[1],240,150);G.ball.owner=c;Object.assign(G.ball,{x:c.x,y:c.y,z:0,vx:0,vy:0,lastTeam:o})};
+     for(let n=0;n<150;n++){hold();simStep(1/60)}
+     const D=t.players.filter(p=>!p.gk&&!(p.stun>0));for(const y of [95,0,-95]){const z={x:gx+d*160,y:CY+sg*y},p=D.slice().sort((a,b)=>dist(a,z)-dist(b,z))[0];if(dist(p,z)<80){cov++;if(Math.abs(angD(Math.atan2(G.ball.y-p.y,G.ball.x-p.x),p.face))<100*DEG)see++}}
+     for(const a of at)if(D.some(p=>dist(a,p)<90))mk++}
+   out.push('    Σέντρα από το πλάι: πρώτο δοκάρι, κέντρο, δεύτερο δοκάρι πιασμένα '+cov+'/'+3*N+' (βλέπουν την μπάλα '+see+'), επιθετικοί με αντίπαλο δίπλα τους '+mk+'/'+2*N);
+   F(cov>=2.2*N&&see>=.8*cov&&mk>=1.4*N,'στη σέντρα η άμυνα δεν πιάνει τα δοκάρια: '+cov+'/'+see+'/'+mk)}
   {const run=(ab,V)=>{let a=0,v=0;const N=40;for(let i=0;i<N;i++){const c=labV2(OS(seed,75,i)),t=G.teams[0],m=t.players[8],s=i%2?1:-1;pinA(c,{bal:ab,str:ab,lps:.85});Object.assign(c,{x:CX,y:CY,vx:0,vy:0,bal:1});setFace(c,t.dir>0?0:Math.PI);Object.assign(m,{stun:0,x:CX+t.dir*300,y:CY,vx:0,vy:0});take(c);c.hold=0;ballStep(0);
      if(V)Object.assign(c,{joT:G.t,joX:0,joY:s,joV:V});request(c,'pass',.3,t.dir,0,0);for(let k=0;k<8&&G.ball.owner;k++)simStep(1/60);const b=G.ball;a+=Math.atan2(b.vy*s,b.vx*t.dir)/DEG/N;v+=hyp(b.vx,b.vy)/N}return [a,v]};
    const n=run(.65,0),w=run(.65,130),g=run(.95,130);r.push('πάσα πάνω στο σπρώξιμο: '+w[0].toFixed(0)+'° προς τη μεριά που τον έσπρωξαν (χωρίς '+n[0].toFixed(0)+'°, δυνατός με ισορροπία '+g[0].toFixed(0)+'°), ταχύτητα '+Math.round(w[1])+'/'+Math.round(n[1]));
