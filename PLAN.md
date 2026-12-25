@@ -3529,6 +3529,8 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - **Rewritten the same day:** the user heard it: «you made a straight translation, some do not fit». The two halves of an exchange were drawn separately, so any answer could follow any line. Now the Greek is its own script, not a translation, and every answer of Φάνης belongs to one line of Δανάη (`['line','his answer',…]`; `r` in `voice/index.js`). The English still draws the two halves separately: do the same there if it is heard to clash.
 - **A Greek clip that is not heard back as its words is refused** (it was only reported before, and some came back as another language).
 - **Jokes the user laughed at, keep them:** «ποιος κερνάει παγωτό;», the man asleep in the seventh row. **His own, added:** «άντε, σφύρα το, να πάμε για κανένα καφέ» (level near the end, added time), «τι παλτό είναι αυτός; Πού έμαθε να παίζει μπάλα;» (a shot into the sky). This is the tone for new lines: how friends talk at a match, not official.
+- **After a great save:** «όλοι να τον κεράσουν καφέ» did not suit him; now «Ε, τώρα του χρωστάει κέρασμα όλη η ομάδα!».
+- **To fix when he finds it:** in one line «offside» sounds to him like «offshoot». The transcriber hears «offside» in all four lines that say it (two Greek, two English).
 - New moments `rain`, `snow`, `sun`: in the run of play, at most every 45 s.
 - The Greek clips are heard back by the transcriber and compared by their consonants only. Nobody has listened to them all.
 
