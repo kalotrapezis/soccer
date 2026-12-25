@@ -2888,7 +2888,7 @@ The user: «when I asked you to test, I meant to *see* it, not only run the code
 - **Claude's own browser pane** also acts on the controller's buttons itself; play in an ordinary browser.
 - **Not checked:** a real PlayStation controller, and two real ones together.
 
-## Going past a defender: tricks without a button (the user, 2026-12-24; not built, waits for their videos)
+## Going past a defender: tricks without a button (the user, 2026-12-24; BUILT 2026-12-25)
 
 The user: now that the defence is right, the other side: how attackers get past a man. «I do not want a special button for the
 tricks, as FIFA and PES had. With the player's stats, as you move, he does the tricks.» They will look for videos.
@@ -3568,3 +3568,11 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
   4. More held, fewer pushed away: a shot at his body or within a step and not too hard is caught, with the arms closing round it.
   5. A slow looping ball near his goal: he goes and takes it, or tips it over.
 - **Check:** 400 one-on-ones stay in the band of 30–50 % goals (the user's keeper too, not only the computer's); of the balls he wins at the feet at least half end in his arms; seen in pictures, 10 a second: the arms close, nobody passes through anybody.
+
+### Tricks without a button and the stamped foot, as built (2026-12-25)
+- With a man within about 3 m the arrow makes the move: back = behind the standing leg or the sole; to the side = cut inside or foot to foot; a little off the line = step-over or body feint; let go = sole on the ball, the next arrow a burst;
+  straight between two men = one longer touch. Ντρίμπλα, balance and speed choose; roulette, outside-inside and over the head about 1 in 10, only the best. The CPU has the same.
+- Cross pressed, then the arrow turned back before the ball leaves = a fake cross and turn (our choice; the user had not answered). The defender who stamped his foot down for the cross is late .3–.7 s. A person stamps with a tap of C while the other winds up.
+- Also: the ball on the foot away from the man, the hop over a fallen man, thigh, kneeling stretch, clips for the diving header and the overhead kick.
+- Measured: ball kept in a duel of 1.6 s 33 % → 58 %; Μέτριο scores and possession as before; **Εύκολο is easier** (the simulated child wins 36 of 40, it was 23). testV5h fails as before (shots of the CPU on Εύκολο 4.2, wanted 2–4).
+- Left: the ball rolls through a fallen man when the other hops over him; the defender is often close again after .3 s; the CPU fakes a cross only about once in 10 matches; not tried with a real controller or touch.
