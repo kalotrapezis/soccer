@@ -3520,3 +3520,29 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
   - For ours: `trivela` bends up to ~5 m by Φάλτσο. Leave the numbers. It should stay rare, a specialist's kick from 30 m or more.
 - **The one that wobbles** (slow motion, filmed from the side): the standing foot lands level with the ball, trunk upright over it, the leg stops low after the strike and he steps forward onto it. Our `knuckle` clip is the same.
   - For ours: with a wall in the way and the arrow raised, `shotPlan` never picks this strike. From 25–30 m and a strong taker it should be possible: it goes up over the wall and drops late.
+
+### The commentary in Greek, more quiet lines, the weather (the user, 2026-12-25, built)
+- The user kept the jokes with a double meaning («leave them, they are fun»). Asked for: more lines for when nothing special happens, lines for rain, snow and sun, and Greek.
+- **The goodbye fits the hour:** a match that opened with «good afternoon» could close with «goodnight» (one line, picked at random). Now `leaveDay` / `leaveNight`.
+- **Greek:** the script is `tools/commentary-el.js` (Δανάη and Φάνης; a face at the start of a line gives the mood), same moments as the English one. `node tools/commentary.js` makes both. Mistral has no Greek voice: two American ones read it, with an accent; the user: «it is a game, all fine».
+- **«Ρυθμίσεις» → «Ήχος» → «Γλώσσα σχολιασμού»** (Ελληνικά / English); it follows the game's language each time that one is changed, and can then be changed on its own. It can change during a match.
+- **Rewritten the same day:** the user heard it: «you made a straight translation, some do not fit». The two halves of an exchange were drawn separately, so any answer could follow any line. Now the Greek is its own script, not a translation, and every answer of Φάνης belongs to one line of Δανάη (`['line','his answer',…]`; `r` in `voice/index.js`). The English still draws the two halves separately: do the same there if it is heard to clash.
+- **A Greek clip that is not heard back as its words is refused** (it was only reported before, and some came back as another language).
+- **Jokes the user laughed at, keep them:** «ποιος κερνάει παγωτό;», the man asleep in the seventh row. **His own, added:** «άντε, σφύρα το, να πάμε για κανένα καφέ» (level near the end, added time), «τι παλτό είναι αυτός; Πού έμαθε να παίζει μπάλα;» (a shot into the sky). This is the tone for new lines: how friends talk at a match, not official.
+- New moments `rain`, `snow`, `sun`: in the run of play, at most every 45 s.
+- The Greek clips are heard back by the transcriber and compared by their consonants only. Nobody has listened to them all.
+
+### The stand is hardly heard (the user, 2026-12-25)
+«The match starts and it is silent. A real one has a hum. You made one and I did not like it, like mosquitoes. Could we take a ready sound that is open?»
+- **Why it is silent:** the continuous stand was taken out on 2026-12-24 at the user's word (synthetic, «flies»). Only moments are left. And the slider was squared: at 45 % the moments were at a fifth of their strength, under a commentator at full.
+- **Done now:** the slider has the commentary's curve (^1.5), and the stand's moments are louder. Loudest half second, at 100 %: near miss −23 → −18 dB, great save −22 → −18, an attack reaching the box −31 → −21. The goal was already at −18, as loud as the commentators.
+- **To do, waiting for the user's yes to download:** a real recording under the whole match, never a synthetic one again. Found on Freesound, all CC0 (no name needed, still worth writing in the README):
+  829454 general ambience, 6:12 · 829456 the stand rising and falling with the match, 4:04 · 868982 a quiet Norwegian ground, 1:30. The first two were made at one club's ground: listen for its name being sung and leave those parts out.
+- **How:** a loop of ~60–90 s, ~0.5 MB, from the walk-out on; it rises as the ball nears a goal, drops at a stoppage, and steps down a little while the commentators talk, so the effects need not be turned down to hear them. Its own switch, so it can be turned off if it annoys.
+- **Livelier match, later:** real roars and gasps in place of the synthetic ones, a chant after a goal, whistles when the other side wastes time.
+
+### The through ball needs too long a press to go far (the user, 2026-12-25, after a match; leave it for now)
+- **Crosses:** «very nice defending at the cross, it is fixed. No special complaint. They play very well and I cannot beat them: everybody is clever now except me.»
+- **Through ball:** «I have to hold it for far too long for it to go ahead, where I want it. I do not know how we can fix this, so leave it for now.» Change nothing before he says so.
+- **From his log** (10:36, Μέτριο, 3 minutes, 8 through balls): the presses were .10, .12, .13, .13, .13, .15, .22 and .28 s, so six of the eight counted as «near». The full bar takes about .42 s. Where the log gives it, the ball was aimed 4.4–8.1 m ahead of the man. Four of the eight went to an opponent.
+- **Two ideas for when he asks:** (1) the distance ahead comes from the free grass in front of the runner, not from the press, and the press only picks the man; (2) the bar fills faster for the through ball alone.

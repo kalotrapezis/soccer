@@ -5,10 +5,11 @@ const Comm=(()=>{
   const GAP=[5,3.6,1.4,.4,0,0],HOT=['goal','goalTheirs','goalLevel','save','wood','near','shoot','cross','penalty','kick','helloDay','helloNight','helloWet'],TIMELY={shoot:1,cross:1,rush:1};
   let g=null,n=0,now=0,cur=null,pend=null,last=0,idle=0,bag={},el=null,phase='',scene=null,restart=null,period=0,shot=null,lost=[],seen={},talked=0,load=[],loadT=0;
   const say_=[];   // what was said, for the tests: [s, moment, voice]
+  const K=()=>COMM[OPT.clang===1?'en':'el'];   // the language of the commentary, «Ρυθμίσεις» → «Ήχος»
   const live=()=>typeof COMM!=='undefined'&&typeof OPT!=='undefined'&&OPT.comm===0&&OPT.vcomm>0;
   const vol=()=>(OPT.vcomm/100)**1.5;
   const cache={},clip=id=>cache[id]||(cache[id]=Object.assign(new Audio(),{preload:'auto',src:'voice/'+id+'.ogg'}));
-  function draw_(key,list){   // every clip of the list once before any comes again, and never the same twice in a row
+  function draw_(k,list){const key=OPT.clang+k;   // every clip of the list once before any comes again, and never the same twice in a row
     let b=bag[key];if(!b||!b.a.length){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
       if(b&&a.length>1&&a[a.length-1]===b.l)a.unshift(a.pop());b=bag[key]={a,l:b&&b.l}}
     return b.l=b.a.pop()}
@@ -18,10 +19,10 @@ const Comm=(()=>{
   function begin(key,prio,q){if(cur)hush();cur={key,prio,q};const [v,id]=cur.q.shift();start(id,v,key)}
   // h = how often Howard answers; more = moments that follow in the same breath
   function say(key,prio,h,more){
-    const m=COMM.m[key];if(!m){if(TEST)throw Error('no commentary for '+key);return}
+    const m=K().m[key];if(!m){if(TEST)throw Error('no commentary for '+key);return}
     const cut=cur&&(prio>=4&&prio>cur.prio||prio>=3&&cur.prio<=1);
     if(cur&&!cut||!cur&&now-last<GAP[prio]){if(prio>=2&&!TIMELY[key]&&(!pend||prio>=pend.prio))pend={key,prio,h,more,till:now+(prio>3?6:prio>2?4:2.5)};return}
-    const q=[];for(const k of [key,...(more||[])]){const c=COMM.m[k];q.push(['s',draw_(k+'s',c.s)]);if(c.h.length&&Math.random()<(h??.7))q.push(['h',draw_(k+'h',c.h)])}
+    const q=[];for(const k of [key,...(more||[])]){const c=K().m[k];const i=draw_(k+'s',c.s),a=c.r&&c.r[i]||c.h;q.push(['s',i]);if(a.length&&Math.random()<(h??.7))q.push(['h',draw_(k+'h'+(c.r?i:''),a)])}   // r: the answers that belong to this line
     if(pend&&pend.prio<=prio)pend=null;begin(key,prio,q)}
   const once=(key,s)=>now-(seen[key]??-99)>s&&(seen[key]=now,true),half=p=>Math.random()<p;
   const mine=()=>{const h=g.teams.filter(t=>t.human!=null);return h.length===1?h[0]:null};   // one side played by people: they are with it. Two or none: they are with whoever does well
@@ -57,7 +58,7 @@ const Comm=(()=>{
     else if(k==='added')say('added',3,.5);
     else if(k==='half-time')say('halftime',5,.8);
     else if(k==='extra-time')say('extra',5,1);
-    else if(k==='full-time'){const [a,b]=g.teams,w=a.score===b.score?null:a.score>b.score?a:b,d=Math.abs(a.score-b.score);say(!w?'drawn':us&&w!==us?'loss':d>=3?'bigwin':'win',5,1,['leaveEnd'])}
+    else if(k==='full-time'){const [a,b]=g.teams,w=a.score===b.score?null:a.score>b.score?a:b,d=Math.abs(a.score-b.score);say(!w?'drawn':us&&w!==us?'loss':d>=3?'bigwin':'win',5,1,[(g.env||{}).time?'leaveNight':'leaveDay'])}
   }
   function run(){   // nothing has happened: the run of play
     const b=g.ball,t=g.possTeam,o=b.owner;
@@ -65,15 +66,17 @@ const Comm=(()=>{
     if(!t||!o||o.gk)return;
     const d=Math.abs(goalX(t)-b.x),side=Math.abs(b.y-CY);
     if(++talked%4===0){if(d>1000&&once('talk',40))return talk();return say(stand(),1,.7)}
+    const e=g.env||{},sky=e.weather===4?'snow':e.weather>1?'rain':e.weather===0&&!e.time?'sun':null;   // the weather, now and then
+    if(sky&&talked%4===2&&d>700&&once('sky',45))return say(sky,1,.8);
     if(d<560)return say('danger',1,.25);
     if(side>430&&d<1100)return say('wing',1,.35);
     say(d<1050?'mid':'pass',1,.5)}
-  function talk(){const i=draw_('talk',COMM.talk.map((_,i)=>i));begin('talk',0,COMM.talk[i].slice())}
+  function talk(){const i=draw_('talk',K().talk.map((_,i)=>i));begin('talk',0,K().talk[i].slice())}
   function stop(){hush();cur=pend=null}
   function fresh(){stop();n=g.ev.length;for(const e of g.ev)if(e.type!=='kick-off')n=Math.min(n,g.ev.indexOf(e));last=now-9;idle=0;phase=scene=restart=null;period=0;shot=null;lost=[];seen={};talked=0;
     const e=g.env||{},k=e.weather>1?'helloWet':e.time?'helloNight':'helloDay';   // weather 0 sun, 1 clouds, 2 rain, 3 storm, 4 snow; time 0 day, 1 evening, 2 night
     if(g.scene&&g.scene.kind==='walkout')say(k,3,1,['walkout']);else say(k,3,1);
-    load=[];for(const h of HOT)if(h.slice(0,5)!=='hello'||h===k)for(const v of ['s','h'])load.push(...COMM.m[h][v])}
+    load=[];for(const h of HOT)if(h.slice(0,5)!=='hello'||h===k)for(const v of ['s','h'])load.push(...K().m[h][v])}
   function step(dt){
     if(!live()||mode!=='match'||!G||G.auto&&!TEST||G.practice){if(cur)stop();g=null;return}
     if(G.paused){if(el&&!el.paused)el.pause();return}

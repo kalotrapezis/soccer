@@ -3,19 +3,21 @@
      node tools/commentary.js         makes only the missing clips and writes voice/index.js again
    To better the commentary: change, add or take out a line below and run it again. Only that line is made anew.
    s = Sky (play by play), h = Howard (he answers), any h must fit any s of its moment. talk = fixed conversations.
+   The Greek lines are in tools/commentary-el.js (Δανάη, Φάνης), with the same moments. Mistral has no Greek voice: two American ones read them.
    The key is read from MISTRAL_API_KEY or ~/.config/mistral/api_key, never from the repo. */
 const fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process');
-const VOICE={s:'voice_1786',h:'voice_3147'},MODEL='voxtral-mini-tts-3-0',DIR=path.join(__dirname,'..','voice'),DRY=process.argv.includes('--dry');
+const VOICE={s:'voice_1786',h:'voice_3147',els:'voice_447',elh:'voice_3147'},MODEL='voxtral-mini-tts-3-0',DIR=path.join(__dirname,'..','voice'),DRY=process.argv.includes('--dry');
+const BYE={s:['The players shake hands, and that is that.','Thank you for watching, and see you at the next one!'],h:['Until the next one.','Good match, that. Now, where did I leave my coat?']};
 const L={
  // ---- before and around the match
- helloDay:{s:['[emotion=happy] Good afternoon, and welcome to a lovely day of football!','[emotion=happy] Good afternoon, everyone. The sun is out, and so are the teams!'],
-  h:['[emotion=calm] Good afternoon. The pitch looks perfect.','[emotion=calm] Good afternoon, everyone. No excuses today.']},
+ helloDay:{s:['[emotion=happy] Good afternoon, and welcome to a lovely day of football!','[emotion=happy] Good afternoon, everyone. The sun is out, and so are the teams!','[emotion=happy] Hello, everyone! What a day to be at the football!'],
+  h:['[emotion=calm] Good afternoon. The pitch looks perfect.','[emotion=calm] Good afternoon, everyone. No excuses today.','[emotion=amused] Good afternoon. I brought my sandwiches.']},
  helloNight:{s:['[emotion=excited] Good evening, and welcome! A full house under the lights.','[emotion=happy] Good evening, everyone. What a night for football!'],
-  h:['[emotion=calm] Good evening. You can feel it, can\'t you? Big night.','[emotion=calm] Good evening, everyone. I have been looking forward to this one.']},
+  h:['[emotion=calm] Good evening. You can feel it, can\'t you? Big night.','[emotion=calm] Good evening, everyone. I have been looking forward to this one.','[emotion=amused] Good evening. I brought two coats, just in case.']},
  helloWet:{s:['[emotion=happy] Hello, and welcome! Not the best weather, but nobody has gone home.'],
-  h:['[emotion=amused] The ball will skid on that surface. Keepers, beware.','[emotion=calm] Heavy pitch tonight. Keep it simple, that is my advice.']},
+  h:['[emotion=amused] The ball will skid on that surface. Keepers, beware.','[emotion=calm] The pitch is heavy. Keep it simple, that is my advice.']},
  kick:{s:['[emotion=excited] And we\'re under way!','[emotion=happy] Here we go, the ball is rolling!','[emotion=excited] There\'s the whistle, and off we go!'],
-  h:['Let\'s see who settles first.','Early minutes. Nobody wants to give it away cheaply.','First touch, first tackle. That sets the tone.']},
+  h:['Let\'s see who settles first.','Early minutes. Nobody wants to give it away cheaply.','First touch, first tackle. That sets the tone.','[emotion=happy] I love this moment. Anything can happen.']},
  kickBig:{s:['[emotion=excited] The whistle goes! The big match is on!','[emotion=excited] And the show begins!'],h:['[emotion=calm] All the talking stops now.','[emotion=happy] This is the one everybody wanted to see.']},
  // over the opening scene, while the teams walk out (after the welcome)
  walkout:{s:['Here come the teams, out of the tunnel.','The players are walking out. Listen to that welcome!','The teams line up. Not long to go now.'],
@@ -32,11 +34,13 @@ const L={
  leagueWon:{s:['[emotion=excited] Champions! The best team over the whole season!','[emotion=excited] The league trophy! Weeks and weeks of work, for this!'],
   h:['[emotion=proud] A cup can be luck. A league never is.','[emotion=reflective] Rain, mud, sore legs. And then a day like this.']},
  trophy:{s:['[emotion=excited] And there it is! They lift the trophy!','[emotion=excited] The champions! What a moment!'],h:['[emotion=reflective] You remember a day like this all your life.','[emotion=happy] Enjoy it, lads. You\'ve earned it.']},
- leaveEnd:{s:['The players shake hands, and that is that.','From both of us up here, thank you and goodnight.'],h:['Until the next one.','Good match, that. Now, where did I leave my coat?']},
+ // the goodbye fits the hour (the user, 2026-12-25: a match opened with «good afternoon» and closed with «goodnight»)
+ leaveDay:{s:[...BYE.s,'That\'s all from us. Enjoy the rest of your day!'],h:[...BYE.h,'[emotion=happy] Now, who is buying the ice cream?']},
+ leaveNight:{s:[...BYE.s,'From both of us up here, thank you and goodnight.'],h:[...BYE.h,'[emotion=amused] Home, slippers, and a cup of tea.']},
  half2:{s:['Second half! Let\'s see if the coach has changed anything.','[emotion=happy] Second half, and we\'re off again!','[emotion=excited] Back under way. Forty-five more minutes!'],
   h:['I\'d love to know what was said in those dressing rooms.','Now we find out who has the legs.']},
  extra:{s:['[emotion=excited] Extra time! We can\'t separate them!'],h:['Tired legs now. This is where mistakes come from.']},
- restart:{s:['Back to the centre circle we go.','And they start again.'],h:['The next five minutes matter. Heads up.','Don\'t switch off now. That\'s when you get caught.']},
+ restart:{s:['Back to the centre circle we go.','And they start again.'],h:['The next five minutes matter. Heads up.','Don\'t switch off now. That\'s when you get caught.','Right. Start again from zero.']},
  halftime:{s:['That\'s half-time. Time to catch our breath!','And there\'s the whistle for half-time.'],
   h:['Plenty for both coaches to talk about.','A cup of tea, and a few hard words, I\'d say.']},
  added:{s:['[emotion=tense] Into added time now.','The board goes up. A little bit longer to play.'],h:['Long enough for one more chance.','Keep your heads. It isn\'t over.']},
@@ -48,48 +52,48 @@ const L={
  loss:{s:['[emotion=sad] Full time, and it wasn\'t to be.','[emotion=disappointed] It\'s all over. A hard one to take.'],
   h:['[emotion=somber] Back to the training ground.','[emotion=calm] They\'ll learn from it. You have to.']},
  // ---- goals
- goal:{s:['[emotion=excited] It\'s a goal! Oh, what a finish!','[emotion=excited] It\'s in! They\'ve done it!','[emotion=excited] Goal! Goal! Look at them celebrate!','[emotion=excited] He scores! Brilliant!','[emotion=excited] In the back of the net!','[emotion=excited] Yes! What a goal that is!'],
-  h:['[emotion=excited] Oh, that\'s special!','[emotion=happy] You don\'t save those.','[emotion=happy] They deserved that. It was coming.','[emotion=proud] Calm head, clean strike. That\'s how you do it.','[emotion=excited] The keeper had no chance. None.']},
- goalTheirs:{s:['[emotion=disappointed] Oh no. They\'ve been caught.','[emotion=sad] It\'s in. And that\'s a blow.','[emotion=disappointed] They score. Silence from the bench.','[emotion=surprised] Oh, and it\'s in the net!'],
-  h:['[emotion=somber] Too easy. Nobody tracked the runner. Nobody.','[emotion=frustrated] You can\'t give them that much space.','[emotion=resigned] I could see that coming.','[emotion=calm] Chins up. There\'s time to put it right.']},
+ goal:{s:['[emotion=excited] It\'s a goal! Oh, what a finish!','[emotion=excited] It\'s in! They\'ve done it!','[emotion=excited] Goal! Goal! Look at them celebrate!','[emotion=excited] He scores! Brilliant!','[emotion=excited] In the back of the net!','[emotion=excited] Yes! What a goal that is!','[emotion=excited] And the whole stadium is on its feet!','[emotion=excited] Goal! You\'ll want to see that again!'],
+  h:['[emotion=excited] Oh, that\'s special!','[emotion=happy] You don\'t save those.','[emotion=happy] They deserved that. It was coming.','[emotion=proud] Calm head, clean strike. That\'s how you do it.','[emotion=excited] The keeper had no chance. None.','[emotion=happy] That started with one good pass. Remember that.','[emotion=excited] I\'m dancing up here!']},
+ goalTheirs:{s:['[emotion=disappointed] Oh no. They\'ve been caught.','[emotion=sad] It\'s in. And that\'s a blow.','[emotion=disappointed] They score. Silence from the bench.','[emotion=surprised] Oh, and it\'s in the net!','[emotion=disappointed] And the other side celebrate.'],
+  h:['[emotion=somber] Too easy. Nobody tracked the runner. Nobody.','[emotion=frustrated] You can\'t give them that much space.','[emotion=resigned] I could see that coming.','[emotion=calm] Chins up. There\'s time to put it right.','[emotion=calm] Forget it, and think about the next one.']},
  goalLevel:{s:['[emotion=excited] They\'re level! We have a match on our hands!','[emotion=excited] It\'s the equaliser! All square!'],h:['[emotion=happy] Right. Now it starts again.','[emotion=calm] And now, who wants it more?']},
  // ---- shots
  shoot:{s:['[emotion=excited] He shoots!','[emotion=urgent] He goes for it!','[emotion=excited] He hits it!'],h:[]},
- wide:{s:['[emotion=playful] He had dreamt that one a little differently.','In his head, that looked a lot better.','[emotion=happy] He went for it! Good to see him try.','[emotion=amused] Well, that one\'s landed in the third row.','Wide of the target.','Off target. Goal kick.'],
-  h:['[emotion=calm] Leaning back. Get your head over the ball.','[emotion=disappointed] There was a better pass on.','He rushed it. He had more time than he thought.','[emotion=amused] The ball boy will need his running shoes.']},
+ wide:{s:['[emotion=playful] He had dreamt that one a little differently.','In his head, that looked a lot better.','[emotion=happy] He went for it! Good to see him try.','[emotion=amused] Well, that one\'s landed in the third row.','Wide of the target.','Off target. Goal kick.','Not this time.'],
+  h:['[emotion=calm] Leaning back. Get your head over the ball.','[emotion=disappointed] There was a better pass on.','He rushed it. He had more time than he thought.','[emotion=amused] The ball boy will need his running shoes.','[emotion=calm] Right idea, wrong direction.']},
  wild:{s:['[emotion=amused] Oh dear. I think he was aiming at a pigeon.','[emotion=amused] That one is still going up!','[emotion=playful] Somebody in the car park has a new ball.','[emotion=amused] Well, he hit it. That\'s about all I can say.'],
   h:['[emotion=sarcastic] The bird is fine, by the way.','[emotion=disappointed] I\'ve seen better shots from the referee.','[emotion=amused] He\'ll blame his boots.','[emotion=calm] We don\'t need to see that one again.']},
  near:{s:['[emotion=surprised] Oh, just wide! So close!','[emotion=surprised] Inches away!','[emotion=excited] Oh! That was nearly in!'],
-  h:['[emotion=surprised] The keeper was beaten there.','The right idea. A foot the other way, and that\'s a goal.','[emotion=calm] He\'ll be thinking about that one tonight.']},
+  h:['[emotion=surprised] The keeper was beaten there.','The right idea. A foot the other way, and that\'s a goal.','[emotion=calm] He\'ll be thinking about that one tonight.','[emotion=calm] So close. Keep trying, lad.']},
  wood:{s:['[emotion=surprised] Off the woodwork! How has that not gone in?','[emotion=excited] Oh, it hits the frame of the goal!','[emotion=surprised] The post! Saved by the post!'],
   h:['[emotion=surprised] Inches. Just inches.','[emotion=amused] The woodwork is having a better game than some of the defenders.','[emotion=calm] You make your own luck. Not that time.']},
- save:{s:['[emotion=excited] What a save!','[emotion=surprised] Oh, he\'s kept it out! Brilliant!','[emotion=excited] Saved! Full stretch!','[emotion=excited] The keeper says no!'],
-  h:['[emotion=surprised] That\'s top class.','[emotion=proud] That\'s a proper goalkeeper.','[emotion=calm] He saw it early. That\'s the secret.','[emotion=surprised] I\'d already written that one down as a goal.']},
- easy:{s:['The keeper has it.','Safe in the keeper\'s hands.','On target, at least.','Straight at the keeper.'],
-  h:['[emotion=bored] He could have caught that with his eyes closed.','Needs more than that from there.','Good hands. No drama.','Pick a corner. Any corner.']},
+ save:{s:['[emotion=excited] What a save!','[emotion=surprised] Oh, he\'s kept it out! Brilliant!','[emotion=excited] Saved! Full stretch!','[emotion=excited] The keeper says no!','[emotion=excited] The goalkeeper again! Wonderful!'],
+  h:['[emotion=surprised] That\'s top class.','[emotion=proud] That\'s a proper goalkeeper.','[emotion=calm] He saw it early. That\'s the secret.','[emotion=surprised] I\'d already written that one down as a goal.','[emotion=amused] His mother will be very proud.']},
+ easy:{s:['The keeper has it.','Safe in the keeper\'s hands.','On target, at least.','Straight at the keeper.','No trouble for the goalkeeper.'],
+  h:['[emotion=bored] He could have caught that with his eyes closed.','Needs more than that from there.','Good hands. No drama.','Pick a corner. Any corner.','He was standing in the right place. That makes it look simple.']},
  // ---- the ball in play
- pass:{s:['They\'re keeping it nicely.','Patient football, this.','Across the back they go.','Side to side, looking for the gap.','Another pass. And another.','They look comfortable on the ball.','Still they keep it.','Simple, and simple is good.'],
-  h:['Patient. That\'s how you pull a back four apart.','Good, yes. But somebody has to run beyond the ball.','No hurry. The ball never gets tired.','Move it quicker, and it opens up.','Nothing wrong with that.']},
- mid:{s:['Into midfield now.','Looking up for a pass.','Picking his moment.','They bring it forward.','Space to run into here.','Can they find a way through?'],
-  h:['Midfield is where this will be won.','Get turned, and play it forward.','One touch fewer, and he\'s through.','He\'s got options, both sides.']},
- danger:{s:['[emotion=excited] They\'re getting closer!','[emotion=tense] Now then, this looks promising!','[emotion=excited] In a good position here!','[emotion=urgent] Is there a shot in this?','[emotion=tense] Edge of the box now!'],
-  h:['[emotion=tense] Somebody close him down.','[emotion=tense] Don\'t dive in. Stay on your feet.','Now is the moment. Be brave.']},
- wing:{s:['[emotion=excited] Out wide, and there\'s room!','[emotion=excited] Down the wing he goes!','He stays close to the line.'],h:['Get it into the box early.','Look up. Who\'s arriving?','The full back needs help there.']},
+ pass:{s:['They\'re keeping it nicely.','Patient football, this.','Across the back they go.','Side to side, looking for the gap.','Another pass. And another.','They look comfortable on the ball.','Still they keep it.','Simple, and simple is good.','No rush at all. They wait for the right moment.','They move it from one side to the other.','Good movement all over the pitch.','Good passing game, this.','Slow and steady. They\'re in no hurry.','A quiet spell. Pass, and pass again.','Back, across, and start again.','[emotion=happy] I like this. Everybody gets a touch.','The ball goes for a walk along the defence.'],
+  h:['Patient. That\'s how you pull a back four apart.','Good, yes. But somebody has to run beyond the ball.','No hurry. The ball never gets tired.','Move it quicker, and it opens up.','Nothing wrong with that.','Always look before you pass. That\'s half the job.','Three simple passes are worth more than one clever one.','Slow and steady. The tortoise beat the hare, remember.','Good football isn\'t always loud.','It\'s like chess. You wait for your move.','[emotion=amused] I\'ve got time for a sip of tea.']},
+ mid:{s:['Into midfield now.','Looking up for a pass.','Picking his moment.','They bring it forward.','Space to run into here.','Can they find a way through?','He looks left, he looks right.','A real battle in the middle of the park.','They build it slowly, step by step.','Nothing much happening yet, but it\'s nicely played.'],
+  h:['Midfield is where this will be won.','Get turned, and play it forward.','One touch fewer, and he\'s through.','He\'s got options, both sides.','The best midfielders know the next pass before the first one arrives.','Give him a choice. Two, if you can.','He needs options. What can he do on his own?','Quiet, isn\'t it? That\'s when you have to watch.']},
+ danger:{s:['[emotion=excited] They\'re getting closer!','[emotion=tense] Now then, this looks promising!','[emotion=excited] In a good position here!','[emotion=urgent] Is there a shot in this?','[emotion=tense] Edge of the box now!','[emotion=excited] The defenders are running back!','[emotion=tense] The goalkeeper is shouting at everybody!'],
+  h:['[emotion=tense] Somebody close him down.','[emotion=tense] Don\'t dive in. Stay on your feet.','Now is the moment. Be brave.','[emotion=tense] Watch the runner on the far side.']},
+ wing:{s:['[emotion=excited] Out wide, and there\'s room!','[emotion=excited] Down the wing he goes!','He stays close to the line.','[emotion=excited] He\'s flying along the touchline!','The full back runs across to meet him.'],h:['Get it into the box early.','Look up. Who\'s arriving?','The full back needs help there.','Go past him, or pass. Just decide.']},
  cross:{s:['[emotion=urgent] In comes the cross!','[emotion=excited] Into the box!','[emotion=urgent] The ball\'s in!'],h:[]},
  counter:{s:['[emotion=urgent] They break! Here they come!','[emotion=excited] A counter-attack, and it\'s quick!','[emotion=urgent] Away they go, with space in front of them!'],
   h:['[emotion=tense] This is dangerous.','[emotion=anxious] The defenders are all upfield. This could hurt.','[emotion=tense] Pace. You can\'t teach that.']},
- steal:{s:['[emotion=happy] Read that one early, and stole it away!','They win it back.','[emotion=happy] Nicely taken off him.','Possession changes hands.','Cut out.'],
-  h:['That\'s anticipation. You don\'t teach that, you learn it.','He gave it away. You have to look first.','[emotion=proud] Good defending. Quiet, and good.','That pass was never on.']},
+ steal:{s:['[emotion=happy] Read that one early, and stole it away!','They win it back.','[emotion=happy] Nicely taken off him.','Possession changes hands.','Cut out.','[emotion=happy] Clever. He saw that pass before it was made.','And now it\'s the other team\'s turn.'],
+  h:['That\'s anticipation. You don\'t teach that, you learn it.','He gave it away. You have to look first.','[emotion=proud] Good defending. Quiet, and good.','That pass was never on.','He read that like a morning newspaper.']},
  again:{s:['[emotion=disappointed] And they\'ve lost it again.','Given away once more.'],h:['[emotion=frustrated] That\'s too many times now. Keep the ball!','[emotion=disappointed] You can\'t win if you never have it.']},
  tackle:{s:['[emotion=excited] Oh, what a tackle!','[emotion=excited] Great challenge! Clean as a whistle!','[emotion=happy] Slides in, and wins it!'],
   h:['[emotion=proud] Now that\'s defending. All ball.','[emotion=proud] Lovely. I felt that one in my own knees.','[emotion=calm] Timing. It\'s all timing.']},
  heavy:{s:['Oh, a heavy touch.','[emotion=playful] It got away from him there.'],h:['The first touch needs work.','[emotion=skeptical] The pitch, he\'ll say. It\'s always the pitch.']},
  trick:{s:['[emotion=excited] Oh, that\'s lovely skill!','[emotion=playful] He\'s sold him completely!'],h:['[emotion=amused] The defender is still looking for him.','[emotion=calm] When it works, it works.']},
  trickLost:{s:['[emotion=amused] He tried the trick. You\'ve got to love the confidence.'],h:['[emotion=sarcastic] I\'d love it more if it worked.']},
- clear:{s:['Cleared away.','[emotion=happy] Away it goes. No messing about.','Out of danger, for now.'],h:['Good. Strong. Simple.','If in doubt, kick it out. My old coach\'s only rule.','It\'ll come straight back, mind you.']},
+ clear:{s:['Cleared away.','[emotion=happy] Away it goes. No messing about.','Out of danger, for now.','And the defence can breathe again.'],h:['Good. Strong. Simple.','If in doubt, kick it out. My old coach\'s only rule.','It\'ll come straight back, mind you.','Not pretty. But nobody will remember that tomorrow.']},
  rush:{s:['[emotion=urgent] The keeper\'s off his line!','[emotion=urgent] Here comes the goalkeeper!','[emotion=tense] Out comes the keeper, quickly!'],h:['[emotion=tense] Brave or mad. We\'ll know in a second.','[emotion=calm] He had to. There was nobody else.','[emotion=anxious] My heart can\'t take this.']},
  // ---- stoppages
- foul:{s:['The referee stops play. A foul.','[emotion=surprised] Ooh, he\'s caught him there.','That\'s a free kick.','The referee has a word with him.'],h:['The referee was right on top of it.','Clumsy. No need for it there.','Late. Just late.','Soft, if you ask me. But nobody does.']},
+ foul:{s:['The referee stops play. A foul.','[emotion=surprised] Ooh, he\'s caught him there.','That\'s a free kick.','The referee has a word with him.','Free kick. No arguments.'],h:['The referee was right on top of it.','Clumsy. No need for it there.','Late. Just late.','Soft, if you ask me. But nobody does.','One second too late. That\'s all it takes.']},
  foulHard:{s:['[emotion=surprised] Ooh! That\'s a bad one!','[emotion=surprised] Oh, he\'s gone right through him!'],h:['[emotion=assertive] The referee has to do something about that.','[emotion=calm] He knows what he did. Look at his face.']},
  yellow:{s:['[emotion=tense] The referee calls him over. And it\'s a yellow.','[emotion=surprised] And that\'s a yellow card.','The referee reaches for his pocket. Yellow.'],h:['[emotion=assertive] No complaints. That\'s a booking.','[emotion=calm] He has to be careful now.']},
  red:{s:['[emotion=surprised] The hand goes to the back pocket. It\'s red!','[emotion=surprised] It\'s a red card! He\'s off!','[emotion=disappointed] And off he goes. Down to ten men.'],h:['[emotion=somber] He\'s let his team down badly.','[emotion=angry] There\'s no excuse for that.']},
@@ -103,9 +107,9 @@ const L={
  penIn:{s:['[emotion=excited] He scores from the spot!','[emotion=happy] Sent the keeper the wrong way!','[emotion=excited] In it goes!'],h:['Ice in his veins.','No nerves at all.']},
  penMiss:{s:['[emotion=surprised] He\'s missed it!','[emotion=surprised] No! It stays out!'],h:['[emotion=somber] It\'s a long walk back from there.','[emotion=calm] It takes courage just to step up.']},
  freekick:{s:['A free kick, in a good position.','[emotion=curious] He stands over the ball.'],h:['Over the wall and down? It\'s a big ask.','Shooting distance, that.']},
- corner:{s:['[emotion=happy] Corner! Everybody up for this one!','It\'s a corner.','[emotion=excited] They win the corner.'],h:['Watch the near post.','Mark your man. Not the ball, the man.','And who\'s staying back? That\'s the question.']},
+ corner:{s:['[emotion=happy] Corner! Everybody up for this one!','It\'s a corner.','[emotion=excited] They win the corner.','The tall players walk up for this one.'],h:['Watch the near post.','Mark your man. Not the ball, the man.','And who\'s staying back? That\'s the question.','Somebody always forgets his man. Let\'s see who.']},
  offside:{s:['[emotion=disappointed] Oh, the flag\'s up. Offside.','Offside. He went too early.'],h:['Half a yard. That\'s all it is.','Look along the line. It\'s free.']},
- out:{s:['Out of play.','It\'s gone out for a throw.','Goal kick to come.'],h:['[emotion=amused] The ball boy is quick tonight. Fastest one out there.','A chance to get your shape back.','Take your time. Nobody\'s chasing you.']},
+ out:{s:['Out of play.','It\'s gone out for a throw.','Goal kick to come.'],h:['[emotion=amused] The ball boy is quick. Fastest one out there.','A chance to get your shape back.','Take your time. Nobody\'s chasing you.','A good moment to look around and think.']},
  sub:{s:['A change on the way.','Fresh legs coming on.'],h:['Good idea. He was running on empty.','Let\'s see what he can bring.']},
  // ---- the coaches on the touchline (the user, 2026-12-24)
  coachAngry:{s:['[emotion=surprised] Oh, the coach is furious! Look at him!','[emotion=amused] The coach is not happy. Not happy at all.','[emotion=surprised] He\'s out of his seat again, arms everywhere!'],
@@ -115,12 +119,19 @@ const L={
  coachHappy:{s:['[emotion=excited] And look at the coach! He\'s jumping up and down!','[emotion=happy] The coach loves that one!'],
   h:['[emotion=amused] Careful with your back at that age.','[emotion=happy] He\'ll say he planned it that way.']},
  // ---- how it stands
- level:{s:['Still all square. Who\'s going to blink first?','Nothing between these two so far.'],h:['Nobody\'s taking risks. You can understand it.','One moment decides this. Just one.']},
- up:{s:['[emotion=happy] They\'re enjoying themselves now!','In front, and in control.'],h:['When it\'s going for you, it all looks easy.','One goal is never enough. Go and get another.']},
- down:{s:['Really good effort from them. They haven\'t stopped running!','Behind, but not beaten.'],h:['Effort, yes. The final pass needs work.','They need to get higher up the pitch.']},
+ level:{s:['Still all square. Who\'s going to blink first?','Nothing between these two so far.','The score is still the same, and so is the noise!'],h:['Nobody\'s taking risks. You can understand it.','One moment decides this. Just one.','The next mistake could be the expensive one.']},
+ up:{s:['[emotion=happy] They\'re enjoying themselves now!','In front, and in control.','The scoreboard looks good for them.'],h:['When it\'s going for you, it all looks easy.','One goal is never enough. Go and get another.','Now the difficult part. Stay serious.']},
+ down:{s:['Really good effort from them. They haven\'t stopped running!','Behind, but not beaten.','There is still time to turn this around.'],h:['Effort, yes. The final pass needs work.','They need to get higher up the pitch.','Heads up. One goal changes everything.']},
  lateDown:{s:['[emotion=urgent] Time is running out for them!'],h:['[emotion=resigned] They need a goal, and they need it now.','Send the big lads forward. What have you got to lose?']},
  lateUp:{s:['[emotion=tense] Can they hold on?'],h:['Keep it in the corner. Ugly, but it works.','Concentrate. Just a few more minutes.']},
  lateLevel:{s:['[emotion=tense] Next goal wins this, you feel.'],h:['Somebody\'s going to be a hero. Or not.']},
+ // ---- the weather, in a quiet moment (the user, 2026-12-25)
+ rain:{s:['Still raining. And nobody is leaving.','The ball runs quicker on the wet grass.','[emotion=amused] Umbrellas everywhere. From up here they look like mushrooms.'],
+  h:['[emotion=amused] I\'ve got a roof, thank goodness.','In rain like this, shoot low. Keepers hate it.','[emotion=calm] Good for the grass. Bad for the socks.','[emotion=amused] Somebody\'s mother has a lot of washing tomorrow.']},
+ snow:{s:['It\'s snowing! The pitch is turning white.','[emotion=happy] What a picture, with all this snow!','It\'s cold out there. You can see their breath.'],
+  h:['[emotion=amused] They\'ll build a snowman at half-time.','[emotion=amused] I can\'t feel my fingers. Neither can they, I suppose.','Nothing fancy in the snow. Pass, and keep moving to stay warm.','[emotion=amused] A hot chocolate, please. For me, not for the referee.']},
+ sun:{s:['Plenty of sunshine today. Not a cloud in the sky.','[emotion=happy] What sunshine! A day for a walk, and for football.','That sun is strong. They\'ll need plenty of water.'],
+  h:['[emotion=amused] I forgot my hat. I\'ll look like a tomato.','With the sun in your eyes, a high ball is hard to judge.','On a day like this, let the ball do the running.','[emotion=amused] Did they put sun cream on, I wonder?']},
 };
 const TALK=[
  ['s:Howard, did you ever score from there?','h:[emotion=amused] I scored twice in my whole career. One was in my own net.'],
@@ -133,24 +144,49 @@ const TALK=[
  ['s:It\'s a fine stadium, this.','h:Good pies, too. I checked.'],
  ['h:Talk to each other, lads. I can\'t hear anybody talking.','s:[emotion=playful] I think only you could hear that from up here.'],
  ['s:So who\'s your man of the match so far?','h:Ask me at the end. I don\'t like to be wrong twice.'],
+ ['s:Do you still play, Howard?','h:[emotion=amused] Only chess. My knees decided.'],
+ ['s:Which of these players would you want in your team?','h:The one who runs back. Always the one who runs back.'],
+ ['h:Have you heard how much that goalkeeper talks?','s:[emotion=playful] He\'d make a good commentator.','h:[emotion=amused] Don\'t give him ideas.'],
+ ['s:I can see somebody asleep in row seven.','h:[emotion=amused] That\'s my brother. Leave him.'],
+ ['h:A good team is like a good clock.','s:Always on time?','h:[emotion=amused] No. You only notice it when it stops.'],
+ ['s:What\'s in your notebook, Howard?','h:Arrows. Mostly arrows.','s:[emotion=playful] And a shopping list. I can see it from here.'],
+ ['s:A quiet spell, this.','h:The sea is quiet too, before the storm.','s:You think so?','h:[emotion=amused] No. It just sounds good.'],
+ ['s:Slow and steady today.','h:Like my grandmother at the market. She always came home with the best tomatoes.'],
+ ['h:That\'s a good passing game.','s:[emotion=playful] Praise? From you?','h:[emotion=amused] Don\'t get used to it.'],
 ];
 const id=(v,t)=>crypto.createHash('sha1').update(v+t).digest('hex').slice(0,8),want=new Map(),add=(v,t)=>{want.set(id(v,t),[v,t]);return id(v,t)};
-const idx={};for(const k in L)idx[k]={s:L[k].s.map(t=>add('s',t)),h:L[k].h.map(t=>add('h',t))};
-const talk=TALK.map(c=>c.map(x=>[x[0],add(x[0],x.slice(2))]));
+// the Greek script marks the mood with a face
+const MOOD={'🔥':'excited','😊':'happy','😄':'amused','😏':'playful','😌':'calm','😬':'tense','😮':'surprised','😞':'disappointed','😠':'frustrated'};
+const mood=t=>t.replace(/^\p{Extended_Pictographic}/u,m=>{if(!MOOD[m])throw Error('unknown face: '+t);return '[emotion='+MOOD[m]+'] '});
+// a moment is {s:[…],h:[…]} (any h after any s) or a list of 'line' and ['line','his answer',…]: r keeps each line's own answers
+const book=(L,TALK,p)=>{const m={};for(const k in L)if(Array.isArray(L[k])){const r={};m[k]={s:L[k].map(x=>{const [t,...a]=[].concat(x),i=add(p+'s',mood(t));if(a.length)r[i]=a.map(t=>add(p+'h',mood(t)));return i}),h:[],r}}
+  else m[k]={s:L[k].s.map(t=>add(p+'s',mood(t))),h:L[k].h.map(t=>add(p+'h',mood(t)))};
+  return {m,talk:TALK.map(c=>c.map(x=>[x[0],add(p+x[0],mood(x.slice(2)))]))}};
+const EL=require('./commentary-el.js'),en=book(L,TALK,''),el=book(EL.L,EL.TALK,'el');
+{const a=Object.keys(L).sort().join(),b=Object.keys(EL.L).sort().join();if(a!==b)throw Error('the two scripts do not have the same moments');}
 const file=h=>path.join(DIR,h+'.ogg'),secs=f=>+execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',f]);
 const plain=t=>t.replace(/\[[^\]]*\]\s*/g,''),words=t=>plain(t).toLowerCase().replace(/[^a-z ]/g,'').split(/\s+/).filter(Boolean);
+// Greek comes back from the transcriber in Latin, Cyrillic or Greek letters: compared by its consonants, whatever the alphabet
+const CONS=[['p','πпpφфfвvβbб'],['t','τтtθδдdћ'],['k','κкkcqγгgхχhξx'],['l','λлl'],['m','μмm'],['n','νнnñ'],['r','ρрr'],['s','σςсszζзшщжчψj']],bones=t=>[...plain(t).toLowerCase().normalize('NFD')].map(c=>{const r=CONS.find(r=>r[1].includes(c));return r?r[0]:''}).join('').replace(/(.)\1+/g,'$1');
+function alike(a,b){let p=Array(b.length+1).fill(0);for(const x of a){const q=[0];for(let j=0;j<b.length;j++)q.push(x===b[j]?p[j]+1:Math.max(p[j+1],q[j]));p=q}return p[b.length]/Math.max(1,a.length)*(b.length>a.length*1.5+3?.5:1)}
 const wait=s=>new Promise(r=>setTimeout(r,s*1000));
 async function post(url,key,o){for(let n=1;;n++){let r;try{r=await fetch(url,Object.assign({method:'POST'},o,{headers:Object.assign({Authorization:'Bearer '+key},o.headers)}))}catch(e){if(n>5)throw e;await wait(2*n);continue}
   if(r.ok)return r.json();if(n>6||![429,500,502,503,504].includes(r.status))throw Error(r.status+' '+(await r.text()).slice(0,200));await wait(2*n)}}
+// lines the transcriber wrote down translated, or in another alphabet, but with the right words (read one by one, 2026-12-25)
+const HEARD=new Set(['Και τι άλλο θέλει ο άνθρωπος.','Ισοπαλία, και μάλλον έτσι έπρεπε.','Γκολάρα! Τι έκανε ο άνθρωπος!','Γυρίζουν την μπάλα από τη μία πλευρά στην άλλη.','Έχει ανοιχτό δρόμο στην πλευρά του!','Η σέντρα, και τι θα γίνει;','Θέλει χάδι η μπάλα, όχι κλωτσιά.','Τώρα πρέπει ο καθένας να τρέξει για δύο.','Ένα ακόμα γκολ, και θα καθίσω πιο αναπαυτικά.','Αν σταματήσουν να τρέχουν, θα παγώσουν.']);
 // a clip counts only if it says its words: the model sometimes swallows the first one after a tag, or runs on (it is heard back by the transcriber)
 async function make(h,v,t,key){
-  let best=null;
-  for(let n=0;n<4;n++){const input=n<2?t:plain(t),mp3=Buffer.from((await post('https://api.mistral.ai/v1/audio/speech',key,{headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,input,voice_id:VOICE[v],response_format:'mp3'})})).audio_data,'base64');
+  const gr=v.length>1,bare=plain(t),TRY=[t,t,bare,bare,bare.replace(/[.!]$/,'...'),bare.replace(/[.]$/,'!')];let best=null,no;
+  for(let n=0;n<TRY.length;n++){let mp3;
+    try{mp3=Buffer.from((await post('https://api.mistral.ai/v1/audio/speech',key,{headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,input:TRY[n],voice_id:VOICE[v],response_format:'mp3'})})).audio_data,'base64')}
+    catch(e){if(!/guardrail/.test(e.message))throw e;no=e;continue}   // Mistral's filter stops innocent lines at random: another spelling
     const f=file(h)+'.'+n;execFileSync('ffmpeg',['-v','error','-y','-i','pipe:0','-af','silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-17:TP=-1.5,aresample=48000','-ac','1','-c:a','libopus','-b:a','16k','-application','voip','-f','ogg',f],{input:mp3});
-    const fd=new FormData();fd.append('model','voxtral-mini-latest');fd.append('language','en');fd.append('file',new Blob([mp3]),'a.mp3');
-    const got=words((await post('https://api.mistral.ai/v1/audio/transcriptions',key,{body:fd})).text),w=words(t),hit=w.filter(x=>got.includes(x)).length/w.length,ok=hit*(got.length>w.length*1.5+1?.5:1),long=secs(f)>2+plain(t).length*.12;
-    if(!best||ok*(long?.5:1)>best.ok)best={ok:ok*(long?.5:1),d:fs.readFileSync(f),got:got.join(' ')};fs.unlinkSync(f);if(best.ok>=.85)break}
-  fs.writeFileSync(file(h),best.d);if(best.ok<.85)console.log('  check by ear:',h,v,'"'+plain(t)+'" heard as "'+best.got+'"');
+    const fd=new FormData();fd.append('model','voxtral-mini-latest');if(!gr)fd.append('language','en');fd.append('file',new Blob([mp3]),'a.mp3');
+    const text=(await post('https://api.mistral.ai/v1/audio/transcriptions',key,{body:fd})).text,got=words(text),w=words(t),ok=gr?/[\u0590-\u06ff\u0900-\u0dff\u3000-\u9fff\uac00-\ud7af]/.test(text)?0:alike(bones(t),bones(text)):w.filter(x=>got.includes(x)).length/w.length*(got.length>w.length*1.5+1?.5:1),long=secs(f)>2+bare.length*.12,sc=ok*(long?.5:1);
+    if(!best||sc>best.ok)best={ok:sc,d:fs.readFileSync(f),got:text};fs.unlinkSync(f);if(best.ok>=(gr?.75:.85)||!gr&&n>=3)break}
+  if(!best)throw no;
+  if(gr&&best.ok<.7&&!HEARD.has(bare))throw Error('never heard right, write it another way: '+best.ok.toFixed(2)+' «'+best.got+'»');
+  fs.writeFileSync(file(h),best.d);if(best.ok<(gr?.75:.85))console.log('  check by ear:',h,v,best.ok.toFixed(2),'"'+bare+'" heard as "'+best.got+'"');
 }
 (async()=>{
   fs.mkdirSync(DIR,{recursive:true});const miss=[...want].filter(([h])=>!fs.existsSync(file(h))),ch=miss.reduce((a,[,[,t]])=>a+t.length,0);
@@ -159,6 +195,6 @@ async function make(h,v,t,key){
     await Promise.all([0,1,2,3,4,5].map(async()=>{for(let m;m=miss.shift();)try{await make(m[0],...m[1],key)}catch(e){bad++;console.log('  failed:',plain(m[1][1]),e.message)}}));if(bad){console.log(bad+' failed: run it again');process.exitCode=1;return}}
   for(const f of fs.readdirSync(DIR))if(/^[0-9a-f]{8}\.ogg$/.test(f)&&!want.has(f.slice(0,8)))fs.unlinkSync(path.join(DIR,f));   // clips of lines that are gone
   const D={};for(const h of want.keys())D[h]=+secs(file(h)).toFixed(1);
-  fs.writeFileSync(path.join(DIR,'index.js'),'// written by tools/commentary.js: which clips belong to which moment, and how long each lasts (s)\nconst COMM='+JSON.stringify({m:idx,talk,d:D})+';\n');
+  fs.writeFileSync(path.join(DIR,'index.js'),'// written by tools/commentary.js: which clips belong to which moment, and how long each lasts (s)\nconst COMM='+JSON.stringify({en,el,d:D})+';\n');
   console.log('voice/: '+want.size+' clips, '+Math.round(Object.values(D).reduce((a,b)=>a+b,0))+' s, '+Math.round([...want.keys()].reduce((a,h)=>a+fs.statSync(file(h)).size,0)/1024)+' KB');
 })();
