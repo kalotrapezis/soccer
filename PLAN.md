@@ -3678,3 +3678,26 @@ From the captions, worth keeping:
 - Left: no commentary line for an injury; the stretcher leaves the picture, it is not carried all the way to the tunnel.
 
 **From the user, for the ball training:** a video of a rebound net (a tilted sprung net, 1 m × 1 m): the ball played into it comes back at chest height; a run through five poles ends with a pass into it. It serves the ball in the control drill.
+
+### Cone training, close control, high balls, long kicks, as built (2026-12-25)
+The user: «I like the idea of having a dribbling training and ball control training, to go through cones and stuff to check how it works».
+- **Three drills at the end of «Προπόνηση»,** ten tries each, a log line per try. **Κώνοι:** a slalom through five poles that ends with a pass into the rebound net and the ball back; a zigzag; to a cone, round it and away. Score: time, knocked down, wrong side, ball from the foot.
+  **Έλεγχος μπάλας:** he passes into the net himself (a longer press is harder), its tilt decides how the ball comes back (low, waist, chest, high), he takes it out by the yellow gate. **Ντρίμπλα:** one man in a box, and whether he bought the move.
+  Near a cone he turns as near a man; a cone buys nothing. The net is a plane with a loss, nothing scripted; it turns to face him until it is hit. Code: `ballSetup`, `ballDrill`, `netBack`, `ballEnd`, `drawDrill`, `drawCone`, `drawNet`.
+- **Close control** (`touchStep`; the gait keeps its time, `o.foot` in `gaitSample`): the ball was fixed 0.65 m ahead of him, and one foot was drawn touching it 1.6 times a second everywhere. Now, at Ντρίμπλα and Κοντρόλ 50 / 75 / 92:
+
+| | touches a second | ball from him, mean (m) |
+|---|---|---|
+| in the open | 1.6, the good foot | .91 / .91 / .84 |
+| turning | 3.7, left and right in turn | .77 / .68 / .62 |
+| near a man (4.75 m) or a cone | 4.2, left and right in turn | .77 / .65 / .58 |
+
+  Out of slow close steps he starts a little sharper (`slT`).
+- **High balls:** a ball out of the air is met where it is and comes down with the foot (`take`, clip `trap`); it jumped to his feet before. Foot, thigh or chest goes up to it a moment early (`preTrap`). Just out of reach: the leg stretched out, leaning back (`reachTrap`, clip `reach`), which in 24 computer matches never came up, so the same clip also shows when he takes a ball in the air about a metre from him (about one in five); at head height only from Κοντρόλ 85, one time in ten.
+  A ball over his chest is no longer pulled down from 2 m: he lets it drop. A poor touch runs 1.5 to 3.5 m the way the arrow points (`trapMiss`, `looseTouch`): of 60 balls just out of reach, 17 at Κοντρόλ 50, 11 at 75, 2 at 92; of 60 played at him, 7, 2 and 0. A ball tossed to him (up to 10 m/s) he always takes.
+- **Long kicks:** clip `lofted` leans further away, one arm high, a step after it; the cross key from more than 31 m uses it too. Goal kick: slanted run-up from the middle of the goal, the leg goes back before the ball leaves. The run ends with the foot at the ball (it stopped half a metre short, in both run-ups). Free kick with curl: a curved run from four steps back, the same for both corners;
+  it starts with the press, so after a short press the ball leaves up to about .2 s later than before.
+- **Matches, before and after:** «Εύκολο» with the simulated child, 96 matches: 68 wins (70 before), goals 1.32 – 0.24 (1.16 – 0.16). Computer against computer, 96 matches: 11.7 shots and 1.1 goals a match, both teams together (10.6 and 0.9): men on the ball keep it a little better. One man against one, 240 runs: past him 27 times, as before.
+- **Found on the way:** a man now waits for a high ball only when it is a mate's; for one of theirs he goes up at once (while he waited, clearances over our line gave twice the shots).
+- Checks: testV5a (drills, touches, the ball from the net), `body/test.js`.
+- Left: testV5h, «όλοι μπροστά»: 36 shots of 160 with the men up, 40 without (it wants more with them up; 34 and 22 before). With the walks at the stoppages on, as in a real match, it holds (129 and 78 of 480), but there the test hands the ball over before the goal kick is taken: the test needs a look. The computer's free kicks have no run-up (only a person's with curl); the planted foot slides a little in the last step of a run-up; the drag of the standing foot after a curler; the drills have not been tried with a real controller or on a phone.

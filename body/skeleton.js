@@ -295,7 +295,7 @@ const g_ = {};
 function gaitParams(B, c, o) {
   const sp = o && o.speed != null ? o.speed : c.v, sc = B.h / 1.8;
   const v = c.turn ? 0 : Math.max(0, sp), w = c.turn ? sp : (o && o.w) || 0, p = pace(v), br = c.f ? 0 : (o && o.brake) || 0;
-  const f = (c.f || p[1]) / Math.sqrt(sc), wk = g_.wk = 1 - smooth((v - 1.8) / .8);   // wk: 1 walking (one foot always down), 0 running
+  const f = o && o.foot && c.touch ? o.f : (c.f || p[1]) / Math.sqrt(sc), wk = g_.wk = 1 - smooth((v - 1.8) / .8);   // wk: 1 walking (one foot always down), 0 running
   g_.v = v; g_.w = w; g_.f = f; g_.T = 2 / f; g_.br = br;
   g_.duty = c.duty || p[2];
   const dir = (o && o.dir != null ? o.dir : c.dir || 0) * RAD; g_.vx = v * Math.cos(dir); g_.vy = v * Math.sin(dir);
@@ -311,7 +311,7 @@ function gaitParams(B, c, o) {
   g_.elbow = c.elbow != null ? c.elbow : p[6];
   g_.spine = c.spine != null ? c.spine : p[8] + 3 * br;
   g_.twist = (c.twist != null ? c.twist : 1) * (3 + .9 * Math.min(v, 9));
-  g_.k = c.touch ? (v > 6.5 ? 2 : 1) : 1;   // dribble: one touch every gait cycle (2 steps), every 2 cycles at a sprint
+  g_.k = c.touch && !(o && o.foot) ? (v > 6.5 ? 2 : 1) : 1;   // dribble: one touch every gait cycle (2 steps), every 2 cycles at a sprint
   return g_;
 }
 const A0 = [0, 0, 0], A1 = [0, 0, 0];
@@ -323,8 +323,10 @@ function anchor(g, dt, hx, hy, o) {   // body-frame spot, relative time dt, of t
 }
 const armWave = (p, duty) => p < duty ? -Math.cos(Math.PI * p / duty) : Math.cos(Math.PI * (p - duty) / (1 - duty));   // −1 when that side's foot lands, +1 when it lifts
 const TGT = new Float64Array(12);
+const TOUCH = duty => duty + .725 * (1 - duty);   // the share of a foot's cycle at which it meets the ball
 function gaitSample(B, c, t, o, q) {
   const g = gaitParams(B, c, o), T = g.T, duty = g.duty;
+  const live = c.touch && o && o.foot;   // the engine says which foot touches next (Anim.update sets the phase to it)
   const ph = ((t / T) % 1 + 1) % 1, cycR = Math.floor(t / T + .5);   // the right foot's own cycle count (its swing never straddles two)
   q.fill(0);
   const psL = ph, psR = (ph + .5) % 1;
@@ -356,9 +358,9 @@ function gaitSample(B, c, t, o, q) {
       x = lerp(A0[0], A1[0], e); y = lerp(A0[1], A1[1], e); yaw = lerp(A0[2], A1[2], e) + s * 7;
       z = g.H * Math.sin(Math.PI * Math.pow(sw, g.v > 2.5 ? .7 : 1));
       pitch = lerp(g.p1, g.p0, e) + (c.pb != null ? c.pb : g.v > 2.5 ? 22 : -12) * Math.sin(Math.PI * sw);   // running the foot hangs toe-down, walking the toe lifts
-      if (c.touch && s < 0 && ((cycR % g.k) + g.k) % g.k === 0) {   // the touch: the right foot reaches for the ball, inside of the foot
+      if (live ? sw < .725 ? s === o.foot : s === (o.two ? o.foot : -o.foot) : c.touch && s < 0 && ((cycR % g.k) + g.k) % g.k === 0) {   // the touch: the right foot reaches for the ball, inside of the foot
         const bm = Math.sin(Math.PI * clamp((sw - .45) / .55, 0, 1));
-        x += .12 * B.h / 1.8 * bm; y += .03 * bm; z = lerp(z, .06, bm); yaw -= 28 * bm; pitch = lerp(pitch, 4, bm);
+        x += .12 * B.h / 1.8 * bm; y -= s * .03 * bm; z = lerp(z, .06, bm); yaw += s * 28 * bm; pitch = lerp(pitch, 4, bm);
       }
     }
     TGT[o6] = x; TGT[o6 + 1] = y; TGT[o6 + 2] = z; TGT[o6 + 3] = yaw; TGT[o6 + 4] = pitch; TGT[o6 + 5] = contact ? 1 : sw;
@@ -482,12 +484,12 @@ const ACTIONS = {
     { t: .62, r: [.32, .02, .93, 0, 0, 0], fR: [.6, -.1, 0, 0, 0], aL: [15, 35, 0, 30], aR: [10, 30, 0, 30] },
     { t: .85, r: [.4, 0, .96, 3, 0, 0], sp: [4, 0, 0], nk: [5, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fL: [.5, .12, 0, 0, 0] }] },
   lofted: { dur: 1.1, ball: t => { const u = t - .4; return t < .4 ? [.35, -.11, .11] : [.35 + 14 * u, -.11 + .3 * u, .11 + 11 * u - 4.9 * u * u]; }, keys: [
-    { t: 0, r: [-.2, .05, .94, 5, -5, -10], sp: [5, -5, 15], nk: [15, 0, 0], aL: [30, 45, 0, 40], aR: [-30, 25, 0, 60], fL: [.22, .15, 0, 0, 0], fR: [-.35, -.1, .3, -10, 50] },
-    { t: .22, r: [-.12, .07, .92, 4, -10, -15], sp: [0, -8, 20], fR: [-.35, -.12, .55, -15, 65], aL: [40, 80, 0, 30], aR: [-40, 35, 0, 50] },
-    { t: .4, r: [.02, .06, .92, -4, -8, 0], sp: [-10, -5, 0], fR: [.3, -.12, .01, -20, 25], aL: [30, 85, 0, 25], aR: [-20, 40, 0, 40] },
-    { t: .6, r: [.1, .04, .95, -6, -4, 10], sp: [-12, 0, -10], nk: [0, 0, 0], fR: [.72, -.05, .95, -10, 0], aL: [20, 75, 0, 20], aR: [10, 40, 0, 40] },
-    { t: .85, r: [.3, 0, .93, 4, 0, 5], sp: [2, 0, 0], fR: [.6, -.1, 0, -5, 0] },
-    { t: 1.1, r: [.35, 0, .96, 3, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fL: [.22, .15, 0, 0, 20] }] },
+    { t: 0, r: [-.28, .12, .94, 6, -7, -16], sp: [5, -5, 15], nk: [15, 0, 0], aL: [35, 55, 0, 35], aR: [-35, 28, 0, 55], fL: [.18, .22, 0, 5, 0], fR: [-.4, -.1, .3, -10, 50] },
+    { t: .22, r: [-.2, .24, .9, -2, -15, -15], sp: [0, -10, 20], fR: [-.45, -.02, .5, -15, 60], aL: [45, 95, 0, 22], aR: [-45, 45, 0, 40] },
+    { t: .4, r: [-.1, .28, .87, -10, -23, 4], sp: [-10, -12, -6], nk: [18, 0, 0], fR: [.3, -.12, .01, -20, 25], aL: [30, 100, 0, 10], aR: [-40, 70, 0, 15] },
+    { t: .6, r: [.0, .22, .93, -12, -15, 16], sp: [-14, -4, -14], nk: [2, 0, 0], fR: [.72, 0, 1.0, -10, 0], aL: [15, 88, 0, 15], aR: [5, 60, 0, 30], fL: [.18, .22, 0, 5, 12] },
+    { t: .85, r: [.28, .1, .92, 5, -5, 8], sp: [2, 0, 0], fR: [.6, -.06, 0, -5, 0], aL: [10, 45, 0, 30], aR: [-15, 35, 0, 45], fL: [.2, .2, .06, 0, 40] },
+    { t: 1.1, r: [.5, .02, .95, 6, 0, 2], sp: [4, 0, 0], aL: [-10, 16, 0, 40], aR: [15, 16, 0, 40], fL: [.86, .1, 0, 0, 0], fR: [.6, -.06, 0, -5, 25] }] },
   // the cross (docs/moves.md A, the crossing video): the plant foot beside and a little behind the ball, the whole body falling back and away over it, the foot goes under the ball and finishes high
   cross: { dur: 1.1, ball: t => { const u = t - .4; return t < .4 ? [.35, -.11, .11] : [.35 + 13 * u, -.11 + .3 * u, .11 + 9 * u - 4.9 * u * u]; }, keys: [
     { t: 0, r: [-.2, .05, .94, 5, -5, -10], sp: [5, -5, 15], nk: [15, 0, 0], aL: [30, 45, 0, 40], aR: [-30, 25, 0, 60], fL: [.12, .2, 0, 8, 0], fR: [-.35, -.1, .3, -10, 50] },
@@ -607,6 +609,19 @@ const ACTIONS = {
     { t: .36, r: [-.04, .04, .94, -2, -4, 0], nk: [32, 0, 0], lR: [52, 6, 0, 70, 0, 0] },
     { t: .55, r: [0, 0, .92, 6, 0, 0], sp: [12, 0, 0], aL: [10, 40, 0, 35], aR: [10, 40, 0, 35], fR: [.2, -.12, 0, -7, 0] },
     { t: .8, r: [.03, 0, .94, 6, 0, 0], sp: [6, 0, 0], nk: [15, 0, 0], aL: [5, 16, 0, 25], aR: [5, 16, 0, 25] }] },
+  // a ball dropping at his feet: the foot goes up to it early and comes down with it
+  trap: { dur: .6, keys: [
+    { t: 0, r: [0, 0, .95, 4, 0, 0], nk: [12, 0, 0], aL: [10, 35, 0, 30], aR: [10, 35, 0, 30], fL: [.04, .12, 0, 7, 0], fR: [.12, -.12, .04, -7, 12] },
+    { t: .18, r: [-.05, .05, .94, -5, -6, -6], sp: [8, 0, 6], nk: [28, 0, 0], aL: [25, 75, 0, 25], aR: [0, 62, 0, 30], fR: [.44, -.1, .36, -20, -8] },
+    { t: .4, r: [0, .04, .91, 4, -3, 0], sp: [12, 0, 0], fR: [.42, -.1, .05, -15, 0] },
+    { t: .6, r: [.03, 0, .95, 5, 0, 0], sp: [6, 0, 0], nk: [15, 0, 0], aL: [5, 16, 0, 25], aR: [5, 16, 0, 25], fR: [.25, -.12, 0, -7, 0] }] },
+  // going past just out of reach, up to waist height: the leg nearly straight, leaning back on the other one, arms out for balance (about .15 s up, .25 s down)
+  reach: { dur: .85, keys: [
+    { t: 0, r: [0, 0, .94, 4, 0, 0], nk: [12, 0, 0], aL: [10, 45, 0, 30], aR: [10, 45, 0, 30], fL: [.02, .12, 0, 9, 0], fR: [.1, -.12, .05, -7, 15] },
+    { t: .18, r: [-.12, .07, .94, -22, -10, -10], sp: [-6, -6, 8], nk: [28, 0, 0], aL: [15, 96, 0, 12], aR: [-20, 84, 0, 18], fR: [.86, -.1, .78, -12, -10] },
+    { t: .32, r: [-.1, .07, .92, -18, -9, -8], fR: [.8, -.1, .5, -12, -8] },
+    { t: .52, r: [.06, .04, .9, 0, -3, 0], sp: [6, 0, 0], aL: [15, 60, 0, 25], aR: [0, 55, 0, 25], fR: [.5, -.1, .03, -10, 0] },
+    { t: .85, r: [.12, 0, .95, 5, 0, 0], sp: [6, 0, 0], nk: [12, 0, 0], aL: [5, 16, 0, 25], aR: [5, 16, 0, 25], fL: [.05, .12, 0, 7, 15], fR: [.38, -.12, 0, -7, 0] }] },
   // a ball just out of reach of a standing leg: down on the left knee, the right leg out in front, and up again at once
   kneel: { dur: .75, keys: [
     { t: 0, r: [-.05, 0, .86, 12, 0, 0], sp: [12, 0, 0], nk: [-12, 0, 0], aL: [10, 35, 0, 40], aR: [10, 35, 0, 40], fL: [.1, .16, 0, 10, 10], fR: [0, -.15, .05, -10, 10] },
@@ -879,7 +894,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble', 'stagger']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'ouch', 'stretched', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'trap', 'reach', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'ouch', 'stretched', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
@@ -954,7 +969,7 @@ Anim.prototype.play = function (name, o, fade) {
 Anim.prototype.update = function (dt, place) {
   const B = this.B, o = this.o, cyc = isCycle(this.name);
   let t;
-  if (cyc) { const P = period(B, this.name, o); this.ph = (this.ph + dt / P) % 64; t = this.ph * P; } else t = this.t += dt;
+  if (cyc) { const P = period(B, this.name, o); if (o.foot) this.ph = ((o.foot < 0 ? .5 : 0) + TOUCH(gaitParams(B, CLIPS[this.name].c, o).duty) - (1 - o.u) * (o.two ? 1 : .5) + 1) % 1; else this.ph = (this.ph + dt / P) % 64; t = this.ph * P; } else t = this.t += dt;
   sample(B, this.name, t, o, this.q);
   if (this.bt > 0) { this.bt = Math.max(0, this.bt - dt); blend(this.from, this.q, smooth(1 - this.bt / this.bd), this.q); this.lock[0] = this.lock[1] = null; return this.q; }
   if (place) for (let i = 0; i < 2; i++) {   // the world lock: a foot in contact stays on the spot it landed on
