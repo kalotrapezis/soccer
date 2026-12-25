@@ -990,8 +990,8 @@ function kickoff(t){
   if(G.ref)Object.assign(G.ref,{x:CX+60,y:CY-110,vx:0,vy:0});   // the referee waits by the centre circle; the whistle ends the 'kick' phase
 }
 function ev(type,team,x){G.ev.push(Object.assign({t:+G.t.toFixed(2),type,team:team?team.i:null},x));if(type==='full-time'&&G.log)logSave()}
-function take(p){
-  const b=G.ball,t=p.team,knock=b.kind==='touch'&&b.lastTeam===t;
+function take(p,kind){
+  const b=G.ball,z0=b.z,t=p.team,knock=b.kind==='touch'&&b.lastTeam===t;
   if(G.offs){if(G.offs.set.has(p)&&G.offs.team===t&&G.phase==='play')return offsideTaken(p);G.offs=null}
   b.indirect=false;
   if(b.kind==='pass'||b.kind==='cross'||b.kind==='throw'){if(t===b.lastTeam){t.st.done++;p.rcT=G.t;ev('pass-complete',t)}}
@@ -1002,6 +1002,9 @@ function take(p){
   Object.assign(b,{owner:p,lastTeam:t,z:p.gk?18:0,vz:0,bend:null,late:0,svd:null,dsh:false});p.kOn=0;
   p.hold=knock?.1:.7;p.handT=0;p.feet=false;
   if(!p.gk){const o=opp(t).players.find(q=>!q.off&&!q.gk&&dist(q,p)<60);if(o&&b.lastTeam!==t)setFace(p,Math.atan2(p.y-o.y,p.x-o.x))}   // a ball won right under a man's nose: he turns his back to him and shields it
+  if(!p.gk&&!p.mk){const dx=b.x-p.x,dy=b.y-p.y;p.bz=0;if(hyp(dx,dy)<34){const h=z0>4;   // he meets it where it is and brings it down with his foot, it does not jump to his feet
+    Object.assign(p,{bx:dx*p.fx+dy*p.fy-13,by:dx*p.fy-dy*p.fx,bz:h?z0:0,bt:G.t,bD:kind?.34:h?.17+z0/160:.12,tcD:13});
+    if(h)b.z=z0;if(h||kind){if(!p.pre){p.pose=kind?'reach':'trap';p.poseT=p.bD+.08;p.trS=Math.abs(p.by)<3?p.a.foot==='Α'?-1:1:p.by<0?-1:1}ev('trap',t,{kind:kind||'foot',z:Math.round(z0)})}}}
   p.rush=false;for(const q of G.all)q.tried2=false;p.think=p.gk?.7:0;if(!p.pre)p.charging=null;p.req=null;
   for(const t of G.teams){t.passT=0;t.passTo=null}
 }
@@ -1554,9 +1557,9 @@ function touchStep(p,dt){
 function ballStep(dt){
   const b=G.ball,o=b.owner;
   if(o){const hands=inHands(o),d=hands?7:o.heavy>0?23:o.gk?13:touchStep(o,dt);   // heavy touch: the ball runs away a little; in the keeper's hands: at his chest
-    let ox=d,oy=0;const r=o.req;if(r&&r.hold!=null){const k=KOFF[KCL[r.plan.kind]]||KOFF.shot,u=clamp((r.t-r.h0)/Math.max(.01,r.hold-r.h0),0,1),sc=(o.m&&o.m.h||180)/180;ox=d+(k[0]*sc-d)*u;oy=k[1]*sc*u*((o.a.foot==='Α')!==(r.wf>0)?-1:1)}   // the wind-up: the ball to the kicking boot
-    if(o.mk){if(o.mt>0){[ox,oy]=mvBall(o);ox+=d-13}}else if(!r&&!hands){const e=o.bt?clamp(1-(G.t-o.bt)/.12,0,1):0;ox+=(o.bx||0)*e;oy+=(o.by||0)*e+(o.oy||0)}
-    let up=0;if(o.pose==='hop'&&o.poseT>0)for(const q of G.all)if(q.fallT>0&&q!==o){const d=hyp(q.x-b.x,q.y-b.y);if(d<24)up=Math.max(up,13*(1-(d/24)**2))}   // he hops over a man lying there: the ball goes over him too
+    let ox=d,oy=0,up=0;const r=o.req;if(r&&r.hold!=null){const k=KOFF[KCL[r.plan.kind]]||KOFF.shot,u=clamp((r.t-r.h0)/Math.max(.01,r.hold-r.h0),0,1),sc=(o.m&&o.m.h||180)/180;ox=d+(k[0]*sc-d)*u;oy=k[1]*sc*u*((o.a.foot==='Α')!==(r.wf>0)?-1:1)}   // the wind-up: the ball to the kicking boot
+    if(o.mk){if(o.mt>0){[ox,oy]=mvBall(o);ox+=d-13}}else if(!hands){const h=o.bz>0,e=o.bt?h?1-sm01((G.t-o.bt)/o.bD):clamp(1-(G.t-o.bt)/.12,0,1):0;ox+=(o.bx||0)*e;oy+=(o.by||0)*e+(r?0:o.oy||0);if(h)up=o.bz*e}
+    if(o.pose==='hop'&&o.poseT>0)for(const q of G.all)if(q.fallT>0&&q!==o){const d=hyp(q.x-b.x,q.y-b.y);if(d<24)up=Math.max(up,13*(1-(d/24)**2))}   // he hops over a man lying there: the ball goes over him too
     const inG=!o.gk&&Math.abs(b.y-CY)<GH-BR&&(o.x-CX)*o.team.dir>0;b.x=clamp(o.x+o.fx*ox+o.fy*oy,L+BR-(inG?NET:0),R-BR+(inG?NET:0));b.y=clamp(o.y+o.fy*ox-o.fx*oy,PT+BR,B-BR);b.z=hands?(o.bnc>0?18*Math.abs(Math.cos(o.bnc*Math.PI/.7)):18):up;b.vz=0;b.vx=o.vx;b.vy=o.vy;
     if(inG&&G.phase==='play'&&(b.x-goalX(o.team))*o.team.dir>BR){b.owner=null;b.by=o;b.net=o.team.dir;b.kind='shot';b.pen=false;o.team.st.shots++;o.team.st.onT++;goal(o.team,true)}   // walked in
     return}
@@ -1712,6 +1715,20 @@ function airKick(p,move,pw,accM,vz,mate){
   if(mate){t.passTo=mate;t.passT=1.5;t.st.passes++}else shotEv(t,pw,false,move,on);
   ev(move,t,{no:p.m.no});p.pose=move==='header'||move.startsWith('headed')||move==='clear-header'?'header':move==='diving-header'?'dive':move==='overhead'?'overhead':move;p.poseT=.45;
 }
+// a ball out of the air taken with the foot: the chance that it runs off him, by Κοντρόλ, its pace, its height and the stretch
+const trapMiss=(p,v,z,k)=>clamp((1.02-p.a.ctl)*(.3+.9*v/480+z/200+(k?.35:0)),.01,.75);
+function looseTouch(p){   // 1–3 m, roughly where he wanted to go
+  const b=G.ball,t=p.team,w=hyp(p.wx,p.wy)>20,a=(w?Math.atan2(p.wy,p.wx):p.face)+rr(-.6,.6),u=TF*rr(30,70);
+  Object.assign(b,{owner:null,vx:Math.cos(a)*u+p.vx*.7,vy:Math.sin(a)*u+p.vy*.7,vz:0,kind:'touch',by:p,lastTeam:t,kickT:0,spin:null,bend:null});p.noBall=.25;t.passTo=p;t.passT=1.2;t.passAt=t.passLand=null;ev('first-touch',t,{air:true})}
+// a ball of ours to him that goes past just out of reach, up to waist height: the leg out, leaning back on the other one; at head height only the very best, one time in ten
+function reachTrap(){
+  const b=G.ball,u=hyp(b.vx,b.vy),t=b.lastTeam,p=t&&t.passTo;if(!p||b.owner||b.net||b.z<4||b.z>54||u>480||b.kind==='shot'||p.gk||p.off||p.stun>0||p.noBall>0||p.lunge>0||p.stumT>0||p.req||p.pre||b.by===p&&b.kickT<.8)return false;
+  const dx=b.x-p.x,dy=b.y-p.y,d=hyp(dx,dy),hi=b.z>=34;if(d>PR+16||d<(hi?14:PR+9)||(dx*p.fx+dy*p.fy)/d<(hi?.6:-.2))return false;
+  if(hi){if(b.hiTry===p||p.a.ctl<.85)return false;b.hiTry=p;if(rnd()>=.1)return false}
+  else if(dx*(b.vx-p.vx)+dy*(b.vy-p.vy)<0||b.z>=30)return false;   // it still comes nearer
+  if(airIntent(p))return false;
+  if(rnd()<trapMiss(p,u,b.z,true)){p.pose='reach';p.poseT=.35;p.trS=dx*p.fy-dy*p.fx<0?-1:1;looseTouch(p);return true}
+  take(p,'reach');return true}
 function airTouch(){
   const b=G.ball;if(b.owner||b.net||b.z<8||b.z>64)return false;
   const sp=hyp(b.vx,b.vy),cand=[];
@@ -1719,7 +1736,8 @@ function airTouch(){
     {const m=p.team.passTo;if(b.lastTeam===p.team&&p.team.human!=null&&m&&m!==p&&(m.x-b.x)*b.vx+(m.y-b.y)*b.vy>120*sp)continue}   // it is going over him to the man behind
     if(b.kind==='cross'&&p.team!==b.lastTeam&&b.kickT<.35){   // struck a moment ago, from 2–4 m: he cannot bring it down on his chest or head it clear, at most it hits him (now and then)
       if(dist(p,b)<PR+9&&b.z<38&&b.blockTry!==p){b.blockTry=p;if(rnd()<.3){deflected(p,b);bounceOff(b,p,blockTilt(p,b));b.lastTeam=p.team;b.kind=null;b.svd=null;p.noBall=.25;ev('deflect',p.team);return true}}continue}
-    const d=dist(p,b),k=airIntent(p),ahead=d>1&&((b.x-p.x)*p.fx+(b.y-p.y)*p.fy)/d>.5;
+    const d=dist(p,b),k=airIntent(p);if(!k&&(d>PR+3||b.z>38&&sp<280))continue;   // nothing to head it for: he lets it come to his chest, or to his foot
+    const ahead=d>1&&((b.x-p.x)*p.fx+(b.y-p.y)*p.fy)/d>.5;
     if(b.z>=30&&b.z<=34+20*air(p)&&!(b.kind==='shot'&&b.kickT<.55&&sp>400&&!(p.wallT>0))&&d<(p.wallT>0?PR+4:PR+7+13*air(p)))cand.push({p,d,k,m:'head'});
     else if(b.z<30&&k==='shoot'&&d<PR+9)cand.push({p,d,k,m:'low'});
     else if(b.z<22&&k==='shoot'&&ahead&&d>=25&&d<60&&(keyed(p)||rnd()<lvl3([.02,.04,.08])))cand.push({p,d,k,m:'dive'})}
@@ -1748,7 +1766,8 @@ function airTouch(){
     if(w.k==='clear'){const a=manOf(p)?Math.atan2((Math.sign(p.y-CY)||1)*.55,t.dir)+rr(-.35,.35):Math.atan2(0,t.dir)+rr(-.6,.6);b.owner=null;const z=b.z;kick(p,Math.cos(a),Math.sin(a),rr(330,450),rr(180,280)*VF,'clear');G.ball.z=z;ev('clear-header',t);p.pose='header';p.poseT=.45;return true}
     // a clearance header goes upfield (the human's, by key: toward the near touchline)
     // nobody pressed: he cushions it on his chest, it drops at his feet
-    b.vx*=.15;b.vy*=.15;b.vz=0;b.z=Math.min(b.z,14);b.lastTeam=t;b.kind=null;p.pose='chest';p.poseT=.3;ev('chest',t);return true}
+    {const h=b.z>38;b.vx=b.vx*(h?.2:.12)+p.vx*.7;b.vy=b.vy*(h?.2:.12)+p.vy*.7;b.vz=Math.min(0,b.vz*.2);b.lastTeam=t;b.kind=null;p.noBall=.1;p.pose=h?'header':'chest';p.poseT=.3}   // over his chest: down with his head
+    ev('chest',t);return true}
   if(w.m==='dive'){airKick(p,'diving-header',Math.max(320,sp*.5)+220*p.a.hdr+165,.75,rr(-40,40)*VF);p.stun=.7;return true}
   // low and arriving, goal in front: a volley
   if(off<=70&&(keyed(p)||rnd()<.7)){airKick(p,'volley',shotSpd(p,.6,1)*1.15,.7,rr(40,140)*VF);return true}
@@ -2479,7 +2498,7 @@ function contact(){
     if(b.z<9&&hyp(b.vx,b.vy)<300)for(const p of g.all)if(p.fallT>0&&!p.gk&&!(p.noBall>0)&&b.by!==p&&dist(p,b)<PR+2){   // a man lying there: a rolling ball comes off him
       [b.vx,b.vy]=offBody(b,p,0);b.vx*=.5;b.vy*=.5;p.noBall=.5;sfx('body',.2);break}
     for(const p of g.all)if(p.gk&&keeperTouch(p,b))return;
-    if(wallTouch()||airTouch())return;
+    if(wallTouch()||reachTrap()||airTouch())return;
     if(b.z>=16&&b.z<34)for(const p of g.all){const m=p.team.passTo;if(p.gk||p.off||b.lastTeam===p.team&&p.team.human!=null&&m&&m!==p&&(m.x-b.x)*b.vx+(m.y-b.y)*b.vy>120*hyp(b.vx,b.vy)||p.stun>0||p.noBall>0||inWall(p)&&b.kind==='shot'||p.bkT>.2&&b.z>=25||b.by===p&&b.kickT<.5||dist(p,b)>=PR)continue;   // belly to chest: it does not go through him (it did, 20 times in 20)
       const u=hyp(b.vx,b.vy);if(b.lastTeam===p.team&&b.kind!=='shot'&&u<=480&&flickOver(p))return;
       if(b.kind==='shot'||u>480){deflected(p,b);bounceOff(b,p,blockTilt(p,b));p.noBall=.25;ev('deflect',p.team)}
@@ -2505,7 +2524,7 @@ function contact(){
       deflected(best,b);bounceOff(b,best,blockTilt(best,b));b.lastTeam=best.team;b.kind=null;b.svd=null;best.noBall=.25;ev('deflect',best.team)}
     else if(best&&!best.gk&&(b.kind==='pass'||b.kind==='cross')&&rnd()<touchMiss(best,bs)){   // a firm pass bounces off a poor first touch (Κοντρόλ)
       const a=rr(0,2*Math.PI),u=rr(16,35);b.vx=Math.cos(a)*u+b.vx*.04;b.vy=Math.sin(a)*u+b.vy*.04;b.vz=0;best.noBall=.25;ev('first-touch',best.team)}
-    else if(best){if(b.z>5&&bs<=480&&flickOver(best))return;take(best)}
+    else if(best){if(b.z>5&&bs<=480&&flickOver(best))return;if(b.z>8&&rnd()<trapMiss(best,bs,b.z)){best.pose='trap';best.poseT=.25;best.trS=0;looseTouch(best)}else take(best)}
   }else{
     const ow=b.owner;if(ow.gk&&!ow.feet||ow.hold>0)return;
     for(const q of g.all)if(q.team!==ow.team&&q.stun<=0&&q.noBall<=0&&!(q.stumT>0)&&!(q.biT>0)&&!(q.gk&&q.dive>0)&&
@@ -4064,7 +4083,7 @@ let BODY=!!(window.Body&&window.Head&&['make','Anim','draw2d','solve','project',
 const BSK=BODY&&new Float64Array(Body.NP*3),BPR=BODY&&new Float64Array(Body.NP*3),BI=BODY?Body.IX:{},BP=BODY?Body.PI:{};
 // the simple drawing (drawPlayer) is only the emergency one, for a missing or broken body/*.js; no setting leads to it (the user, 2026-12-19 and 22). OPT.gfx: the tests only
 const newGfx=()=>BODY&&!OPT.gfx&&!(G&&G.gfxLow);   // gfxLow: this match only (a slow computer), never saved
-const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,cross:.95,header:1,chest:.85,tackle:.8,bodyin:.7,cut:.05,stamp:.8,hop:.42,thigh:.7,kneel:.7,dhead:.7,overhead:1.85,'throw-in':1.25,'gk-roll':1.2,'gk-throw':1,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
+const ACT_END={pass:.7,shot:.85,curl:.8,trivela:.86,knuckle:.7,chip:.7,lofted:.9,cross:.95,header:1,chest:.85,tackle:.8,bodyin:.7,cut:.05,stamp:.8,hop:.42,thigh:.7,kneel:.7,dhead:.7,overhead:1.85,trap:.5,reach:.75,'throw-in':1.25,'gk-roll':1.2,'gk-throw':1,'gk-catch':1.3};   // an action plays on to here after the engine's pose is over
 const KICKC={shoot:'shot',shot:'shot',chip:'lofted',cross:'cross',clear:'lofted',lob:'lofted',long:'lofted',throw:'gk-roll'};
 // the clip for the man's state (body/README «Mapping from the game's state to clips»): [name, side, start t, hold t at most, arms, rate]; null = today's drawing
 // how a man shows his joy (or not): p.cel is set by celebStep and by the trophy scene
@@ -4076,6 +4095,11 @@ function celClip(p,a,v){
   if(c==='sit'||c==='sitdrink')return ['sit',1,0,9,c==='sit'?null:'drink'];
   if(v>1.5){if(c==='up')return ['celebrate',1,0,9];const q=gait(p,a,v,false);q[4]=c==='plane'?'plane':c==='sad'?null:c==='clap'||c==='drink'?c:'fist';return q}
   const q=gait(p,a,v,false);q[4]=c==='sad'?'hips':c==='plane'?'spread':c==='run'||c==='stand'?null:c;return q}
+// a ball dropping to him: the foot, the thigh or the chest goes up to meet it a moment before
+function preTrap(p,foot){
+  const b=G.ball,t=p.team;if(b.owner||t.passTo!==p||b.lastTeam!==t||b.kind==='shot'||p.pre||p.stun>0||b.by===p&&b.kickT<.8)return null;
+  const dx=b.x-p.x,dy=b.y-p.y,d=hyp(dx,dy)||1,c=-(dx*(b.vx-p.vx)+dy*(b.vy-p.vy))/d,tt=(d-PR-7)/c,z=b.z+b.vz*tt-GR/2*tt*tt;if(c<50||tt<0||tt>.2||z<5||z>38||airIntent(p))return null;
+  return z<16?['trap',foot,0,9,null,1,Math.max(.01,.18-tt)]:z<24?['thigh',foot,0,9,null,1,Math.max(.01,.2-tt)]:['chest',1,0,9,null,1,Math.max(.01,.38-tt)]}
 function clipFor(p,a){
   const g=G,b=g.ball,pose=p.poseT>0?p.pose:null,v=hyp(p.vx,p.vy)/20,cur=a&&a.name,foot=p.m&&p.m.foot==='Α'?-1:1;
   if(p.mk&&b.owner===p){const s=p.ms,u=p.mt/p.mT;   // past a man: the clip's time is the move's
@@ -4115,6 +4139,7 @@ function clipFor(p,a){
   if(pose==='chest')return ['chest',1,.35,9];
   if(pose==='bodyin')return ['bodyin',p.biS||1,0,9,null,1.25];
   if(pose==='thigh')return ['thigh',foot,.14,9];
+  if(pose==='trap'||pose==='reach')return [pose,p.trS||foot,.18,9];
   if(pose==='flick')return ['chip',foot,.3,9];
   if(pose==='hop')return ['hop',foot,.04,9,null,1.1];
   if(pose==='kneel')return ['kneel',foot,.08,9,null,1.1];
@@ -4137,6 +4162,7 @@ function clipFor(p,a){
   if(b.by===p&&b.kickT<.05&&b.kind==='cross'&&cur==='cross'&&a.t<.34)return ['cross',a.o.side,0,9,null,1,.37];
   if(b.by===p&&b.kickT<.08&&!(cur&&ACT_END[cur]))return b.skind?[KCL[b.skind]||'shot',foot,KC,9]:[KICKC[b.kind]||'pass',foot,.3,9];   // a kick with no wind-up (a set piece): from the strike
   if(cur&&ACT_END[cur]&&a.t<ACT_END[cur])return [cur,a.o.side||1,0,9];   // the follow-through
+  {const q=!p.gk&&g.phase==='play'&&preTrap(p,foot);if(q)return q}
   if(p.pullT>0){const q=gait(p,a,v,false);q[4]='pull';return q}   // both hands on his shirt
   if(p.leanT>0)return ['shoulder',1,0,9];
   if(p.fcT>0){const q=gait(p,a,v,b.owner===p);q[4]='face';return q}   // he walks it off
@@ -4175,6 +4201,7 @@ function bodyPose(o,B,clip,place,yaw){
   if(clip[6]!=null)a.t=Math.max(0,clip[6]-dt*(rate||1));   // a kick's wind-up: the clip time follows the engine
   const cyc=Body.isCycle(name);if(!cyc&&a.t>hold)a.t=hold;
   const own=cyc||o.mk&&MV[name],q=a.update(dt*(rate||1),own?place:null);if(!own){q[0]=0;q[1]=0}   // the engine moves him: the clip's own travel is taken out
+  if((name==='trap'||name==='reach')&&G.ball.owner===o&&G.t-o.bt<o.bD){const b=G.ball,dx=(b.x-o.x)/20,dy=(b.y-o.y)/20,c=Math.cos(yaw),s=Math.sin(yaw);Body.legIK(B,q,side<0?1:-1,dx*c+dy*s-.07,dy*c-dx*s,Math.max(0,b.z/20-.02),0,-12)}   // his foot is on the ball all the way down
   if(o.wallT>0)q[BI.z]+=wallZ(o)/20;
   if(hops(o)){const u=Math.sin(Math.PI*(1-(o.hopE-G.t)/o.hopL));q[BI.z]+=.42*u;for(const k of [BI.hipFlexL,BI.hipFlexR])q[k]=Math.min(118,q[k]+42*u);for(const k of [BI.kneeL,BI.kneeR])q[k]=Math.min(145,q[k]+45*u)}   // the hurdle: up, knees tucked
   let A=typeof arms==='string'?ARMS[arms]:arms;if(A||a.ow){   // the arm pose comes in and goes out softly

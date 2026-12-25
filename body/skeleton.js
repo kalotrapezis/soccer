@@ -603,6 +603,19 @@ const ACTIONS = {
     { t: .36, r: [-.04, .04, .94, -2, -4, 0], nk: [32, 0, 0], lR: [52, 6, 0, 70, 0, 0] },
     { t: .55, r: [0, 0, .92, 6, 0, 0], sp: [12, 0, 0], aL: [10, 40, 0, 35], aR: [10, 40, 0, 35], fR: [.2, -.12, 0, -7, 0] },
     { t: .8, r: [.03, 0, .94, 6, 0, 0], sp: [6, 0, 0], nk: [15, 0, 0], aL: [5, 16, 0, 25], aR: [5, 16, 0, 25] }] },
+  // a ball dropping at his feet: the foot goes up to it early and comes down with it
+  trap: { dur: .6, keys: [
+    { t: 0, r: [0, 0, .95, 4, 0, 0], nk: [12, 0, 0], aL: [10, 35, 0, 30], aR: [10, 35, 0, 30], fL: [.04, .12, 0, 7, 0], fR: [.12, -.12, .04, -7, 12] },
+    { t: .18, r: [-.05, .05, .94, -5, -6, -6], sp: [8, 0, 6], nk: [28, 0, 0], aL: [25, 75, 0, 25], aR: [0, 62, 0, 30], fR: [.44, -.1, .36, -20, -8] },
+    { t: .4, r: [0, .04, .91, 4, -3, 0], sp: [12, 0, 0], fR: [.42, -.1, .05, -15, 0] },
+    { t: .6, r: [.03, 0, .95, 5, 0, 0], sp: [6, 0, 0], nk: [15, 0, 0], aL: [5, 16, 0, 25], aR: [5, 16, 0, 25], fR: [.25, -.12, 0, -7, 0] }] },
+  // going past just out of reach, up to waist height: the leg nearly straight, leaning back on the other one, arms out for balance (about .15 s up, .25 s down)
+  reach: { dur: .85, keys: [
+    { t: 0, r: [0, 0, .94, 4, 0, 0], nk: [12, 0, 0], aL: [10, 45, 0, 30], aR: [10, 45, 0, 30], fL: [.02, .12, 0, 9, 0], fR: [.1, -.12, .05, -7, 15] },
+    { t: .18, r: [-.12, .07, .94, -22, -10, -10], sp: [-6, -6, 8], nk: [28, 0, 0], aL: [15, 96, 0, 12], aR: [-20, 84, 0, 18], fR: [.86, -.1, .78, -12, -10] },
+    { t: .32, r: [-.1, .07, .92, -18, -9, -8], fR: [.8, -.1, .5, -12, -8] },
+    { t: .52, r: [.06, .04, .9, 0, -3, 0], sp: [6, 0, 0], aL: [15, 60, 0, 25], aR: [0, 55, 0, 25], fR: [.5, -.1, .03, -10, 0] },
+    { t: .85, r: [.12, 0, .95, 5, 0, 0], sp: [6, 0, 0], nk: [12, 0, 0], aL: [5, 16, 0, 25], aR: [5, 16, 0, 25], fL: [.05, .12, 0, 7, 15], fR: [.38, -.12, 0, -7, 0] }] },
   // a ball just out of reach of a standing leg: down on the left knee, the right leg out in front, and up again at once
   kneel: { dur: .75, keys: [
     { t: 0, r: [-.05, 0, .86, 12, 0, 0], sp: [12, 0, 0], nk: [-12, 0, 0], aL: [10, 35, 0, 40], aR: [10, 35, 0, 40], fL: [.1, .16, 0, 10, 10], fR: [0, -.15, .05, -10, 10] },
@@ -866,7 +879,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'trap', 'reach', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
