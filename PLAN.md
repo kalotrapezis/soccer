@@ -3632,3 +3632,18 @@ Seen as pictures (0:00–7:40, two moments at 6 a second) and read as captions; 
 - **His price, in his own words and on screen:** odd swings, men who fall over, weak kicks until he trained again, keepers with no dive or catch for now, dribbling slower than real. The movement does not look human yet.
 - **For us: not the method** (too heavy for the school PCs, months of work, and our clips look more human). **One idea to take:** today a man close by or lost balance makes our kick less accurate, but the miss is random. It could have a reason you can see: touched in the last ~.1 s before contact, the ball goes off to the side he was pushed to, weaker, sometimes as a slice for a goal kick. Rarer for high Ισορροπία and Δύναμη. Places: `doKick`, `accuracy`, `shotQual`, `unbalance`.
 - **Also there, for later:** a kit designer (pattern, colours, invented sponsor), and faces, hair and beards mixed so that few men look alike.
+
+### Two seconds from another one-man football game (the user, 2026-12-25: «I really liked that, first time seeing it in a football game»; nothing built)
+
+Clip watched at 15 pictures a second around 1:28–1:31, all its captions read. The user has still to say which of the two they mean:
+
+- **A. The ball fought for with the body, in three acts.** (1) A high ball comes to a striker with his man at his back. The marker steps round **in front of him** and meets it first, at head height, about half a metre ahead (.3 s). (2) He cannot kill it: he bends, the ball drops off him and gets away by a step (.7 s). (3) The striker does not wait: he goes at once, chest to chest, the two bodies turn round each other and swap places (.4 s), and he comes out on the ball side. A second man arrives and he bends low with his back to him and keeps him off (.6 s). Nobody falls, no foul, nothing stops: the ball changes hands twice in 1.5 s.
+  - Ours today: the pieces exist one by one (`aerial-duel`, `body-in`, `shield`), each settled in one moment by one draw. Missing: stepping round in front of the striker, a poor touch after a hard-won ball, the loser reacting at once, two bodies turning round each other.
+- **B. The shadow of the stand's roof on the grass:** beams and lattice, long and slanting in a low sun, players passing from light to shade. Ours has the players' shadows only. Drawn once per match under the players, so light for the school PCs.
+
+From the captions, worth keeping:
+- The first touch is steered with the **right stick** as the ball arrives (ours is free).
+- The CPU decides while the ball is still coming to it: holds it about a third of a second, not a whole one.
+- A trick beats the defender only if he believes it: distance, his speed, timing (ours works like this already).
+- About a third of the shots on target. The ball passing through a man: from once a minute to once in ten.
+- "Connected": the lag between where a man goes and what his body does, and half the pointless little turns taken out. He calls it his biggest jump. To be measured in ours.
