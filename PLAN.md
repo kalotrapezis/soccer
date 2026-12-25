@@ -3666,3 +3666,15 @@ From the captions, worth keeping:
 7. **Sound:** real roars and gasps, a chant after a goal.
 8. **The user decides:** the length of the through ball, what the right stick and RT do.
 9. **Big, later:** 3D with Three.js as an option, multiplayer over the network, speed in Firefox, a kit designer.
+
+### Goal net, the boy at a goal kick, roof shade, adverts, injury, as built (2026-12-25, evening)
+
+- **The user on the net (a video of shots into a net from 15, 25 and 55 yards):** «the net consumes most of the kinetic energy by hugging the ball and it slowly slides down, and it may come back out if it is strong». Built: the deeper the ball lies in the net, the more the net holds it, so it stays a moment and slides down (.75 s to the grass from under the bar, it was a free fall); the net wraps round it, is pulled down with it, the bottom edge lifts. Up to 28 m/s it stays in; from 31 m/s it rolls back out slowly, 1 to 2.5 m. Code: `netPull`, `netPt`; check in testShots.
+- **The user on the goal kick:** the ball went out beside the posts and another one appeared by magic; the boy is to throw it to the keeper, who takes it and sets it up, and then the boy walks to the bench. Built: the ball that went out rolls on to the boards (`G.dead`); four boys wait behind the goal lines (`boysWait`); the nearest one takes a few steps and throws; the keeper turns to him, catches, turns back, puts it down; the boy walks round behind the goal to the bench. At a corner the boy runs along the line first.
+- **Roof shade:** by day and at dusk, at the two grounds with a roof: a band of shade with a steel lattice at its edge, 3 to 7 m into the pitch. The sun stands lower there, so the men's shadows are longer; a man in the shade has hardly one of his own. Code: `roofEdge`, `envRoofShade`.
+- **Adverts:** 15 firms that do not exist, in Greek and in English (each its own jokes), 16 m boards, they turn over every 40 s; plain behind the benches. Code: `ADS`, `board`.
+- **Injury:** about one match in five, after a foul or a hard ball that put him down, never a keeper, at most one a match. He sits holding his leg, a mate bends over him, the physio runs in, the stretcher carries him off to applause (9 s, any key skips it, only with «Κοντινά πλάνα»). The best substitute of his position comes on by himself; with no change left the team goes on with ten. He is fit again for the next match. Code: `injury`, `injScene`, clips `ouch`, `stretched`. In the card scene too a mate bends over the man who was fouled.
+- Checks: testScenes.
+- Left: no commentary line for an injury; the stretcher leaves the picture, it is not carried all the way to the tunnel.
+
+**From the user, for the ball training:** a video of a rebound net (a tilted sprung net, 1 m × 1 m): the ball played into it comes back at chest height; a run through five poles ends with a pass into it. It serves the ball in the control drill.

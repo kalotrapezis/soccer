@@ -729,6 +729,15 @@ const ACTIONS = {
     { t: .5, r: [-.12, 0, .7, 30, 0, 0], sp: [16, 0, 0], nk: [-20, 0, 0], aL: [40, 15, 0, 40], aR: [40, 15, 0, 40], fL: [.1, .13, 0, 7, 0], fR: [.1, -.13, 0, -7, 0] },
     { t: .9, r: [-.3, 0, .5, 10, 0, 0], sp: [14, 0, 0], nk: [-10, 0, 0], aL: [45, 12, -14, 50], aR: [45, 12, -14, 50] },
     { t: 1.2, r: [-.32, 0, .49, 4, 0, 0], sp: [12, 0, 0], nk: [-6, 0, 0], aL: [45, 12, -14, 50], aR: [45, 12, -14, 50], fL: [.12, .13, 0, 7, 0], fR: [.12, -.13, 0, -7, 0] }] },
+  // hurt: he sits on the grass, one leg out, holds the shin of the other and rocks; and on his back on the stretcher, a hand over his eyes
+  ouch: { dur: 2, ground: [0, 2], keys: [
+    { t: 0, r: [0, 0, .13, -12, 0, 0], sp: [38, 0, 0], nk: [6, 0, 0], aL: [72, 4, -12, 28], aR: [72, 4, -12, 28], lL: [82, 14, 0, 14, -10, 0], lR: [118, 4, 0, 112, -10, 0] },
+    { t: 1, r: [0, 0, .13, -22, 0, 0], sp: [44, 0, 0], nk: [-14, 0, 0] },
+    { t: 2, r: [0, 0, .13, -12, 0, 0], sp: [38, 0, 0], nk: [6, 0, 0] }] },
+  stretched: { dur: 2, keys: [
+    { t: 0, r: [0, 0, .94, -88, 0, 0], sp: [4, 0, 0], nk: [10, 0, 0], aL: [4, 8, 0, 20], aR: [120, 10, 0, 118], lL: [2, 3, 0, 4, -20, 0], lR: [34, 3, 0, 62, -10, 0] },
+    { t: 1, r: [0, 0, .94, -88, 0, 0], nk: [10, 0, 8] },
+    { t: 2, r: [0, 0, .94, -88, 0, 0], nk: [10, 0, 0] }] },
   leap: { dur: 1, keys: [
     { t: 0, r: [0, 0, .95, 3, 0, 0], sp: [0, 0, 0], nk: [-6, 0, 0], aL: [100, 25, 0, 60], aR: [140, 20, 0, 60], fL: [0, .12, 0, 7, 0], fR: [0, -.12, 0, -7, 0] },
     { t: .2, r: [-.05, 0, .8, 14, 0, 0], sp: [10, 0, 0], nk: [-10, 0, 0], aL: [30, 25, 0, 60], aR: [60, 25, 0, 90] },
@@ -864,7 +873,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'ouch', 'stretched', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
