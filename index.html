@@ -1541,7 +1541,7 @@ function fkSpin(z,T,dw,D,low){const tw=T*dw/D,a=2*(WALLZ-(low||0)-z*tw/T)/(tw*(T
 function strike(p,o){
   const t=p.team,b=G.ball,gx=o.gx!=null?o.gx:goalX(t),dx=gx-b.x,yA=b.y+Math.tan(o.ang)*dx,D=hyp(dx,yA-b.y),zone=o.zone,pw=clamp((p.a.pow-.4)/.55,0,1);
   const {kind,curl}=o.plan||shotPlan(p,o),k=SK[kind];
-  const v=(k.v[0]+(k.v[1]-k.v[0])*pw)*clamp(o.pw,.85,1.1)*(o.set==='pen'?.85:1),T=D/(v*.93);   // a penalty is placed more than hit
+  const v=(k.v[0]+(k.v[1]-k.v[0])*pw)*clamp(o.pw,.85,1.1)*(o.set==='pen'?.85:1)*(o.soft||1),T=D/(v*.93);   // a penalty is placed more than hit
   const bend=curl?(o.set==='fk'?5+115*(2*p.a.cur+p.a.fk)/3:30+40*p.a.cur)*clamp(D/450,.7,1.1)*(kind==='trivela'?.85:1):0;   // 2–4.5 m over 20–25 m
   const sp={s:curl*6*bend/(T*T),l:k.l,lc:k.lc,w:k.w||0,T,ux:Math.sign(dx),uy:0};
   // the point at the goal line, then the error in that plane (not on the angle): far misses fold into the near-miss band
@@ -1841,10 +1841,10 @@ function unbalance(p,v,why){
 // knocked out of his stride toward (ux, uy): one or two short steps that way, .3–.6 s by Ισορροπία, Δύναμη and how hard (dv px/s). No fall, no foul; he still goes where he wants, slower
 const stag=p=>p.sgE>G.t;
 function stagger(p,ux,uy,dv){
-  const T=clamp(.2+dv/700+.5*(1-(2*p.a.bal+p.a.str)/3),.3,.6);Object.assign(p,{sgT:T,sgE:G.t+T,sgN:G.t+T+1,sgX:ux,sgY:uy,sgV:35+.35*Math.min(dv,170),jock:0});if(G.ball.owner===p)p.heavy=Math.max(p.heavy,.2);ev('stagger',p.team,{no:p.m.no})}
+  const T=clamp(.2+dv/700+.5*(1-(2*p.a.bal+p.a.str)/3),.3,.6);Object.assign(p,{sgT:T,sgE:G.t+T,sgN:G.t+T+1,sgX:ux,sgY:uy,sgV:35+.35*Math.min(dv,170),jock:0,joX:ux,joY:uy,joV:Math.max(dv,100)});if(G.ball.owner===p)p.heavy=Math.max(p.heavy,.2);ev('stagger',p.team,{no:p.m.no})}
 // a and c have met and each lost da, dc px/s to the other: does it cost one of them a step? The lighter, the one hit from the side or behind, the one with less balance
 function clash(a,c,nx,ny,da,dc){
-  for(const [p,x,y,d] of [[a,-nx,-ny,da],[c,nx,ny,dc]])if(d>50)Object.assign(p,{joT:G.t,joX:x,joY:y,joV:d});   // a kick in the next tenths feels it (jolt)
+  for(const [p,x,y,d] of [[a,-nx,-ny,da],[c,nx,ny,dc]])if(d>50&&!(stag(p)||G.t-p.joT<.15&&p.joV>d))Object.assign(p,{joT:G.t,joX:x,joY:y,joV:d});   // a kick in the next tenths feels it (jolt)
   if(G.phase!=='play'||a.sgN>G.t||c.sgN>G.t||!ready(a)||!ready(c)||a.mk||c.mk||hops(a)||hops(c))return;
   a.sgN=c.sgN=G.t+.4;
   const w=(p,x,y,d)=>d*(1.63-.6*p.a.bal-.3*p.a.str)*(1+.35*clamp((Math.abs(angD(Math.atan2(y,x),p.face))-.7)/1.6,0,1)),sa=w(a,nx,ny,da),sc=w(c,-nx,-ny,dc),l=sa>sc?a:c,o=l===a?c:a,k=l===a?-1:1,S=Math.max(sa,sc);
@@ -2757,11 +2757,18 @@ function touch(p,big,dir,key){   // key: the run-key knock-on (the human), the s
 // accuracy of a kick in direction ang right now (ability, facing, balance, pressure, overhit, tiredness)
 // pressure on the kicker: a man within 30 px × .8, easing off to none at 75 px
 const pressF=p=>{let nd=1e9;for(const q of opp(p.team).players)if(!q.off&&!q.gk&&!(q.stun>.5))nd=Math.min(nd,dist(q,p));return nd<30?.8:nd<75?.8+.2*(nd-30)/45:1};
+// the kick that suffers: knocked in the last .15 s before the foot meets the ball (or still out of his stride), 0–1 by how hard, Ισορροπία and Δύναμη
+const jolted=p=>{const u=G.t-(p.joT??-9);return !p.dead&&(u<=.15||stag(p)&&p.sgE-G.t>.12)?clamp(p.joV/110*(1.63-.6*p.a.bal-.3*p.a.str)-.5,0,1):0};
+// what it does to a kick toward ang: off to the side he was pushed to, weaker, now and then a slice. It stands in for the pressure and balance loss (accuracy, shotQual), it does not come on top
+function jolt(p,ang){
+  const k=jolted(p);if(!k)return {a:0,v:1};
+  const s=clamp(Math.cos(ang)*p.joY-Math.sin(ang)*p.joX,-1,1),sl=rnd()<.35*k;ev('kick-hit',p.team,{no:p.m.no,k:+k.toFixed(2),slice:sl||undefined});
+  return {a:(Math.sign(s)||1)*(.05+.95*Math.abs(s))*k*(sl?.55:.25),v:1-k*(sl?.45:.2)}}
 function accuracy(p,kind,ang,c,first){
-  const t=p.team,df=Math.abs(angD(ang,p.face))/DEG,v=hyp(p.vx,p.vy);
+  const t=p.team,df=Math.abs(angD(ang,p.face))/DEG,v=hyp(p.vx,p.vy),jl=jolted(p)>0;
   const fac=df<=35?1:df<=120?1-.65*(df-35)/85:.2;
-  const acc=(kind==='shoot'?(p.dead?p.a[p.dead]:p.a.fin):kind==='cross'?p.a.crs:kind==='lob'?p.a.hps:p.a.lps)*(p.wk?WF_ACC[p.a.wfa-1]:1)*fac*(p.sprint||v>185?.7:v>100?.85:1)*pressF(p)*
-    (c>.92?.75:1)*(.8+.2*p.energy)*(first?clamp(.8+.4*(p.a.ctl-.6),.72,.95):1)*(t.human==null?LV.acc[G.level]:1)*(p.bal<.7?p.bal+.3:1);
+  const acc=(kind==='shoot'?(p.dead?p.a[p.dead]:p.a.fin):kind==='cross'?p.a.crs:kind==='lob'?p.a.hps:p.a.lps)*(p.wk?WF_ACC[p.a.wfa-1]:1)*fac*(p.sprint||v>185?.7:v>100?.85:1)*(jl?1:pressF(p))*
+    (c>.92?.75:1)*(.8+.2*p.energy)*(first?clamp(.8+.4*(p.a.ctl-.6),.72,.95):1)*(t.human==null?LV.acc[G.level]:1)*(p.bal<.7&&!jl?p.bal+.3:1);
   return {acc,fac};
 }
 // ask to kick in a direction: more than 60° across the body he first turns (at most .35 s)
@@ -2839,9 +2846,9 @@ function shotQual(p,ang,bp){
   if(vr>60)pw*=1.1;else if(v<20)pw*=.95;if(p.sprint&&v>185)acc*=.85;   // running onto it / standing / flat out
   acc*=df<=35?1:df<=90?.75:df<150?.5:.25;
   const nd=Math.min(...opp(p.team).players.filter(q=>!q.gk&&!q.off&&!(q.stun>.5)).map(q=>dist(q,p)));   // a man lying on the ground does not press him
-  if(nd<20){acc*=.6;pw*=.85}else if(nd<40)acc*=.8;
+  const jl=jolted(p)>0;if(jl);else if(nd<20){acc*=.6;pw*=.85}else if(nd<40)acc*=.8;   // knocked just now: jolt() says where it goes
   {const gx=goalX(p.team),a1=Math.atan2(CY-GH-b.y,gx-b.x),a2=Math.atan2(CY+GH-b.y,gx-b.x),vis=Math.abs(angD(a1,a2));acc*=clamp(vis/(28*DEG),.2,1)}   // a tight angle: less of the goal to aim at
-  acc*=(p.bal<.7?p.bal+.3:1)*(.8+.2*p.energy)*(p.team.human==null?LV.acc[G.level]*(G.level===1?1.35:1):1);   // v5: the CPU's finishing on «Μέτριο» a little sharper (the scramble goals went with the flow fix)
+  acc*=(p.bal<.7&&!jl?p.bal+.3:1)*(.8+.2*p.energy)*(p.team.human==null?LV.acc[G.level]*(G.level===1?1.35:1):1);   // v5: the CPU's finishing on «Μέτριο» a little sharper (the scramble goals went with the flow fix)
   return {pw:pw*(.9+.2*p.a.str)*(p.wk?WF_POW[p.a.wfa-1]:1),acc:clamp((p.dead?p.a[p.dead]:p.a.fin)*(p.wk?WF_ACC[p.a.wfa-1]:1)*acc,.03,1),turn:df};
 }
 // the shot bar (shots, penalties, free kicks; the user 2026-12-19): it fills in .6 s — blue under .12 s, green to .36 s, yellow to .6 s; red only when still held .06 s past full
@@ -2915,7 +2922,7 @@ function doKick(p,r){
     if(r.turn){acc=Math.max(acc,p.a.fin*.6*(r.first?.8:1));fac=Math.max(fac,.6);   // on the turn: Σουτ × .6 (× .8 first time), not the full across-the-body penalty
 ev('turn-shot',t,{no:p.m.no});p.pose='turn';p.poseT=.45}
     t.flash={kind:'shoot',zone,t:G.t};
-    const s=strike(p,{ang,zone,acc,pw:r.turn?Math.max(q.pw,.6):q.pw,curl:r.sw||0,set:p.dead==='pen'?'pen':p.dead==='fk'?'fk':null,fh:r.fh,wall:r.wall,plan:r.plan&&zoneOf(SBAR.z,r.c)===zone?r.plan:null});   // the error: the shooter and the situation only, set at the goal line
+    const jl=jolt(p,ang),s=strike(p,{ang:ang+jl.a*.6,soft:jl.v,zone,acc,pw:r.turn?Math.max(q.pw,.6):q.pw,curl:r.sw||0,set:p.dead==='pen'?'pen':p.dead==='fk'?'fk':null,fh:r.fh,wall:r.wall,plan:r.plan&&zoneOf(SBAR.z,r.c)===zone?r.plan:null});   // the error: the shooter and the situation only, set at the goal line
     shotEv(t,s.spd,false,zone,s.on);
     if(r.first)ev('first-time',t);return;
   }
@@ -2933,15 +2940,16 @@ ev('turn-shot',t,{no:p.m.no});p.pose='turn';p.poseT=.45}
     t.passTo=mate;t.passT=lob?3:Math.max(r.kind==='through'?2.8:2.2,1.2+tg.d/200)}
   if(r.kind==='loft'||r.kind==='hpass'){   // over the defenders, dropping at the point (high pass: at his feet; lofted through: into the space ahead of him)
     offsideCheck(p);const tx=mate?tg.tx:b.x+Math.cos(ang)*300,ty=mate?tg.ty:b.y+Math.sin(ang)*300,{acc}=accuracy(p,'lob',ang,r.c,r.first);
-    let a2=Math.atan2(ty-b.y,tx-b.x)+(1-acc)*.25*rr(-1,1);const D=hyp(tx-b.x,ty-b.y),vz=clamp(330+D*.2,370,470)*VF,v=flyV(D,2*vz/GR);   // over head height in the middle of its flight
+    let a2=Math.atan2(ty-b.y,tx-b.x)+(1-acc)*.25*rr(-1,1);const jl=jolt(p,a2),D=hyp(tx-b.x,ty-b.y)*jl.v,vz=clamp(330+D*.2,370,470)*VF,v=flyV(D,2*vz/GR);a2+=jl.a;   // over head height in the middle of its flight
     kick(p,Math.cos(a2),Math.sin(a2),v,vz,'cross');t.passLand={x:b.x+Math.cos(a2)*D,y:b.y+Math.sin(a2)*D};G.stats.crosses++;t.st.passes++;ev('cross',t,{lofted:r.kind});if(hum&&band!=null)t.flash={kind:'pass',band,t:G.t};return}
   offsideCheck(p);
   const z=kickZones(p,r.kind,ang,r.c),zone=zoneOf(z,r.c),{acc,fac}=accuracy(p,tg.wide?'cross':accKind(p,r.kind,mate),ang,r.c,r.first);
-  ang+=(lob?(1-acc)*.32:(1-acc)*.27+Math.max(0,.76-p.a.lps)*.5)*rr(-1,1);   // a poor passer (Χαμηλή πάσα under about 70) much more   // how well it arrives: only the passer's stats and situation (a ground pass of 5–20 m is rarely far off)
+  ang+=(lob?(1-acc)*.32:(1-acc)*.27+Math.max(0,.76-p.a.lps)*.5)*rr(-1,1);   // a poor passer (Χαμηλή πάσα under about 70) much more
+  const jl=jolt(p,ang);ang+=jl.a;   // how well it arrives: only the passer's stats and situation (a ground pass of 5–20 m is rarely far off)
   const inBox=tg.wide||lob&&mate&&(goalX(t)-mate.x)*t.dir<PBD+40&&Math.abs(mate.y-CY)<PBH,ft=(tg.ft||.8)/VF;   // a cross into the box arrives at head height
   const D=mate||tg.wide?tg.d:tg.space?tg.d:z.d,vz=inBox?(45+GR/2*ft*ft)/ft:lob?345*VF:0,need=inBox?flyV(D,ft):lob?flyV(D,2*vz/GR):mate?rollV(D,r.kind==='through'||mate.gk?THRV:ARR[0]+ARR[1]*D):rollV(D);   // into space: it stops there   // green: right on the receiver (a ground pass still has pace when it gets there)
   if(tg.run)r.ah=(tg.tx-mate.x)*t.dir/20;
-  let spd=need*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1));if(!lob)spd=Math.min(spd,760);   // 32 m/s of our clock: nobody passes along the ground harder than a shot   // the weight is his too: a poor passer leaves it short or overhits it
+  let spd=need*jl.v*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1));if(!lob)spd=Math.min(spd,760);   // 32 m/s of our clock: nobody passes along the ground harder than a shot   // the weight is his too: a poor passer leaves it short or overhits it
   kick(p,Math.cos(ang),Math.sin(ang),spd,vz,lob?'cross':'pass');if(tg.wide)t.passLand={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};if(mate&&!lob&&hyp(mate.vx,mate.vy)>90)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};if(tg.run)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D,run:true};   // a ball played ahead of a running man: he keeps his stride and takes it there
   G.stats[lob?'crosses':'passes']++;t.st.passes++;
   if(mate&&!lob)giveGo(p,mate);
@@ -7622,6 +7630,11 @@ function testV5f(seed,out,fails){
      loose();const vz=430*VF,D=dist(c,w);Object.assign(G.ball,{x:c.x,y:c.y});kick(c,w.x-c.x,w.y-c.y,flyV(D,2*vz/GR),vz,'cross');Object.assign(o,{passTo:w,passT:3,passLand:{x:w.x,y:w.y},sel:c});
      const e0=G.ev.length;let k=0;for(;k<150&&G.ball.lastTeam!==t&&!G.ball.owner;k++)simStep(1/60);const f1=G.ball.lastTeam===t;runFor(.1);const e=G.ev.slice(e0);if(e.some(x=>x.type==='duel-front')){fr++;if(f1)won++}if(e.some(x=>x.type==='duel-loose'))ls++}
    r.push('ψηλή μπάλα σε παίκτη που περιμένει: ο αμυντικός βγαίνει μπροστά '+fr+'/'+N+', τη βρίσκει πρώτος '+won+', κακή πρώτη επαφή '+ls);F(fr>=20&&fr<=57&&won/fr>=.5&&ls>=1&&ls<=30,'η μονομαχία για την ψηλή μπάλα δεν γίνεται σωστά ('+[fr,won,ls]+')')}
+  // the kick that suffers: a pass struck just after a knock goes off to the side he was pushed to and weaker; a strong man with balance hardly feels it
+  {const run=(ab,V)=>{let a=0,v=0;const N=40;for(let i=0;i<N;i++){const c=labV2(OS(seed,75,i)),t=G.teams[0],m=t.players[8],s=i%2?1:-1;pinA(c,{bal:ab,str:ab,lps:.85});Object.assign(c,{x:CX,y:CY,vx:0,vy:0,bal:1});setFace(c,t.dir>0?0:Math.PI);Object.assign(m,{stun:0,x:CX+t.dir*300,y:CY,vx:0,vy:0});take(c);c.hold=0;ballStep(0);
+     if(V)Object.assign(c,{joT:G.t,joX:0,joY:s,joV:V});request(c,'pass',.3,t.dir,0,0);for(let k=0;k<8&&G.ball.owner;k++)simStep(1/60);const b=G.ball;a+=Math.atan2(b.vy*s,b.vx*t.dir)/DEG/N;v+=hyp(b.vx,b.vy)/N}return [a,v]};
+   const n=run(.65,0),w=run(.65,130),g=run(.95,130);r.push('πάσα πάνω στο σπρώξιμο: '+w[0].toFixed(0)+'° προς τη μεριά που τον έσπρωξαν (χωρίς '+n[0].toFixed(0)+'°, δυνατός με ισορροπία '+g[0].toFixed(0)+'°), ταχύτητα '+Math.round(w[1])+'/'+Math.round(n[1]));
+   F(w[0]>=5&&w[0]<=25&&Math.abs(n[0])<3&&g[0]<w[0]*.6&&w[1]<n[1]*.95,'το σπρώξιμο την ώρα της πάσας δεν φαίνεται στην μπάλα ('+[n,w,g].map(x=>x.map(y=>Math.round(y)))+')')}
   // 7: throw-in: the hard throw at most about 550 px/s; a light throw goes to the free mate
   {const sp=hold=>{game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0];startRestart('throwin',t,CX,PT);G.restart.t=2;game.input({pass:true});
      for(let i=0;i<Math.round(hold*60);i++)simStep(1/60);game.input();let v=0;for(let i=0;i<20;i++){simStep(1/60);if(G.ball.kickT>0&&!G.ball.owner)v=Math.max(v,Math.hypot(G.ball.vx,G.ball.vy,G.ball.vz))}return v};
