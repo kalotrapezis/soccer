@@ -292,7 +292,7 @@ const g_ = {};
 function gaitParams(B, c, o) {
   const sp = o && o.speed != null ? o.speed : c.v, sc = B.h / 1.8;
   const v = c.turn ? 0 : Math.max(0, sp), w = c.turn ? sp : (o && o.w) || 0, p = pace(v), br = c.f ? 0 : (o && o.brake) || 0;
-  const f = (c.f || p[1]) / Math.sqrt(sc), wk = g_.wk = 1 - smooth((v - 1.8) / .8);   // wk: 1 walking (one foot always down), 0 running
+  const f = o && o.foot && c.touch ? o.f : (c.f || p[1]) / Math.sqrt(sc), wk = g_.wk = 1 - smooth((v - 1.8) / .8);   // wk: 1 walking (one foot always down), 0 running
   g_.v = v; g_.w = w; g_.f = f; g_.T = 2 / f; g_.br = br;
   g_.duty = c.duty || p[2];
   const dir = (c.dir || 0) * RAD; g_.vx = v * Math.cos(dir); g_.vy = v * Math.sin(dir);
@@ -308,7 +308,7 @@ function gaitParams(B, c, o) {
   g_.elbow = c.elbow != null ? c.elbow : p[6];
   g_.spine = c.spine != null ? c.spine : p[8] + 3 * br;
   g_.twist = (c.twist != null ? c.twist : 1) * (3 + .9 * Math.min(v, 9));
-  g_.k = c.touch ? (v > 6.5 ? 2 : 1) : 1;   // dribble: one touch every gait cycle (2 steps), every 2 cycles at a sprint
+  g_.k = c.touch && !(o && o.foot) ? (v > 6.5 ? 2 : 1) : 1;   // dribble: one touch every gait cycle (2 steps), every 2 cycles at a sprint
   return g_;
 }
 const A0 = [0, 0, 0], A1 = [0, 0, 0];
@@ -320,8 +320,10 @@ function anchor(g, dt, hx, hy, o) {   // body-frame spot, relative time dt, of t
 }
 const armWave = (p, duty) => p < duty ? -Math.cos(Math.PI * p / duty) : Math.cos(Math.PI * (p - duty) / (1 - duty));   // −1 when that side's foot lands, +1 when it lifts
 const TGT = new Float64Array(12);
+const TOUCH = duty => duty + .725 * (1 - duty);   // the share of a foot's cycle at which it meets the ball
 function gaitSample(B, c, t, o, q) {
   const g = gaitParams(B, c, o), T = g.T, duty = g.duty;
+  const live = c.touch && o && o.foot;   // the engine says which foot touches next (Anim.update sets the phase to it)
   const ph = ((t / T) % 1 + 1) % 1, cycR = Math.floor(t / T + .5);   // the right foot's own cycle count (its swing never straddles two)
   q.fill(0);
   const psL = ph, psR = (ph + .5) % 1;
@@ -351,9 +353,9 @@ function gaitSample(B, c, t, o, q) {
       x = lerp(A0[0], A1[0], e); y = lerp(A0[1], A1[1], e); yaw = lerp(A0[2], A1[2], e) + s * 7;
       z = g.H * Math.sin(Math.PI * Math.pow(sw, g.v > 2.5 ? .7 : 1));
       pitch = lerp(g.p1, g.p0, e) + (c.pb != null ? c.pb : g.v > 2.5 ? 22 : -12) * Math.sin(Math.PI * sw);   // running the foot hangs toe-down, walking the toe lifts
-      if (c.touch && s < 0 && ((cycR % g.k) + g.k) % g.k === 0) {   // the touch: the right foot reaches for the ball, inside of the foot
+      if (live ? sw < .725 ? s === o.foot : s === (o.two ? o.foot : -o.foot) : c.touch && s < 0 && ((cycR % g.k) + g.k) % g.k === 0) {   // the touch: the right foot reaches for the ball, inside of the foot
         const bm = Math.sin(Math.PI * clamp((sw - .45) / .55, 0, 1));
-        x += .12 * B.h / 1.8 * bm; y += .03 * bm; z = lerp(z, .06, bm); yaw -= 28 * bm; pitch = lerp(pitch, 4, bm);
+        x += .12 * B.h / 1.8 * bm; y -= s * .03 * bm; z = lerp(z, .06, bm); yaw += s * 28 * bm; pitch = lerp(pitch, 4, bm);
       }
     }
     TGT[o6] = x; TGT[o6 + 1] = y; TGT[o6 + 2] = z; TGT[o6 + 3] = yaw; TGT[o6 + 4] = pitch; TGT[o6 + 5] = contact ? 1 : sw;
@@ -939,7 +941,7 @@ Anim.prototype.play = function (name, o, fade) {
 Anim.prototype.update = function (dt, place) {
   const B = this.B, o = this.o, cyc = isCycle(this.name);
   let t;
-  if (cyc) { const P = period(B, this.name, o); this.ph = (this.ph + dt / P) % 64; t = this.ph * P; } else t = this.t += dt;
+  if (cyc) { const P = period(B, this.name, o); if (o.foot) this.ph = ((o.foot < 0 ? .5 : 0) + TOUCH(gaitParams(B, CLIPS[this.name].c, o).duty) - (1 - o.u) * (o.two ? 1 : .5) + 1) % 1; else this.ph = (this.ph + dt / P) % 64; t = this.ph * P; } else t = this.t += dt;
   sample(B, this.name, t, o, this.q);
   if (this.bt > 0) { this.bt = Math.max(0, this.bt - dt); blend(this.from, this.q, smooth(1 - this.bt / this.bd), this.q); this.lock[0] = this.lock[1] = null; return this.q; }
   if (place) for (let i = 0; i < 2; i++) {   // the world lock: a foot in contact stays on the spot it landed on
