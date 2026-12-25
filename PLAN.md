@@ -3604,3 +3604,11 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - Numbers (48 balls to the striker): goals 24 / 12 → 0 / 1; distance at the first touch 6.5 → 2.6 m (wanted 2: he sprints all the way, only faster legs would do it); the right man at the kick 0 → 44 / 42; passes 1–3 m beside him cut 0 → 24 of 24; empty goal conceded 37 / 34 → 21 / 21. Whole matches on Μέτριο: conceded 1.80 → 1.50, scored .65 → .85.
 - For the user to judge: is a lone striker against a set defender now too easy to stop?
 - Left: several people in one team do not get the change at the kick; the computer's own defenders cut and close as before.
+
+### Elastic nets and the wall at a free kick, as built (2026-12-25; 2 and 5e)
+
+- **Net:** a soft spring with much loss. It gives about .5 m to a hard shot, waves for under a second, the ball drops and stays in the goal (before, 112 of 112 hard shots came back over the line, up to 13 m out; now 0). Back, sides, roof. A ball into the side netting from outside is seen to hit it, the "out" comes .45 s later. Code: `netPull`, `netPt` (drawing only, no `rnd()`); check in testShots. A still net costs 15 µs a frame, a moving one 65 µs (this machine).
+- **Wall:** hands low while they wait; each man jumps at his own time and height (from 22 m about 3 in 4, from far fewer), an arm across the face, the end man sometimes ducks his head away; they land and turn to look before they run. With four or more, one extra man stands apart on the side of the curl.
+- The ball hits a man **where he is drawn**: chest, face, off the top of the head; it can pass under a man in the air, or through the little window over the shoulder of the one who ducks. Code: `wallUp`, `wallStep`, `wallTouch`, `wallZ`, `inWall`; clips `wall`, `wallduck`; check in testV4c.
+- Numbers from 22 m, average taker: the computer's kicks that hit the wall 2 → 17 of 120, goals 2 → 2; chest or head high at a man stopped 4 → 72 of 80; low hard ones under the wall 12 of 120. For this a kick is reckoned to clear 2.6 m (it was 2.8), a weak taker sometimes lower.
+- Left: a ball landing on the roof from outside does not move the net; the knees bend just after the strike, not .1 s before; the kicker's mates do not stand in the wall; the wall is held .6–.8 s, so a rebound near it is a little freer.
