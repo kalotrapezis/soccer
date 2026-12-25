@@ -1358,13 +1358,13 @@ function dodge(p){
     const s=(rx*dy-ry*dx)/Math.sqrt(v2);bt=t;turn=(s>3?-1:1)*(.85-.6*t)}
   if(turn){const c=Math.cos(turn),n=Math.sin(turn),x=p.wx;p.wx=x*c-p.wy*n;p.wy=x*n+p.wy*c}
 }
-// half turned (PLAN «What makes a professional midfielder»): our pass is coming and he stands: he has looked over his shoulder, so his body is already open toward the arrow, or with no arrow (and for the CPU) toward their goal, by Κοντρόλ and Επιθετική αντίληψη. Never into a marker, there he keeps his back to him
+// half turned (PLAN «What makes a professional midfielder»): our pass is coming and he stands: he has looked over his shoulder, so his body is already open toward the arrow, or with no arrow (and for the CPU) toward their goal, by Κοντρόλ and Επιθετική αντίληψη. Never with a man within 5.5 m on that side: there he comes to the ball with his back to him, as the last defender expects
 const seesK=p=>p.team.human==null&&!G.level?0:clamp(((raw(p,'ctl')+raw(p,'mov'))/2-50)/40,0,1);
-function letsCome(p){const b=G.ball,v=hyp(b.vx,b.vy)||1,l=(p.x-b.x)*b.vx/v+(p.y-b.y)*b.vy/v;   // the ball rolls to his feet and nobody is near: no need to run back to it
-  return l>0&&rollDist(v)>l+40&&Math.abs((p.x-b.x)*b.vy-(p.y-b.y)*b.vx)/v<25&&!opp(p.team).players.some(o=>!o.off&&dist(o,p)<130)}
+function letsCome(p){const b=G.ball,at=p.team.passAt,v=hyp(b.vx,b.vy)||1,l=(p.x-b.x)*b.vx/v+(p.y-b.y)*b.vy/v;   // the ball rolls to his feet and nobody is near: no need to run back to it (a ball played ahead of him he runs on to)
+  return !runsOn(p)&&!(at&&(at.x-p.x)*b.vx+(at.y-p.y)*b.vy>20*v)&&l>0&&rollDist(v)>l+40&&Math.abs((p.x-b.x)*b.vy-(p.y-b.y)*b.vx)/v<25&&!opp(p.team).players.some(o=>!o.off&&dist(o,p)<130)}
 function openA(p){
   const t=p.team,b=G.ball,q=t.ppl.find(q=>q.sel===p),I=q?INPUT[q.human]:null,ba=Math.atan2(b.y-p.y,b.x-p.x),a=I&&hyp(I.x,I.y)>.3?Math.atan2(I.y,I.x):Math.atan2((CY-p.y)*.3,(goalX(t)-p.x));
-  if(opp(t).players.some(o=>!o.off&&!(o.stun>0)&&dist(o,p)<48&&Math.abs(angD(Math.atan2(o.y-p.y,o.x-p.x),a))<70*DEG))return null;
+  if(opp(t).players.some(o=>!o.off&&!(o.stun>0)&&dist(o,p)<110&&Math.abs(angD(Math.atan2(o.y-p.y,o.x-p.x),a))<70*DEG))return null;
   return ba+clamp(angD(a,ba),-1,1)*(40+50*seesK(p))*DEG}
 function move(dt){
   const all=G.all,e=Math.min(1,10*EF.acc*dt),b=G.ball;   // ENV: EF.acc
@@ -1380,7 +1380,7 @@ function move(dt){
     else if(p.mk)mvStep(p,dt);
     else if(p.jock>0){p.jock-=dt;p.vx+=(p.wx-p.vx)*e;p.vy+=(p.wy-p.vy)*e;const st=clamp(angD(p.jockA,p.face),-turnRate(p,false)*dt,turnRate(p,false)*dt);setFace(p,p.face+st)}   // jockeying: side-steps and backs off facing the carrier
     else{   // the body turns at a limited rate and runs along where it faces
-      dodge(p);const w=hyp(p.wx,p.wy),oa=b.kind==='pass'&&!b.owner&&b.z<=0&&b.lastTeam===p.team&&p.team.passTo===p&&seesK(p)>0&&(w<60||letsCome(p))?openA(p):null;let tx=0,ty=0;
+      dodge(p);const w=hyp(p.wx,p.wy),oa=b.kind==='pass'&&!b.owner&&b.z<=0&&b.lastTeam===p.team&&p.team.passTo===p&&seesK(p)>0&&!runsOn(p)&&(w<60||letsCome(p))?openA(p):null;let tx=0,ty=0;
       if(oa!=null){const q=turnRate(p,false)*.6*dt;setFace(p,p.face+clamp(angD(oa,p.face),-q,q));const f=Math.min(1,110/(w||1));tx=p.wx*f;ty=p.wy*f}   // he side-steps to it
       else if(w>5){const want=Math.atan2(p.wy,p.wx),own=b.owner===p,r=turnRate(p,own)*EF.turn*(own&&G.t-p.rcT<.35?1+.7*seesK(p):1)*dt,sA=own&&!p.gk&&!p.req&&!p.charging?shield(p,dt):0,A=angD(want,p.face),st=clamp(sA&&Math.abs(A)>150*DEG?-sA*r:A,-r,r);
         setFace(p,p.face+st);
@@ -3454,10 +3454,10 @@ function planShape(t,free){
   if(has&&open){const c=ow||t.passTo||t.sel;if(c&&!c.gk)for(const [p,j] of jobs)makeRoom(p,j,c,t)}
   return jobs;
 }
-// give and go (PLAN «What makes a professional midfielder», 5d): he has passed, he does not stand and look, he runs on past his man for the return. Επιθετική αντίληψη, the stance and his energy decide (not the CPU on «Εύκολο»); never without three of ours behind him, a back man only from «Ισορροπημένη» up
+// give and go (PLAN «What makes a professional midfielder», 5d): he has passed, he does not stand and look, he runs on past his man for the return. Επιθετική αντίληψη, the stance and his energy decide (on «Εύκολο» nobody: the holes it leaves cost a child more shots against him); never without three of ours behind him, a back man only from «Ισορροπημένη» up
 function giveGo(p,m){
   const t=p.team,s=stn(t),d=t.dir,o=opp(t),behind=t.players.filter(q=>q!==p&&!q.gk&&!q.off&&(q.x-p.x)*d<-20).length;p.ggT=0;
-  if(p.gk||t.human==null&&!G.level||G.phase!=='play'||m.gk||p.energy<.45||p.zone==='ΑΜ'&&s<2||behind<(p.zone==='ΑΜ'?2:3)&&p.zone!=='ΕΠ'||(goalX(t)-p.x)*d<PBD||dist(p,m)>420)return;
+  if(p.gk||!G.level||G.phase!=='play'||m.gk||p.energy<.45||p.zone==='ΑΜ'&&s<2||behind<(p.zone==='ΑΜ'?2:3)&&p.zone!=='ΕΠ'||(goalX(t)-p.x)*d<PBD||dist(p,m)>420)return;
   if(rnd()>=clamp((raw(p,'mov')-45)/60,.05,.7)*[.3,.6,1,1.2,1.4][s])return;
   let bs=1e9;for(const dy of [0,90,-90,180,-180]){const q={x:Math.max(p.x*d,m.x*d-60)*d+d*230,y:clamp(p.y+dy,PT+40,B-40)};let n=1e9;   // the emptiest of five places ahead, not across the man he gave it to
     for(const r of o.players)if(!r.off&&!r.gk)n=Math.min(n,dist(r,q),segDist(r,p,q)*2);const k=clamp((130-n)/130,0,1)+Math.abs(dy)/500+(segDist(m,p,q)<60?.5:0);if(k<bs){bs=k;p.ggX=q.x;p.ggY=q.y}}
@@ -7317,7 +7317,8 @@ function testRun(seed,out,fails){
    r.push('στέκεται με την μπάλα 6 s: συμπαίκτης πιο κοντά από 5 m '+Math.round(100*near/Math.max(1,n))+'% του χρόνου');F(n>50&&near/n<.15,'οι συμπαίκτες έρχονται δίπλα σε αυτόν που έχει την μπάλα')}
   // the midfielder: he passes and runs on (a sharp one, never a slow one of a defensive stance), and he takes the ball half turned
   {const go=(mov,st)=>{let n=0;for(let i=0;i<20;i++){const {t,d,p}=scene(i,0),m=t.players[9];t.human=null;t.stance=st;pinA(p,{mov});Object.assign(m,{x:CX+d*200,y:CY-160,vx:0,vy:0});const x0=p.x;doKick(p,{kind:'pass',dx:200*d,dy:-160,c:.4,hy:0});runFor(1.2);if((p.x-x0)*d>90)n++}return n},g=go(.93,3),z=go(.5,0);
-   const turn=v=>{const {t,d,p}=scene(0,0),m=t.players[9];t.human=null;Object.assign(m,{x:CX-d*260,y:CY+60,vx:0,vy:0});setFace(p,d>0?Math.PI:0);setFace(m,d>0?0:Math.PI);take(m);ballStep(0);doKick(m,{kind:'pass',dx:260*d,dy:-60,c:.4,hy:0});pinA(p,{ctl:v,mov:v});for(let k=0;k<180&&G.ball.owner!==p;k++)simStep(1/60);return Math.abs(angD(p.face,d>0?0:Math.PI))/DEG},a=turn(.93),b=turn(.5);
+   const turn=v=>{const {t,d,p}=scene(0,0),m=t.players[9];t.human=null;Object.assign(m,{x:CX-d*300,y:CY,vx:0,vy:0});setFace(p,d>0?Math.PI:0);pinA(p,{ctl:v,mov:v});Object.assign(G.ball,{owner:null,x:m.x+d*14,y:CY,z:0});kick(m,d,0,450,0,'pass');t.passTo=p;t.passT=2;   // a straight ball to his feet
+     for(let k=0;k<180&&G.ball.owner!==p;k++)simStep(1/60);return Math.abs(angD(p.face,d>0?0:Math.PI))/DEG},a=turn(.93),b=turn(.5);
    r.push('δίνω και φεύγω: '+g+'/20 ο δημιουργικός σε επίθεση, '+z+'/20 ο αργός σε άμυνα · στην υποδοχή απέχει από το να κοιτά μπροστά '+a.toFixed(0)+'° ο καλός, '+b.toFixed(0)+'° ο αδύνατος');
    F(g>=8&&g>z+5,'μετά την πάσα δεν φεύγει μπροστά για επιστροφή');F(a<b-20,'ο καλός μέσος δεν παίρνει την μπάλα μισογυρισμένος')}
   out.push('    '+r.join(' · '));
