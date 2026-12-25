@@ -3550,3 +3550,21 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - **Through ball:** «I have to hold it for far too long for it to go ahead, where I want it. I do not know how we can fix this, so leave it for now.» Change nothing before he says so.
 - **From his log** (10:36, Μέτριο, 3 minutes, 8 through balls): the presses were .10, .12, .13, .13, .13, .15, .22 and .28 s, so six of the eight counted as «near». The full bar takes about .42 s. Where the log gives it, the ball was aimed 4.4–8.1 m ahead of the man. Four of the eight went to an opponent.
 - **Two ideas for when he asks:** (1) the distance ahead comes from the free grass in front of the runner, not from the press, and the press only picks the man; (2) the bar fills faster for the through ball alone.
+
+### The keeper alone against the striker: he flies through him with open arms (the user, 2026-12-25; five clips)
+«These one-on-ones are torture. He very rarely gets them. What annoys me is the way he goes for them: he does not close his arms. He does not catch the ball, he only pushes it away.»
+- **Seen (10 pictures a second), the same in four of the five** (`110108-lepto9`, `110557-lepto68`, `111320-lepto98`, `111802-lepto57`): he runs out well, does not slow down and set his feet, and .1 s before they meet he dives with
+  **both arms spread like a star**. His body goes **through** the striker: no touch, the striker does not even stumble. The ball passes under him or beside his hands. He then lies flat, arms still wide, for about .7 s, and the striker walks the ball into the empty goal.
+- **The fifth** (`110150-lepto16`) is a corner, not a one-on-one: a ball loops slowly off the defender in front of him, for about a second, and falls in 1–2 m beside him. He stands and watches it, and takes one step when it is already in.
+- **Why (read in `keeper` and `keeperPlay`):**
+  - The dive at the feet is a coin thrown **as it starts** (`p.sm.ok`, about .36–.45 + his Έξοδοι − the striker's Ντρίμπλα). When it is lost his hands do nothing, even with the ball under his chest, and `noBall=1` and `past` take him out of the play for a second.
+  - The picture is always the full side dive (`gk-dive`) with the arms reaching (`'reach'`), also for the ball at his feet: there is no clip or pose in which the arms close round the ball on the ground.
+  - Off his line a shot is blocked or parried nearly always; he holds it only if it is soft.
+- **What a real one does:** comes fast while the ball is away from the striker's foot; **stops and sets himself** 2–4 m from him, low, hands beside the shins; goes down **sideways across the ball's way**, hands first to the ball, the body behind them as a wall; as the hands meet it he **pulls it to his chest and curls round it**, knees up, and stays on it a moment. If the striker goes round him he turns and stretches an arm or a leg, he does not lie there.
+- **To do:**
+  1. No coin before the dive: hands and body have a place, the ball has a place. If they meet he has it. His abilities decide when he goes, how far he reaches and how early the striker can read him.
+  2. A closed picture for the ground: hands to the ball, then the ball at the chest, knees pulled up (`smother`), and the same end for every ball he holds. Arms spread only for the block of a shot from very near.
+  3. He does not go through a man: the striker jumps over him, stumbles, or goes round.
+  4. More held, fewer pushed away: a shot at his body or within a step and not too hard is caught, with the arms closing round it.
+  5. A slow looping ball near his goal: he goes and takes it, or tips it over.
+- **Check:** 400 one-on-ones stay in the band of 30–50 % goals (the user's keeper too, not only the computer's); of the balls he wins at the feet at least half end in his arms; seen in pictures, 10 a second: the arms close, nobody passes through anybody.
