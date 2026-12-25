@@ -3348,3 +3348,37 @@ did nothing. A little forward, a little back, and when the ball got to the feet 
 - **Reuse:** the `stumble` and `fall` that exist, `stumT` for the time; new are only the turn away and the hands on belly / face. The replay should show it, it is a moment people laugh at. The thud louder with the speed.
 - **The defence's strength must not change by it:** the ball comes off him exactly as now; only the man changes. Goals and corners per match stay in their bands.
 - **Check:** 40 hard balls at a man from 4 to 9 m: every one shows a reaction, turned away or facing by his numbers, down in 5–15 %; seen in pictures from the side.
+
+### 5b. Three clips the user found for it (2026-12-25; watched whole at 2 pictures a second, the hits at 10–15; no names, no copied clips)
+**Hit in the face, amateur match, twice in one game, one after the other** (normal speed; `0` = the ball meets him):
+
+| Time | First hit (struck from ~3 m, .15 s of flight) | Second hit (~2 m, .1 s) |
+|---|---|---|
+| before | runs out at the shooter, low, arms in; **no time to turn** | the same |
+| 0 | the head goes back, the ball flies back up and over the shooter | the ball drops off to the side |
+| +.1–.2 s | the body already turns **away** and bends forward | stands as if nothing happened |
+| +.3 s | knees give | both hands to the face, folds |
+| +.5 s | one hand and a knee on the grass | hands and knees |
+| +.9 s | down | on all fours |
+| after | about 3 s with his face in the grass, then on his knees, a mate comes at 2 s, everybody gathers, the referee stops the game | the shooter goes to him with his arm out |
+
+**Defender on the goal line, keeper beaten** (last scene of the blocks clip, normal speed): shot from about 10 m, .25 s of flight. He stands wide and does **not** turn. +.1 s hands to the face, +.2–.4 s spins half round on his feet, +.5 s knees,
++.7 s forehead on the grass.
+
+**The scorer who shoots the ball at the post after a goal and gets it back in the face** (slow motion, so no times): head back, a grimace, an arm across the face, walks off bent over holding it; he does not fall, and laughs with his mates.
+
+- **What this corrects in 5:**
+  - Nobody falls **backwards**. The head goes back for a tenth of a second, then he bends **forward and away** from the ball and goes down by the knees. The existing `fall` is probably the wrong movement for it: look first.
+  - The order is always the same: head → hands → bend and half a turn → knees → grass, .5–.9 s. One clip with an early way out: stops at «hands» (walks it off), at «knees», or goes all the way.
+  - Hard in the face from under 10 m: three of the four went down, so more than the 1 in 5 I wrote. Clips like these are chosen because he fell, so take about **1 in 2** in the face, and leave the total at 5–15 % of all hard hits: most balls hit legs and body.
+  - Turning the back needs time: under ~.2 s of flight (about 4–5 m) nobody manages it. None of these four did. The turn away is for longer distances; **still no clip of it**, nor of the wall at a free kick.
+- **On the ground** 1.5–2.5 s in our game (in the clip about 6). The nearest mate goes and bends over him, the shooter lifts a hand. No whistle at first: play goes on, he gets up by himself.
+- **A small gag for the celebrations:** now and then (1 goal in 30 or so) the scorer kicks the ball at the post or the net and gets it in the face. Fits «funny things for later».
+
+**How the last man blocks (the same blocks clip), for 1b:**
+- **The runner comes alone, one defender left:** he does not stand and does not rush. He goes back towards goal sideways, low, legs apart, arms away from the body, always between ball and goal, **some 2 m from the man**, and only when the
+  striker draws his leg back does he throw himself down **across** the shot, one leg stretched. That is exactly what our number 18 did not do.
+- **A crowd before the goal:** he covers the nearest man to the ball, not the middle.
+- **The keeper is out or beaten:** the nearest defender leaves his man and runs **to the goal line**; from there he clears with whatever he has: a foot high behind him, a leg out in a jump, the body. After the first save he gets up at once and goes for the second ball.
+  A quick search of the code found no such rule for our defenders: to be checked, and added. Few things in football are more romantic.
+- **Check:** keeper beaten, 24 balls at the empty goal, a defender 6 m from the line: he is on it in at least 18, and clears about a third.
