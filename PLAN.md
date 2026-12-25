@@ -3576,3 +3576,11 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - Also: the ball on the foot away from the man, the hop over a fallen man, thigh, kneeling stretch, clips for the diving header and the overhead kick.
 - Measured: ball kept in a duel of 1.6 s 33 % → 58 %; Μέτριο scores and possession as before; **Εύκολο is easier** (the simulated child wins 36 of 40, it was 23). testV5h fails as before (shots of the CPU on Εύκολο 4.2, wanted 2–4).
 - Left: the ball rolls through a fallen man when the other hops over him; the defender is often close again after .3 s; the CPU fakes a cross only about once in 10 matches; not tried with a real controller or touch.
+
+### The keeper alone against the striker, as built (2026-12-25)
+- He stops low about 6 m from the striker, hands by his shins, and moves only across; goes down on his side across the ball's way. Hands and body have a place: hands on the ball = his, arms close, knees up, up again with it at his chest (clip `gk-smother`);
+  his legs = it comes off them; else it is past him. No coin before the dive. Έξοδοι: reach and reading; Ντρίμπλα fools him; Πιάσιμο: wider hands.
+- Nobody passes through him: who runs jumps over him, who is slow stops. Harder shots near his body are held. A slow looping ball: he goes to where it comes down.
+- Measured with the tricks in: one-on-ones of the computer 39 / 38 % goals (400 each), smothers held 108 / 121 (they were 65 / 76). A person who runs straight at him scores 45–47 % (it was 73 %), who goes round him 36 % (as before),
+  who shoots early 34 % (it was 25 %). Looping balls that go in 15 of 216 (34). Εύκολο: the simulated child wins 26 of 40.
+- Left: after a dribbler passes him he gets up and chases, he does not stretch an arm from the ground; seen from behind his body hides the ball; early shots are still mostly parried.
