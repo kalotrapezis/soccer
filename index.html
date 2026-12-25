@@ -1718,8 +1718,8 @@ function airKick(p,move,pw,accM,vz,mate){
   if(mate){t.passTo=mate;t.passT=1.5;t.st.passes++}else shotEv(t,pw,false,move,on);
   ev(move,t,{no:p.m.no});p.pose=move==='header'||move.startsWith('headed')||move==='clear-header'?'header':move==='diving-header'?'dive':move==='overhead'?'overhead':move;p.poseT=.45;
 }
-// a ball out of the air taken with the foot: the chance that it runs off him, by Κοντρόλ, its pace, its height and the stretch
-const trapMiss=(p,v,z,k)=>clamp((1.02-p.a.ctl)*(.3+.9*v/480+z/200+(k?.35:0)),.01,.75);
+// a ball out of the air taken with the foot: the chance that it runs off him, by Κοντρόλ, its pace, its height and the stretch; a ball tossed to him (10 m/s) is no trouble
+const trapMiss=(p,v,z,k)=>clamp((1.02-p.a.ctl)*(Math.max(0,v-200)/200+z/200+(k?.35:0)),.01,.75);
 function looseTouch(p){   // 1–3 m, roughly where he wanted to go
   const b=G.ball,t=p.team,w=hyp(p.wx,p.wy)>20,a=(w?Math.atan2(p.wy,p.wx):p.face)+rr(-.6,.6),u=TF*rr(30,70);
   Object.assign(b,{owner:null,vx:Math.cos(a)*u+p.vx*.7,vy:Math.sin(a)*u+p.vy*.7,vz:0,kind:'touch',by:p,lastTeam:t,kickT:0,spin:null,bend:null});p.noBall=.25;t.passTo=p;t.passT=1.2;t.passAt=t.passLand=null;ev('first-touch',t,{air:true})}
