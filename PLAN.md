@@ -3477,7 +3477,7 @@ yesterday: how I want the attackers to turn the ball round their feet when the p
 - Together with the winger of 5c: **give and go.** After a pass he does not stop to look. By stance, by energy, and only if somebody covers behind him. For 4 (the midfielders) and the attack.
 
 ### 5e. The wall at a free kick (the user, 2026-12-25; six clips, nothing built)
-The user could not find a clip where the ball hits the wall («they all know how to take free kicks»). True for these six: in none does it touch a man. In one it passes just over the end man's head. **No such clip is needed:** what a hard ball does to a man is already in 5 and 5b (face, chest, leg).
+The user could not find a clip where the ball hits the wall («they all know how to take free kicks»). True for these six: in none does it touch a man. In one it passes right **beside** the end man's head and over his shoulder, between the head and his raised arms, «like a little window» (the user's correction: not over the head). **No such clip is needed:** what a hard ball does to a man is already in 5 and 5b (face, chest, leg).
 What was missing, and these clips show, is **how the wall behaves**.
 
 **What they do** (eleven walls or so; the clearest at normal speed, 12 pictures a second; 0 = the strike):
@@ -3491,7 +3491,7 @@ What was missing, and these clips show, is **how the wall behaves**.
 | +.5 to +.6 | they land, and **everybody has turned to see where it went** |
 
 - **They do not all jump.** Of five, three or four; the others stay down or only stretch up. One jumps too early and is already coming down. In a kick from far and wide, nobody jumped. In the famous bending one the four stood still.
-- **The end man**, nearest to the ball's path, lifts his arms to protect the head and leans away. That is how the ball gets past him.
+- **The end man**, nearest to the ball's path, lifts his arms to protect the head and leans the head away. That opens the little window over his shoulder, and the ball goes through it.
 - **One man apart** stands a couple of metres to the side of the wall, legs open, in case it goes round (two clips).
 - **The kicker's mates** stand in or beside the wall and pull away at the kick, with a defender holding them.
 - The keeper stands on the side the wall does not cover and moves late, ~.3–.5 s after the strike.
@@ -3507,7 +3507,8 @@ What was missing, and these clips show, is **how the wall behaves**.
 2. The poses: hands low while waiting; arm across the face when it comes at him; after it has passed, head and body turn to the ball.
 3. If it hits him: 5 and 5b as they are. Off the wall the ball usually comes back to the kicker's side, and he may hit it again.
 4. The gap **under** those who jumped: a low hard kick can go through, rarely (the spectacular 1 in 10). Needs a person who dares it (arrow at the lowest).
-5. One man apart at the side the curl comes from, when there are men to spare.
+5. **The little window:** a man who ducks or turns his head away leaves a gap beside it, over the shoulder. The ball may pass there without touching him, so the block has to follow the drawn head and shoulders, not a round post. Rare, and best seen in the replay.
+6. One man apart at the side the curl comes from, when there are men to spare.
 - **Check:** 40 kicks from 22 m by an average taker: how many hit the wall, clear it, go in; then **watch**: does any ball bounce off empty air? Do they land before they run?
 
 ### 5f. Three ways to strike a free kick (the same clips; the user: «these are a bit beside the point», it is the kicker's technique)
