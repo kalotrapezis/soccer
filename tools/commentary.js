@@ -108,7 +108,7 @@ const L={
  penMiss:{s:['[emotion=surprised] He\'s missed it!','[emotion=surprised] No! It stays out!'],h:['[emotion=somber] It\'s a long walk back from there.','[emotion=calm] It takes courage just to step up.']},
  freekick:{s:['A free kick, in a good position.','[emotion=curious] He stands over the ball.'],h:['Over the wall and down? It\'s a big ask.','Shooting distance, that.']},
  corner:{s:['[emotion=happy] Corner! Everybody up for this one!','It\'s a corner.','[emotion=excited] They win the corner.','The tall players walk up for this one.'],h:['Watch the near post.','Mark your man. Not the ball, the man.','And who\'s staying back? That\'s the question.','Somebody always forgets his man. Let\'s see who.']},
- offside:{s:['[emotion=disappointed] Oh, the flag\'s up. Offside.','Offside. He went too early.'],h:['Half a yard. That\'s all it is.','Look along the line. It\'s free.']},
+ offside:{s:['Offside! The flag is up.','Offside! He went too early.'],h:['Half a yard. That\'s all it is.','Look along the line. It\'s free.']},
  out:{s:['Out of play.','It\'s gone out for a throw.','Goal kick to come.'],h:['[emotion=amused] The ball boy is quick. Fastest one out there.','A chance to get your shape back.','Take your time. Nobody\'s chasing you.','A good moment to look around and think.']},
  sub:{s:['A change on the way.','Fresh legs coming on.'],h:['Good idea. He was running on empty.','Let\'s see what he can bring.']},
  // ---- the coaches on the touchline (the user, 2026-12-24)
