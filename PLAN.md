@@ -3420,6 +3420,12 @@ He does not try anything on the way. Only inside his own box, when the man slows
 - A man who has run 80 m back must be tired: check that he has the energy to do it once or twice in a match, not every time. One of the romantic ones.
 
 **The winger who defends** (three scenes, slowed and sped up, so no times):
-- Running back toward goal, the ball comes at his chest and shoulder; he takes it on the body **without breaking stride**, looks back, runs on. So a soft or half-hard ball on the shoulder of a running man needs no reaction: keep the table of 5 for hard ones.
+- **He gets in the way of the cross on purpose** (corrected by the user, 2026-12-25; first written here as a ball that happens to hit him). «It was not a hard ball, that is why he did not fall. It just shows that he was going in front on purpose, to block the cross.»
+  Watched again: a counter, one attacker with the ball on the side, another running through the middle. He does not go to the man with the ball and does not hold on to the runner. He sprints back **on the line between the two**, level with the ball,
+  so when it is struck across he is already there; it meets his chest and shoulder, he does not break stride, and it drops to his mates running back behind him.
+  - **For the game (belongs to 1b):** a defender running back with two attackers against him picks the **lane** carrier → runner and stays in it, goal side, a little nearer the runner. A ball struck across meets his body. If the carrier goes for goal himself, he turns to him.
+    Today `mark()` holds him to a man and `cov` to the goal; nobody is given the lane. To be checked in the code before building.
+  - **The body:** chest or shoulder put to the ball while running (pose `chest`, without stopping). A cross at ordinary pace does not hurt: no reaction, no fall. The table of 5 is for hard balls only.
+  - **Check:** 24 two-against-one breaks with a low or waist-high cross from the side: how many he cuts, today and after; and that he looks as if he meant it.
 - A high ball at the edge of the box: one hop to get his feet right, then cleared first time, on the full, the way he faces. No control inside the box.
 - He wins it as the deepest man, gives it, and does not stop: he runs all the way and is at the far post when the goal is scored. For «attackers and midfielders» of 3–4: **the man who gives the ball from deep may keep running**, now and then, if he has the legs.
