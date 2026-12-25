@@ -3584,3 +3584,13 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - Measured with the tricks in: one-on-ones of the computer 39 / 38 % goals (400 each), smothers held 108 / 121 (they were 65 / 76). A person who runs straight at him scores 45–47 % (it was 73 %), who goes round him 36 % (as before),
   who shoots early 34 % (it was 25 %). Looping balls that go in 15 of 216 (34). Εύκολο: the simulated child wins 26 of 40.
 - Left: after a dribbler passes him he gets up and chases, he does not stretch an arm from the ground; seen from behind his body hides the ball; early shots are still mostly parried.
+
+### A hard ball and the body, and the block on the knee, as built (2026-12-25; 5, 5b, 5c)
+
+- **Before the hit** (a shot, cross or clearance at a man within 9 m): the brave stay in front of it with the arms behind the back, most turn a shoulder and hip, the timid turn their back and duck. Under .2 s of flight only a flinch. A man the person controls still obeys the arrow.
+- **After it**, by where it lands (foot, thigh, belly, chest, back, face) and how hard: hard in the belly he folds, 1 in 3 on a knee; hard in the face: head back, hands to the face, knees, grass, but only half go all the way. Nobody falls backwards. In matches about 4–5 % of hard hits put a man down.
+- **The block**: on one knee with the arms behind the back, or a leg out along the grass if the ball goes wide. The computer's men and your free men do it alone (Αμυντική αντίληψη: how early, how often, and now and then the wrong one, over the ball). **Yours: C while an opponent winds up a shot or the shot is on its way.** It costs .75 s on the spot, so a feint beats him.
+- A ball is lifted over a fallen man when somebody hops over him; a slowly rolling one comes off him.
+- Code: `blockIn`, `shotAtHim`, `bodyReact`, `hurt` (called from `deflected`), clips in `body/skeleton.js`; check in testV5f.
+- Numbers, 160 computer matches: shots 7.7 → 7.8, goals .62 → .79 (the other way on other seeds: no change), corners .99 → .71 (a blocked ball now drops near the man; part of the fall is unexplained; the dial is `rnd()<.6` in `contact`). Low shots straight at a man 3 m in front: all stopped before, 81 % now.
+- Not done: the mate who bends over him, the shooter who lifts a hand, the gag at the celebration; a fast ball still passes over a man lying down.
