@@ -2073,18 +2073,19 @@ function boysOff(dt){   // also while the kick is being aimed
 function setUp(r,dt){
   const g=G,b=g.ball,p=r.taker,su=r.su;su.t+=dt;p.run=(p.run||0)+dt*9;
   const spot={x:b.x-Math.cos(r.angle)*13,y:b.y-Math.sin(r.angle)*13},at={x:b.x-Math.cos(r.angle)*7,y:b.y-Math.sin(r.angle)*7},w=su.walk;
-  if(su.t<w){const f=su.t/w;p.x=su.from.x+(at.x-su.from.x)*f;p.y=su.from.y+(at.y-su.from.y)*f;p.vx=(at.x-su.from.x)/w;p.vy=(at.y-su.from.y)/w;setFace(p,Math.atan2(at.y-su.from.y,at.x-su.from.x))}
-  else if(su.t<w+.45){Object.assign(p,at,{vx:0,vy:0});setFace(p,r.angle);p.pose='bend';p.poseT=.1}
+  const wk=su.give?w-.6:w,turn=a=>{su.fc??=su.a0??p.face;setFace(p,su.fc+=clamp(angD(a,su.fc),-10*dt,10*dt))};   // a goal kick: he is there a moment early and turns to the boy to catch it
+  if(su.t>=wk&&su.t<w){Object.assign(p,at,{vx:0,vy:0});if(su.boy)turn(Math.atan2(su.boy.y-p.y,su.boy.x-p.x))}
+  else if(su.t<w){const f=su.t/wk;p.x=su.from.x+(at.x-su.from.x)*f;p.y=su.from.y+(at.y-su.from.y)*f;p.vx=(at.x-su.from.x)/wk;p.vy=(at.y-su.from.y)/wk;setFace(p,su.a0=Math.atan2(at.y-su.from.y,at.x-su.from.x))}
+  else if(su.t<w+.45){Object.assign(p,at,{vx:0,vy:0});su.fc!=null?turn(r.angle):setFace(p,r.angle);p.pose='bend';p.poseT=.1}
   else if(r.kind!=='throwin'&&su.t<w+.75){const f=(su.t-w-.45)/.3;p.x=at.x+(spot.x-at.x)*f;p.y=at.y+(spot.y-at.y)*f;p.vx=(spot.x-at.x)/.3;p.vy=(spot.y-at.y)/.3;setFace(p,r.angle)}   // with their speed, so that he steps
   else{su.done=true;p.vx=p.vy=0}
-  if(su.boy){const y=su.boy,tf=su.give?w-.25:w-.7,h={x:p.x+p.fx*6,y:p.y+p.fy*6},a=y.hb||{x:y.x,y:y.y,z:20};   // hb: the ball in his hands, as he was drawn last
+  if(su.boy){const y=su.boy,tf=w-.7,h={x:p.x+p.fx*6,y:p.y+p.fy*6},a=y.hb||{x:y.x,y:y.y,z:20};   // hb: the ball in his hands, as he was drawn last
     if(y.go&&!y.off){const f=clamp(su.t/y.go.t,0,1);y.x=y.go.x0+(y.go.x-y.go.x0)*f;y.y=y.go.y0+(y.go.y-y.go.y0)*f}   // he runs with it to where he gives or throws it
-    if(su.give){if(!y.off)y.cr=su.t<tf?1:0;if(su.t>w-.4&&su.t<w){p.pose='carry';p.poseT=.1}if(su.t>w+.35)boyOff(su)}   // a goal kick: from hand to hand
-    else if(!y.off&&(!y.go||su.t>=y.go.t)){y.cr=0;y.thr=su.t-tf+.8;y.yw=Math.atan2(p.y-y.y,p.x-y.x)}if(su.t>w-.35&&su.t<w){p.pose='carry';p.poseT=.1}   // the throw's clip lets go at .8 s; the taker's hands come up for it
+    if(!y.off&&(!y.go||su.t>=y.go.t)){y.cr=0;y.thr=su.t-tf+.8;y.yw=Math.atan2(p.y-y.y,p.x-y.x)}if(su.t>w-.35&&su.t<w){p.pose='carry';p.poseT=.1}   // the throw's clip lets go at .8 s; the taker's hands come up for it
     if(y.thr>1.25)boyOff(su);
     if(su.t<tf)su.fb=a;
-    else if(su.t<w){const f=(su.t-tf)/(w-tf);if(su.give){const c=su.ga||(su.ga={x:a.x,y:a.y,z:a.z});su.fb={x:c.x+(h.x-c.x)*f,y:c.y+(h.y-c.y)*f,z:c.z+(24-c.z)*f}}else su.fb={x:a.x+(h.x-a.x)*f,y:a.y+(h.y-a.y)*f,z:a.z+(24-a.z)*f+60*f*(1-f)}}
-    else if(su.t<w+.45)su.fb={x:b.x,y:b.y,z:24*(1-(su.t-w)/.45)};else su.fb=null}
+    else if(su.t<w){const f=(su.t-tf)/.7;su.fb={x:a.x+(h.x-a.x)*f,y:a.y+(h.y-a.y)*f,z:a.z+(24-a.z)*f+60*f*(1-f)}}
+    else if(su.t<w+.45){const f=Math.min(1,(su.t-w)/.35);su.fb={x:h.x+(b.x-h.x)*f,y:h.y+(b.y-h.y)*f,z:24*(1-(su.t-w)/.45)}}else su.fb=null}
   if(su.t>=w+.45&&p.pose==='bend')p.pose=null;   // the ball is placed: he stands up, ready to kick
   if(r.kind==='freekick'||r.kind==='ifreekick'){const gx=goalX(r.team),d=hyp(gx-b.x,CY-b.y)||1,f=Math.min(1,su.t/Math.max(.5,w+.6)),ref=g.ref,tx=b.x+(gx-b.x)/d*183*f,ty=b.y+(CY-b.y)/d*183*f+14;
     ref.vx=(tx-ref.x)/Math.max(dt,1e-3);ref.vy=(ty-ref.y)/Math.max(dt,1e-3);ref.x=tx;ref.y=ty;ref.point=Math.sign(gx-b.x)||1}
@@ -2165,10 +2166,10 @@ function startRestart(kind,team,bx,by){G.kickPending=null;
   give(team,taker);team.passTo=null;team.passT=0;o.passTo=null;o.passT=0;
   // no jumps at a stoppage (the user, 2026-12-23): the taker walks to the spot; a ball that went out comes back from a ball boy, he catches it, carries it there and puts it down
   if(g.walks&&kind!=='penalty'&&!g.practice){const out=kind==='throwin'||kind==='corner'||kind==='goalkick',s=bx<CX?-1:1;Object.assign(taker,from,{vx:0,vy:0});
-    const boy=!out?null:kind==='throwin'?{x:clamp(bx-s*70,L+20,R-20),y:by<CY?PT-34:B+34}:{x:s<0?L-34:R+34,y:by+(by<CY?120:-120)};
-    const give=kind==='goalkick',walk=clamp(hyp(from.x-bx,from.y-by)/170,boy?1.6:.3,4);let y=boy;
-    if(boy&&kind!=='throwin'){const u=by<CY?-1:1,bs=s+'/'+u,l=g.leavers.find(q=>q.bs===bs),q=boyPost(s,u);g.leavers=g.leavers.filter(z=>z!==l);if(give)Object.assign(boy,{x:bx+s*20,y:by+u*4});   // the boy who waits there brings it
-      const at=l&&hyp(l.x-boy.x,l.y-boy.y)<300?l:q,t=give?walk-.3:walk-1.55,d=hyp(at.x-boy.x,at.y-boy.y)||1,f=Math.min(1,210*t/d),x0=boy.x+(at.x-boy.x)*f,y0=boy.y+(at.y-boy.y)*f;
+    const boy=!out?null:kind==='throwin'?{x:clamp(bx-s*70,L+20,R-20),y:by<CY?PT-34:B+34}:{x:s<0?L-34:R+34,y:kind==='corner'?by+(by<CY?120:-120):CY+(by<CY?-1:1)*(GH+70)};
+    const give=kind==='goalkick',walk=clamp(hyp(from.x-bx,from.y-by)/170,give?2:boy?1.6:.3,4);let y=boy;
+    if(boy&&kind!=='throwin'){const u=by<CY?-1:1,bs=s+'/'+u,l=g.leavers.find(q=>q.bs===bs),q=boyPost(s,u);g.leavers=g.leavers.filter(z=>z!==l);   // the boy who waits there throws it (the user, 2026-12-25)
+      const at=l&&hyp(l.x-boy.x,l.y-boy.y)<300?l:q,t=walk-1.55,d=hyp(at.x-boy.x,at.y-boy.y)||1,f=Math.min(1,210*t/d),x0=boy.x+(at.x-boy.x)*f,y0=boy.y+(at.y-boy.y)*f;
       y=boyNew(x0,y0,{bs,go:t>.1?{x0,y0,x:boy.x,y:boy.y,t}:null})}
     else if(boy)y=boyNew(boy.x,boy.y,{cr:0});
     g.restart.su={t:0,from,walk,give,boy:y,fb:y&&{x:y.x,y:y.y,z:20}}}
