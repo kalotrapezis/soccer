@@ -3714,6 +3714,7 @@ function clipFor(p,a){
      if(!own&&!p.diving&&p.stun<=.3)return ['fall',1,1.35,9,null,1.8,undefined,a?.dy??null];   // it went past him: up on hands and knees
      const m=p.sm,c=m?Math.atan2(-m.ay,-m.ax):null,s=sm||dv?a.o.side:m?(m.uy*m.ax-m.ux*m.ay>=0?1:-1):1;
      return ['gk-smother',s,dv?.36:m?0:.05,own?p.stun>.35?1:9:.3,null,own&&sm&&a.t>=1?1.5:1.15,undefined,m?c:sm||dv?a.dy??null:null]}}
+  if(pose==='tip'&&!p.diving&&!(p.stun>0)&&cur!=='gk-dive')return ['gk-ready',1,0,9,'fists'];   // tipped over standing: arms up, he does not throw himself down
   if(p.diving||pose==='gkdive'||pose==='fingertip'||pose==='tip'||pose==='smother'||cur==='gk-dive'&&(p.stun>0||p.dive>0||a.t<2.45&&v<2)){
     const dx=(p.dx!=null?p.dx-p.x:0),dy=(p.dy!=null?p.dy-p.y:0),was=cur==='gk-dive',far=p.diving&&hyp(dx,dy)>4,d=Math.atan2(dy,dx),s=was?a.o.side:far?(Math.sin(d)*p.team.dir<=0?1:-1):dx*p.fy-dy*p.fx>=0?1:-1;   // he flies sideways along his dive, his chest to the field, whatever way the engine turns him
     return ['gk-dive',s,pose==='smother'?.45:.15,(p.diving&&G.ball.owner!==p)||p.stun<.95?9:1.25,pose==='fingertip'||pose==='tip'?'push':G.ball.owner!==p&&(p.stun>.35||p.diving)?'reach':null,p.diving&&G.ball.owner!==p?clamp((.55-(was?a.t:.15))/Math.max(.05,p.dive-.08),1.7,4):p.stun<.95?1.5:1,undefined,was?a.dy:far?d+s*Math.PI/2:null]}   // at full stretch (.55 in the clip) when the engine's dive meets the ball
