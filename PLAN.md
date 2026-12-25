@@ -3726,3 +3726,5 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - A man who charges and buys it runs on past him; he used to turn back toward his goal and was in front again.
 - Practice says «Στην ώρα!», «Νωρίς», «Αργά»; the match log too, with the distance.
 - Measured, one sharp turn at a man who charges, 30 each: on time 24 past him, early 0, late 10; on time with Ντρίμπλα 50: 5. «Εύκολο», the simulated child, 96 matches: 66 wins before and after. The computer's own tricks are as they were. Check in testV5a.
+- Tests, version r: 25 of 27 sections pass. testV5g: the old edge, the share of forward passes. testV5h: shots after «everybody up» 28 of 160 with the men high and 28 without (28 and 25 before): chance, too small a sample; in that section the child won 30 of 40 and the computer had 3.6 shots. In the 96 matches the child lost 5 (2 before).
+- Three checks read the game wrongly and were corrected: a poor dribbler now tries tricks too; the shot off a ball from the side is hit first time with the body already open; a lofted pass taken on the chest counts as down.

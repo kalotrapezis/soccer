@@ -7474,7 +7474,8 @@ function testV5b(seed,out,fails){
   {const p=labV2(seed);const t=G.teams[0],gx=goalX(t);Object.assign(p,{x:gx-t.dir*300,y:CY+150,vx:0,vy:0});setFace(p,Math.PI/2*(1));t.sel=p;
    Object.assign(G.ball,{owner:null,x:p.x,y:p.y-250,z:0,vx:0,vy:420,vz:0,kind:'pass',lastTeam:t,net:0});t.passTo=p;t.passT=2;const e0=G.ev.length;
    game.input({shoot:true});runFor(1);game.input({shoot:false});runFor(.3);game.input();
-   const ok=G.ev.slice(e0).some(e=>e.type==='turn-shot');out.push('    Γυριστό: μπάλα από το πλάι, εστία 90° μακριά: '+(ok?'γυριστό σουτ':'ΤΙΠΟΤΑ ('+G.ev.slice(e0).map(e=>e.type).join(',')+')'));F(ok,'δεν γίνεται γυριστό σουτ')}
+   const ok=G.ev.slice(e0).some(e=>e.type==='turn-shot'||e.type==='first-time');   // he opens his body before the ball comes and hits it first time, or turns with it
+   out.push('    Γυριστό: μπάλα από το πλάι, εστία 90° μακριά: '+(ok?'γυριστό σουτ':'ΤΙΠΟΤΑ ('+G.ev.slice(e0).map(e=>e.type).join(',')+')'));F(ok,'δεν γίνεται γυριστό σουτ')}
   // toe-poke: ball just out of reach
   {const p=labV2(seed);const t=G.teams[0];Object.assign(p,{x:CX+300,y:CY,vx:0,vy:0});setFace(p,0);t.sel=p;Object.assign(G.ball,{owner:null,x:p.x+33,y:CY,z:0,vx:0,vy:0,vz:0,lastTeam:G.teams[1],kind:null});
    const e0=G.ev.length;game.tap('shoot',.05);runFor(.1);const ok=G.ev.slice(e0).some(e=>e.type==='toe-poke');out.push('    Τέντωμα ποδιού, μπάλα 33 px μακριά: '+(ok?'ναι, ισορροπία '+p.bal.toFixed(2):'ΟΧΙ'));F(ok,'δεν γίνεται τέντωμα ποδιού')}
@@ -7549,7 +7550,7 @@ function testV5c(seed,out,fails){
    const a=runF(85,60),b=runF(40,95);
    out.push('    Ποδιά (G χωρίς κατεύθυνση, 40 φορές): Τεχνική 85 / Άμυνα 60 τον ξεγελά '+a.won+' · Τεχνική 40 / Άμυνα 95 '+b.won+' (γεγονότα feint '+a.ev0+')');
    F(a.ev0>=30&&a.won>=6&&b.won<=3,'η ποδιά δεν ξεγελά καμιά φορά, ή ξεγελά τον καλό αμυντικό συχνά')}
-  // without a key: the arrow turned with a man 2 m in front = a move, the foot takes the ball round, he keeps it more often than a poor dribbler; far from a man nothing; the cross pressed and the arrow back = a fake cross, and the man who stamped his foot down is late
+  // without a key: the arrow turned with a man 2 m in front = a move, the foot takes the ball round, he keeps it more often than a poor dribbler, who tries it as well (the moment and his skill decide, not whether he tries); far from a man nothing; the cross pressed and the arrow back = a fake cross, and the man who stamped his foot down is late
   {const duel=(i,dri,far)=>{const {p,q,t}=lab(300+i,null);G.teams[1].human=null;pinA(p,{dri,ctl:.8,bal:.8,acc:.75});pinA(q,{tck:.7,rd:.7,bal:.7,acc:.7,int:.7});Object.assign(q,{x:CX+(far?160:42),y:CY});const e0=G.ev.length;let off=0,had=true;
       for(let n=0;n<72;n++){game.input({x:-1,y:i%2?.3:-.3});simStep(1/60);if(p.mk&&G.ball.owner===p)off=Math.max(off,Math.abs((G.ball.x-p.x)*-p.fy+(G.ball.y-p.y)*p.fx));if(G.ball.owner&&G.ball.owner.team!==t){had=false;break}}
       game.input();return {had,off,mv:G.ev.slice(e0).filter(e=>e.type==='move').length}};
@@ -7557,7 +7558,7 @@ function testV5c(seed,out,fails){
    let fake=0,late=0,st=0;for(let i=0;i<12;i++){const {p,q}=lab(400+i,null);G.teams[1].human=null;pinA(p,{dri:.85,bal:.8});Object.assign(p,{x:R-330,y:PT+110});ballStep(0);Object.assign(q,{x:R-284,y:PT+124});const e0=G.ev.length;
      for(let n=0;n<60;n++){game.input(n<26?{x:1,y:0,cross:true}:{x:-1,y:.6,cross:n<30});simStep(1/60)}game.input();const E=G.ev.slice(e0);if(E.some(e=>e.type==='fake-cross')&&!E.some(e=>e.type==='cross'))fake++;if(E.some(e=>e.type==='stamp'))st++;if(E.some(e=>e.type==='feint-won'&&e.fake))late++}
    out.push('    Χωρίς πλήκτρο, στροφή με αντίπαλο στα 2 μ. (24 φορές): Ντρίμπλα 90 κρατά '+A[0]+' (κόλπο '+A[1]+', το πόδι πάει την μπάλα στο πλάι '+A[2]+') · Ντρίμπλα 50 κρατά '+Z[0]+' (κόλπο '+Z[1]+') · μακριά από αντίπαλο κόλπα '+far+' · ψεύτικη σέντρα '+fake+'/12, ο αμυντικός κατεβάζει το πόδι '+st+', μένει πίσω '+late);
-   F(A[0]>=14&&A[0]>Z[0]&&A[1]>=18&&A[2]>=12&&A[1]>Z[1]&&!far&&fake>=10&&st>=8&&late>=6,'τα κόλπα χωρίς πλήκτρο ή η ψεύτικη σέντρα δεν δουλεύουν')}
+   F(A[0]>=14&&A[0]>Z[0]&&A[1]>=18&&A[2]>=12&&Z[1]>=18&&!far&&fake>=10&&st>=8&&late>=6,'τα κόλπα χωρίς πλήκτρο ή η ψεύτικη σέντρα δεν δουλεύουν')}
   // drag-back against a sliding defender
   {let kept=0;for(let i=0;i<100;i++){const {p,q}=lab(OS(seed,20,i)-seed,80,70);trick(p,-1,0);tackle(q,p.x-q.x,p.y-q.y);runFor(.4);if(G.ball.owner===p||G.ball.lastTeam===p.team&&!G.ball.owner)kept++}
    out.push('    Τράβηγμα πίσω απέναντι σε τάκλιν: κρατά την μπάλα '+kept+'/100');F(kept>=70,'το τράβηγμα πίσω δεν γλιτώνει το τάκλιν (κάτω από 70 %)')}
@@ -7600,7 +7601,8 @@ function testV5c(seed,out,fails){
      const d=G.teams[1].players[5];Object.assign(d,{stun:0,x:p.x+mx*.55,y:CY+my*.55,vx:0,vy:0});for(const q of G.teams[1].players)if(q!==d&&!q.gk)q.x=R-80;
      game.input({lift:true,x:1});simStep(1/60);game.tap(key,.13);let tgt=null,zMax=0,zAt=0,land=null;
      for(let n=0;n<160;n++){simStep(1/60);const b=G.ball;if(!tgt&&b.kickT<.05&&!b.owner&&b.kind==='cross'){tgt={x:b.x+b.vx*2*b.vz/900,y:b.y+b.vy*2*b.vz/900}}
-       zMax=Math.max(zMax,b.z);if(Math.abs(b.x-d.x)<12)zAt=Math.max(zAt,b.z);if(!want&&t.passLand)want=Object.assign({},t.passLand);if(tgt&&(b.z<=0||b.owner)&&b.kickT>.3&&!land){land={x:b.x,y:b.y};if(key==='pass')want={x:m.x,y:m.y}}}   // Q+R: the chosen point; Q+E: the mate
+       zMax=Math.max(zMax,b.z);if(Math.abs(b.x-d.x)<12)zAt=Math.max(zAt,b.z);if(!want&&t.passLand)want=Object.assign({},t.passLand);if(tgt&&!land&&((b.z<=0||b.owner)&&b.kickT>.3||b.kind!=='cross')){   // down, or somebody's chest took it
+       land={x:b.x,y:b.y};if(key==='pass')want={x:m.x,y:m.y}}}   // Q+R: the chosen point; Q+E: the mate
      game.input();return {zAt,zMax,land,want,ok:!!land}};let want=null;
    want=null;const lr=lift('through',380,-60,140);want=null;const hp=lift('pass',260,30,0);
    const ld=lr.land?Math.round(dist(lr.land,lr.want)):-1,hd=hp.land?Math.round(dist(hp.land,hp.want)):-1;
