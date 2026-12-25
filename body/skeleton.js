@@ -706,6 +706,23 @@ const ACTIONS = {
     { t: .15, r: [0, 0, .8, 22, 0, 0], sp: [34, 0, 0], nk: [32, 0, 0], aL: [112, 34, -30, 136], aR: [112, 34, -30, 136], fL: [.1, .13, 0, 7, 0], fR: [-.06, -.13, 0, -7, 0] },
     { t: .45, r: [0, 0, .8, 22, 0, 0] },
     { t: .7, r: [0, 0, .91, 9, 0, 0], sp: [6, 0, 0], nk: [0, 0, 0], aL: [10, 20, 0, 40], aR: [10, 20, 0, 40] }] },
+  // the wall at a free kick: knees bend, up (the engine lifts him, .16–.56 is the time in the air), an arm across the face, the head turned away; he lands and looks round
+  wall: { dur: 1, keys: [
+    { t: 0, r: [0, 0, .95, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [22, 2, -34, 36], aR: [22, 2, -34, 36], fL: [.02, .12, 0, 7, 0], fR: [0, -.12, 0, -7, 0] },
+    { t: .1, r: [-.03, 0, .82, 16, 0, 0], sp: [12, 0, 0], nk: [-14, 0, 0], aL: [26, 4, -34, 50], aR: [18, 4, -34, 40] },
+    { t: .16, r: [0, 0, .99, 3, 0, 0], sp: [0, 0, 0], nk: [-4, 0, 0], aL: [70, 10, -34, 100], aR: [26, 4, -34, 50], fL: [.02, .11, .03, 7, 40], fR: [0, -.11, .03, -7, 40] },
+    { t: .3, r: [0, 0, 1, -2, 0, -10], sp: [-4, 0, -8], nk: [14, 0, -38], aL: [100, 14, -44, 112], aR: [30, 4, -34, 56], fL: [-.05, .1, .06, 7, 50], fR: [.02, -.1, .03, -7, 44] },
+    { t: .5, r: [0, 0, 1, 0, 0, -8], nk: [10, 0, -30], aL: [90, 14, -40, 104], aR: [30, 8, -30, 50], fL: [.02, .13, .03, 7, 40], fR: [0, -.13, .03, -7, 40] },
+    { t: .62, r: [0, 0, .82, 16, 0, 0], sp: [10, 0, 0], nk: [-8, 0, 0], aL: [40, 22, -10, 60], aR: [30, 22, -10, 50], fL: [.04, .14, 0, 7, 0], fR: [0, -.14, 0, -7, 0] },
+    { t: 1, r: [0, 0, .93, 6, 0, 0], sp: [5, 0, 0], nk: [-4, 0, 0], aL: [8, 14, 0, 26], aR: [8, 14, 0, 26] }] },
+  // the end man: both arms up round his head, the head and the shoulders leaning away from the ball
+  wallduck: { dur: 1, keys: [
+    { t: 0, r: [0, 0, .95, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [22, 2, -34, 36], aR: [22, 2, -34, 36], fL: [.02, .12, 0, 7, 0], fR: [0, -.12, 0, -7, 0] },
+    { t: .1, r: [-.03, 0, .84, 14, 0, 0], sp: [12, 0, 0], nk: [-8, 0, 0], aL: [60, 20, -34, 90], aR: [60, 20, -34, 90] },
+    { t: .28, r: [0, .06, .97, 4, 8, 0], sp: [8, 16, 0], nk: [16, 26, 20], aL: [128, 26, -30, 124], aR: [134, 30, -30, 112], fL: [.02, .13, .03, 7, 36], fR: [0, -.12, .03, -7, 40] },
+    { t: .5, r: [0, .06, .97, 4, 8, 0], sp: [8, 16, 0], nk: [14, 24, 20], fL: [.02, .13, .03, 7, 30], fR: [0, -.12, .03, -7, 30] },
+    { t: .64, r: [0, .02, .83, 15, 2, 0], sp: [12, 4, 0], nk: [0, 4, 0], aL: [70, 26, -20, 80], aR: [70, 26, -20, 80], fL: [.04, .14, 0, 7, 0], fR: [0, -.14, 0, -7, 0] },
+    { t: 1, r: [0, 0, .93, 6, 0, 0], sp: [5, 0, 0], nk: [-4, 0, 0], aL: [8, 14, 0, 26], aR: [8, 14, 0, 26] }] },
   // he sits down on the bench: thighs level, shins upright, a little forward
   sit: { dur: 1.2, keys: [
     { t: 0, r: [0, 0, .95, 3, 0, 0], sp: [3, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [.05, .12, 0, 7, 0], fR: [.05, -.12, 0, -7, 0] },
@@ -847,7 +864,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
