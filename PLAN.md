@@ -3475,3 +3475,47 @@ yesterday: how I want the attackers to turn the ball round their feet when the p
 
 **D) The full-back who goes forward** (short clip with captions): takes the ball, second touch wide to the winger, **and runs at once into the space inside**, past the man who was watching him. Two against one, he gets it back, low ball to a mate in the box.
 - Together with the winger of 5c: **give and go.** After a pass he does not stop to look. By stance, by energy, and only if somebody covers behind him. For 4 (the midfielders) and the attack.
+
+### 5e. The wall at a free kick (the user, 2026-12-25; six clips, nothing built)
+The user could not find a clip where the ball hits the wall («they all know how to take free kicks»). True for these six: in none does it touch a man. In one it passes just over the end man's head. **No such clip is needed:** what a hard ball does to a man is already in 5 and 5b (face, chest, leg).
+What was missing, and these clips show, is **how the wall behaves**.
+
+**What they do** (eleven walls or so; the clearest at normal speed, 12 pictures a second; 0 = the strike):
+
+| Time | The men of the wall |
+|---|---|
+| waiting | shoulder to shoulder, hands crossed low in front, eyes on the ball, small shifts of weight |
+| −.1 | knees bend, **not all together** |
+| +.1 to +.2 | those who jump leave the ground, one after the other, ~.1 s apart |
+| +.3 | the ball is at the wall, they are at the top; an arm goes across the face, the head turns away or ducks |
+| +.5 to +.6 | they land, and **everybody has turned to see where it went** |
+
+- **They do not all jump.** Of five, three or four; the others stay down or only stretch up. One jumps too early and is already coming down. In a kick from far and wide, nobody jumped. In the famous bending one the four stood still.
+- **The end man**, nearest to the ball's path, lifts his arms to protect the head and leans away. That is how the ball gets past him.
+- **One man apart** stands a couple of metres to the side of the wall, legs open, in case it goes round (two clips).
+- **The kicker's mates** stand in or beside the wall and pull away at the kick, with a defender holding them.
+- The keeper stands on the side the wall does not cover and moves late, ~.3–.5 s after the strike.
+- No wall at all from ~35–40 m.
+
+**Ours today (read in the code, not measured):**
+- 2–5 men by distance, 9.15 m, right side. **They stand like posts: the jump is never drawn.** `wallT` only changes how high they reach for 1 s, all the same and at once. So a ball can stop in the air above a standing man.
+- The reach for a block is higher only on «Δύσκολο»; for a header it is higher on every level.
+- The kick is worked out to clear 2.8 m (`WALLZ`), as if every man always jumped to the top.
+
+**To build:**
+1. A jump that is **seen**: crouch, up, land, each man with his own small delay (`no`-based, the same on replay). Who jumps: about 3 of 4 near the goal, fewer from far. How high: Άλμα and height. His reach follows the drawn body, not a timer.
+2. The poses: hands low while waiting; arm across the face when it comes at him; after it has passed, head and body turn to the ball.
+3. If it hits him: 5 and 5b as they are. Off the wall the ball usually comes back to the kicker's side, and he may hit it again.
+4. The gap **under** those who jumped: a low hard kick can go through, rarely (the spectacular 1 in 10). Needs a person who dares it (arrow at the lowest).
+5. One man apart at the side the curl comes from, when there are men to spare.
+- **Check:** 40 kicks from 22 m by an average taker: how many hit the wall, clear it, go in; then **watch**: does any ball bounce off empty air? Do they land before they run?
+
+### 5f. Three ways to strike a free kick (the same clips; the user: «these are a bit beside the point», it is the kicker's technique)
+Kept apart from the wall. All three kinds of strike exist already (`curler`, `trivela`, `knuckle`); this is what the clips add.
+- **The curler, six steps from a coach** (subtitles read whole): starts from the side, 4–5 steps back; the run goes **a little to the left first and then turns in**, like an S; the opposite arm swings round like a windmill *before* the foot is planted and stays high; standing foot at ~45° to the goal;
+  **the same run for both corners**, only the foot tells them apart (open = near his own side, closed and wrapped over the ball = the other, with dip); at the end the standing foot drags over the grass.
+  - For ours: the arm is in the clip already. Missing: the curved run-up and the drag. And a rule: the keeper must not learn the corner from the run-up.
+- **The bending one with the outside of the foot:** a very long run-up, struck hard with the outside of the left; the ball goes round the **outside** of the wall, starts clearly wide of the post and comes back late. The keeper hardly moves.
+  - For ours: `trivela` bends up to ~5 m by Φάλτσο. Leave the numbers. It should stay rare, a specialist's kick from 30 m or more.
+- **The one that wobbles** (slow motion, filmed from the side): the standing foot lands level with the ball, trunk upright over it, the leg stops low after the strike and he steps forward onto it. Our `knuckle` clip is the same.
+  - For ours: with a wall in the way and the arrow raised, `shotPlan` never picks this strike. From 25–30 m and a strong taker it should be possible: it goes up over the wall and drops late.
