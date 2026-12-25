@@ -3531,6 +3531,7 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - **Jokes the user laughed at, keep them:** «ποιος κερνάει παγωτό;», the man asleep in the seventh row. **His own, added:** «άντε, σφύρα το, να πάμε για κανένα καφέ» (level near the end, added time), «τι παλτό είναι αυτός; Πού έμαθε να παίζει μπάλα;» (a shot into the sky). This is the tone for new lines: how friends talk at a match, not official.
 - **After a great save:** «όλοι να τον κεράσουν καφέ» did not suit him; now «Ε, τώρα του χρωστάει κέρασμα όλη η ομάδα!».
 - **«Offside» sounded to him like «offshoot»:** the word was rushed, about half a second. All four lines (two Greek, two English) now open with it, on its own, and slower: .8–.9 s in the Greek ones. In the Greek script it is written «Offside», in Latin letters.
+- **Both sides are talked about (the user, 2026-12-25):** «when one says what a shot, right beside the post, the other should say they must close the space, so they do not give the opponent such chances». Φάνης now has 54 answers from the other team's side (41 in English): the defence after a chance, the beaten man after a dribble, the one who lost the ball after a steal, the loser at the end. New moments should get both.
 - New moments `rain`, `snow`, `sun`: in the run of play, at most every 45 s.
 - The Greek clips are heard back by the transcriber and compared by their consonants only. Nobody has listened to them all.
 
