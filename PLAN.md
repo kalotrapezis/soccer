@@ -3612,3 +3612,14 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 - The ball hits a man **where he is drawn**: chest, face, off the top of the head; it can pass under a man in the air, or through the little window over the shoulder of the one who ducks. Code: `wallUp`, `wallStep`, `wallTouch`, `wallZ`, `inWall`; clips `wall`, `wallduck`; check in testV4c.
 - Numbers from 22 m, average taker: the computer's kicks that hit the wall 2 → 17 of 120, goals 2 → 2; chest or head high at a man stopped 4 → 72 of 80; low hard ones under the wall 12 of 120. For this a kick is reckoned to clear 2.6 m (it was 2.8), a weak taker sometimes lower.
 - Left: a ball landing on the roof from outside does not move the net; the knees bend just after the strike, not .1 s before; the kicker's mates do not stand in the wall; the wall is held .6–.8 s, so a rebound near it is a little freer.
+
+### Professional midfielders, as built (2026-12-25; 4, the give and go of 5d, mates opening up)
+
+- Nothing new to press. **Give and go:** after a ground pass the passer runs on up to 2.4 s into the emptiest of five places ahead, never past the last man; Επιθετική αντίληψη, stance and energy decide, three of ours must be behind him. Not on Εύκολο, for either team (it gave the CPU more shots against a child).
+- **Half turned:** waiting for a pass with nobody within 5.5 m on that side, he opens his body to your arrow (no arrow, or the CPU: to their goal) and turns faster on the first touch. Κοντρόλ and Επιθετική αντίληψη. Not on a through ball: its length is as it was.
+- **Return ball and third man:** the CPU gives it at once, often first time, to a mate already running (3–5 a match). Not on Εύκολο.
+- The CPU's mates open up too, as yours do (`openUp`, `makeRoom`). A pass pressed early: its accuracy now goes by Κοντρόλ (it was a fixed .8).
+- Code: `giveGo`, `quickMan`, `openA`, `letsCome`, `seesK`; check in testRun.
+- Numbers: a mate within 5 m of the CPU's carrier 50 → 5 %; nobody free ahead 74 → 68 % (CPU), 53 → 48 % (yours); give-and-go runs 0 → 10–15 per team per match; your passes that arrive, 24 matches, 59 → 60 %; Εύκολο: the child wins 65 → 70 of 96; Μέτριο, simple player: .23–.98 → .25–1.15.
+- **Known:** the CPU's arriving passes are now 43 / 35 / 22 % forward / square / back (wanted 30–40 / 40–50 / 10–20; it was 31 / 50 / 19), so testV5g fails on that line. The mates no longer stand beside the carrier for the short square ball. `quickMan` .35 → .1 and FWD .38 → .28 change nothing; .65 → .5 and `BACK` .75 → .4 brought it from 45 / 31 / 24. For the user to judge by playing: is the CPU too direct?
+- Left: no "slow, slow, quick"; the block does not move up with each pass; with the arrow let go he opens his body but takes no touch by himself.
