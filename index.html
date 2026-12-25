@@ -66,7 +66,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 .scr button s{color:#f99}
 .scr button u{display:block;height:.28em;margin-top:.12em;background:linear-gradient(90deg,#3c3 var(--f),#444 var(--f))}
 .scr button.picked{background:#9a6c00}.scr .pv{color:#ffe14d;font-weight:bold}
-#plan{justify-content:flex-start;gap:.2em;padding:.25em .35em}#plan:has(.bk){padding-top:2.6em}#plan .bk{top:.3em;left:.35em}
+#plan{justify-content:flex-start;gap:.2em;padding:.25em .35em}#plan:has(.bk){padding-top:2.6em}#plan button.bk{top:.3em;left:.35em}
 body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .pv3{display:grid;grid-template-columns:1fr 1fr;gap:.35em;width:100%;flex:1;min-height:0}
 .half{display:flex;flex-direction:column;gap:.2em;min-height:0;background:rgba(0,0,0,.3);border-radius:.3em;padding:.25em .3em;font-size:.7em}.half.ro{background:rgba(30,10,10,.35)}
@@ -97,7 +97,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .mc svg{width:2.9em;height:2.9em;flex:none;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.7))}.mc small{display:block;font-weight:normal;font-size:.72em;color:#cfe3d2}.big .mc span{font-size:1.6em}
 .scr .mc.s{background:linear-gradient(#2c5237,#1a3322)}.mc.s span{top:0;padding:.3em .5em;background:none;font-size:1.08em}.mc.s svg{width:2.6em;height:2.6em}.mc:hover{border-color:#fff}
 .tlist{display:flex;flex-direction:column;gap:.45em}
-.scr .bk{position:absolute;left:1em;top:.8em;display:flex;align-items:center;gap:.3em;padding:.25em .9em .25em .45em;font-size:1.05em;font-weight:bold;border-radius:2em;z-index:3}.scr .bk svg{width:1.6em;height:1.6em;flex:none}
+.scr button.bk{position:absolute;left:1em;top:.8em;display:flex;align-items:center;gap:.3em;padding:.25em .9em .25em .45em;font-size:1.05em;font-weight:bold;border-radius:2em;z-index:3}.scr .bk svg{width:1.6em;height:1.6em;flex:none}
 .hgrid{display:grid;grid-template-columns:repeat(3,13.5em);grid-auto-rows:8.2em;gap:.7em}.hgrid.two{grid-template-columns:repeat(2,13.5em)}.scr .hgrid .mc.s span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;box-sizing:border-box;font-size:1.15em;gap:.15em}.scr .hgrid .mc.s svg{width:3.6em;height:3.6em}.hgrid small{display:block;font-weight:normal;font-size:.72em;opacity:.85}.scr .hgrid .mc.on{border-color:#ffe14d}
 .dgrid{display:grid;grid-template-columns:repeat(4,12.4em);grid-auto-rows:5.2em;gap:.5em}.scr .dgrid .mc.s span{font-size:.98em}
 .scr .tb{width:11em;font-size:1.35em;padding:.3em}
@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261225p';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261225q';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -6221,6 +6221,10 @@ function testScenes(seed,out,fails){
    const n=t.players.filter(q=>!q.off).length,on=t.players.some(q=>!q.off&&q.m===m);r.push('τραυματισμός με '+left+' αλλαγές: σκηνή '+(seen?'ναι':'ΟΧΙ')+' '+(k/60).toFixed(1)+' s, μένουν '+n);F(seen&&!on&&n===(left?NP:NP-1)&&k<620&&G.all.every(q=>!q.gone&&!q.cel)&&!!G.restart,'τραυματισμός ('+left+' αλλαγές): σκηνή '+seen+', '+n+' παίκτες, μέσα ακόμα '+on);
    for(let i=0;i<900&&G.restart;i++)simStep(1/60);F(!G.restart,'μετά τον τραυματισμό δεν συνεχίζεται το παιχνίδι')}
   const e=STADIUMS.map((S,i)=>[0,1,2].map(tm=>roofEdge(envOf({stadium:i,time:tm,weather:0},0,seed))-PT));F(e.every((q,i)=>STADIUMS[i].roof?q[0]>20&&q[0]<160&&q[1]>20&&q[2]<0:q.every(z=>z<0)),'η σκιά της στέγης δεν πέφτει σωστά: '+JSON.stringify(e));
+  {const bad=[],P0=PREP,see=(n,go)=>{go();const el=UI.cur.el,all=()=>[...el.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.classList.contains('card')),B=all();if(!B.length||!el.querySelector('.bk'))bad.push(n+': χωρίς κουμπιά');   // a button that gets the focus stays where it is: «Πίσω» ran from under the mouse, the click was lost (the user, 2026-12-25)
+    const pos=()=>all().map(b=>{const q=b.getBoundingClientRect();return [q.left,q.top]});document.activeElement.blur();const p0=pos();for(let i=0;i<B.length;i++){const b=all()[i];b.focus({preventScroll:true});const q=pos()[i];if(!q||hyp(q[0]-p0[i][0],q[1]-p0[i][1])>1)bad.push(n+': '+b.textContent.trim().slice(0,20))}nb+=B.length};let nb=0;
+   PREP=teamState(OPT.team);see('φιλικός',()=>show(menuScr));see('ομάδα',()=>openPlan(null,menuScr));see('ρυθμίσεις',()=>openOpts(menuScr));see('πλευρές',()=>openSides(menuScr));see('προπόνηση',()=>show(pracScr));show(null);PREP=P0;
+   r.push('κουμπιά που μένουν στη θέση τους με την επιλογή: '+(nb-bad.length)+'/'+nb);F(!bad.length,'κουμπί που φεύγει από τη θέση του όταν επιλέγεται: '+bad.slice(0,8).join(', '))}
   F(ADS.every(a=>a.length>9&&a.every(x=>x.length<37))&&ADS[0].length===ADS[1].length,'οι διαφημίσεις δεν χωράνε στην πινακίδα');mode='menu';r.forEach(l=>out.push('    '+l))}
 function testShots(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},r=[];
