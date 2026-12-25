@@ -3004,7 +3004,7 @@ function shotQual(p,ang,bp){
   if(vr>60)pw*=1.1;else if(v<20)pw*=.95;if(p.sprint&&v>185)acc*=.85;   // running onto it / standing / flat out
   acc*=df<=35?1:df<=90?.75:df<150?.5:.25;
   const nd=Math.min(...opp(p.team).players.filter(q=>!q.gk&&!q.off&&!(q.stun>.5)).map(q=>dist(q,p)));   // a man lying on the ground does not press him
-  const jl=jolted(p)>0;if(jl);else if(nd<20){acc*=.6;pw*=.85}else if(nd<40)acc*=.8;   // knocked just now: jolt() says where it goes
+  const jl=jolted(p)>0;if(jl);else if(nd<20){acc*=.8;pw*=.92}else if(nd<40)acc*=.92;   // knocked just now: jolt() says where it goes. A man near costs less by himself than before (.6 and .8): the rest now comes from the knock
   {const gx=goalX(p.team),a1=Math.atan2(CY-GH-b.y,gx-b.x),a2=Math.atan2(CY+GH-b.y,gx-b.x),vis=Math.abs(angD(a1,a2));acc*=clamp(vis/(28*DEG),.2,1)}   // a tight angle: less of the goal to aim at
   acc*=(p.bal<.7&&!jl?p.bal+.3:1)*(.8+.2*p.energy)*(p.team.human==null?LV.acc[G.level]*(G.level===1?1.35:1):1);   // v5: the CPU's finishing on «Μέτριο» a little sharper (the scramble goals went with the flow fix)
   return {pw:pw*(.9+.2*p.a.str)*(p.wk?WF_POW[p.a.wfa-1]:1),acc:clamp((p.dead?p.a[p.dead]:p.a.fin)*(p.wk?WF_ACC[p.a.wfa-1]:1)*acc,.03,1),turn:df};
