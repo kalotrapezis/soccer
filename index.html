@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261224a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261225a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -5307,7 +5307,7 @@ function showMenu(){
 let tbtn=null;const TB={},TL={key:null,t:0};
 if(!TEST&&window.TouchControls&&TouchControls.isTouch){
   TouchControls.requireLandscape();
-  joy=TouchControls.joystick({anchorTo:cv,corner:'bl',size:150});
+  joy=TouchControls.joystick({anchorTo:cv,corner:'bl',size:150,float:cv});
   tbtn=TouchControls.group();
   // [button, colour, centre from the bottom right corner x, y, diameter], in sizes of the pass button: the pad's diamond (pass below, shot left, cross right, through above), the bigger the more it is used
   const u=clamp(Math.min(innerWidth,innerHeight)*.155,76,132);

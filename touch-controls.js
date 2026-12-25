@@ -54,7 +54,7 @@
     var topCorner = (corner === 'tl' || corner === 'tr');
     function place() {
       var r = ref.getBoundingClientRect();
-      if (!r.width) return;
+      if (!r.width || (o.busy && o.busy())) return;
       var vw = window.innerWidth, vh = window.innerHeight, M = 6;
       // centerY vertically centers the control on the reference (read live so it
       // can be toggled per game mode); otherwise pin to the top or bottom edge.
@@ -260,7 +260,10 @@
   /* Analog joystick. A visible base with a knob the thumb drags; the knob is
      capped to the base radius. value() returns a {x,y} vector in [-1,1] that
      the game reads each frame (so the finger stays on the stick, never over
-     the player). Anchor it to the game canvas via opts.anchorTo. */
+     the player). Anchor it to the game canvas via opts.anchorTo.
+     opts.float: the element (the canvas) on whose left half the stick appears
+     under the finger, wherever it lands; until the first touch it shows faintly
+     in its corner, then only while a finger is down. */
   function joystick(o) {
     o = o || {};
     var R = o.size || 170, KR = o.knobSize || Math.round(R * 0.46), maxR = (R - KR) / 2;
@@ -286,23 +289,40 @@
     ks.pointerEvents = 'none';
     base.appendChild(knob);
     document.body.appendChild(base);
-    var anchorOpts = { anchorTo: o.anchorTo, corner: o.corner || 'bl', insetX: o.insetX, insetY: o.insetY, edgeX: o.edgeX, centerY: o.centerY };
+    var anchorOpts = { anchorTo: o.anchorTo, corner: o.corner || 'bl', insetX: o.insetX, insetY: o.insetY, edgeX: o.edgeX, centerY: o.centerY,
+      busy: function () { return o.float && id != null; } };   // a resize must not pull it from under the finger
     var place = o.anchorTo ? anchorTo(base, R, R, anchorOpts) : null;
 
-    var vec = { x: 0, y: 0 }, id = null;
+    var vec = { x: 0, y: 0 }, id = null, on = false, used = false, src = o.float || base;
+    if (o.float) { bs.pointerEvents = 'none'; bs.opacity = '0.5'; src.style.touchAction = 'none'; }
+    function moveBase(dx, dy) {
+      var r = base.getBoundingClientRect();
+      bs.left = (r.left + dx) + 'px'; bs.top = (r.top + dy) + 'px'; bs.right = bs.bottom = 'auto';
+    }
     function setKnob(dx, dy) { knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
     function track(cx, cy) {
       var r = base.getBoundingClientRect();
       var dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
       var d = Math.hypot(dx, dy);
-      if (d > maxR && d > 0) { dx = dx / d * maxR; dy = dy / d * maxR; }
+      if (d > maxR && d > 0) {
+        var ox = dx, oy = dy; dx = dx / d * maxR; dy = dy / d * maxR;
+        if (o.float) moveBase(ox - dx, oy - dy);   // it follows the finger, so turning back answers at once
+      }
       setKnob(dx, dy);
       vec.x = dx / maxR; vec.y = dy / maxR;
     }
-    base.addEventListener('touchstart', function (e) {
-      e.preventDefault(); var t = e.changedTouches[0]; id = t.identifier; track(t.clientX, t.clientY);
+    src.addEventListener('touchstart', function (e) {
+      e.preventDefault(); var t = e.changedTouches[0];
+      if (o.float) {
+        var c = src.getBoundingClientRect();
+        if (!on || t.clientX > c.left + c.width / 2) return;
+        for (var i = 0; i < e.touches.length; i++) if (e.touches[i].identifier === id && t.identifier !== id) return;   // one finger steers
+        used = true; bs.display = 'block'; bs.opacity = '1';
+        var r = base.getBoundingClientRect(); moveBase(t.clientX - r.left - r.width / 2, t.clientY - r.top - r.height / 2);
+      }
+      id = t.identifier; track(t.clientX, t.clientY);
     }, { passive: false });
-    base.addEventListener('touchmove', function (e) {
+    src.addEventListener('touchmove', function (e) {
       e.preventDefault();
       for (var i = 0; i < e.changedTouches.length; i++) {
         var t = e.changedTouches[i]; if (t.identifier === id) { track(t.clientX, t.clientY); break; }
@@ -311,11 +331,11 @@
     function release(e) {
       e.preventDefault();
       for (var i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === id) { id = null; vec.x = vec.y = 0; setKnob(0, 0); break; }
+        if (e.changedTouches[i].identifier === id) { id = null; vec.x = vec.y = 0; setKnob(0, 0); if (o.float) bs.display = 'none'; break; }
       }
     }
-    base.addEventListener('touchend', release, { passive: false });
-    base.addEventListener('touchcancel', release, { passive: false });
+    src.addEventListener('touchend', release, { passive: false });
+    src.addEventListener('touchcancel', release, { passive: false });
 
     return {
       el: base,
@@ -326,8 +346,8 @@
         return { x: vec.x * f, y: vec.y * f };
       },
       setCenterY: function (b) { anchorOpts.centerY = b; if (place && base.style.display !== 'none') place(); },
-      show: function () { if (isTouch) { base.style.display = 'block'; if (place) place(); } },
-      hide: function () { base.style.display = 'none'; id = null; vec.x = vec.y = 0; setKnob(0, 0); }
+      show: function () { on = true; if (isTouch && !(o.float && used)) { base.style.display = 'block'; if (place) place(); } },
+      hide: function () { on = false; base.style.display = 'none'; id = null; vec.x = vec.y = 0; setKnob(0, 0); }
     };
   }
 

@@ -3231,4 +3231,6 @@ With the run key only held (no knock) he keeps it in all 160 tries, whatever the
 - **Now:** pass 120 px on his tablet, shot 111, cross and through 91, run 89, high ball / change of man 84 (on a phone 76 to 53). Same places as the pad's four
   buttons: pass below, shot left, cross right, through above. Through yellow, high blue, run orange. The symbol follows what the button does now
   (defending: press, second man, tackle, keeper out, change); a button that does nothing is faded and empty. Drawn in `TBICON`, sizes at the touch set-up.
-- Seen in pictures at tablet and phone size; not tried with fingers. The stick on the left is still 150 px.
+- Seen in pictures at tablet and phone size; not tried with fingers.
+- **The stick appears under the finger** (the user, the same day: «όπου πατήσω το δάχτυλο»): anywhere on the left half of the pitch. It follows a finger that goes past
+  its edge, so turning back answers at once, and goes away when the finger lifts. Until the first touch it shows faintly in its old corner. `float` in `touch-controls.js`.
