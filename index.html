@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261225c';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261225d';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -509,7 +509,7 @@ const EN={
 "Χωρίς όριο":"No limit",
 "Αυτόματες αλλαγές":"Auto subs",
 "Αυτόματη αλλαγή παίκτη":"Auto player switch",
-"Ήχος":"Sound","Αγώνας":"Match","Γλώσσα":"Language","Ρυθμίσεις αγώνα":"Match settings","Ήχοι":"Sound effects","Σχολιασμός":"Commentary","Γλώσσα σχολιασμού":"Commentary language",
+"Ήχος":"Sound","Αγώνας":"Match","Γλώσσα":"Language","Ρυθμίσεις αγώνα":"Match settings","Ήχοι":"Sound effects","Κόσμος":"Crowd","Σχολιασμός":"Commentary","Γλώσσα σχολιασμού":"Commentary language",
 "Κοντινά πλάνα":"Close-ups",
 "Επαναλήψεις":"Replays",
 "Μόνο γκολ":"Goals only",
@@ -906,13 +906,34 @@ const SFX={kick:a=>{beep(150-35*a,.08+.06*a,'sine',.12+.3*a,45);noise(.03+.04*a,
   boo:()=>{voices('u',.95,1.8,.3,.95,.82);for(let i=0;i<3;i++)beep(1900+400*Math.random(),.5,'sine',.012,2500+300*Math.random(),.15+.25*i)},
   post:()=>{[[318,.5,.1],[612,1.3,.16],[866,.9,.07],[1407,.9,.11],[2390,.5,.06],[3710,.25,.035]].forEach(([f,d,v])=>{const A=audio();if(!A)return;SND_N++;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(fxOut());o.start(t);o.stop(t+d)});beep(190,.09,'sine',.3,90);noise(.025,3200,.8,.22);SFX.near()}};   // a metal tube rings: tones that are not in tune with each other, the high ones die first
 function sfx(n,a){if(TEST?!SFX[n]:mode==='match'&&OPT.sound===0)SFX[n](a??.5)}   // silent in the tests, but a name that does not exist fails there too
-// the stand during play: no noise in the background (the user, 2026-12-24: filtered noise sounded like wind, many voices like flies), only moments
+// how hot the stand is, 0 … 1: how near the goal the ball is, less when the defenders have it
+function standHeat(){const b=G.ball,o=b.owner;if(G.phase==='goal')return 1;if(G.phase!=='play')return G.phase==='pens'?.45:.15;
+  return clamp(1-hyp((b.x>CX?R:L)-b.x,CY-b.y)/700,0,1)*(o&&goalX(o.team)!==(b.x>CX?R:L)?.3:1)}
+// the hum of the stand under the whole match (the user, 2026-12-25): real recordings, never a made-up noise (wind, flies). The calm one always, the loud one with the heat.
+// Each plays twice, half a loop apart, left and right: wide, and nobody notices the loop come round
+// shortcut: opened as a file (file://) the browser does not hand over the clips and there is no hum, put them in a script if that is ever needed
+let STAND=null,STAND_B=null;
+function standStop(){if(!STAND)return;const s=STAND,t=s.out.context.currentTime;STAND=null;s.out.gain.setTargetAtTime(0,t,.2);s.src.forEach(o=>o.stop(t+1.5))}
+function standStep(el){
+  if(TEST||!AC||AC.state!=='running')return;
+  if(!(mode==='match'&&G&&G.ball&&!G.practice&&OPT.stand===0&&OPT.vstand>0&&!document.hidden))return standStop();
+  if(!STAND_B){STAND_B=[];Promise.all(['calm','loud'].map(n=>fetch('voice/stand-'+n+'.ogg').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)))).then(b=>STAND_B=b,()=>{})}
+  if(!STAND_B.length)return;
+  if(!STAND){const out=AC.createGain(),src=[];out.gain.value=0;out.connect(AC.destination);
+    STAND={out,src,h:0,v:0,g:STAND_B.map(b=>{const g=AC.createGain(),at=Math.random()*b.duration;g.gain.value=0;g.connect(out);
+      for(const k of [0,1]){const o=AC.createBufferSource(),p=AC.createStereoPanner();o.buffer=b;o.loop=true;p.pan.value=k?.8:-.8;o.connect(p);p.connect(g);o.start(0,(at+k*b.duration/2)%b.duration);src.push(o)}return g})}}
+  const s=STAND,h=standHeat(),v=(OPT.vstand/100)**1.5*(G.paused?.35:1)*(typeof Comm!=='undefined'&&Comm.cur?.72:1);   // a step back while the commentators talk
+  s.h+=(h-s.h)*Math.min(1,el/(h>s.h?.9:3.5));s.v+=(v-s.v)*Math.min(1,el/.35);
+  s.out.gain.value=s.v;s.g[0].gain.value=.5;s.g[1].gain.value=s.h**1.5;   // measured: calm −29 dB, hot −24, the commentators −18
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)standStop()});   // no frames in a hidden tab
+// the moments of the stand
 function crowdBed(){
   if(TEST||!AC||AC.state!=='running')return;
   if(!(mode==='match'&&OPT.sound===0&&G&&G.phase!=='end'&&G.ball)){BED=null;return}
-  const t=AC.currentTime,b=G.ball,o=b.owner;BED=BED||{cl:t+15};if(G.phase!=='play'||G.paused||typeof REP!=='undefined'&&REP)return;
-  const x=clamp(1-hyp((b.x>CX?R:L)-b.x,CY-b.y)/700,0,1)*(o&&goalX(o.team)!==(b.x>CX?R:L)?.3:1);
-  if(x>.8&&!BED.rose){BED.rose=true;SFX.rise()}else if(x<.3)BED.rose=false;   // once an attack, as it reaches the box
+  const t=AC.currentTime;BED=BED||{cl:t+15};if(G.phase!=='play'||G.paused||typeof REP!=='undefined'&&REP)return;
+  const x=standHeat();
+  if(x>.8&&!BED.rose){BED.rose=true;if(!STAND)SFX.rise()}else if(x<.3)BED.rose=false;   // once an attack, as it reaches the box
   if(t>BED.cl){BED.cl=t+28+Math.random()*25;for(let k=0;k<3;k++)[0,.45,.9,1.13,1.35].forEach(q=>claps(.035,q+k*1.9))}   // now and then the stand claps a rhythm
 }
 
@@ -4471,23 +4492,23 @@ function logSave(){   // download it (a Blob: no server needed) and keep the las
 // [key, label, values, locked during a match]
 const OPTS=[['level','Δυσκολία',LEVELS,1],['mins','Διάρκεια',MINS.map(m=>m+' λεπτά'),1],['cam','Κάμερα',CAMS.map(c=>c.n),0],
   ['rules','Κανόνες',RULES,1],['offside','Οφσάιντ',['Ναι','Όχι'],1],['cards','Κάρτες',['Ναι','Όχι'],1],['subs','Αλλαγές',['3 αλλαγές','Χωρίς όριο'],1],
-  ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχοι',['Ναι','Όχι'],0],['comm','Σχολιασμός',['Ναι','Όχι'],0],['clang','Γλώσσα σχολιασμού',['Ελληνικά','English'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],['replay','Επαναλήψεις',['Ναι','Μόνο γκολ','Όχι'],0],
+  ['auto','Αυτόματες αλλαγές',['Όχι','Ναι'],0],['autoSwitch','Αυτόματη αλλαγή παίκτη',['Ναι','Όχι'],0],['sound','Ήχοι',['Ναι','Όχι'],0],['stand','Κόσμος',['Ναι','Όχι'],0],['comm','Σχολιασμός',['Ναι','Όχι'],0],['clang','Γλώσσα σχολιασμού',['Ελληνικά','English'],0],['closeups','Κοντινά πλάνα',['Ναι','Όχι'],0],['replay','Επαναλήψεις',['Ναι','Μόνο γκολ','Όχι'],0],
   ['res','Ανάλυση',['Αυτόματη','Υψηλή','Μέση','Χαμηλή'],0],['aspect','Αναλογία',['Γέμισμα','16:9','4:3'],0],
   ['stadium','Γήπεδο',['Της έδρας'].concat(STADIUMS.map(s=>s.n)),1],['weather','Καιρός',WEATHERS.concat('Τυχαίος'),1],['time','Ώρα',TIMES,1],['log','Καταγραφή παιχνιδιού',['Όχι','Ναι'],1],['lang','Γλώσσα / Language',['Ελληνικά','English'],0]];
 const ENV_O=['stadium','weather','time'];   // also on the friendly page, before the kick-off
 const envOpts=()=>({stadium:OPT.stadium?OPT.stadium-1:null,weather:OPT.weather,time:OPT.time});   // «Της έδρας»: the left team's ground
-const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,comm:0,clang:0,vfx:100,vcomm:100,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,lg:0,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
+const OPT_DEF={lang:0,level:1,mins:0,cam:0,subs:0,auto:0,assist:0,rules:0,offside:0,offLine:0,cards:0,kit:0,kitOpp:0,autoSwitch:0,sound:0,stand:0,comm:0,clang:0,vfx:100,vstand:100,vcomm:100,closeups:0,replay:0,res:1,gfx:0,aspect:0,zoom:CAMS[0].zoom,tilt:TILT,rpct:100,stadium:0,weather:0,time:0,team:0,opp:1,lg:0,log:/^(file:|https?:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(location.href)?1:0};   // the log: on for the developer's own copies
 let OPT={};
 function loadOpts(){
   const s=store.get('soccer-options-v1')||{};OPT=Object.assign({},OPT_DEF);
   for(const [k,,vals] of OPTS)if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<vals.length)OPT[k]=s[k];
-  LANG=OPT.lang===1?1:0;if(!Number.isInteger(s.clang))OPT.clang=LANG;   // never chosen: the commentary follows the game's language
+  LANG=OPT.lang===1?1:0;if(!Number.isInteger(s.stand))OPT.stand=OPT.sound;if(!Number.isInteger(s.clang))OPT.clang=LANG;   // never chosen: the commentary follows the game's language
   for(const k of ['team','opp'])if(Number.isInteger(s[k])&&s[k]>=0&&s[k]<TEAMS.length)OPT[k]=s[k];
   if(LG_N[s.lg])OPT.lg=s.lg;   // the league last chosen for a league or cup
   for(const k of ['kit','kitOpp'])if(s[k]===0||s[k]===1)OPT[k]=s[k];
   if(OPT.team===OPT.opp)OPT.opp=(OPT.team+1)%TEAMS.length;
   for(const [k,,a,b] of SLIDERS)OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?s[k]:k==='rpct'?[45,100,75,60][OPT.res]:k==='zoom'?CAMS[OPT.cam].zoom:TILT,a,b);   // options saved before the sliders: the preset's camera, the Ανάλυση level as a %
-  for(const k of ['vfx','vcomm'])OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?Math.round(s[k]/10)*10:100,0,100);   // the volume sliders
+  for(const k of ['vfx','vstand','vcomm'])OPT[k]=clamp(typeof s[k]==='number'&&isFinite(s[k])?Math.round(s[k]/10)*10:100,0,100);   // the volume sliders
   camSync();
   const tc=store.get('soccer-tactics-v1');TACS=tc&&typeof tc==='object'&&!Array.isArray(tc)?tc:{};
 }
@@ -4601,7 +4622,7 @@ function pickTeam(key,i){const o=key==='team'?'opp':'team';if(OPT[o]===i)OPT[o]=
 
 // «Ρυθμίσεις»: one row per setting, left/right or Enter changes it
 // «Ρυθμίσεις» (the user, 2026-12-23): first big cards, one per group, each with its drawing; a card opens its rows (left/right or Enter change a row)
-const OCAT={match:['level','mins','rules','offside','cards','subs','auto','autoSwitch','stadium','weather','time','log'],sound:['sound','comm','clang']};
+const OCAT={match:['level','mins','rules','offside','cards','subs','auto','autoSwitch','stadium','weather','time','log'],sound:['sound','stand','comm','clang']};
 const optScr={el:$('opts'),from:null,cat:null,
   render(){
     const lock=mode==='match',c=this.cat;
@@ -4630,7 +4651,7 @@ const optScr={el:$('opts'),from:null,cat:null,
     if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&id&&id.startsWith('o:')){changeOpt(id.slice(2),e.code==='ArrowLeft'?-1:1);return true}
     return false},
   back(){const c=this.cat;if(!c)return show(this.from);this.cat=null;rerender(this);const f=this.el.querySelector('[data-id="h:'+c+'"]');if(f)f.focus()}};   // a group: back to the cards, on the one it came from
-const VOL={sound:'vfx',comm:'vcomm'};   // the on/off option and its volume (the user, 2026-12-23: sliders and on/off for the effects and the commentary)
+const VOL={sound:'vfx',stand:'vstand',comm:'vcomm'};   // the on/off option and its volume (the user, 2026-12-23: sliders and on/off for the effects and the commentary)
 const volLab=k=>OPT[k]===0?OPT[VOL[k]]+' %':T('Όχι');
 function setVol(k,v,row){v=clamp(Math.round(v/10)*10,0,100);OPT[VOL[k]]=v;if(OPT[k]!==0&&v>0)OPT[k]=0;saveOpts();if(AC)fxOut();   // moving it up turns it on
   if(row){row.querySelector('u').style.setProperty('--f',v+'%');row.querySelector('b').textContent=volLab(k);const g=row.querySelector('.onoff');if(g)g.classList.toggle('on',OPT[k]===0);row.classList.toggle('off',OPT[k]!==0)}}
@@ -7676,6 +7697,9 @@ function testC(seed,out,fails){
      far+=hit;game.input()}
    r.push('σουτ από το δικό μας μισό με την μπάλα στον αέρα: '+far+'/60');F(!far,'σουτ στον αέρα από πάνω από 40 m')}
   {const l=OPT.lang,c=OPT.clang,sv=store.get('soccer-options-v1');changeOpt('lang',1);const a=OPT.clang===OPT.lang;changeOpt('clang',1);const b=OPT.clang!==OPT.lang;changeOpt('lang',1);const d=OPT.clang===OPT.lang&&OPT.lang===l;OPT.clang=c;store.set('soccer-options-v1',sv);F(a&&b&&d,'η γλώσσα του σχολιασμού δεν ακολουθεί τη γλώσσα του παιχνιδιού')}
+  // 12a: the stand: calm in the middle, hot at the box, hottest at a goal; whoever had the sounds off does not get the hum
+  {game.start({level:1,mins:3,seed,auto:true});const b=G.ball,at=(x,ph)=>{b.owner=null;b.x=x;b.y=CY;G.phase=ph;return standHeat()},mid=at(CX,'play'),box=at(R-40,'play'),goal=at(CX,'goal');F(mid<.3&&box>.8&&goal===1,'ο κόσμος δεν ακολουθεί το παιχνίδι: '+[mid,box,goal].map(v=>v.toFixed(2)));
+   const sv=store.get('soccer-options-v1'),o0=OPT;store.set('soccer-options-v1',{sound:1});loadOpts();const off=OPT.stand;store.set('soccer-options-v1',{sound:1,stand:0});loadOpts();const on=OPT.stand;store.set('soccer-options-v1',sv);loadOpts();Object.assign(OPT,o0);F(off===1&&on===0,'ο διακόπτης του κόσμου')}
   // 12: the commentary: they talk through a whole match, the clips of the index never overlap, every moment has its lines, and off is silent
   {const c0=OPT.comm,v0=OPT.vcomm,run=(sd,off)=>{OPT.comm=off;OPT.vcomm=100;const a=Comm.said.length;let k=0;game.start({level:2,mins:3,seed:sd,auto:true});mode='match';game.bot('runner');for(let i=0;i<60*400&&k<1200;i++){if(G.phase!=='end')simStep(1/60);else k++;coachStep(1/60);Comm.step(1/60)}game.bot(null);return Comm.said.slice(a)};
    const m0=mode,s=run(seed*71,0),q=run(seed*71,1);OPT.comm=c0;OPT.vcomm=v0;mode=m0;const keys=new Set(s.map(x=>x[1])),need=G.teams[0].score+G.teams[1].score?['goal','goalTheirs','goalLevel']:[...keys];
@@ -7696,6 +7720,7 @@ else{
   const frame=now=>{
     requestAnimationFrame(frame);   // first: a frame that fails must not stop the match
     const el=Math.min(.1,Math.max(0,(now-last)/1000)),w0=performance.now();last=now;
+    standStep(el);
     if(typeof Comm!=='undefined')Comm.step(el);   // the commentary goes on through replays and scenes
     if(mode==='match'&&!G.auto&&!G.paused)coachStep(el);
     if(REP){pollPad(el);repFrame(el);if(REP)return}   // the match waits

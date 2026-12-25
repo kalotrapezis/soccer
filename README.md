@@ -8,3 +8,5 @@
 Πλήκτρα (αλλάζουν από το «Πλήκτρα»): W A S D ή βελάκια · Q σπριντ (πέταγμα της μπάλας) / αλλαγή παίκτη · E πάσα / κυνήγι · F σουτ / διπλό κυνήγι · C σέντρα / τάκλιν · R πάσα στον χώρο / τερματοφύλακας · Space σπριντ χωρίς μπάλα · Shift δύναμη · V κάμερα · Esc παύση και ομάδα. Παίζεται και με χειριστήριο.
 
 Σχέδιο και μελλοντικά: [PLAN.md](PLAN.md). Έλεγχος: `./test.sh` (headless Chrome).
+
+Ο ήχος του κόσμου (`voice/stand-calm.ogg`, `voice/stand-loud.ogg`) είναι κομμάτια από δύο αληθινές ηχογραφήσεις του itmightgetloud στο Freesound, με άδεια CC0: [829456](https://freesound.org/people/itmightgetloud/sounds/829456/) (192–236″) και [829454](https://freesound.org/people/itmightgetloud/sounds/829454/) (285–321″).

@@ -3536,9 +3536,10 @@ Kept apart from the wall. All three kinds of strike exist already (`curler`, `tr
 «The match starts and it is silent. A real one has a hum. You made one and I did not like it, like mosquitoes. Could we take a ready sound that is open?»
 - **Why it is silent:** the continuous stand was taken out on 2026-12-24 at the user's word (synthetic, «flies»). Only moments are left. And the slider was squared: at 45 % the moments were at a fifth of their strength, under a commentator at full.
 - **Done now:** the slider has the commentary's curve (^1.5), and the stand's moments are louder. Loudest half second, at 100 %: near miss −23 → −18 dB, great save −22 → −18, an attack reaching the box −31 → −21. The goal was already at −18, as loud as the commentators.
-- **To do, waiting for the user's yes to download:** a real recording under the whole match, never a synthetic one again. Found on Freesound, all CC0 (no name needed, still worth writing in the README):
-  829454 general ambience, 6:12 · 829456 the stand rising and falling with the match, 4:04 · 868982 a quiet Norwegian ground, 1:30. The first two were made at one club's ground: listen for its name being sung and leave those parts out.
-- **How:** a loop of ~60–90 s, ~0.5 MB, from the walk-out on; it rises as the ball nears a goal, drops at a stoppage, and steps down a little while the commentators talk, so the effects need not be turned down to hear them. Its own switch, so it can be turned off if it annoys.
+- **The hum is in (the user said yes, the same day):** two parts of real recordings by itmightgetloud on Freesound, CC0: `voice/stand-calm.ogg` (829456, 40 s) under the whole match, `voice/stand-loud.ogg` (829454, 32 s) on top as the ball nears a goal, full at a goal. 0.33 MB together. The transcriber made out no word in either, so no club's name is known to be in them; nobody has listened with that in mind.
+  - Each plays twice, half a loop apart, left and right. It steps back while the commentators talk, drops when the match is paused, and there is none in practice or in a hidden tab. The made-up «ooo» as an attack reaches the box plays only when the hum is off.
+  - «Ρυθμίσεις» → «Ήχος» → «Κόσμος»: its own switch and volume. Whoever had «Ήχοι» off does not get it.
+  - Measured at 100 %: calm −29 dB, hot −24, the commentators −18. If it annoys him again, lower it first, then ask.
 - **Livelier match, later:** real roars and gasps in place of the synthetic ones, a chant after a goal, whistles when the other side wastes time.
 
 ### The through ball needs too long a press to go far (the user, 2026-12-25, after a match; leave it for now)
