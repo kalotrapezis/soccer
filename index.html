@@ -2681,7 +2681,7 @@ function penResult(scored){
 }
 function penStep(dt){
   const g=G,pn=g.pen,b=g.ball,k=pn.kicker,gk=pn.keeper,kt=k.team;
-  pn.t+=dt;g.t+=dt;g.cheer=Math.max(0,g.cheer-dt);
+  pn.t+=dt;g.cheer=Math.max(0,g.cheer-dt);
   for(const p of g.all){p.wx=p.wy=0;p.noBall-=dt}
   if(pn.stage==='aim'){
     if(kt.human!=null){
@@ -3383,7 +3383,7 @@ function gkSee(p,lx,cy,L){
 function gkBeaten(p,z,d){
   const b=G.ball,shot=b.kind==='shot'||b.kind==null||b.kind==='clear';if(!shot||b.lastTeam===p.team&&b.kind!=null)return false;
   const need=p.need??d,at=need<18;
-  if(b.pen&&p.penDec&&G.t-p.penDec.t<1.5)return !p.penDec.save;
+  if((b.pen||G.phase==='pens')&&p.penDec&&G.t-p.penDec.t<1.5)return !p.penDec.save;
   if(p.svDec===false&&p.oneOut||need>stretch(p)+6)return true;
   return !b.chip&&(at?z>=(hyp(b.vx,b.vy)<460?43:37):z>=28)&&!(b.hi??(b.hi=rnd()<(at?.35+.45*p.a.dive:1-.55*(1.4-p.a.dive)*clamp(need/stretch(p),0,1))))}
 // each step, before he decides: where his hands (or a leg) go for the ball that is nearly there
@@ -3391,7 +3391,7 @@ function gkHands(p){
   const b=G.ball,h=p.hd,t=p.team;if(h&&h.hit!=null){if(G.t-h.hit<.5)return;p.hd=null}
   if(b.owner||b.net||G.phase!=='play'&&G.phase!=='pens'||p.feet||b.kind==='pass'&&b.lastTeam===t||p.stun>0&&!second(p)){p.hd=null;return}
   if(b.dshT>G.t-.22+.12*p.a.gref){if(h&&h.t<G.t-.05)p.hd=null;return}   // it has just come off somebody: his hands are still going to the old place
-  const go=p.diving&&G.t<p.dvC,x=go?p.dx:p.x,y=go?p.dy:p.y,q=p.sm?{x:b.x,y:b.y,z:b.z,t:Math.max(0,p.dvT+SMT-G.t),o:0,nx:0,ny:0}:gkPath(x,y,hpOf(p));
+  const go=p.diving&&G.t<p.dvC,x=go?p.dx:p.x,y=go?p.dy:p.y,q=p.sm?smAt(p,b)&&{x:b.x,y:b.y,z:b.z,t:Math.max(0,p.dvT+SMT-G.t),o:0,nx:0,ny:0}:gkPath(x,y,hpOf(p));
   if(!q||q.t>.32||Math.abs(q.o)>(p.diving?60:32)||q.z>66){if(!(h&&G.t-h.t<.12))p.hd=null;return}
   const px=p.x,py=p.y;p.x=x;p.y=y;let k=gkReach(p,q.x,q.y,q.z,1)||(q.z<9&&!p.diving?'leg':'hand');p.x=px;p.y=py;
   const bt=gkBeaten(p,q.z,Math.abs(q.o));if(k==='body')k='hand';if(!p.diving&&!p.sm&&!(p.stun>0)&&q.z<14&&(Math.abs(q.o)>11||q.v>430&&p.outT>0))k='leg';
@@ -3422,13 +3422,15 @@ function goDown(p,ow){
   const e=(rnd()+rnd()-1)*Math.max(8,SME[0]+SME[1]*(ow.a.dri-p.a.out)),dx=tx+ux*e,dy=ty+uy*e;
   Object.assign(p,{dx,dy,diveSpd:clamp(hyp(dx-p.x,dy-p.y)/(SMT-.1),40,300),dive:SMT+.04,dvC:G.t+SMT,diving:true,sm:{q:ow,ux,uy,ax,ay},lie:[ux,uy],dvT:G.t,pose:'smother',poseT:.8});ev('dive',t);return true}
 const hops=q=>q.hopE>G.t,leap=(q,T)=>{q.hopL=T;q.hopE=G.t+T};
+// a low ball inside the box his hands, his body and his legs make on the grass
+const smAt=(p,b)=>{const m=p.sm,dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.ax-dy*m.ay,r=5+7*p.a.hand;return b.z<=14&&f>=-8&&f<=SMH[1]+r&&s>=-17&&s<=SMH[0]+r&&(hyp(s-9,f-2)<=ARM+1||s<9&&f<11)};
 // is the ball where his hands are, or his body? hands: it is his, the arms close round it; his legs: it comes off them
 function smothered(p){
   const b=G.ball,m=p.sm,ow=b.owner,t=p.team;
   if(p.dive>SMT*.5||ow&&ow.team===t||b.net||b.z>14||p.hitT>G.t)return false;
-  const dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.ax-dy*m.ay,r=5+7*p.a.hand;
+  const dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.ax-dy*m.ay;
   if(f<-8){if(!m.out){m.out=true;ev('keeper-beaten',t)}return false}
-  if(f>SMH[1]+r||s<-17||s>SMH[0]+r||hyp(s-9,f-2)>ARM+1&&!(s<9&&f<11))return false;
+  if(!smAt(p,b))return false;
   const q=ow||m.q,v=hyp(b.vx,b.vy);loose();p.hitT=G.t+.4;atHand(p,b,{x:b.x,y:b.y,z:b.z,k:s<-4?'leg':'hand'});p.hd.n=2;
   if(q&&dist(q,p)<60&&q.stun<=0){if(hyp(q.vx,q.vy)>60&&!hops(q))leap(q,.42);q.stumT=Math.max(q.stumT,.8);q.noBall=.6}   // he cannot stop: over him and stumbling on; no foul, the keeper played the ball
   if(s>-7&&v<460){b.kind='shot';b.lastTeam=opp(t);b.saveKind='smother';Object.assign(p,{dive:0,diving:false,wx:0,wy:0});take(p);p.pose='smother';p.poseT=.7;p.stun=.9;return true}
