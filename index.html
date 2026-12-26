@@ -130,7 +130,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
 .pmsg{margin:0;color:#ffe14d;min-height:1.2em;font-size:.75em}
 .phint{margin:0;font-size:.62em;color:#cfe3d2;text-align:center}
 #ppage{padding:0}#ppage canvas{width:100%;height:100%;cursor:pointer;object-fit:contain}
-#injc{position:absolute;top:9%;left:1em;z-index:2;font-size:var(--fs);width:18em;background:#10231a;border:.12em solid #ffd400;border-radius:.5em;padding:.45em .6em;box-sizing:border-box;line-height:1.3}#injc[hidden]{display:none}#injc.r{left:auto;right:1em}
+#injc{position:absolute;top:9%;left:1em;z-index:2;font-size:var(--fs);width:22em;background:#10231a;border:.12em solid #ffd400;border-radius:.5em;padding:.45em .6em;box-sizing:border-box;line-height:1.3}#injc[hidden]{display:none}#injc.r{left:auto;right:1em}
 #injc p{margin:0 0 .3em;display:flex;align-items:center;gap:.4em}#injc svg{width:1.3em;height:1.3em;flex:none}#injc small{color:#cfe3d2;display:block;margin-top:.25em}
 #injc .o{display:flex;margin:.25em 0;border:.12em solid #7fae8a;border-radius:.4em;background:#1f4a30}#injc .o.on{background:#9a6c00;border-color:#ffe14d}#injc button{font:inherit;color:#fff;background:none;border:0;padding:.35em .5em;cursor:pointer}#injc .g{flex:1;text-align:left;font-weight:bold;white-space:nowrap;overflow:hidden}
 #injc u{display:block;height:.25em;background:#ffe14d;border-radius:.2em}
@@ -6927,7 +6927,7 @@ function runTest(){OPT.lang=LANG=0;   // the suite reads Greek, whatever the lan
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testLeagues,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testC,testGfx,testCam,testShots,testRun,testScenes].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testLeagues,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testC,testGfx,testCam,testShots,testRun,testScenes,testInjury].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
@@ -6947,7 +6947,7 @@ function testScenes(seed,out,fails){
    const put=l&&hyp(l.x-G.ball.x,l.y-G.ball.y);let bench=1e9;for(let i=0;i<3000&&G.leavers.includes(y);i++){boysOff(1/60);bench=Math.min(bench,hyp(y.x-CX+(y.x<CX?260:-260),y.y-PT+50))}
    r.push('άουτ: μεγαλύτερο βήμα της μπάλας '+jump.toFixed(0)+' px σε ένα καρέ, στημένη στα '+late.toFixed(1)+' s, το παιδί ως τον πάγκο '+bench.toFixed(0)+' px');
    F(out0&&wait===3,'η μπάλα που βγήκε χάνεται ή δεν περιμένουν τα άλλα παιδιά ('+wait+')');F(jump<14&&put<14,'η μπάλα του άουτ πηδά ('+jump.toFixed(0)+' px)');F(face<.5,'ο τερματοφύλακας δεν κοιτά το παιδί που του την πετά ('+face.toFixed(1)+')');F(late<5&&bench<60,'το παιδί δεν φτάνει στον πάγκο ('+bench.toFixed(0)+' px)')}
-  for(const left of [3,0]){nw({auto:true});const t=G.teams[0],v=t.players[8],m=v.m;t.human=null;t.subsLeft=left;Object.assign(v,{x:CX-300,y:CY});G.injP=v;startRestart('freekick',t,v.x,v.y);let k=0,seen=false;for(;k<900&&(k<3||G.scene);k++){simStep(1/60);seen=seen||!!G.scene&&G.scene.kind==='inj'}
+  for(const left of [3,0]){nw({auto:true});const t=G.teams[0],v=t.players[8],m=v.m;t.human=null;t.subsLeft=left;Object.assign(v,{x:CX-300,y:CY});G.injP=v;startRestart('freekick',t,v.x,v.y);let k=0,seen=false;for(;k<900&&(k<3||G.med);k++){simStep(1/60);seen=seen||!!G.scene&&G.scene.kind==='inj'}
    const n=t.players.filter(q=>!q.off).length,on=t.players.some(q=>!q.off&&q.m===m);r.push('τραυματισμός με '+left+' αλλαγές: σκηνή '+(seen?'ναι':'ΟΧΙ')+' '+(k/60).toFixed(1)+' s, μένουν '+n);F(seen&&!on&&n===(left?NP:NP-1)&&k<620&&G.all.every(q=>!q.gone&&!q.cel)&&!!G.restart,'τραυματισμός ('+left+' αλλαγές): σκηνή '+seen+', '+n+' παίκτες, μέσα ακόμα '+on);
    for(let i=0;i<900&&G.restart;i++)simStep(1/60);F(!G.restart,'μετά τον τραυματισμό δεν συνεχίζεται το παιχνίδι')}
   const e=STADIUMS.map((S,i)=>[0,1,2].map(tm=>roofEdge(envOf({stadium:i,time:tm,weather:0},0,seed))-PT));F(e.every((q,i)=>STADIUMS[i].roof?q[0]>20&&q[0]<160&&q[1]>20&&q[2]<0:q.every(z=>z<0)),'η σκιά της στέγης δεν πέφτει σωστά: '+JSON.stringify(e));
@@ -6956,6 +6956,22 @@ function testScenes(seed,out,fails){
    PREP=teamState(OPT.team);see('φιλικός',()=>show(menuScr));see('ομάδα',()=>openPlan(null,menuScr));see('ρυθμίσεις',()=>openOpts(menuScr));see('πλευρές',()=>openSides(menuScr));see('προπόνηση',()=>show(pracScr));show(null);PREP=P0;
    r.push('κουμπιά που μένουν στη θέση τους με την επιλογή: '+(nb-bad.length)+'/'+nb);F(!bad.length,'κουμπί που φεύγει από τη θέση του όταν επιλέγεται: '+bad.slice(0,8).join(', '))}
   F(ADS.every(a=>a.length>9&&a.every(x=>x.length<37))&&ADS[0].length===ADS[1].length,'οι διαφημίσεις δεν χωράνε στην πινακίδα');mode='menu';r.forEach(l=>out.push('    '+l))}
+// injuries: light and serious, the coach's card by real key presses, the restart that waits, the men on the pitch, the time that is added
+function testInjury(seed,out,fails){
+  const F=(c,msg)=>{if(!c)fails.push('τραυματισμός: '+msg)},key=c=>{for(const y of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(y,{code:c,key:c,bubbles:true,cancelable:true}))},on=t=>t.players.filter(p=>!p.off).length;
+  out.push('36. Τραυματισμοί: ελαφρύς, σοβαρός, η κάρτα του προπονητή');
+  const one=(kind,hum,left,keys,cu)=>{game.start({level:1,mins:3,seed,closeups:cu,auto:!hum});G.scene=null;G.phase='play';G.kickPending=null;G.walks=true;mode='match';show(null);
+    const t=G.teams[0],v=t.players[8],m=v.m,a0=G.added||0;if(!hum)t.human=null;t.subsLeft=left;Object.assign(v,{x:CX-300,y:CY+60});G.ball.owner=null;G.injP=v;G.injK=kind;G.injN=1;startRestart('freekick',t,v.x,v.y);
+    const r=G.restart,want=()=>G.ask&&G.ask.l.length?t.roster[G.ask.l[G.ask.i]].no:null;let no=null,early=false,k=0;for(;k<1500&&(G.med||k<5);k++){simStep(1/60);early=early||!!G.med&&G.restart!==r;if(k===100)for(const c of keys||[]){if(c==='Enter')no=want();key(c)}}
+    const o={t,v,m,no,s:k/60,men:on(t),lost:(G.added-a0)-(t.subsLeft<left?30:0),early,ask:!!G.ask};if(hum&&G.restart)setKick(.3,0);for(let i=0;i<60*(kind==='light'?100:6)&&on(t)<NP&&G.phase!=='end';i++){simStep(1/60);if(t.human!=null&&G.restart&&i%60===0)setKick(.3,0)}o.end=on(t);o.in=t.players.some(p=>!p.off&&p.m===m);return o};
+  const rows=[['υπολογιστής, σοβαρός','serious',0,3,null,NP,NP,false],['χωρίς αλλαγές, σοβαρός','serious',0,0,null,NP-1,NP-1,false],['χωρίς αλλαγές, ελαφρύς','light',0,0,null,NP-1,NP,true],
+    ['παιδί, σοβαρός, δεν διαλέγει','serious',1,3,null,NP-1,NP-1,false],['παιδί, ελαφρύς, δεν διαλέγει','light',1,3,null,NP-1,NP,true],
+    ['παιδί, σοβαρός, ► Enter','serious',1,3,['ArrowRight','Enter'],NP,NP,false],['παιδί, σοβαρός, ▼ Enter','serious',1,3,['ArrowDown','Enter'],NP-1,NP-1,false]];
+  for(const [n,kind,hum,left,keys,men,end,back] of rows)for(const cu of [false,true]){const o=one(kind,hum,left,keys,cu);out.push('    '+n+(cu?' (κοντινά)':'')+': στάση '+o.s.toFixed(1)+' s, μένουν '+o.men+', ύστερα '+o.end+', καθυστέρηση +'+o.lost.toFixed(0)+'″');
+    F(!o.early&&!o.ask&&o.s>5&&o.s<18,n+': η εκτέλεση δεν περιμένει ή κολλάει ('+o.s.toFixed(1)+' s)');F(o.men===men&&o.end===end&&o.in===back,n+': '+o.men+' και ύστερα '+o.end+' παίκτες, μέσα '+o.in);F(o.lost>40&&o.lost<130,n+': καθυστέρηση '+o.lost.toFixed(0)+'″');if(end===NP&&keys)F(o.no!=null&&o.v.m.no===o.no,n+': μπήκε άλλος από αυτόν που διάλεξε')}
+  // a key skips the picture, not the time; never in training or in a shoot-out
+  const a=one('serious',0,0,null,false).lost,b=one('serious',0,0,['Space'],false);F(Math.abs(a-b.lost)<1&&b.s<8,'με πλήκτρο χάνεται ο χρόνος ('+a.toFixed(0)+' / '+b.lost.toFixed(0)+', '+b.s.toFixed(1)+' s)');
+  game.start({level:1,mins:3,seed});G.walks=true;G.period=5;const v=G.teams[0].players[8];for(let i=0;i<300;i++)injRoll(v,'behind',30);F(!G.injP,'στα πέναλτι');mode='menu'}
 function testShots(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},r=[];
   out.push('32. Σουτ: η μπάρα, η ταχύτητα, το φάλτσο, το «κουνιστό», το κόκκινο, τα άουτ, το πόδι στη μπάλα');
