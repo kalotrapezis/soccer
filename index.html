@@ -3425,7 +3425,7 @@ function goDown(p,ow){
   Object.assign(p,{dx,dy,diveSpd:clamp(hyp(dx-p.x,dy-p.y)/(SMT-.1),40,300),dive:SMT+.04,dvC:G.t+SMT,diving:true,sm:{q:ow,ux,uy,ax,ay},lie:[ux,uy],dvT:G.t,pose:'smother',poseT:.8});ev('dive',t);return true}
 const hops=q=>q.hopE>G.t,leap=(q,T)=>{q.hopL=T;q.hopE=G.t+T};
 // a low ball his hands, his body or his legs are on, as they are drawn; a moment after he is down his arms close and he no longer gets one beyond his head
-const smAt=(p,b)=>{const m=p.sm,dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.ax-dy*m.ay,r=8+5*p.a.hand;return b.z<=14&&f>=-8&&s>=-17&&s<(G.t-p.dvT>SMT+.12?14:99)&&(hyp(s-9,f-2)<=r||s<9&&f<(s<-4?5:7))};
+const smAt=(p,b)=>{const m=p.sm,dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.ax-dy*m.ay,r=8+5*p.a.hand;return b.z<=14&&f>=-8&&s>=-17&&s<(G.t-p.dvT>SMT+.12?14:99)&&(hyp(s-9,f-2)<=r||s<9&&f<8.5+.45*Math.min(0,s+6))};
 // is the ball where his hands are, or his body? hands: it is his, the arms close round it; his legs: it comes off them
 function smothered(p){
   const b=G.ball,m=p.sm,ow=b.owner,t=p.team;
