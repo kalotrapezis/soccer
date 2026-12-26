@@ -3751,5 +3751,42 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - **The keeper:** the hands go to the place where the ball will pass, low or high, both when he can; a low ball near him with the leg. He reads the curl, better the better he is. After a deflection he can at most throw out an arm or a leg. He lands on the grass and gets up through a movement, never straight from flat to standing.
 - **A leg against a body** stops there, or trips him.
 - **Not the whole game again:** movement, tactics, tricks, passes' choices and commentary stay. What has to be tuned again is what the contacts decide: saves, blocks, interceptions, headers. The circles are bigger than the bodies, so with the rule there will be fewer of each; the balance the user likes is the measure (shots, goals and dribbles of version r, same seeds, before and after).
-- **Steps, each one published alone:** toe-poke and first touch; then the keeper's hands, side and landing; then headers, blocks and legs against bodies.
+- **Steps, each one published alone:** (1) toe-poke, first touch, chest and head; (2) the keeper's hands, side and landing; (3) headers, blocks and legs against bodies; (4) clashes, falls, the man on the grass (5 below).
 - **Test by seeing:** the same contact probe (every kind under .4 m) and frames at 25 a second of each kind.
+
+**5. Staged cases (the user: «run some isolated cases, like the training»; 2026-12-26, version r, nothing built).** 40 tries each, pictures looked at; for the man on the grass 35. The gap is from the drawn body to the ball's path in the picture where the ball changes way.
+
+*A ball into a man* (shot 27 m/s from 8 m; cross 19 m/s)
+| case | gap | what he does |
+|---|---|---|
+| shot, belly / chest height | .12–.17 m | good: bends over, holds his belly; a hit on the thigh has its own movement |
+| shot, face | .24 m | good: hands to his face, 16 of 40 go down |
+| shot, his back to it | .26 m | good |
+| shot, shin | .6 m | the ball turns back before it reaches the leg; 15 of 40 times he simply **has it at his feet**, from 26 m/s |
+| shot while he runs past | .7 m | the same, 8 of 40 keep it |
+| cross, chest or head height | **1.2–1.4 m** | the ball stops in the air more than a metre before him (19 → 1 m/s) and drops; the chest movement plays by itself |
+| cross, **his back turned** | **1.3 m** | the same: he «chests» a ball he cannot see |
+| cross from the side, belly height | .12 m | touches well, but the ball dies on him too |
+- So the movements for a hit are in and they are right; what is wrong is the moment. Where: `airTouch` (from z 30 px up, reach PR+7+13·air, nobody pressed: speed × .08 at once, whatever way he faces) and the low contact at PR+9.
+- **To do:** the ball goes on to the chest or the head and only then loses its pace; a cross at 19 m/s comes off the chest by 1–3 m, less for a fine Κοντρόλ; from behind it hits his back or his head like any other ball; a hard shot at the shin comes off it, he does not own it.
+
+*Man into man* (the ball 3.6 m away)
+| case | lost a step | fell |
+|---|---|---|
+| head-on, 3 / 6 / 8 / 10 m/s each | 0 / 6 / 8 / 20 of 40 | 0 |
+| 6 m/s into the side of a man standing | 7 (the runner) | 0 |
+| 8 m/s into a man standing, from the front | 11 (the runner) | 0 |
+| 8 m/s into the side of a runner | 4 | 0 |
+| 8 m/s into the back of a man at 4 m/s | 0 | 0 |
+- Nobody fell in 360 clashes. A bump never drops anybody (`unbalance`, `why==='bump'`); a charge needs 16 m/s between them, and then takes too little. In 21 minutes of computer matches there was 1 fall in open play.
+- Head-on at 8 m/s both stop dead in one picture (150 → 7 px/s), with the running legs still going, then slide round each other. The trunks never come nearer than .75 m: they stop before they touch, like two circles.
+- **To do:** the shoulders meet; by pace, weight, Ισορροπία, Δύναμη and the side of the blow: nothing, a step, one knee or a hand down, a fall. From behind he is thrown forward. A man standing who does not see it goes down more easily than the runner. First target: 1–3 falls from contact a match, no more; a foul only as today.
+
+*A man on the grass*
+- There is a jump (`hop`) and it looks right. At 5 m/s 20 of 35 jump, at 8 m/s 11 of 35; the rest run by or through. **Walking (2 m/s) nobody jumps: 35 of 35 put a foot on or in him.** Jumping, 10 of 20 still have a foot in him: the jump begins when they are already over him, and it knows only a circle of 1 m round his middle, not his legs or head.
+- Mates do exactly the same as opponents. Nobody trips over him at these speeds.
+- **A stamp has no consequence:** nothing in the code looks for it, no foul and no card. The user: «it is forbidden to step on him, normally it is a red». (By the laws: on purpose or with excessive force red, reckless yellow, an accident usually nothing.)
+- **To do:** he sees the man on the grass 1.5–2 m before, along his whole length; walking he goes round him or steps over, running he jumps in time, tired or pushed he may trip. The computer never stamps on purpose. A foot on an opponent: by accident he shows it (the man holds the place), a person who does a sliding or hard tackle on a man lying there: foul, yellow or red. This is one the big football games do not have.
+- A ball rolled at a man on the grass comes off him, 30 of 30: good.
+
+**Order:** chest and head of a cross go into step 1 (together with the toe-poke: the same fault), clashes and falls, the man on the grass and the stamp become step 4.
