@@ -8072,7 +8072,7 @@ function testV5b(seed,out,fails){
   let ovAway=0,ovFacing=0;
   for(let i=0;i<30;i++){const t0=labV2(OS(seed,18,i))&&G.teams[0];const away=t0.dir>0?Math.PI:0,face=t0.dir>0?0:Math.PI;
     if(has(airLab({keys:{shoot:true},face:away,bx:-t0.dir*160,z:40,i,good:1}),'overhead'))ovAway++;
-    if(has(airLab({keys:{shoot:true},face,z:40,i}),'overhead'))ovFacing++}
+    const q=airLab({keys:{shoot:true},face,z:40,i});if(has(q,'overhead')&&Math.abs(angD(face,q.p.face))<90*DEG)ovFacing++}   // he may turn to look for the ball first: what counts is how he stands at the kick
   out.push('    Ψαλίδι: με την πλάτη στην εστία '+ovAway+'/30, με το πρόσωπο στην εστία '+ovFacing+'/30');
   F(ovFacing===0,'ψαλίδι ενώ κοιτάζει την εστία');F(ovAway>=5,'κανένα ψαλίδι με την πλάτη στην εστία (λιγότερα από 1 στα 6)');
   const vo=airLab({keys:{shoot:true},z:18,tt:.5});
