@@ -3606,7 +3606,7 @@ function keeperPlay(p,b){
   const save=(kind,down)=>{if(shot&&real){t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind});sfx('gloves',clamp(spd/700,0,1));sfx(['dive-catch','parry','fingertip','tip'].includes(kind)||spd>520?'saveBig':'near');b.svE=G.ev[G.ev.length-1]}if(shot)b.svd=t;b.kind=null;b.dsh=false;b.lastTeam=t;if(!p.diving&&!(p.stun>0)){p.pose=POSE[kind];p.poseT=.45}
     if(down){if(p.diving)p.down=down;else p.stun=Math.max(p.stun,down)}};
   if(shot&&second(p))return secondSave(p,b,spd,save);
-  const hold=(kind,down)=>{if(shot&&EF.spill>1&&rnd()<(EF.spill-1)*(1.6-p.a.hand)*clamp(spd/500,.4,1.2)){b.vx=t.dir*rr(60,120);b.vy=rr(-50,50);b.vz=0;save('spill');p.noBall=.35;return true}   // ENV: a wet ball slips out of the gloves (Πιάσιμο matters more)
+  const hold=(kind,down)=>{if(shot&&rnd()<(EF.spill-1+.25*clamp((spd-330)/250,0,1))*(1.6-p.a.hand)*clamp(spd/500,.4,1.2)){b.vx=t.dir*spd*rr(.18,.34);b.vy=rr(-80,80);b.vz=0;save('spill');p.noBall=.35;return true}   // a hard ball slips out in front of him now and then, a wet one more often, by his Πιάσιμο (ENV)
     b.saveKind=kind;if(shot){b.kind=real?'shot':null;b.lastTeam=opp(t)}take(p);if(!p.diving){p.pose=m.z>32?'high':m.z<10?'scoop':POSE[kind];p.poseT=.5}if(down||p.diving)p.stun=Math.max(p.stun,down||1.4);return true};   // caught in the air: down a moment, then up with it (the user: not a spring)
   if(!m||gkBeaten(p,m.z,m.d))return false;   // his hands are not there (yet), or it beats him; his body is always there: keeperBody
   atHand(p,b,m);
