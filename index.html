@@ -2501,7 +2501,7 @@ function injury(quick){
   (g.hurts=g.hurts||[]).push({team:t.i,no:m.no,name:m.name,min:footMin(),kind});ev('injury',t,{no:m.no,kind});if(g.log)g.log.lines.push({t:g.t,l:footMin()+'′ τραυματισμός ('+(kind==='light'?'ελαφρύς':'σοβαρός')+'): '+m.no+' '+m.name});
   p.hurt=m;manOff(p);g.msg=T('Τραυματισμός: ')+m.no+' '+PN(m.name);g.msgT=4;
   const q=g.med={p,t,m,kind,x,y,sg,ex,st:quick?'end':'wait',s:0,T:0,lost,back:rr(20,60),staff:[]},l=subsFor(t,m),can=l.length>0&&t.subsLeft>0;
-  if(!quick)q.o=Object.assign(man,{med:true,anim:null,lk:null,grip:null,req:null,vx:0,vy:0,gone:false,pose:null,poseT:0,stun:0,stumT:0,fallT:0,htT:0,brT:0,bkT:0,mk:null,lunge:0,flE:0,bad:m.no%2?'L':'R',cel:'ouch'});
+  if(!quick)q.o=Object.assign(man,{med:true,anim:null,lk:null,grip:null,req:null,vx:0,vy:0,gone:false,pose:null,poseT:0,stun:0,stumT:0,fallT:0,htT:0,brT:0,bkT:0,mk:null,lunge:0,flE:0,bad:-sg===(x<CX?1:-1)?'R':'L',cel:'ouch'});   // bad: the leg away from the camera when he limps off
   if(t.human==null){if(can&&(kind==='serious'||p.fit<.5||rnd()<.3))swapNo(t,m.no,t.roster[l[0]].no)}   // the computer decides at once
   else g.ask={t,p,m,kind,l:can?l:[],i:0,row:0,T:0,why:t.subsLeft<=0?T('Δεν μένουν αλλαγές'):l.length?'':T('Δεν υπάρχει αναπληρωματικός')};
 }
@@ -2513,16 +2513,16 @@ function askKey(k){const a=G.ask;if(!a)return;
 function askDone(sub){const a=G.ask;if(!a)return;G.ask=null;if(sub&&a.l.length&&a.p.m===a.m)swapNo(a.t,a.m.no,a.t.roster[a.l[a.i]].no)}
 const askOf=u=>!!G.ask&&teamOf(u)===G.ask.t;   // is it this person's card?
 // ---- the staff. Stages: wait (the card, the replay) · in (they run on) · care (spray / a look) · up or lift · off (to the touchline) · end (the coach still thinks)
-const MEDT={care:[1.6,1.6],up:1.2,lift:1.7},MEDC={care:[2.8,2.8],up:1.2,lift:2.2};   // seconds, light / serious; MEDC: in the close-ups
-function staffMan(q,x,y,c,no,cel,hair){const z=Object.assign({},q.o,{m:Object.assign({},q.m,{no:'',look:{skin:no>2?'#c68e63':'#e8b48a',hair,style:'short',beard:no%3?0:1},h:176+no*2,w:76}),team:Object.assign({},q.t,{color:c,shorts:'#22262e'}),x,y,gk:false,cel,anim:null,lk:null,bad:null});setFace(z,0);return z}
+const MEDT={care:[1.6,1.6],up:1.2,lift:1.7},MEDC={care:[3,2.8],up:1.2,lift:2.2};   // seconds, light / serious; MEDC: in the close-ups
+function staffMan(q,x,y,c,no,cel,hair){const z=Object.assign({},q.o,{m:Object.assign({},q.m,{no:'',look:{skin:no>2?'#c68e63':'#e8b48a',hair,style:'short',beard:no%3?0:1},h:[178,185,169,181,173][no],w:76}),team:Object.assign({},q.t,{color:c,shorts:'#22262e'}),x,y,gk:false,cel,anim:null,lk:null,bad:null});setFace(z,0);return z}
 function medNext(q,st){const g=G,o=q.o,no=q.m.no;q.st=st;q.s=0;
   if(st==='in'){const bx=CX+(q.t.i?260:-260),d=hyp(bx-q.x,PT-30-q.y)||1,f=Math.min(1,420/d),sx=q.x+(bx-q.x)*f,sy=q.y+(PT-30-q.y)*f;   // from the bench, at most the last 21 m of it
     q.doc=staffMan(q,sx,sy,'#f2f4f6',0,'run','#8d8d92');q.staff=[q.doc];
-    if(q.kind==='serious'){q.men=[0,1,2,3].map(i=>Object.assign(staffMan(q,sx,sy,'#e8622a',i+1,'bear',['#1d1a19','#6b4423','#2b2b2b','#a8763e'][i]),{side:i%2?1:-1,fr:i<2?1:-1}));q.staff.push(...q.men);q.sb={x:sx+(sx<q.x?-50:50),y:sy-10,up:1};q.v0=Math.max(170,d*f/1.9);ev('stretcher',q.t,{no})}else q.v0=Math.max(170,d*f/1.9)}
+    if(q.kind==='serious'){q.men=[0,1,2,3].map(i=>Object.assign(staffMan(q,sx,sy,'#e8622a',i+1,'bear',['#1d1a19','#8a4b22','#d9b25a','#4a2f1d'][i]),{side:i%2?1:-1,fr:i<2?1:-1}));q.staff.push(...q.men);q.sb={x:sx+(sx<q.x?-50:50),y:sy-10,up:1};q.v0=Math.max(170,d*f/1.9);ev('stretcher',q.t,{no})}else q.v0=Math.max(170,d*f/1.9)}
   if(st==='care'){q.doc.vx=q.doc.vy=0;q.doc.cel=q.kind==='light'?'spray':'tend';setFace(q.doc,Math.atan2(o.y-q.doc.y,o.x-q.doc.x));if(q.kind==='light'){const a=sprayAt(o);Object.assign(q.doc,a);setFace(q.doc,a.face)}if(q.kind==='light')ev('inj-spray',q.t,{no})}
   if(st==='up'){o.cel='getup';q.doc.cel=null;setFace(o,Math.atan2(q.sg,0))}
   if(st==='lift'){q.la=q.cu?0:Math.atan2(q.sg,0);setFace(o,q.la);Object.assign(q.sb,{x:o.x,y:o.y});for(const b of q.men)b.cel='lift'}
-  if(st==='off'){if(q.kind==='light'){o.cel='limp';ev('inj-limp',q.t,{no})}else{Object.assign(o,{cel:'stretched',up:1,cover:true});for(const b of q.men)b.cel='bear';q.doc.cel=null;ev('hospital',q.t,{no})}}
+  if(st==='off'){if(q.kind==='light'){o.cel='limp';ev('inj-limp',q.t,{no})}else{Object.assign(o,{cel:'stretched',up:1,blanket:true});for(const b of q.men)b.cel='bear';q.doc.cel=null;ev('hospital',q.t,{no})}}
   if(st==='end'&&q.o)medOut(q)}
 // the four round the stretcher, which points along a
 function bearers(q,a,vx,vy){setFace(q.sb,a);const at=bearPos(q.sb);q.men.forEach((b,i)=>{Object.assign(b,at[i],{vx,vy,up:q.sb.up});setFace(b,a)})}
@@ -2533,7 +2533,7 @@ function medStage(q,dt,D){   // D: the seconds of each stage
   if(q.st==='in'){const w=se?{x:o.x-22,y:o.y+5}:sprayAt(o),at=walk(q.doc,w.x,w.y,q.v0);if(se)near();if(at)medNext(q,'care')}
   else if(q.st==='care'){const at=!se||near();if(q.s>=D.care[se]&&at)medNext(q,se?'lift':'up')}
   else if(q.st==='up'){if(q.s>=D.up)medNext(q,'off')}
-  else if(q.st==='lift'){if(!walk(q.doc,o.x-64,o.y-22,60))q.doc.cel=null;const u=clamp(q.s/D.lift,0,1);q.sb.up=o.up=sm01((u-.35)/.65);bearers(q,q.la,0,0);if(u>.15)Object.assign(o,{cel:'stretched',cover:true});if(u>=1)medNext(q,'off')}
+  else if(q.st==='lift'){if(!walk(q.doc,o.x-(o.bad==='L'?-64:64),o.y-22,60))q.doc.cel=null;const u=clamp(q.s/D.lift,0,1);q.sb.up=o.up=sm01((u-.4)/.45);bearers(q,q.la,0,0);if(u>.15)Object.assign(o,{cel:'stretched',blanket:true});if(u>=1)medNext(q,'off')}
   else if(q.st==='off'){const v=q.vo||(q.vo=clamp(Math.abs(q.ex-o.y)/5,se?34:22,se?100:75)),d=q.sg*v*dt;o.y+=d;o.vx=0;o.vy=q.sg*v;setFace(o,Math.atan2(q.sg,0));
     if(se){Object.assign(q.sb,{x:o.x,y:o.y,up:1});bearers(q,Math.atan2(q.sg,0),0,q.sg*v);o.vx=o.vy=0}
     q.doc.x+=(o.x-(se?0:12)-q.doc.x)*Math.min(1,3*dt);q.doc.y=o.y-q.sg*(se?50:22);q.doc.vx=0;q.doc.vy=q.sg*v;setFace(q.doc,Math.atan2(q.sg,0));
@@ -2543,7 +2543,7 @@ const besideWay=(x,sg)=>{const e=sg<0?PT-50:B+50,w=x<CX?L-75:R+75;return sg<0?[{
 function medOut(q){const g=G,o=q.o;o.x=q.x;o.y=q.ex;o.vx=o.vy=0;
   if(q.kind==='light'){o.cel=null;setFace(o,-q.sg*Math.PI/2);(g.outs=g.outs||[]).push({p:q.p,m:q.m,t:q.t,x:q.x,y:q.ex,sg:q.sg,o,until:g.playT+q.back});
     g.leavers.push({x:q.x-20,y:q.ex,team:{color:'#f2f4f6',shorts:'#22262e'},m:{no:'',h:178,w:76,look:{skin:'#e8b48a',hair:'#8d8d92',style:'short',beard:0}},t:16,hold:0,to:besideWay(q.x,q.sg)})}
-  else if(q.men){Object.assign(o,{cel:'stretched',up:1,cover:true});for(const b of q.men)b.cel='bear';g.medGo={o,men:q.men,staff:q.staff.filter(z=>z!==q.doc),sb:{x:o.x,y:o.y,up:1},T:0,to:besideWay(q.x,q.sg)};bearers(g.medGo,Math.atan2(q.sg,0),0,0)}}
+  else if(q.men){Object.assign(o,{cel:'stretched',up:1,blanket:true});for(const b of q.men)b.cel='bear';g.medGo={o,men:q.men,staff:q.staff.filter(z=>z!==q.doc),sb:{x:o.x,y:o.y,up:1},T:0,to:besideWay(q.x,q.sg)};bearers(g.medGo,Math.atan2(q.sg,0),0,0)}}
 function medStep(dt){   // in the normal view, while the restart waits
   const g=G,q=g.med,a=g.ask;q.T+=dt;for(const t of g.teams)if(t.human!=null)for(const u of t.ppl)u.prev=Object.assign({},INPUT[u.human]||{});   // what is held now is not a new press when play goes on
   if(a){a.T+=dt;if(a.p.m!==a.m)g.ask=null}   // he made the change from «Τακτικές»
@@ -2568,16 +2568,16 @@ function injBreak(){const g=G;for(const q of g.outs||[])if(q.p.m===q.m)comeBack(
 // ---- the close-ups: the same stages seen from near by, cut to the moments that count. Any key skips them
 function injScene(){
   const g=G,q=g.med,t=q.t,save=keepAll(),x=clamp(q.x,L+260,R-260),y=clamp(q.y,PT+200,B-130),o=q.o;
-  q.cu=true;medNext(q,'in');o.x=x;o.y=y;setFace(o,Math.PI*.3);Object.assign(q.doc,{x:x-22,y:y+5});if(q.men){q.sb.x=x+210;q.sb.y=y-46;q.v0=130}medNext(q,'care');
+  q.cu=true;medNext(q,'in');const e=o.bad==='L'?-1:1;o.x=x;o.y=y;setFace(o,Math.PI*(e>0?.1:.9));Object.assign(q.doc,{x:x-e*22,y:y+5});if(q.men){q.sb.x=x+e*210;q.sb.y=y-46;q.v0=130}medNext(q,'care');
   const mates=t.players.filter(p=>!p.off&&!p.gk).sort((a,c)=>dist(a,q)-dist(c,q)).slice(0,3);
   for(const p of g.all)if(hyp(p.x-x,p.y-y)<420||Math.abs(p.y-q.ex)<330&&Math.abs(p.x-x)<420)p.gone=true;
-  if(q.kind==='serious')mates.forEach((p,i)=>{p.gone=false;p.x=x+[24,-64,-92][i];p.y=y+[-6,-34,-22][i];p.vx=p.vy=0;p.cel=['tend','sad','sad'][i];setFace(p,Math.atan2(y-p.y,x-p.x))});
+  if(q.kind==='serious')mates.forEach((p,i)=>{p.gone=false;p.x=x+e*[28,-64,-92][i];p.y=y+[-6,-34,-22][i];p.vx=p.vy=0;p.cel=['tend','sad','sad'][i];setFace(p,Math.atan2(y-p.y,x-p.x))});
   for(const l of g.leavers)l.hold=Math.max(l.hold||0,.01);
-  g.scene={kind:'inj',t:0,dur:99,save,mates,x,y,shots:[{to:99,v:medView}]}}
+  g.scene={kind:'inj',t:0,dur:99,save,mates,x,y,e,shots:[{to:99,v:medView}]}}
 function injStep(s,dt){const q=G.med;if(!q)return endScene();if(G.ask){G.ask.T+=dt}const st=q.st;medStage(q,dt,MEDC);if(q.st==='end')return endScene();
   if(q.st==='off'&&st!=='off'){const o=q.o,se=q.kind==='serious';o.x=s.x;o.y=q.ex-q.sg*(se?118:86);q.vo=se?32:21;q.doc.x=s.x-(se?0:12);   // the cut: the last steps to the line, from the side
     s.mates.forEach((p,i)=>{p.gone=!se||i>1;p.x=s.x+(s.x<CX?1:-1)*(70+i*20);p.y=q.ex-q.sg*(26+i*34);p.vx=p.vy=0;p.cel='clap'});if(se)G.cheer=Math.max(G.cheer,1.5)}
-  if(q.st==='lift'){const p=s.mates[0],d=Math.min(60*dt,Math.max(0,s.x+66-p.x));p.cel='sad';p.x+=d;p.y-=d*.6;p.vx=d>0?60:0;p.vy=-p.vx*.6}   // the mate makes room for them
+  if(q.st==='lift'){const p=s.mates[0],d=Math.min(60*dt,Math.max(0,66-s.e*(p.x-s.x)));p.cel='sad';p.x+=s.e*d;p.y-=d*.6;p.vx=d>0?60*s.e:0;p.vy=d>0?-36:0}   // the mate makes room for them
   s.mates.forEach(p=>setFace(p,Math.atan2(q.o.y-p.y,q.o.x-p.x)))}
 function medView(){const q=G.med;if(!q||!q.o)return null;const s=G.scene,o=q.o,d=s.x<CX?1:-1,se=q.kind==='serious';
   if(q.st!=='off')return nearView(s.x,s.y,q.st==='lift'?4.6:5.4);
