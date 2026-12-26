@@ -295,7 +295,7 @@ const GAITS = {
   stagger: { v: 2.6, dir: 70, f: 4.6, duty: .4, H: .1, crouch: .9, width: .15, p0: 10, p1: 30, lean: 5, spine: 6, elbow: 60, arms: 'save', twist: .4 },
   celebrate: { v: 3.4, arms: 'up', spine: -8, neck: [-15, 0, 0] },
   // hurt, his right leg the bad one (side −1: the left): he limps by himself; hops on the good leg with an arm over a helper on his bad side; and that helper (limpSample, handsOn)
-  limp: { v: 1, limp: 1, T: v => clamp(1.5 - .35 * v, .95, 1.5) }, limpHelp: { v: .8, limp: 2, T: v => clamp(1 - .25 * v, .6, .9) },
+  limp: { v: 1, limp: 1, T: v => clamp(1.65 - .52 * v, .85, 1.5) }, limpHelp: { v: .8, limp: 2, T: v => clamp(1 - .25 * v, .6, .9) },
   helper: { v: .8, still: true, on: 'helper', lean: 5, spine: 5, roll: 2 },
   // a corner of the stretcher, the pole at his left hand (side −1: his right)
   bear: { v: 1.7, still: true, on: 'bear', lean: 4, spine: 3, roll: -3 },
@@ -340,7 +340,7 @@ function gaitParams(B, c, o) {
   g_.elbow = c.elbow != null ? c.elbow : p[6];
   g_.spine = c.spine != null ? c.spine : p[8] + 3 * br;
   g_.twist = (c.twist != null ? c.twist : 1) * (3 + .9 * Math.min(v, 9));
-  if (c.still) { const a = smooth(v / .35); g_.H *= a; g_.p1 *= a; }   // standing: both feet stay down
+  g_.ahead = 0; g_.on = 1; if (c.still) { const a = g_.on = smooth(v / .35); g_.H *= a; g_.p1 *= a; g_.ahead = .12 * (1 - a) * sc; }   // standing: both feet stay down, under him
   g_.k = c.touch && !(o && o.foot) ? (v > 6.5 ? 2 : 1) : 1;   // dribble: one touch every gait cycle (2 steps), every 2 cycles at a sprint
   return g_;
 }
@@ -355,14 +355,14 @@ const armWave = (p, duty) => p < duty ? -Math.cos(Math.PI * p / duty) : Math.cos
 const TGT = new Float64Array(12);
 const TOUCH = duty => duty + .725 * (1 - duty);   // the share of a foot's cycle at which it meets the ball
 // keep both legs inside reach of the targets in TGT: the pelvis comes down when a foot is far ahead or behind (a swinging leg counts less)
-function reachZ(B, q) {
+function reachZ(B, q, close) {   // close (the clips for close-ups): the legs may straighten almost fully (a knee of 16°), and the pelvis comes down well before the foot lands, not in one frame
   zyx(Rr, q[5] * RAD, q[3] * RAD, -q[4] * RAD);
-  const Lm = (B.thigh + B.shin) * .972;   // stance legs stay out of the soft-IK zone (knee ≥ about 20°), so a planted foot is exact
+  const Lm = (B.thigh + B.shin) * (close ? .988 : .972);   // stance legs stay out of the soft-IK zone (knee ≥ about 20°), so a planted foot is exact
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, o6 = i * 6, e = B.footB + TGT[o6 + 4] * RAD, ce = Math.cos(e) * B.footL, yw = TGT[o6 + 3] * RAD;
     const ax = TGT[o6] - ce * Math.cos(yw), ay = TGT[o6 + 1] - ce * Math.sin(yw), az = TGT[o6 + 2] + Math.sin(e) * B.footL;
     const hx = q[0] + Rr[1] * s * B.hipHalf, hy = q[1] + Rr[4] * s * B.hipHalf, hz0 = Rr[7] * s * B.hipHalf;
-    const hd = Math.hypot(ax - hx, ay - hy), relax = TGT[o6 + 5] === 1 ? 0 : .5 * Math.sin(Math.PI * TGT[o6 + 5]);
+    const hd = Math.hypot(ax - hx, ay - hy), relax = TGT[o6 + 5] === 1 ? 0 : (close ? .1 : .5) * Math.sin(Math.PI * TGT[o6 + 5]);
     const zmax = az - hz0 + Math.sqrt(Math.max(0, Lm * Lm - hd * hd)) + relax;
     if (q[2] > zmax) q[2] = zmax;
   }
@@ -389,7 +389,7 @@ function gaitSample(B, c, t, o, q) {
   // jogging under him, running behind the pelvis (he lands just ahead of it and pushes off well behind)
   const cx = lerp(-.1 * smooth((g.v - 5) / 3), .05, g.wk) * duty * T + .07 * g.wk / Math.max(g.v, .5) + (g.br ? .16 * g.br / Math.max(g.v, 1.5) : 0);
   for (let i = 0; i < 2; i++) {
-    const s = i ? -1 : 1, ps = i ? psR : psL, hx = cx * g.vx + s * g.stagger, hy = s * g.width + cx * g.vy, o6 = i * 6;
+    const s = i ? -1 : 1, ps = i ? psR : psL, hx = cx * g.vx + s * g.stagger + g.ahead, hy = s * g.width + cx * g.vy, o6 = i * 6;
     let x, y, z, yaw, pitch, contact = ps < duty, sw = 0;
     if (contact) {
       anchor(g, (duty / 2 - ps) * T, hx, hy, A0);
@@ -401,7 +401,7 @@ function gaitSample(B, c, t, o, q) {
       const e = smooth(sw);
       x = lerp(A0[0], A1[0], e); y = lerp(A0[1], A1[1], e); yaw = lerp(A0[2], A1[2], e) + s * 7;
       z = g.H * Math.sin(Math.PI * Math.pow(sw, g.v > 2.5 ? .7 : 1));
-      pitch = lerp(g.p1, g.p0, e) + (c.pb != null ? c.pb : g.v > 2.5 ? 22 : -12) * Math.sin(Math.PI * sw);   // running the foot hangs toe-down, walking the toe lifts
+      pitch = lerp(g.p1, g.p0, e) + (c.pb != null ? c.pb : g.v > 2.5 ? 22 : -12) * g.on * Math.sin(Math.PI * sw);   // running the foot hangs toe-down, walking the toe lifts
       if (live ? sw < .725 ? s === o.foot : s === (o.two ? o.foot : -o.foot) : c.touch && s < 0 && ((cycR % g.k) + g.k) % g.k === 0) {   // the touch: the right foot reaches for the ball, inside of the foot
         const bm = Math.sin(Math.PI * clamp((sw - .45) / .55, 0, 1));
         x += .12 * B.h / 1.8 * bm; y -= s * .03 * bm; z = lerp(z, .06, bm); yaw += s * 28 * bm; pitch = lerp(pitch, 4, bm);
@@ -409,7 +409,7 @@ function gaitSample(B, c, t, o, q) {
     }
     TGT[o6] = x; TGT[o6 + 1] = y; TGT[o6 + 2] = z; TGT[o6 + 3] = yaw; TGT[o6 + 4] = pitch; TGT[o6 + 5] = contact ? 1 : sw;
   }
-  reachZ(B, q);
+  reachZ(B, q, c.still);
   for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
   // trunk, head, arms
   q[6] = g.spine + 8 * amp; q[7] = (c.spLat || 0) + 18 * amp * (o && o.tip != null ? o.tip : 1);
@@ -432,7 +432,7 @@ function gaitSample(B, c, t, o, q) {
 }
 
 // ---------- hurt men and the men who carry them (seen in close-up) ----------
-const POLE = .78, STAND = .16, MATE = .46;   // metres: the stretcher's poles carried and on the grass; from the middle of the hurt man to the middle of his helper
+const POLE = .82, STAND = .16, MATE = .46;   // metres: the stretcher's poles carried and on the grass; from the middle of the hurt man to the middle of his helper
 const poleZ = up => lerp(STAND, POLE, smooth(up));   // up 0–1: how far it has been lifted
 const other = (B, o) => (o && o.mh || B.hcm) / 180;   // the other man's size (o.mh: his height in cm)
 // a hand to a point with the elbow on the side of (flex f, abd a), eased in by the share w: the angles are blended, so nothing jumps at w = 0
@@ -448,7 +448,7 @@ const handsOn = {
   helper(B, q, o) {   // his left arm round the other's waist, his right hand on the wrist that hangs over his shoulder
     const S = B.h / 1.8, k = other(B, o);
     handTo(B, q, 1, .04, MATE + .17 * k, 1.03 * k, -20, 40, 1);
-    handTo(B, q, -1, .17 * S, -.2 * S, 1.3 * S, 30, 25, 1);
+    handTo(B, q, -1, .19 * S, -.18 * S, 1.3 * S, 30, 25, 1);
   },
 };
 // a closed curve through rows of [phase, values…], smooth in speed too (Hermite, slopes from the neighbours)
@@ -464,11 +464,11 @@ function loop(K, ph, out) {
 // the trunk through one stride; phase 0 = the good (left) foot lands. The body drops on to the good leg, rises while the bad one passes, hurries over the bad one
 //  phase  z(share) y(m)  pitch roll yaw  spFlex spLat spTwist nkFlex  good arm: flex abd elbow
 const LIMP = [
-  [0,     .945,  .015,  9,  2, -5,  17,  4,  8,  12,   -8, 24, 40],
-  [.14,   .925,  .045, 12,  6, -2,  21,  8,  4,  15,    4, 32, 46],
-  [.38,   .955,  .05,   8,  5,  2,  17,  6, -2,  11,   14, 26, 44],
-  [.62,   .955,  .02,   6, -1,  4,  14, -2, -6,   9,   20, 20, 40],
-  [.82,   .965, -.02,   7, -4,  0,  14, -6,  0,   9,    4, 26, 38]];
+  [0,     .925,  .01,   9,  1, -5,  17,  3,  8,  12,  -10, 26, 42],
+  [.14,   .918,  .05,  13,  8, -2,  22, 10,  4,  15,    4, 36, 50],
+  [.38,   .96,   .055,  8,  7,  2,  17,  6, -2,  11,   14, 28, 44],
+  [.62,   .972,  .02,   6, -1,  4,  13, -3, -6,   8,   22, 20, 38],
+  [.82,   .992, -.02,   6, -5,  0,  12, -7,  0,   8,    6, 28, 36]];
 const LIMP0 = [0, .955, .05, 5, 4, 0, 14, 4, 0, 14, 2, 16, 24];   // standing on the good leg, the bad one resting on its toes
 //  the hop: 0 = the good foot lands, HOPD = it leaves the grass
 const HOPD = .62, HOP = [
@@ -494,17 +494,17 @@ function limpSample(B, c, t, o, q) {
   };
   if (hop) {
     put(1, 0, HOPD, .1 * S + .24 * g.v, .04, .05, 0, 34, 6); TGT[11] = .5; TGT[6] = 0; TGT[7] = -.1; TGT[8] = .3; TGT[9] = TGT[10] = 0;
-    reachZ(B, q); foot(B, q, 1, TGT[0], TGT[1], TGT[2], TGT[3], TGT[4], TGT[5] === 1);
-    const sw = Math.cos(TAU * (ph - .1)) * go; q[26] = 22 - 7 * sw; q[27] = 4; q[28] = 0; q[29] = 74 + 6 * sw; q[30] = -22; setLast(-1, 0, 0, 0, 0, 0, false);   // the bad leg hangs bent behind him
-    const k = other(B, o); handTo(B, q, -1, .06, -MATE - .18 * k, 1.42 * k, -20, 150, 1); return q;
+    reachZ(B, q, true); foot(B, q, 1, TGT[0], TGT[1], TGT[2], TGT[3], TGT[4], TGT[5] === 1);
+    const sw = Math.cos(TAU * (ph - .1)) * go; q[26] = 25 - 7 * sw; q[27] = 4; q[28] = 0; q[29] = 82 + 6 * sw; q[30] = -22; setLast(-1, 0, 0, 0, 0, 0, false);   // the bad leg hangs bent behind him
+    const k = other(B, o); handTo(B, q, -1, .06, -MATE - .2 * k, 1.42 * k, -20, 120, 1); return q;
   }
-  put(1, 0, .68, .1 * S + .4 * g.v, .075, .07, 0, 30, 7);
-  put(-1, .62, .42, .14 * S + .1 * g.v, .125, .035, 9, 20, 12);
-  reachZ(B, q);
+  put(1, 0, .68, .1 * S + .4 * Math.min(g.v, .95), .075, .07, 0, 50, 7);
+  put(-1, .62, .42, .14 * S + .1 * g.v, .135, .025, 7, 20, 14);
+  reachZ(B, q, true);
   for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
   // the hand of the bad side on the front of its thigh
   fk(B, q, LK);
-  const H = 45, K = 48, u = .56, r = B.dr.thigh[0] * .95, dx = LK[K] - LK[H], dz = LK[K + 2] - LK[H + 2], l = Math.hypot(dx, dz) || 1;
+  const H = 45, K = 48, u = .47, r = B.dr.thigh[0] * .95, dx = LK[K] - LK[H], dz = LK[K + 2] - LK[H + 2], l = Math.hypot(dx, dz) || 1;
   handTo(B, q, -1, LK[H] + dx * u - dz / l * r, lerp(LK[H + 1], LK[K + 1], u) - .02, LK[H + 2] + dz * u + dx / l * r, -30, 40, 1);
   return q;
 }
@@ -544,7 +544,7 @@ function standSample(B, c, t, o, q) {
 const toward = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 // the ball of a kick: at the foot until contact (.38), then away with a bend (+ to his left) and a rise
 const kickBall = (bend, rise) => t => { const u = t - .38; return t < .38 ? [.4, -.11, .11] : [.4 + 25 * u, -.11 + .5 * u + bend * 3 * u * u, .11 + 4 * rise * u]; };
-const LS = new Float64Array(N), UP_X = .2, SPRAY = [1.2, 3.2], STEADY = [.65, .09, .22], CAN = [.5, -.14, .44];   // UP_X: getup ends this far ahead of where he sat; SPRAY: the clip's seconds with the spray on; the doctor's hands, in his own frame
+const LS = new Float64Array(N), UP_X = .32, SPRAY = [1.2, 3.2], STEADY = [.69, .09, .24], CAN = [.56, -.14, .44];   // UP_X: getup ends this far ahead of where he sat; SPRAY: the clip's seconds with the spray on; the doctor's hands, in his own frame
 const RUNARMS = { aL: [-35, 14, -10, 85], aR: [40, 14, -10, 85] };
 const ACTIONS = {
   pass: { dur: .8, ball: t => t < .36 ? [.2, -.17, .11] : [.2 + 6 * (t - .36), -.17 + .3 * (t - .36), .11], keys: [
@@ -877,36 +877,39 @@ const ACTIONS = {
   stretchleg: { dur: 2, keys: [
     { t: 0, r: [0, 0, .94, -84, 0, 0], sp: [16, 0, 0], nk: [18, 0, 0], aL: [46, -8, -30, 24], aR: [42, 6, -20, 24], lL: [2, 3, 0, 4, -20, 0], lR: [62, 3, 0, 84, -10, 0] },
     { t: 1, r: [0, 0, .94, -84, 0, 0], sp: [19, 0, 0], nk: [6, 0, -14] },
-    { t: 2, r: [0, 0, .94, -84, 0, 0], sp: [16, 0, 0], nk: [18, 0, 0] }] },
+    { t: 2, r: [0, 0, .94, -84, 0, 0], sp: [16, 0, 0], nk: [18, 0, 0] }],
+  post(B, q) { fk(B, q, LK); const H = 45, K = 48, S = B.h / 1.8, at = (k, u) => lerp(LK[H + k], LK[K + k], u); for (const s of [1, -1]) handTo(B, q, s, at(0, .62) - .03 * S, at(1, .62) + s * .075 * S, at(2, .62) + .05 * S, 40, 30, 1); } },
   // from sitting (ouch) to standing on the good (left) leg: a hand on the grass, the good foot drawn in, up over it, the bad leg kept out in front
   getup: { dur: 1.2, ground: [0, .3], keys: [
     { t: 0, r: [0, 0, .13, -12, 0, 0], sp: [38, 0, 0], nk: [6, 0, 0], aL: [72, 4, -12, 28], aR: [72, 4, -12, 28], lL: [82, 14, 0, 14, -10, 0], lR: [118, 4, 0, 112, -10, 0] },
-    { t: .3, r: [.02, .03, .14, 4, 8, 0], sp: [40, 6, 0], nk: [-12, 0, 0], aL: [10, 48, 0, 10], aR: [60, 14, -10, 40], fL: [.36, .11, 0, 6, 0], fR: [.62, -.2, .03, -12, -10] },
-    { t: .62, r: [.12, .04, .5, 38, 8, 0], sp: [34, 4, 0], nk: [-26, 0, 0], aL: [40, 40, 0, 12], aR: [56, 12, -10, 30], fR: [.62, -.2, 0, -12, 0] },
-    { t: .9, r: [.18, .05, .82, 22, 6, 0], sp: [24, 4, 0], nk: [-6, 0, 0], aL: [20, 34, 0, 34], aR: [40, 12, -10, 24], fR: [.48, -.17, .02, -12, 6] },
-    { t: 1.2, r: [.22, .05, .955, 5, 4, 0], sp: [14, 4, 0], nk: [14, 0, 0], aL: [2, 16, -5, 24], aR: [18, 16, -20, 30], fR: [.4, -.14, 0, -12, 9] }],
+    { t: .3, r: [.02, .03, .14, 4, 8, 0], sp: [40, 6, 0], nk: [-12, 0, 0], aL: [10, 48, 0, 10], aR: [60, 14, -10, 40], fL: [.42, .075, 0, 7, 0], fR: [.7, -.2, .03, -12, -10] },
+    { t: .62, r: [.17, .04, .5, 38, 8, 0], sp: [34, 4, 0], nk: [-26, 0, 0], aL: [40, 40, 0, 12], aR: [56, 12, -10, 30], fR: [.7, -.2, 0, -12, 0] },
+    { t: .9, r: [.28, .05, .82, 22, 6, 0], sp: [24, 4, 0], nk: [-6, 0, 0], aL: [20, 34, 0, 34], aR: [40, 12, -10, 24], fR: [.56, -.15, .02, -13, 6] },
+    { t: 1.2, r: [.32, .05, .955, 5, 4, 0], sp: [14, 4, 0], nk: [14, 0, 0], aL: [2, 16, -5, 24], aR: [18, 16, -20, 30], fR: [.46, -.135, 0, -14, 7] }],
   post(B, q, t) {
-    const S = B.h / 1.8, w = smooth((t - .1) / .2) * (1 - smooth((t - .56) / .16)); handTo(B, q, 1, -.04 * S, .4 * S, .03, -30, 40, w, t < .3);
-    const u = smooth((t - .85) / .35); if (u > 0) { limpSample(B, GAITS.limp, 0, { speed: 0 }, LS); LS[0] += UP_X * S; blend(q, LS, u, q); legIK(B, q, 1, .36 * S, .11 * S, 0, 6, 0); }
+    const S = B.h / 1.8, w = smooth((t - .02) / .3) * (1 - smooth((t - .56) / .2)); handTo(B, q, 1, -.04 * S, .4 * S, .03, -30, 40, w, t < .3);
+    const u = smooth((t - .85) / .35); if (u > 0) { limpSample(B, GAITS.limp, 0, { speed: 0 }, LS); LS[0] += UP_X * S; blend(q, LS, u, q); foot(B, q, 1, .42 * S, .075 * S, 0, 7, 0, true); setLast(-1, 0, 0, 0, 0, 0, false); }
   } },
   // the doctor: down on his right knee, the left hand steadies the leg, the can shaken and then sprayed (from SPRAY[0]; SPRAY repeats)
   spray: { dur: 3.2, keys: [
     { t: 0, r: [0, 0, .95, 6, 0, 0], sp: [6, 0, 0], fL: [.14, .12, 0, 6, 0], fR: [0, -.12, 0, -6, 0], aL: [10, 12, 0, 25], aR: [10, 12, 0, 40] },
-    { t: .5, r: [-.06, 0, .5, 22, 0, 0], sp: [30, 0, 0], nk: [4, 0, 0], aL: [60, 8, 0, 20], aR: [50, 14, 0, 70], fL: [.24, .15, 0, 10, 0], lR: [6, 10, 0, 96, -45, 0] },
-    { t: 1.2, r: [-.06, 0, .5, 24, 0, 0], sp: [32, 0, 0], nk: [6, 0, 0], aR: [58, 10, 0, 40] },
-    { t: 2.2, r: [-.06, 0, .5, 27, 0, 0], sp: [34, 0, 0], nk: [8, 0, 0] },
-    { t: 3.2, r: [-.06, 0, .5, 24, 0, 0], sp: [32, 0, 0], nk: [6, 0, 0] }],
+    { t: .5, r: [-.06, 0, .5, 10, 0, 0], sp: [16, 0, 0], nk: [14, 0, 0], aL: [60, 8, 0, 20], aR: [50, 14, 0, 70], fL: [.24, .15, 0, 10, 0], lR: [6, 10, 0, 96, -45, 0] },
+    { t: .85, r: [-.06, 0, .5, 10, 0, 0], sp: [18, 0, 0] },
+    { t: 1.2, r: [-.06, 0, .5, 26, 0, 0], sp: [34, 0, -22], nk: [2, 0, 12], aR: [58, 10, 0, 40] },
+    { t: 2.2, r: [-.06, 0, .5, 28, 0, 0], sp: [36, 0, -22], nk: [4, 0, 12] },
+    { t: 3.2, r: [-.06, 0, .5, 26, 0, 0], sp: [34, 0, -22], nk: [2, 0, 12] }],
   post(B, q, t) {
     const w = smooth((t - .2) / .4), sh = smooth((t - .45) / .1) * (1 - smooth((t - 1) / .15)), sp = smooth((t - 1) / .2), a = TAU * (t - SPRAY[0]) / (SPRAY[1] - SPRAY[0]);
-    handTo(B, q, 1, STEADY[0], STEADY[1], STEADY[2], 20, 30, w);
-    handTo(B, q, -1, lerp(.66, CAN[0], sp) + .02 * sp * Math.sin(2 * a), lerp(-.2, CAN[1], sp) + .035 * sp * Math.sin(a), lerp(.86, CAN[2], sp) + .055 * sh * Math.sin(TAU * 5 * t), 0, 40, w);
+    handTo(B, q, 1, STEADY[0], STEADY[1], STEADY[2] + .3 * (1 - sp), 20, 30, w);
+    handTo(B, q, -1, lerp(.42, CAN[0], sp) + .02 * sp * Math.sin(2 * a), lerp(-.3, CAN[1], sp) + .035 * sp * Math.sin(a), lerp(.95, CAN[2], sp) + .055 * sh * Math.sin(TAU * 5 * t), 0, 40, w);
   } },
   // the four lift the stretcher: down beside the pole (at his left), both hands on it, up; the far hand lets go at the end and he is a bearer
   hoist: { dur: .8, keys: [
-    { t: 0, r: [-.08, 0, .46, 30, 4, 0], sp: [30, 6, 22], nk: [-20, 0, 0], aL: [30, 20, 0, 6], aR: [60, -10, 0, 10], fL: [.2, .1, 0, 6, 0], fR: [-.04, -.14, 0, -10, 32] },
-    { t: .45, r: [-.02, 0, .74, 24, 2, 0], sp: [20, 4, 16], nk: [-14, 0, 0], fR: [-.04, -.14, 0, -10, 10] },
+    { t: 0, r: [-.08, 0, .46, 30, 4, 0], sp: [30, 6, 40], nk: [-20, 0, -20], aL: [30, 20, 0, 6], aR: [60, -10, 0, 10], fL: [.2, .1, 0, 6, 0], fR: [-.04, -.14, 0, -10, 32] },
+    { t: .2, r: [-.06, 0, .5, 33, 4, 0], fR: [-.04, -.14, 0, -10, 28] },
+    { t: .5, r: [-.02, 0, .74, 27, 2, 0], sp: [22, 6, 30], nk: [-14, 0, -14], fR: [-.04, -.14, 0, -10, 10] },
     { t: .8, r: [.04, 0, .955, 4, -3, 0], sp: [3, 0, 0], nk: [-4, 0, 0], aL: [0, 14, 0, 6], aR: [0, 20, 0, 24], fR: [.06, -.12, 0, -8, 0] }],
-  post(B, q, t) { const z = poleZ(t / .8); handTo(B, q, 1, .02, .3, z, 0, 14, 1); handTo(B, q, -1, .4, .27, z, 0, 60, 1 - smooth((t - .5) / .3)); } },
+  post(B, q, t) { const z = poleZ(t / .8); handTo(B, q, 1, .02, .3, z, 0, 14, 1); handTo(B, q, -1, .34, .28, z, 0, 60, 1 - smooth((t - .5) / .3)); } },
   leap: { dur: 1, keys: [
     { t: 0, r: [0, 0, .95, 3, 0, 0], sp: [0, 0, 0], nk: [-6, 0, 0], aL: [100, 25, 0, 60], aR: [140, 20, 0, 60], fL: [0, .12, 0, 7, 0], fR: [0, -.12, 0, -7, 0] },
     { t: .2, r: [-.05, 0, .8, 14, 0, 0], sp: [10, 0, 0], nk: [-10, 0, 0], aL: [30, 25, 0, 60], aR: [60, 25, 0, 90] },
