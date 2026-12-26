@@ -2953,7 +2953,8 @@ function frontMan(t){
   if(!b.fr){b.fr={};const w=opp(t).passTo;if(w&&!w.gk){const q=dropPoint(w),m=t.players.filter(p=>!p.gk&&ready(p)&&dist(p,w)<170).sort((a,c)=>dist(a,q)-dist(c,q))[0];
     if(m&&dist(w,q)<130&&rnd()<clamp(2*m.a.rd-.95,.15,.75)*(t.human==null&&G.level===0?.4:1))b.fr={p:m,w}}}
   return b.fr.p&&!b.fr.p.off?b.fr.p:null}
-function goFront(p){const b=G.ball,w=b.fr.w,q=dropPoint(p),v=hyp(b.vx,b.vy)||1;if(!b.fr.ev&&dist(p,b)<dist(w,b)&&dist(p,w)<50){b.fr.ev=1;ev('duel-front',p.team,{no:p.m.no})}go(p,q.x+b.vx/v*8,q.y+b.vy/v*8,true)}
+function goFront(p){const b=G.ball,w=b.fr.w,T=Math.max(.05,(b.vz+Math.sqrt(Math.max(0,b.vz*b.vz+2*GR*(b.z-34-14*air(p)))))/GR),q=ballIn(T);   // where it comes down to his head, and there on time, not past it
+  if(!b.fr.ev&&dist(p,b)<dist(w,b)&&dist(p,w)<50){b.fr.ev=1;ev('duel-front',p.team,{no:p.m.no})}go(p,q.x,q.y,true,clamp(hyp(q.x-p.x,q.y-p.y)/T*1.15,40,sp(p)*1.3))}
 // won with a man on him: the first touch gets away from him by a step, more often with a poor Κοντρόλ, and the other one goes for it
 function hardWon(p,a0){
   const b=G.ball,o=opp(p.team).players.find(q=>ready(q)&&dist(q,p)<44);if(!o)return;
