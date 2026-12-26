@@ -1923,7 +1923,7 @@ function legHit(p,got){
   if(!got||dist(p,b)>PR+8&&Math.abs(angD(Math.atan2(b.y-p.y,b.x-p.x),p.face))>100*DEG){ev('leg-poke',t,{won:false});return}
   if(ow&&ow.team!==t&&(!ow.gk||ow.feet)){
     const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG;
-    if(rnd()<clamp(.55+.45*p.a.tck-.45*ow.a.dri,.12,.8)*(behind||ow.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.5,.5);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;ow.noBall=.3;
+    if(rnd()<easyK(t)*clamp(.55+.45*p.a.tck-.45*ow.a.dri,.12,.8)*(behind||ow.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.5,.5);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;ow.noBall=.3;
       ev('leg-poke',t,{won:true});p.team.st.tw++;return}
     if(rulesOn()&&dist(p,ow)<PR+14&&rnd()<(behind?.35:.25)*(t.human==null?.85:1)*aggF(p)){foul(p,ow,'trip');return}
     ev('leg-poke',t,{won:false});return}
@@ -1940,7 +1940,7 @@ function trick(p,ix,iy){
   if(near&&rnd()<clamp(.3-.35*p.a.dri+(dist(near,p)<25?.15:0),.02,.45)){loose();b.vx=fx*120+rr(-60,60);b.vy=fy*120+rr(-60,60);ev('trick-lost',t);return true}
   if(kind==='feint'){ev('feint',t);const s0=near?Math.sign((near.x-p.x)*-fy+(near.y-p.y)*fx)||1:1;startMove(p,'feint',Math.atan2(fy,fx),s0,near);p.msl=true;   // his Ντρίμπλα against the defender's reading (Αμυντική αντίληψη) and balance
     const fd=near?p.a.dri-.75*near.a.rd-.25*near.a.bal:0;   // far below the defender: next to no chance
-    if(near&&rnd()<clamp((.38+.6*fd-3.6*Math.max(0,-fd))*(.68+.4*handy(p)),.02,.85)){unbalance(near,.3,'feint');const sd=Math.sign((near.x-p.x)*-fy+(near.y-p.y)*fx)||1;near.x+=-fy*sd*14;near.y+=fx*sd*14;near.vx=-fy*sd*260;near.vy=fx*sd*260;
+    if(near&&rnd()<clamp((.38+.6*fd-5*Math.max(0,-fd))*(.68+.4*handy(p)),.02,.85)){unbalance(near,.3,'feint');const sd=Math.sign((near.x-p.x)*-fy+(near.y-p.y)*fx)||1;near.x+=-fy*sd*14;near.y+=fx*sd*14;near.vx=-fy*sd*260;near.vy=fx*sd*260;
       near.cmT=.325+.4*(1-near.a.bal);near.cmx=-fy*sd;near.cmy=fx*sd;near.stumT=Math.max(near.stumT,1.05+.4*(1-near.a.bal));near.wrong=G.t+near.stumT;p.burstT=1.1;ev('feint-won',t)}}   // he is wrong-footed: a burst past him
   else if(kind==='step'){const s=Math.sign(cr)||1;startMove(p,'chop',Math.atan2(fy,fx)+s*70*DEG,-s,near);p.msl=true}   // a sharp change of direction, ball kept close
   else if(kind==='drag'){p.dragT=.45;startMove(p,'pull',Math.atan2(-fy,-fx),cr>0?-1:1,near);p.msl=true}   // under the sole and stop: a lunging defender misses
@@ -2285,7 +2285,7 @@ function challenge(p,c,lvl){
 }
 function pokeHit(p,c,got){   // the poke is there
   const t=p.team,b=G.ball,behind=Math.abs(angD(Math.atan2(p.y-c.y,p.x-c.x),c.face))>130*DEG;p.pose='leg';p.poseT=.2;
-  if(got&&b.owner===c&&rnd()<(.28+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
+  if(got&&b.owner===c&&rnd()<easyK(t)*(.28+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
   p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
   if(dist(p,c)>NEARF)return;   // he did not get to the man either
   if(rulesOn()&&rnd()<(behind?.16:.055)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'trip');return}
@@ -2767,7 +2767,8 @@ function cpuSet(r){
 // a firm pass (over 330 px/s where it arrives): the chance of a heavy first touch falls with Κοντρόλ
 const touchMiss=(p,v)=>clamp((v-330)/282,0,1)*1.75*Math.max(0,1.08-p.a.ctl);
 // a foot in on the carrier: his Τάκλιν against the carrier's Ντρίμπλα (close control) and Ισορροπία
-const stealP=(q,ow)=>clamp(.22+.3*q.a.tck-.4*ow.a.dri,.03,.6);   // .4 for a day, because the leg has to get there itself: 300 duels of each kind showed twice the steals of before
+const easyK=t=>t.human==null&&G.level===0?.6:1;   // on «Εύκολο» the computer's feet win the ball less often, now that they really get to it
+const stealP=(q,ow)=>easyK(q.team)*clamp(.22+.3*q.a.tck-.4*ow.a.dri,.03,.6);   // .4 for a day, because the leg has to get there itself: 300 duels of each kind showed twice the steals of before
 // a carrier running straight into a man who stands goal-side of him: that man (by his Αμυντική αντίληψη) gets a foot to it more often — a feint or a turn first is the way past
 const inFront=(q,ow)=>{const gx=ownX(q.team),dx=q.x-ow.x,dy=q.y-ow.y,d=hyp(dx,dy)||1;return hyp(q.x-gx,q.y-CY)<hyp(ow.x-gx,ow.y-CY)&&(ow.vx*dx+ow.vy*dy)/d>60&&!(ow.burstT>0)&&!ow.mk?1+.8*q.a.rd:1};
 // a stretched leg does not go through anybody (the user, 2026-12-26, the shooter of 59′): it stops at him, and he feels it. The man with the ball is judged where the poke and the slide are; this is for the one who has just let it go, or has nothing to do with it
