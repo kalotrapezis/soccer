@@ -145,7 +145,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261226d';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261226e';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -8227,7 +8227,7 @@ function testV5d(seed,out,fails){
    catch(e){err=e;r.push('ελεύθερο: ΣΦΑΛΜΑ '+e.message);F(false,'η προπόνηση χωρίς αντιπάλους πετάει σφάλμα')}}
   // 2 Q by real key presses visits several players, not two
   {game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;runFor(1);const t=G.teams[0];G.restart=null;G.offs=null;const c=G.teams[1].players[9];
-   Object.assign(c,{x:ownX(t)+t.dir*650,y:CY+80,stun:0});take(c);ballStep(0);t.line=ST.lineOff[t.stance];for(const q of t.players)if(!q.gk){const s2=spot(q,t);q.x=s2.x;q.y=s2.y;q.stun=0}ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};
+   Object.assign(c,{x:ownX(t)+t.dir*650,y:CY+80,stun:0});take(c);ballStep(0);t.line=ST.lineOff[t.stance];for(const q of t.players)if(!q.gk){const s2=spot(q,t);q.x=s2.x;q.y=s2.y;q.stun=0}G.restart=null;G.adv=null;G.phase='play';take(c);c.hold=.3;ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};
    const seen=[];for(let i=0;i<5;i++){key('KeyQ');simStep(1/60);key('KeyQ','keyup');simStep(1/60);seen.push(t.sel.m.no)}G.teams[1].human=null;
    r.push('Q με πλήκτρα: '+seen.join('→'));F(new Set(seen.slice(0,4)).size>=3,'το Q με πλήκτρα πηγαίνει πέρα-δώθε σε δύο παίκτες')}
   // 3 the challenge ladder is reachable from the jockey, and the E that won the ball does not pass it at once
