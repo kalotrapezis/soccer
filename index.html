@@ -2304,6 +2304,7 @@ function pokeHit(p,c,got){   // the poke is there
   unbalance(c,.15,'poke')}
 // ---------- fouls, advantage, cards, offside (version 4, stage C) ----------
 // the Laws: what a foul earns (the same for the CPU and the human). try = a genuine try for the ball (a tackle, a poke, a stretch)
+const onPitch=t=>t.players.filter(q=>!q.off).length;
 function cardFor(off,vic,type,inBox,dry){   // dry: only what it would earn (the CPU weighs the risk before it goes in)
   const g=G,ft=vic.team,ot=off.team,gd=hyp(goalX(ft)-vic.x,CY-vic.y),ahead=q=>!q.gk&&!q.off&&q!==off&&(q.x-vic.x)*ft.dir>0&&hyp(goalX(ft)-q.x,CY-q.y)<gd+40;
   const ux=(goalX(ft)-vic.x)/(gd||1),uy=(CY-vic.y)/(gd||1),going=vic.vx*ux+vic.vy*uy>40,hasIt=g.ball.owner===vic||dist(g.ball,vic)<45,dl=q=>Math.abs((q.x-vic.x)*uy-(q.y-vic.y)*ux),cover=ot.players.filter(q=>ahead(q)&&dl(q)<Math.max(140,((q.x-vic.x)*ux+(q.y-vic.y)*uy)*.7)).length;   // cover: goal-side and close enough to his way to goal to get there; a man on the far wing is not cover
@@ -2332,6 +2333,7 @@ function foul(off,vic,type){
   let card=null,why=null;
   if(g.cards){card=cardFor(off,vic,type,inBox);why=card&&card.why;card=card&&card.c;
     if(card==='yellow'&&off.yc){card='red';why='second'}
+    if(card==='red'&&onPitch(ot)<=7)card='yellow';   // under seven men the Laws stop the match: here nobody else is sent off
     if(card==='yellow')off.yc=1;
     if(card){g.added=(g.added||0)+20;g.cardsGiven.push({team:ot.i,no:off.m.no,card,why,t:+g.t.toFixed(1)});ev('card',ot,{card,why,no:off.m.no,kind:type});g.showCard={off,vic,card,t:g.t}}   // shown at the stoppage (after advantage too)
   }
@@ -2486,8 +2488,8 @@ function officials(dt){
 }
 // ---------- injuries (the user, 2026-12-26). Light: the doctor sprays him, he limps off over the nearest touchline and comes back by himself. Serious: four men carry him off, to the hospital ----------
 // how likely this blow hurts him: what it was, how fast they met, how fast he was going himself. One random number each time, as before; the lowest are serious
-const INJK={behind:1.5,offball:1.4,stamp:1.2,late:1.2,barge5:1,trip:.8,aerial:.8,barge:.6,keeper:.6,push:.4,ball:1},INJP=.08;   // per 3-minute half: a long match has more fouls, not more injuries
-function injRoll(v,k,rel){const g=G;if(!g.walks||g.practice||g.injP||(g.injN||0)>1||v.gk||g.period>4)return;   // at most two in a match, one of them serious; never in the test suite
+const INJK={behind:1.5,offball:1.4,stamp:1.2,late:1.2,barge5:1,trip:.8,aerial:.8,barge:.6,keeper:.6,push:.4,ball:1},INJP=.03;   // per 3-minute half: a long match has more fouls, not more injuries
+function injRoll(v,k,rel){const g=G;if(!g.walks||g.practice||g.injP||(g.injN||0)>1||v.gk||g.period>4||onPitch(v.team)<=7)return;   // at most two in a match, one of them serious; never in the test suite
   const u=rnd(),h=INJK[k]*(.45+rel/11+hyp(v.vx,v.vy)/200),pr=INJP*h*3/g.mins;if(u<pr){g.injP=v;g.injK=!g.injS&&u<pr*clamp(.07+.1*h,0,.35)?'serious':'light'}}
 const subsFor=(t,m)=>t.roster.map((c,i)=>i).filter(i=>{const c=t.roster[i];return !t.lineup.includes(i)&&!homeOf(t).includes(c.no)&&!c.banned&&!c.hurt&&!(t.limit&&c.off)&&c.zone!=='ΤΦ'}).sort((a,b)=>(t.roster[b].zone===m.zone)-(t.roster[a].zone===m.zone)||t.roster[b].ov-t.roster[a].ov);
 // he is out of the game and the staff come on. quick: at the end of a period, in the dressing room (only the decision is left). g.med holds everything until they are off; g.ask is the coach's card
