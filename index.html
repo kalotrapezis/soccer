@@ -2060,7 +2060,7 @@ function trod(p,q){
   if(p.team!==q.team){p.sryE=G.t+2.2;if(rulesOn()&&G.phase==='play'&&!holdingE(p)&&!(p.team.human==null&&cardRisk(p,q,'push')==='red')&&rnd()<.2)foul(p,q,'push')}}
 // two players meeting: an impulse along the line between them; the lighter / slower one gives way and loses balance
 const hop=(p,r=1.1)=>{p.pose='hop';p.poseT=r===1.1?.42:.4/r;p.hopR=r;ev('hop',p.team)};
-const BLOW=90;   // closing faster than this (px/s) two opponents clash: arms, then shoulders and chests meet (11 px between their middles) and the pace goes over some tenths
+const BLOW=90;   // closing faster than this (px/s) two opponents clash: arms, then shoulders and chests meet (11 px between their middles, 14 face to face: running men lean forward) and the pace goes over some tenths
 // a carrier running straight into a man standing goal-side of him: the ball comes off him (more often against a stronger man). k: the pace toward him that he is about to lose
 function offCarrier(a,c,nx,ny,V,k){
   const ow=G.ball.owner,d0=ow===a?c:ow===c?a:null;
@@ -2074,17 +2074,17 @@ function collide(a,c,nx,ny,d,dt=1/60){
   const sl=a.lunge>0||c.lunge>0;
   if(!on&&(a.fallT>0||c.fallT>0||!sl&&(lieA(a)!=null||lieA(c)!=null)))return;   // a man on the ground is not pushed along the grass: grass(). Only the slide that has just brought him down pushes on
   const men=a.team!==c.team&&!a.gk&&!c.gk,rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny,hit=men&&!on&&rv<-BLOW&&G.phase==='play'&&!sl,soft=on||hit;   // rv < 0: closing
-  const st=soft?1.7:3,ma=mass(a)*(planted(a)?st:1),mc=mass(c)*(planted(c)?st:1),ov=soft?Math.max(0,11-d)+(rv>-20?.6:0):men&&!sl?Math.min(2*PR-2-d,2):2*PR-2-d;
+  const st=soft?1.7:3,ma=mass(a)*(planted(a)?st:1),mc=mass(c)*(planted(c)?st:1),ov=soft?Math.max(0,(a.fx*c.fx+a.fy*c.fy<-.5?14:11)-d)+(rv>-20?.6:0):men&&!sl?Math.min(2*PR-2-d,2):2*PR-2-d;
   a.x-=nx*ov*mc/(ma+mc);a.y-=ny*ov*mc/(ma+mc);c.x+=nx*ov*ma/(ma+mc);c.y+=ny*ov*ma/(ma+mc);
-  if(on&&d<13)for(const p of [a,c])if(p.cwQ){p.vx-=ny*p.cwQ*8*dt;p.vy+=nx*p.cwQ*8*dt}
+  if(on&&d<15)for(const p of [a,c])if(p.cwQ){p.vx-=ny*p.cwQ*8*dt;p.vy+=nx*p.cwQ*8*dt}
   if(G.ball.owner!==a&&G.ball.owner!==c&&!(soft&&d>13))for(const [p,x,y] of [[a,nx,ny],[c,-nx,-ny]]){const w=(p.wx||0)*x+(p.wy||0)*y;   // still wanting to go through him: he rolls round the body
     if(w>40&&!(soft&&hyp(p.vx,p.vy)>1.1*hyp(p.wx,p.wy))){const s=(p.wx*y-p.wy*x)>0?1:-1;p.vx+=y*s*12;p.vy-=x*s*12}}
   if(rv>=0)return;let V=-rv;
   if(a.team===c.team){a.vx+=nx*rv*mc/(ma+mc);a.vy+=ny*rv*mc/(ma+mc);c.vx-=nx*rv*ma/(ma+mc);c.vy-=ny*rv*ma/(ma+mc);return}   // team-mates stop each other, nobody is knocked over
   if(men){   // a keeper only separates (he does not body-check); charging into him is still judged below
-    const j=-rv*(soft?1-Math.exp(-dt*(3+70*clamp((18-d)/6,0,1)**2)):1);a.vx-=nx*j*mc/(ma+mc);a.vy-=ny*j*mc/(ma+mc);c.vx+=nx*j*ma/(ma+mc);c.vy+=ny*j*ma/(ma+mc);
+    const j=-rv*(soft?1-Math.exp(-dt*(3+70*clamp((19-d)/6,0,1)**2)):1);a.vx-=nx*j*mc/(ma+mc);a.vy-=ny*j*mc/(ma+mc);c.vx+=nx*j*ma/(ma+mc);c.vy+=ny*j*ma/(ma+mc);
     if(hit){a.cw=c;c.cw=a;a.cwE=c.cwE=G.t+.3;a.cwV=c.cwV=V;a.cwD=false;a.cwQ=c.cwQ=0;{const o=G.ball.owner,p=o===a?c:a;offCarrier(a,c,nx,ny,V,(V-j)*mass(p)*(planted(p)?3:1)/(mass(p)*(planted(p)?3:1)+mass(o||c)))}}   // his feet are first at the ball
-    if(soft){if(d>=15||on&&a.cwD)return;V=a.cwV;a.cwD=c.cwD=true}   // what it does to them is settled once, when the bodies touch
+    if(soft){if(d>=16||on&&a.cwD)return;V=a.cwV;a.cwD=c.cwD=true}   // what it does to them is settled once, when the bodies touch
     if(V>200)sfx('clash',clamp((V-150)/450,0,1));if(V>380&&!(a.clT>G.t)){a.clT=c.clT=G.t+2;ev('clash',a.team,{v:Math.round(V/20),x:Math.round(a.x),y:Math.round(a.y)})}
     const h=Math.min(.45,V/600);unbalance(a,h*mc/(ma+mc)*(1.2-.4*a.a.str),'bump');unbalance(c,h*ma/(ma+mc)*(1.2-.4*c.a.str),'bump');if(V>45&&clash(a,c,nx,ny,V))return true}
   if(!soft)offCarrier(a,c,nx,ny,V,0);
