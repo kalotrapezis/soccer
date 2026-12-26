@@ -1803,7 +1803,7 @@ function touchStepAll(dt){
       const q=7*dt,vw=viewOf(p),inc=p.face+vw,far=Math.max(0,Math.abs(vw)-(k?74:15)*DEG)*Math.sign(vw);setFace(p,p.face+clamp(far,-q,q));if(far||Math.abs(angD(Math.atan2(p.wy,p.wx),p.face))>50*DEG){p.eyT=G.t;p.eyA=p.face}   // he turns to it (to head it on, only half way) and his eyes stay on it: he steps sideways or back
      
       if(h.m>4){const tc=h.t+.02,s=Math.min(90,(h.m-4)/tc)*dt,cx=h.dx,cy=h.dy,vx=b.vx-p.vx,vy=b.vy-p.vy,v2=vx*vx+vy*vy,u=(cx*vx+cy*vy)/v2,mx=cx-vx*u,my=cy-vy*u,m=hyp(mx,my)||1;p.x+=mx/m*s;p.y+=my/m*s}
-      let kd=partFor(p,h.z,k);if(kd==='head'||kd==='chest'&&k==='shoot'&&h.z>=28){const f=G.t-b.kickT;if(!(Math.abs((p.ovF??-9)-f)<.03)){p.ovF=f;p.ovr=k==='shoot'&&rnd()<(keyed(p)?ovrP(p):lvl3([.03,.06,.12]))}   // the overhead kick is made up his mind on now: he has to fall back for it
+      let kd=partFor(p,h.z,k);if(kd==='head'||kd==='chest'&&k==='shoot'&&h.z>=28){const f=G.t-b.kickT;if(!(Math.abs((p.ovF??-9)-f)<.03)){p.ovF=f;p.ovr=k==='shoot'&&goalOff(p)>100*DEG&&rnd()<(keyed(p)?ovrP(p):lvl3([.03,.06,.12]))}   // the overhead kick is made up his mind on now: he has to fall back for it
         if(p.ovr&&h.z<=55&&goalOff(p)>100*DEG)kd='over'
         else if(kd==='head'&&k==='shoot'){const g=angD(Math.atan2(CY-p.y,goalX(p.team)-p.x),p.face),v2=angD(inc,p.face),to=clamp(g,v2-74*DEG,v2+74*DEG);setFace(p,p.face+clamp(to,-q,q))}}   // a header at goal: he turns to the goal as far as he still sees the ball
       if(h.z<30&&k==='shoot')kd='foot';
@@ -1873,6 +1873,7 @@ function airTouch(){
   else w=due.reduce((a,c)=>c.d<a.d?c:a);
   const p=w.p,t=p.team,gdir=Math.atan2(CY-p.y,goalX(t)-p.x),off=Math.abs(angD(gdir,p.face))/DEG;
   if(w.m==='head'){if(!sees(p)){backTo(p,BODY_R);bodyHit(p);return true}   // his back to it: it hits him like any other ball
+    if(w.k&&w.k!=='shoot'&&!manOf(p)&&foeBy(p,44)&&rnd()<.3)w.k=null;   // a man on him: now and then the computer's man only gets it down, and it may get away from him
     backTo(p,7);if(w.k){airUsed(p);touchNow(p,'head')}
     if(w.k==='shoot'){
       if(p.ovr&&off>90&&b.z<=55){p.ovr=false;touchNow(p,'over');airKick(p,'overhead',shotSpd(p,.6,1)*1.15,.5,rr(40,140)*VF);p.stun=.8;return true}
@@ -8006,7 +8007,8 @@ function testV5b(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},pc=x=>Math.round(x*100);
   out.push('16. Η μπάλα στον αέρα, αποκρούσεις τερματοφύλακα');
   // one player (the human's), a ball sent to him at a chosen height; returns the events that followed
-  const airLab=(o)=>{const p=labV2(seed+(o.i||0));const t=G.teams[0],gx=goalX(t);G.teams[1].players[0].x=gx;G.teams[1].players[0].y=CY;
+  const airLab=(o)=>{const p=labV2(seed+(o.i||0));if(o.good)p.a.fin=p.a.jmp=.9;   // the overhead kick is for the good ones (the user, 2026-12-26)
+    const t=G.teams[0],gx=goalX(t);G.teams[1].players[0].x=gx;G.teams[1].players[0].y=CY;
     Object.assign(p,{x:gx-t.dir*(o.gd||260),y:CY+(o.py||0),vx:0,vy:0,bal:1});setFace(p,o.face!=null?o.face:(t.dir>0?0:Math.PI));t.sel=p;game.input(o.keys||{});
     const tt=o.tt||.6,bx=p.x+(o.bx!=null?o.bx:-t.dir*160),by=p.y+(o.by||0),vz=o.vz!=null?o.vz:((o.z||45)+GR/2*tt*tt)/tt;
     Object.assign(G.ball,{owner:null,x:bx,y:by,z:o.z0||0,vx:(p.x+(o.lead||0)-bx)/tt,vy:(p.y-by)/tt,vz:o.vz0!=null?o.vz0:vz,kind:'cross',lastTeam:t,net:0,kickT:0,chip:false});
@@ -8069,7 +8071,7 @@ function testV5b(seed,out,fails){
    out.push('    Κεφαλιά ανά πλήκτρο: '+per.join(' · '))}
   let ovAway=0,ovFacing=0;
   for(let i=0;i<30;i++){const t0=labV2(OS(seed,18,i))&&G.teams[0];const away=t0.dir>0?Math.PI:0,face=t0.dir>0?0:Math.PI;
-    if(has(airLab({keys:{shoot:true},face:away,bx:-t0.dir*160,z:40,i}),'overhead'))ovAway++;
+    if(has(airLab({keys:{shoot:true},face:away,bx:-t0.dir*160,z:40,i,good:1}),'overhead'))ovAway++;
     if(has(airLab({keys:{shoot:true},face,z:40,i}),'overhead'))ovFacing++}
   out.push('    Ψαλίδι: με την πλάτη στην εστία '+ovAway+'/30, με το πρόσωπο στην εστία '+ovFacing+'/30');
   F(ovFacing===0,'ψαλίδι ενώ κοιτάζει την εστία');F(ovAway>=5,'κανένα ψαλίδι με την πλάτη στην εστία (λιγότερα από 1 στα 6)');
@@ -8554,7 +8556,7 @@ function testV5f(seed,out,fails){
      runFor(.35);game.input({x:t.dir,y:0});runFor(.8);game.input();if(G.ball.owner===c)kept++}
    r.push('πετυχημένη ποδιά κοντά στην περιοχή: κρατά την μπάλα '+kept+'/'+n);F(n>=30&&kept/n>=.6,'η πετυχημένη ποδιά δεν τον περνά από τον αμυντικό')}
   // 5: the E ladder against a strong carrier (Δύναμη, Τεχνική 90): the third quick press still comes as level 3
-  {let l3=0,el=0;for(let i=0;i<32;i++){labV2(seed*1000+i,{rules:0});G.adv=null;const c=G.teams[1].players[9],p=G.teams[0].players[4];
+  {let l3=0,el=0;for(let i=0;i<240&&el<8;i++){labV2(seed*1000+i,{rules:0});G.adv=null;const c=G.teams[1].players[9],p=G.teams[0].players[4];
      G.teams[1].human=1;INPUT[1]={x:1,y:0};Object.assign(c,{stun:0,x:CX,y:CY,vx:0,vy:0,bal:1});pinA(c,{str:.9,tec:.9});setFace(c,0);take(c);c.hold=0;ballStep(0);
      Object.assign(p,{x:CX+10,y:CY+24,vx:0,vy:0,energy:1,bal:1});G.teams[0].sel=p;G.autoSwitch=false;const e0=G.ev.length;game.input({chase:true});
      let had=false;for(let k=0;k<4;k++){runFor(.12);if(k===2)had=G.ball.owner===c&&G.phase==='play';game.input({chase:false});simStep(1/60);simStep(1/60);game.input({chase:true});simStep(1/60)}
