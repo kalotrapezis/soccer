@@ -498,8 +498,8 @@ function limpSample(B, c, t, o, q) {
     const sw = Math.cos(TAU * (ph - .1)) * go; q[26] = 25 - 7 * sw; q[27] = 4; q[28] = 0; q[29] = 82 + 6 * sw; q[30] = -22; setLast(-1, 0, 0, 0, 0, 0, false);   // the bad leg hangs bent behind him
     const k = other(B, o); handTo(B, q, -1, .06, -MATE - .2 * k, 1.42 * k, -20, 120, 1); return q;
   }
-  put(1, 0, .68, .1 * S + .4 * g.v, .075, .07, 0, 48, 7);
-  put(-1, .62, .42, .14 * S + .1 * g.v, .135, .025, 7, 18, 14);
+  put(1, 0, .68, .1 * S + .4 * Math.min(g.v, .95), .075, .07, 0, 50, 7);
+  put(-1, .62, .42, .14 * S + .1 * g.v, .135, .025, 7, 20, 14);
   reachZ(B, q, true);
   for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
   // the hand of the bad side on the front of its thigh

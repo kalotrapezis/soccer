@@ -55,7 +55,7 @@ A pose is a `Float64Array(32)`; `Body.DOF` holds the names and `Body.LO` / `Body
 
 ## Clips
 
-`Body.NAMES` lists 27 clips. `Body.sample(B, name, t, o, out)` gives the pose at time `t`. `o` = `{speed, side, acc, lat, w, brake}`:
+`Body.NAMES` lists the clips. `Body.sample(B, name, t, o, out)` gives the pose at time `t`. `o` = `{speed, side, acc, lat, w, brake}`:
 - `brake` (0–1): the trunk back, the feet ahead of him, the arms out; in `idle` it is the moment after he has stopped.
 - `side: -1` mirrors the clip: a left-footed kick, a dive to the right, a turn to the right.
 - `acc` (m/s²) adds a forward lean.
@@ -282,6 +282,33 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 **Boots:** `BOOT` is the outline from the side (heel, ankle opening, instep, toe) with a sole line; from in front or behind it is short and round. The toes (`tipL` / `tipR`) stay flat on the grass while he pushes off.
 
 **The look** (`look` in `draw2d`): `style` short / buzz / curly / long / tied / bald / receding (the hair is the part of the head circle beyond a chord, toward the top and back; long hair and a knot hang behind), `beard` 0–2 with `beardCol`, `long` sleeves, `gloves`. At game size the widths are × `draw2d.bulk` (1.2) and the head a little larger, so the figure does not read as a stick man; `draw2d.shadow = false` in the game, which draws its own sun and floodlight shadows.
+
+## Hurt men, the doctor and the stretcher
+
+Made for close-ups (`nearView` 5.6). In `index.html` a man in a scene gets one by `p.cel`; every clip is made for a hurt **right** leg, `p.bad = 'L'` mirrors it (none = `'R'`). `celClip` chooses, 20 px = 1 m.
+
+| `cel` | Clip | What it is |
+|---|---|---|
+| `limp` | `limp` | Walks by his real `vx, vy`: 0.3–1.3 m/s, best at 1 m/s = 20 px/s (above 2 m/s the feet slide). At 0 he stands on the good leg, the bad one on its toes. Good foot down .68 of the stride, bad foot .42; good step long and quick; the head up over the bad leg, down and to the good side as the good foot lands. |
+| `limpHelp` | `limpHelp` | Hops on the good leg, the bad foot 10 cm or more off the grass, an arm over the helper's shoulders. Best 0.8 m/s = 16 px/s. |
+| `helper` | `helper` | That helper, walking. Give him the **same** `bad`, `face`, `vx`, `vy` as the hurt man, and `mate` on both (`a.mate = b; b.mate = a`): it fits the arms to the other's height and draws them behind or in front of the two bodies. |
+| `ouch` | `ouch` | Sits and holds the shin (as before); now with `bad`. |
+| `spray` | `spray` | The doctor: kneels (0–.5 s), shakes the can (to 1.2 s), sprays until the `cel` changes. |
+| `getup` | `getup` | From `ouch` to standing on the good leg, 1.2 s from the frame the `cel` is set; then `limp`. |
+| `stretched` | `stretched`, `stretchleg` | On the stretcher, a hand over the eyes; `legHold: true` = both hands on the hurt thigh; `blanket: true` = covered from the chest down. |
+| `lift` + `side` | `hoist` | A bearer crouched, both hands on the pole, up in .8 s. **Without `side` it is still the captain who lifts the cup.** |
+| `bear` + `side` | `bear` | A bearer walking (or standing), one hand on the pole. Without `side`: the old one, both arms down. |
+
+**Where they stand:**
+- **Helper:** 9.2 px (`Body.MATE` = .46 m) from the hurt man, on his hurt side: `h.x = m.x - m.fy * 9.2 * s; h.y = m.y + m.fx * 9.2 * s`, with `s = m.bad === 'L' ? -1 : 1`. Seen from the side, the hurt side should be away from the camera, or the helper hides him; from the front and from behind both are seen.
+- **Doctor:** `Object.assign(doc, sprayAt(o)); setFace(doc, doc.face)`: 24 px in front of the sitting man, facing him, `bad` copied. For the camera let the hurt man face right when it is the right leg (`face` about `.1π`), left when it is the left (`.9π`): the leg, the can and the cloud are then on the near side.
+- **`drawSpray(doc, o, t)`:** after both men are drawn (an entry in `draw()` with a depth just over the nearer one); `t` any running clock in seconds. It draws nothing while he shakes the can. 16 small circles.
+- **Stretcher:** `bearPos(o)` gives the four `{x, y, side}` round the man on it, in front right, front left, behind right, behind left: 11 px to each side of the middle (the poles at 5, the hand 6 from the bearer), 22 px ahead and behind, and 4.5 px farther apart for the pair near the camera, so that all four are seen. `side` 1 = he walks on the right of the stretcher, the pole at his left hand. All face as `o.face`, and `vx, vy` are the stretcher's. Every frame: `bearPos(o).forEach((q, i) => { Object.assign(b[i], q); setFace(b[i], o.face) })`.
+- **Lifting:** `o.up` from 0 (on the grass) to 1 (carried; none = 1) on the man **and** on the four moves the stretcher, the body and the hands together; .8 s from 0 to 1 is right, and back to 0 puts it down. Without `up` on the bearers the clip runs by itself.
+- **`drawStretcher(s)`** takes `s.o` (`x, y, face, up`) and lies the way he faces. Bearers from 1.65 to 1.86 m reach the pole.
+- **`drawHospitalSign(x, y, w)`:** the yellow cross on a blue board; `x, y` its middle on the screen, `w` its width (18 px still reads).
+
+**How they are made:** `limpSample` in `skeleton.js`: the trunk and the free arm through one stride are the rows of `LIMP` (and `HOP`), a smooth closed curve; `LIMP0` / `HOP0` is standing, blended in below .35 m/s; the feet are spots of the grass, as in the other gaits. An action may have `post(B, q, t)`: it puts hands on things (`handTo`) after the key poses. `getup` ends `Body.UP_X` (.32 m) ahead of where he sat; the drawing takes that back over his first steps, the engine moves nobody.
 
 ## Receiving the ball (`reception.js`, `reception.html`)
 
