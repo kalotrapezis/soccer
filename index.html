@@ -1877,7 +1877,7 @@ function airTouch(){
     if(w.k==='shoot'){
       if(p.ovr&&off>90&&b.z<=55){p.ovr=false;touchNow(p,'over');airKick(p,'overhead',shotSpd(p,.6,1)*1.15,.5,rr(40,140)*VF);p.stun=.8;return true}
       const st=clamp((b.z-34-8*air(p))/(12*air(p)),0,1),bk=off>105?.7:1;   // st: only the top of his head gets to it: weak and upward; bk: headed on backward over his shoulder
-      airKick(p,'header',(Math.max(260,sp*.45)+200*p.a.hdr+135)*(1-.35*st)*bk,.8*(1-.45*st)*bk,(rr(-80,30)+st*rr(60,200))*VF);if(off<=105)b.late=(1-st)*(.05+.35*Math.max(0,p.a.hdr-.6));return true}   // late: the keeper followed the cross, a clean header turns it on him
+      airKick(p,'header',(Math.max(260,sp*.45)+200*p.a.hdr+135)*(1-.35*st)*bk,.8*(1-.45*st)*bk,(rr(-80,30)+st*rr(40,150))*VF);if(off<=105)b.late=(1-st)*(.05+.35*Math.max(0,p.a.hdr-.6));return true}   // late: the keeper followed the cross, a clean header turns it on him
     if(w.k==='pass'||w.k==='cross'||w.k==='through'){
       const hm=manOf(p),inp=hm&&INPUT[hm.human]||{},h=hyp(inp.x||0,inp.y||0)>.1,hx=h?inp.x:Math.cos(p.face),hy=h?inp.y:Math.sin(p.face);
       const m=pickMate(p,hx,hy,w.k==='cross');
@@ -2275,7 +2275,7 @@ function challenge(p,c,lvl){
   if(lvl===1){legGo(p,'poke',180,{ow:c});return}   // from the jockey: a step in with the leg
   if(lvl===2){ev('challenge',t,{level:2});ev('push',t,{fair:true});
     if(rulesOn()&&rnd()<(behind?.72:.2)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'push');return}   // a person's E keeps its old foul share; the CPU keeps the 15 % more of 8108b45
-    unbalance(c,.35+.35*Math.max(0,p.a.str-c.a.str+(p.a.w-c.a.w)*.004),'push');return}
+    unbalance(c,.55+.35*Math.max(0,p.a.str-c.a.str+(p.a.w-c.a.w)*.004),'push');return}
   // mashing: he loses control, the attacker goes down, always a foul (a card for five or more, or for stopping a clear run)
   p.pullT=.6;setFace(p,Math.atan2(c.y-p.y,c.x-p.x));ev('challenge',t,{level:lvl});ev('push',t,{fair:false,pulled:true});
   c.bal=.1;unbalance(c,.1,'barge');
@@ -2283,10 +2283,10 @@ function challenge(p,c,lvl){
 }
 function pokeHit(p,c,got){   // the poke is there
   const t=p.team,b=G.ball,behind=Math.abs(angD(Math.atan2(p.y-c.y,p.x-c.x),c.face))>130*DEG;p.pose='leg';p.poseT=.2;
-  if(got&&b.owner===c&&rnd()<(.36+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
+  if(got&&b.owner===c&&rnd()<(.54+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
   p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
   if(dist(p,c)>2*PR+10)return;   // he did not get to the man either
-  if(rulesOn()&&rnd()<(behind?.23:.08)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'trip');return}
+  if(rulesOn()&&rnd()<(behind?.16:.055)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'trip');return}
   unbalance(c,.15,'poke')}
 // ---------- fouls, advantage, cards, offside (version 4, stage C) ----------
 // the Laws: what a foul earns (the same for the CPU and the human). try = a genuine try for the ball (a tackle, a poke, a stretch)
@@ -2845,7 +2845,7 @@ function contact(){
       dist(q,b)<PR+11+(Math.abs(angD(Math.atan2(q.y-ow.y,q.x-ow.x),ow.face))>110*DEG?-4:1)-(ow.shieldT>0?6:0)){   // shielding: harder to rob from behind
       if(q.gk){if(!q.sm&&!(q.smT>G.t))goDown(q,ow);continue}   // the keeper: down on it with his hands
       if(G.t<(q.stealT||0))continue;if(rnd()>=stealP(q,ow)*inFront(q,ow)){q.stealT=G.t+.4;
-        if(rulesOn()&&!holdingE(q)&&rnd()<(Math.abs(angD(Math.atan2(q.y-ow.y,q.x-ow.x),ow.face))>110*DEG?.08:.02)*aggF(q)&&!(q.team.human==null&&cardRisk(q,ow,'trip')==='red')){foul(q,ow,'trip');return}continue}   // a foot in: it works now and then (his Άμυνα against the carrier's Τεχνική), not on every touch
+        if(rulesOn()&&!holdingE(q)&&!(q.team.human!=null&&hyp(q.vx,q.vy)<40)&&rnd()<(Math.abs(angD(Math.atan2(q.y-ow.y,q.x-ow.x),ow.face))>110*DEG?.08:.02)*aggF(q)&&!(q.team.human==null&&cardRisk(q,ow,'trip')==='red')){foul(q,ow,'trip');return}continue}   // a foot in: it works now and then (his Άμυνα against the carrier's Τεχνική), not on every touch
       q.stealT=G.t+.4;legGo(q,'steal',15,{ow});return}
   }
 }
@@ -3616,7 +3616,7 @@ function gkReach(p,x,y,z,f,HP=hpOf(p),solid){
     const v=DVS[p.dvK]||DVS['gk-dlow'],g=p.diving?0:clamp((G.t-p.dvC)/.2,0,1);f=f??clamp((G.t-p.dvT)/Math.max(.1,p.dvC-p.dvT),0,1);   // g: down on the grass
     const S=v[0]*f,U=(10+(v[1]-10)*f)*(1-g),al=dx*p.lie[0]+dy*p.lie[1],up=z-(17+(p.dvZ-17)*f)*(1-g)-5*g,l=hyp(S,U),n=Math.max(0,Math.abs(dx*p.lie[1]-dy*p.lie[0])-7),t=(al*S+up*U)/l,off=hyp(al*U-up*S,n*l)/l;
     return !solid&&hyp(al-S,up-U,n)<=ARM?'hand':t<l+(solid?6:0)&&t>-18&&off<(t<-3&&g?4:6)?t<-3&&!solid?'leg':'body':null}
-  const w=Math.sqrt(Math.max(0,dx*dx+dy*dy-HP*HP)),Sz=clamp(z+4,17,40);   // on his feet: he bends down to it, or goes up for it
+  const w=Math.sqrt(Math.max(0,dx*dx+dy*dy-HP*HP)),Sz=clamp(z+4,17,G.t-(p.clm??-9)<.15?46:40);   // on his feet: he bends down to it, or goes up for it
   return z<37+LIED&&w<6.5?'body':w<(z>34?15:21)&&hyp(Math.max(0,w-4),z-Sz)<=ARM?'hand':z<14&&w<20?'leg':null}
 // where he thinks the shot passes him: {x, y, z, t} level with him, inside his posts; one that goes over him but under the bar, near his line. cy: where it crosses the goal line, as he sees it
 function gkSee(p,lx,cy,L){
@@ -3693,6 +3693,11 @@ const OUTD=640;   // a man alone with the ball within 32 m of goal: the keeper l
 // a ball that is no pass of ours: theirs, or one that came off a body (a deflection has no kind and belongs to the man it hit; he used not to react to it at all)
 const foeBall=(b,t)=>b.lastTeam!==t||b.kind==null&&b.svd!==t;
 const sameWay=(i,k)=>{const h=hyp(i.x,i.y);return h>.3&&(i.x*k.x+i.y*k.y)/h>.7};   // the arrow still points the way the back pass went
+// the through key held with nobody on their ball: the first place where he gets to it, high (hands over everybody, inside his area) or low; null = he cannot get there, he stays
+function claimAt(p,t){const b=G.ball,lx=ownX(t),d=t.dir;
+  for(let k=1;k<=75;k++){const tt=k/30,z=Math.max(0,b.z+b.vz*tt-GR/2*tt*tt),{x,y}=ballIn(tt),hi=z>=18,X=(x-lx)*d;if(X<4)return null;
+    if(z<57&&(hi||!opp(t).players.some(q=>!q.off&&hyp(x-q.x,y-q.y)<230*(tt-.05)))&&(hi?X<PBD-10&&Math.abs(y-CY)<PBH-10:X<600)&&hyp(x-p.x,y-p.y)-10<=250*Math.max(0,tt-.05))return {x,y,hi,t:tt}}
+  return null}
 function keeper(p,t,dt){
   gkHands(p);
   const b=G.ball,lx=ownX(t),d=t.dir,hum=t.human!=null,ow=b.owner,inp=hum&&INPUT[t.human],spd=b.owner?0:hyp(b.vx,b.vy);
@@ -3717,9 +3722,12 @@ function keeper(p,t,dt){
   const tw=-b.vx*d;let threat=false;
   if(!ow&&!b.net&&b.kind==='shot'&&b.lastTeam!==t&&b.kickT>.1&&tw>0&&Math.abs(b.vy)>2.5*tw&&(p.y-b.y)*b.vy>0){   // struck from almost on the goal line: it runs along the goal, so he stays at his post and steps into its way (he used to run to the far post, and it went past where he had stood)
     const xq=b.x+b.vx*(p.y-b.y)/b.vy;if((xq-lx)*d>-6&&Math.abs(xq-p.x)<70)return go(p,xq,p.y,false,gkSpeed(p,t))}
+  if(hum&&!ow&&!b.net&&b.lastTeam!==t&&b.kind!=='shot'&&G.phase==='play'&&!G.restart&&t.ppl.some(q=>(INPUT[q.human]||{}).through)){const q=claimAt(p,t);   // the user, 2026-12-26: a cross close to goal, the key, and he comes out with his hands up, taller than all of them
+    if(q){if(!p.rush){p.rush=true;ev('rush',t)}p.outT=.8;p.clm=G.t;p.gkT=null;if(q.hi&&q.t<.4){p.pose='high';p.poseT=.1}return go(p,q.x,q.y,true,250)}}
   const sh=b.kind==='shot'||b.kind==null;
   if(!ow&&!b.net&&tw>(sh?40:150)&&foeBall(b,t)){const L=flySim(b,lx),tt=L?L.t:(b.x-lx)*d/tw,cy=b.y+b.vy*(b.x-lx)*d/tw*(L?1-reads(p):1)+(L?(L.y-b.y)*reads(p):0);   // a slow shot rolling in counts too; he reads the curl, a poor one less of it
-    if(tt<(sh?1.8:1.2)&&Math.abs(cy-CY)<GH+40){threat=true;if(second(p)){p.gkT=null;p.wx=p.wy=0;if(p.scT>G.t){if(p.scL==='knee'){const q=b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y;p.y+=Math.sign(q)*clamp(Math.abs(q)-14,0,190*dt)}}   // he throws himself across on his knees
+    if(tt<(sh?1.8:1.2)&&Math.abs(cy-CY)<GH+(b.kind==='cross'?0:40)){   // a cross that will pass wide is no shot: he stays in his goal, somebody may meet it
+     threat=true;if(second(p)){p.gkT=null;p.wx=p.wy=0;if(p.scT>G.t){if(p.scL==='knee'){const q=b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y;p.y+=Math.sign(q)*clamp(Math.abs(q)-14,0,190*dt)}}   // he throws himself across on his knees
       else if(downT(p)>=1){p.pose='knees';p.poseT=.1;p.scS=p.scS||1;p.scW=false}return}   // still on the ground or on his knees: secondSave
       const X=gkSee(p,lx,cy,L)||{x:lx+d*12,y:clamp(cy,CY-GH,CY+GH),z:0,t:tt},dd=hyp(X.x-p.x,X.y-p.y);
       if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24&&dist(p,b)<300,tt2=X.t;p.need=dd;p.gkT=rr(.85,1.2)*(.36-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:!out&&tt2<.25?.45:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
@@ -3743,7 +3751,7 @@ function keeper(p,t,dt){
   if(!ow&&b.z>16&&foeBall(b,t)&&!(b.chip&&Math.abs(p.x-lx)>35)){const tl=(b.vz+Math.sqrt(b.vz*b.vz+2*GR*b.z))/GR,{x:lxp,y:lyp}=ballIn(tl);
     if(Math.abs(lxp-lx)<90&&Math.abs(lyp-CY)<120&&dist(p,{x:lxp,y:lyp})/200<Math.min(...opp(t).players.map(q=>dist(q,{x:lxp,y:lyp})/220)))return go(p,lxp,lyp,true)}
   // rushing out: a ball rolling into the box that he reaches first, or a carrier alone inside 220 px
-  if(!G.noRush&&!ow&&!b.net&&b.lastTeam!==t&&spd>40){const e1=stopD(spd)/(spd||1),sx=b.x+b.vx*e1,sy=b.y+b.vy*e1;
+  if(!G.noRush&&!ow&&!b.net&&b.lastTeam!==t&&spd>40&&!(b.kind==='cross'&&b.z>16)){const e1=stopD(spd)/(spd||1),sx=b.x+b.vx*e1,sy=b.y+b.vy*e1;
     if(Math.abs(sx-lx)<PBD&&Math.abs(sy-CY)<PBH&&dist(p,{x:sx,y:sy})/215<Math.min(...opp(t).players.map(q=>dist(q,{x:sx,y:sy})/230))){
       if(!p.rush){p.rush=true;ev('rush',t)}return go(p,sx,sy,true)}}
   // one against one: out early to meet a lone attacker in the box, set at 5–8 m, smother at his feet on a loose touch or when close, spread for a close shot
@@ -3841,8 +3849,8 @@ function keeperPlay(p,b){
     if(t.human!=null){take(p);p.feet=true;p.hold=.4;ev('back-pass',t);return true}   // a person's keeper: the ball at his feet, he plays on like any other man
     const a=t.dir>0?0:Math.PI;
     kick(p,Math.cos(a),Math.sin(a),520,140*VF,'clear');p.noBall=.3;ev('back-pass',t);return true}
-  const zl=(b.kind==='cross'||b.chip?45:shot?32:28)*g2,atHim=!p.diving&&(p.need!=null?Math.min(p.need,d):d)<18;   // 32: where the high balls start; between 28 and 32, his head, nothing met a shot
-  if(b.z>=(b.kind==='cross'?57:shot&&atHim?47:40)*g2&&!b.chip)return false;   // straight at him his fists reach just under the bar
+  const clm=G.t-(p.clm??-9)<.15,zl=(clm&&!shot?60:b.kind==='cross'||b.chip?45:shot?32:28)*g2,atHim=!p.diving&&(p.need!=null?Math.min(p.need,d):d)<18;   // 32: where the high balls start; between 28 and 32, his head, nothing met a shot
+  if(b.z>=(clm&&!shot?60:b.kind==='cross'?57:shot&&atHim?47:40)*g2&&!b.chip)return false;   // straight at him his fists reach just under the bar
   if(b.chDec===false&&b.chip)return false;   // he did not get back
   if(b.chip&&(b.z>(b.chDec?62:40+16*p.a.dive-(hyp(p.vx,p.vy)>60?8:0))||(b.x-ownX(t))*t.dir<(p.x-ownX(t))*t.dir-6))return false;   // a chip still above his reach (arms up, a jump: about 3 m, less when he is coming out)
   const POSE={catch:'catch',hug:'hug',smother:'smother','dive-catch':'gkdive',parry:'gkdive',fingertip:'fingertip',punch:'fists',tip:'tip',block:'spread',leg:'ground',spill:'hug'};
@@ -3863,9 +3871,10 @@ function keeperPlay(p,b){
     if(shot&&!b.chip&&atHim&&rnd()<(b.z<38?.7:.2)){const a=Math.atan2(rr(-1,1),t.dir),u=Math.max(240,spd*.45);b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u;b.vz=190*VF;ev('punch',t);save('punch');p.noBall=.4;return true}   // at him, high: both fists; nearer the bar he tips it over (the user, 2026-12-23)
     if(shot&&!b.chip){tipOver(p,b,.12);save('tip');return true}
     if(b.z>=zl)return false;
-    if(opp(t).players.some(q=>dist(q,b)<30)){const a=Math.atan2(rr(-1,1),t.dir);const u=Math.max(260,spd*.5);b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u;b.vz=200*VF;ev('punch',t);save('punch');p.noBall=.4;return true}
+    if(opp(t).players.some(q=>dist(q,b)<30)&&!(clm&&rnd()<.3+.6*p.a.hand)){const a=Math.atan2(rr(-1,1),t.dir);const u=Math.max(260,spd*.5);b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u;b.vz=200*VF;ev('punch',t);save('punch');p.noBall=.4;return true}
     return hold('catch')}
   if(b.z>=zl)return false;
+  if(!shot&&clm&&b.z<14&&spd>170){p.hd.k='leg';b.vx*=-.08;b.vy*=.08;b.vz=0;b.z=0;b.kind=null;b.lastTeam=t;p.noBall=.25;ev('gk-foot',t);return true}   // out at a low one: he stops it with his foot, then picks it up
   if(!shot){take(p);p.pose=m.z<10?'scoop':m.z>32?'high':'catch';p.poseT=.4;return true}
   // a shot: how hard × how far from his body (measured when he reacted) × his stretch
   const need=p.need!=null?p.need:d,st=stretch(p);
@@ -6559,7 +6568,7 @@ function touchLabels(){
   if(G.kickPending===t)return kick('Πάσα');   // the kick-off: any kick key passes to the mate beside him
   if(b.owner&&b.owner.gk&&!b.owner.feet&&b.owner.team===t)return Object.assign({},none,{e:'Ρίξιμο',c:'Βολέ',r:'Κοντινή'});
   if(!b.owner&&b.z>30&&game.state().aerial){const box=Math.abs(b.x-goalX(t))<PBD&&Math.abs(b.y-CY)<PBH;   // a high ball our man goes for (once the engine exposes it): headers
-    return Object.assign({},L,box?{e:'Κεφαλιά',f:'Στο τέρμα',c:'Κεφαλιά'}:{e:'Κεφαλιά',f:'Διώξιμο',c:'Διώξιμο'})}
+    return Object.assign({},L,box?{e:'Κεφαλιά',f:'Στο τέρμα',c:'Κεφαλιά'}:{e:'Κεφαλιά',f:'Διώξιμο',c:'Διώξιμο'},ourBall(t)?{}:{r:'Έξοδος ΤΦ'})}
   if(ourBall(t))return L;   // ours (a team-mate's ball: the first-time kick when it arrives); Q held: the high versions
   return {e:'Πίεση',f:'Διπλό',c:'Τάκλιν',r:'Έξοδος ΤΦ',q:'Αλλαγή',sprint:'Τρέξιμο'};
 }
@@ -7807,7 +7816,8 @@ function testV5a(seed,out,fails){
   // bodies: team-mates only separate; opponents lose balance; running into the keeper holding the ball is a foul
   {labV2(seed,{rules:0});const a=G.teams[0].players[5],b2=G.teams[0].players[6],o=G.teams[1].players[6];
     Object.assign(a,{x:CX,y:CY,vx:300,vy:0,bal:1,stun:0});Object.assign(b2,{x:CX+18,y:CY,vx:-300,vy:0,bal:1,stun:0});collide(a,b2,1,0,18);
-    Object.assign(o,{x:CX+18,y:CY,vx:-300,vy:0,bal:1,stun:0});Object.assign(a,{x:CX,y:CY,vx:300,vy:0,bal:1});collide(a,o,1,0,18);
+    Object.assign(o,{x:CX+15,y:CY,vx:-300,vy:0,bal:1,stun:0});Object.assign(a,{x:CX,y:CY,vx:300,vy:0,bal:1});collide(a,o,1,0,15);   // 15: opponents are settled when the bodies touch
+   
     out.push('    Σύγκρουση με 300 px/s: συμπαίκτες ισορροπία '+b2.bal.toFixed(2)+' · αντίπαλοι '+a.bal.toFixed(2)+' / '+o.bal.toFixed(2));
     F(b2.bal===1,'συμπαίκτες ρίχνουν ο ένας τον άλλο');F(o.bal<1,'η σύγκρουση με αντίπαλο δεν κοστίζει ισορροπία');
     const k=G.teams[1].players[0];Object.assign(k,{x:goalX(G.teams[0])-G.teams[0].dir*60,y:CY,vx:0,vy:0,stun:0});take(k);ballStep(0);
