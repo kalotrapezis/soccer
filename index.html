@@ -1968,7 +1968,7 @@ function timing(p,q){const d=dist(p,q)-20,c=closing(p,q);return q.lunge>0?0:d<Ma
 function startMove(p,k,a1,s,foe,lead){   // lead: seconds before it: a braking step, or the leg drawn back for a cross he will not hit (mf)
   const m=MV[k],q=handy(p);
   Object.assign(p,{mk:k,mt:-(lead||0),mT:m.T[1]+(m.T[0]-m.T[1])*q,ms:s,m0:p.face,m1:0,mv0:hyp(p.vx,p.vy),mq:foe||null,md:foe?dist(foe,p):99,msl:false,mf:false,oy:0,bt:0});p.m1=turnTo(p,a1);p.tq=p.tqN??null;p.tqN=null;
-  p.mvC=G.t-(p.mvL??-9)<2.5?(p.mvC||0)+1:1;p.mvL=G.t;p.heavy=0;p.energy=Math.max(0,p.energy-.01);
+  p.mvC=G.t-(p.mvL??-9)<2.5?(p.mvC||0)+1:1;p.trk=G.t-(p.mvL??-9)<6?(p.trk||0)+1:1;p.mvL=G.t;p.heavy=0;p.energy=Math.max(0,p.energy-.01);
   if(k!=='step'&&k!=='feint'&&k!=='snake'&&k!=='sole')p.shieldT=Math.max(p.shieldT,p.mT);   // his body is between the ball and the man
   ev('move',p.team,{kind:k,tq:p.tq});if(p.tq!=null&&G.practice)G.practice.tq=[p.tq,G.t];if(logOn(p))logAct(p,'κόλπο: '+MVN[k]+(p.tq!=null?' · '+TQN[p.tq+1]+' ('+(p.md/20).toFixed(1)+' m)':''))}
 function endMove(p){const [x,y]=mvBall(p);p.bx=x-13;p.by=y;p.bt=G.t;p.mk=null;p.mvN=G.t+(p.team.human!=null?.25:1)}   // the ball eases back to its place in front of him
@@ -3071,12 +3071,13 @@ function control(t,dt){
   const hang=hangMan(t),front=frontMan(t),hum=t.human!=null,b=G.ball,chase2=hum&&t.ppl.some(q=>INPUT[q.human].chase2),mine=b.owner&&b.owner.team===t,lead=t.cur,men=t.ppl.map(q=>q.sel);   // men: who has whom this frame (a Q press that moves the selection is not processed twice); lead: the person at the ball, the keeper's keys are theirs
   if(hum)for(const q of t.ppl)for(const k of ['shoot','pass','cross','through'])if(INPUT[q.human][k]&&!q.prev[k]&&(mine||ourBall(t)||k==='shoot'&&!b.owner))q[k+'At']=G.t;   // E without the ball is a chase, not a pass; the timing window for one-touch moves
   // F held without the ball: the second nearest teammate presses too
-  let helper=null;
+  let helper=null,cover=null;
   // F held (or the CPU near its box on Μέτριο/Δύσκολο): a double team — the controlled man blocks goal-side, a helper presses from the other side
-  const ow=b.owner,dbl=ow&&ow.team!==t&&(hum&&chase2||!hum&&G.level>0&&hyp(ow.x-ownX(t),ow.y-CY)<300||ow.mvC>1&&G.t-ow.mvL<2);   // or he stays and does one trick after another: a second man closes in (the user, 2026-12-24)
+  const ow=b.owner,dbl=ow&&ow.team!==t&&(hum&&chase2||!hum&&G.level>0&&hyp(ow.x-ownX(t),ow.y-CY)<300||ow.mvC>1&&G.t-ow.mvL<2||ow.trk>1&&G.t-ow.mvL<5);   // or he stays and does one trick after another: a second man closes in (the user, 2026-12-24)
   if(dbl){const gx=ownX(t),og=hyp(ow.x-gx,ow.y-CY);
     const cand=t.players.filter(p=>!p.gk&&!p.off&&!men.includes(p)&&p.stun<=0&&hyp(p.x-gx,p.y-CY)<og+80&&(p.x-b.x)*t.dir<=150).sort((a,c)=>dist(a,ow)/sp(a)-dist(c,ow)/sp(c)).slice(0,3);
-    helper=cand[0]||null}
+    helper=cand[0]||null;
+    if(ow.trk>2&&G.t-ow.mvL<5&&(hum||G.level>0))cover=cand.find(p=>p!==helper&&p!==t.sel&&hyp(p.x-gx,p.y-CY)<og-10&&dist(p,ow)<340)||null}   // a third trick on his own: another man shuts the way to the goal behind the two (the user, 2026-12-26: «so that nobody does tricks lightly»); somebody of his is free then, for the pass
   else if(chase2&&!mine){let bd=1e9;for(const p of t.players)if(!p.gk&&!men.includes(p)&&p.stun<=0&&dist(p,b)<bd){bd=dist(p,b);helper=p}}
   // CPU on Μέτριο/Δύσκολο: the defender nearest his goal stays goal-side of the carrier
   t.anchor=null;
@@ -3084,7 +3085,7 @@ function control(t,dt){
     for(const p of t.players)if(!p.gk&&p!==t.sel&&Math.abs(p.x-ox)<bd){bd=Math.abs(p.x-ox);t.anchor=p}}
   if(!hum&&!t.tacFixed&&(t.tacT-=dt)<=0){t.tacT=5;cpuTactics(t)}
   for(const p of t.players)p.job=null;
-  const free=t.players.filter(p=>!p.gk&&!p.off&&p!==helper&&p!==t.anchor&&!men.includes(p)&&!(t.rp&&t.rp.p===p)),jobs=planShape(t,free);
+  const free=t.players.filter(p=>!p.gk&&!p.off&&p!==helper&&p!==cover&&p!==t.anchor&&!men.includes(p)&&!(t.rp&&t.rp.p===p)),jobs=planShape(t,free);
   t.helper=helper;
   for(const p of t.players){
     if(p.off){p.wx=p.wy=0;continue}
@@ -3096,6 +3097,7 @@ function control(t,dt){
     else if(t.fg&&t.fg.p===p&&t.fg.t>G.t&&!b.owner&&!(mi>=0&&hum))chase(p,true);
     else if(mi>=0){t.cur=t.ppl[mi];if(p===hang&&hum&&!t.airKey&&hyp(INPUT[t.human].x,INPUT[t.human].y)<.3)t.airKey={k:'trap',t:G.t};hum?human(p,t,dt):cpu(p,t,dt);t.cur=lead}
     else if(hum&&p===t.qOff&&p===t.passTo&&!b.owner)chase(p,p.energy>.35);   // the pass is his and the person has gone to another man: he goes on to meet it
+    else if(p===cover&&b.owner){const w=b.owner,g=hyp(ownX(t)-w.x,CY-w.y)||1,k=Math.min(56,g*.6)/g;go(p,w.x+(ownX(t)-w.x)*k,w.y+(CY-w.y)*k,p.energy>.2)}
     else if(p===helper)b.owner&&b.owner.team!==t?press(p,b.owner,t.sel):chase(p,p.energy>.35);
     else if(p===t.anchor)anchor(p,t,dt);
     else if(hum&&lastMan(p,t));
