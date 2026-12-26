@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261226a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261226b';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -5405,7 +5405,7 @@ const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
       const a=Object.keys(m.pad).find(a=>k?m.keys[a].includes(k):m.pad[a]===+b),q=a&&this.el.querySelector('[data-id="k:'+a+'"]');if(q)q.focus()});   // no action waiting: shows whose button it is
     this.light();
   },
-  light(){const m=KEYMAP[0],a=this.sel,w=!!this.wait,ks=m.keys[a],pb=m.pad[a];
+  light(){if(this.test)return this.say();const m=KEYMAP[0],a=this.sel,w=!!this.wait,ks=m.keys[a],pb=m.pad[a];
     this.el.querySelectorAll('.kpic g').forEach(g=>g.setAttribute('class',(g.dataset.k?ks.includes(g.dataset.k):+g.dataset.b===(pb<0?/^(up|down|left|right)$/.test(a)?10:-1:pb))?w?'on w':'on':''));
     this.el.querySelectorAll('.krow').forEach(b=>b.classList.toggle('sel',b.dataset.id==='k:'+a));
     $('ksay').innerHTML=w?'<b>'+T(KSH[a])+':</b> '+T('πάτα το κουμπί ή το πλήκτρο που θέλεις')+' · '+T('Esc: άκυρο'):'<b>'+T(ACTS.find(x=>x[0]===a)[1])+'</b> · '+(ks.length?esc(ks.map(keyName).join(' / '))+' · ':'')+esc(padName(a))+' · '+T('Enter: άλλαξέ το')},

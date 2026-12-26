@@ -3791,7 +3791,7 @@ The user: «I like the idea of having a dribbling training and ball control trai
 
 **Order:** chest and head of a cross go into step 1 (together with the toe-poke: the same fault), clashes and falls, the man on the grass and the stamp become step 4.
 
-### The controller: sides, trying it out, the mouse, as built (the user, 2026-12-26, version 20261226a)
+### The controller: sides, trying it out, the mouse, as built (the user, 2026-12-26, version 20261226b)
 - **The user:** «the controller is not recognised, it is not in the list»; «I press pass with the mouse, then X on the controller, and it goes back»; «I move the stick and the mouse moves»; «a clean table, no yellow, four places, empty without a controller, in the middle when it has one, big icons».
 - **Why:** their desktop (KDE, «Game Controller») also turns the controller into a mouse and a keyboard, so every press came twice, once as Esc or Enter. And «Πλευρές» was drawn as a line, not a table, so the marker did not stand under its team; a controller that connected while the page was open did not appear.
 - **Now:** «Πλευρές» is a table: three columns, four places (a fifth only with four controllers), big keyboard and controller, a click on a column moves it too, «Έτοιμο» closes. It is drawn again when a controller comes or goes.
