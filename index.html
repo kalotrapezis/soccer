@@ -8408,9 +8408,9 @@ function testV5h(seed,out,fails){
    const panel=q=>q.name+(q.og?' (αυτ.)':'')+' '+q.min+'′'+(q.pen?' (πέν.)':'');
    labV2(seed);const t=G.teams[0],p=striker(t.players[9]),bl=G.teams[1].players[4],gx2=goalX(t);Object.assign(p,{x:gx2-t.dir*400,y:CY,vx:0,vy:0});setFace(p,t.dir>0?0:Math.PI);take(p);p.hold=0;ballStep(0);
    Object.assign(bl,{x:gx2-t.dir*340,y:CY,vx:0,vy:0,stun:0});   // standing in the line (a man lying down is not touched by the ball, so the old stun = 1e9 only passed when the shot happened to miss)
-   game.input({shoot:true});runFor(.1);game.input();runFor(1.2);const st=game.stats().teams[0];
+   const e0=G.ev.length;game.input({shoot:true});runFor(.1);game.input();runFor(1.2);const st=game.stats().teams[0],sav=G.ev.slice(e0).some(e=>e.type==='save');   // past the defender and saved: that one is on target
    r.push('πέναλτι στον αγώνα: '+(pen?panel(pen):'ΚΑΝΕΝΑ ΓΚΟΛ')+' · αυτογκόλ: '+(og?panel(og):'ΚΑΝΕΝΑ')+' · σουτ στο σώμα αμυντικού: σουτ '+st.shots+', στην εστία '+st.onTarget);
-   F(pen&&pen.pen,'το γκολ από πέναλτι στον αγώνα δεν γράφει «(πέν.)»');F(og&&og.og&&og.team===0,'το αυτογκόλ δεν γράφει «(αυτ.)»');F(st.shots===1&&st.onTarget===0,'σουτ που το μπλοκάρει αμυντικός μετράει στην εστία');
+   F(pen&&pen.pen,'το γκολ από πέναλτι στον αγώνα δεν γράφει «(πέν.)»');F(og&&og.og&&og.team===0,'το αυτογκόλ δεν γράφει «(αυτ.)»');F(st.shots===1&&st.onTarget===(sav?1:0),'σουτ που το μπλοκάρει αμυντικός μετράει στην εστία');
    const P=pool(seed,'cpu');F(P.every(m=>m.onOK),'τα σουτ στην εστία είναι περισσότερα από γκολ + αποκρούσεις');F(P.every(m=>m.svOK),'απόκρουση που κατέληξε γκολ μετράει και ως απόκρουση');r.push('αποκρούσεις που κατέληξαν γκολ (μετρούν μόνο ως γκολ): '+P.reduce((a,m)=>a+m.svIn,0)+' σε 40')}
   // 6: «Εύκολο» against the play-test child (bot 'kid'), 40 matches of their own: he wins most, the CPU has 2–4 shots, he is rarely offside
   {const P=pool(seed,'kidE',40),w=P.filter(m=>m.sc[0]>m.sc[1]).length,big=P.filter(m=>m.sc[0]-m.sc[1]>3).length,cs=avg(P,m=>m.sh1),of=avg(P,m=>m.off0),g=P.reduce((a,m)=>a+m.sc[0],0),sh=P.reduce((a,m)=>a+m.sh0,0);
@@ -8468,7 +8468,7 @@ function testV5g(seed,out,fails){
       for(let i=0;i<90&&!(G.ball.owner===c&&d.jock>0&&dist(d,G.ball)<40);i++)simStep(1/60);
       if(G.ball.owner!==c){game.input();return null}
       game.input();simStep(1/60);const e0=G.ev.length;game.input({chase:true});for(let i=0;i<12;i++)simStep(1/60);game.input();
-      return G.ev.slice(e0).some(e=>e.type==='challenge'&&e.level===1)?1:0};
+      return G.ev.slice(e0).some(e=>e.type==='challenge'&&e.level===1||e.type==='leg-poke')?1:0};   // a foot at a ball he has just let run is a foot too
     const lab=cx=>{let s=0,n=0;for(let i=0;i<8;i++){const v=one(seed*100+i,cx);if(v!=null){n++;s+=v}}return {s,n}};
     const mid=lab(650),box=lab(370);r.push('E από το μαρκάρισμα: πόδι στη μέση '+mid.s+'/'+mid.n+', κοντά στην περιοχή '+box.s+'/'+box.n);
     F(mid.n>=6&&mid.s===mid.n&&box.n>=6&&box.s===box.n,'το E από το μαρκάρισμα δεν βάζει πόδι (στη μέση ή κοντά στην περιοχή)')}
