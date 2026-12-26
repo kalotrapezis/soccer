@@ -4920,7 +4920,7 @@ function drawLeaver(l){
   const m=l.m,t=l.team;
   if(!l.anim){l.anim=new Body.Anim(Body.make(m.h||182,m.w||75,1,m.look&&m.look.body));l.anim.fresh=true;l.px=l.x;l.py=l.y;l.yaw0=Math.PI/2;l.lk=Object.assign({},m.look||{})}
   const dx=l.x-l.px,dy=l.y-l.py,dt=clamp(G.t-(l.anim.lt??G.t),0,.1);if(hyp(dx,dy)>.5)l.yaw0=Math.atan2(dy,dx);l.vx=dt>0?dx/dt:0;l.vy=dt>0?dy/dt:0;l.px=l.x;l.py=l.y;
-  const v=hyp(l.vx,l.vy)/20,clip=l.thr!=null?['throw-in',1,0,9,null,1,Math.max(0,l.thr)]:l.pose==='protest'||l.pose==='plead'?['protest',1,0,9]:v<.35?['idle',1,0,9,l.cr?'carry':null]:[v<2.2||!l.to&&!l.go?'walk':'jog',1,0,9,l.cr?'carry':null];
+  const v=hyp(l.vx,l.vy)/20,clip=l.thr!=null?['throw-in',1,0,9,null,1,Math.max(0,l.thr)]:/^(limp|helper)/.test(l.cel)?celClip(l,l.anim,v):l.pose==='protest'||l.pose==='plead'?['protest',1,0,9]:v<.35?['idle',1,0,9,l.cr?'carry':null]:[v<2.2||!l.to&&!l.go?'walk':'jog',1,0,9,l.cr?'carry':null];
   if(l.thr!=null)l.yaw0=l.yw;
   const pts=bodyPose(l,l.anim.B,clip,{x:l.x/20,y:l.y/20,yaw:l.yaw0},l.yaw0);
   envShadow(l.x,l.y,34,7.5);

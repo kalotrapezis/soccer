@@ -391,5 +391,36 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   ok(worst < .03 && dist(a, at(q, 1)) < .01, 'arm IK: the palm is on the ball (worst ' + (worst * 100).toFixed(1) + ' cm)');
 }
 
+// hurt men and their carriers (seen in close-up): planted feet, a real limp, the two sides alike, the hands where they hold
+{
+  const q = new Float64Array(Body.N), m = new Float64Array(Body.N), X = Body.IX;
+  for (const [n, vs] of [['limp', [.3, .7, 1, 1.3]], ['limpHelp', [.5, .8, 1.1]], ['helper', [.5, .8, 1.1]], ['bear', [.6, 1.2, 1.7]]]) {
+    let w = 0, pop = 0, mir = 0, still = 0;
+    for (const h of [168, 180, n === 'bear' ? 186 : 194]) { const b = Body.make(h, 75);   // the staff are 1.78–1.82 m
+      for (const speed of vs) for (const side of [1, -1]) w = Math.max(w, drift(n, { speed, side }, b)[0]);
+      for (const speed of [0, ...vs]) { const T = Body.period(b, n, { speed }), k = Math.round(T * 60); let p = null;   // at 60 frames a second no joint jumps
+        for (let i = 0; i <= k; i++) { Body.sample(b, n, i / 60, { speed }, q); if (p) for (let j = 6; j < Body.N; j++) pop = Math.max(pop, Math.abs(q[j] - p[j])); p = q.slice();
+          Body.sample(b, n, i / 60, { speed, side: -1 }, m); Body.mirror(m, m); for (let j = 0; j < Body.N; j++) mir = Math.max(mir, Math.abs(q[j] - m[j]));
+          if (!speed) { const s = Body.solve(b, q, null); still = Math.max(still, s[3 * P.toL + 2], n === 'limpHelp' ? 0 : s[3 * P.toR + 2]); } } } }
+    ok(w < .01, n + ': the planted foot does not slide (' + (w * 100).toFixed(2) + ' cm)');
+    ok(pop < 25, n + ': no joint jumps between two frames (' + pop.toFixed(1) + ' deg)');
+    ok(mir < 1e-9, n + ': the left side is the mirror of the right (' + mir + ')');
+    ok(still < .005, n + ': standing, his feet stay on the grass (' + (still * 1000).toFixed(1) + ' mm)');
+  }
+  const o = { speed: 1 }, T = Body.period(B, 'limp', o); let good = 0, bad = 0, air = 0, kn = 0, lean = [0, 0], hi = 0, lo = 9;
+  for (let i = 0; i < 200; i++) { Body.sample(B, 'limp', T * i / 200, o, q); const G = Body.LAST[5] === 1, R = Body.LAST[11] === 1, s = Body.solve(B, q, null), y = s[3 * P.head + 1]; good += G / 200; bad += R / 200; if (!G && !R) air++;
+    if (R && !G) { kn = Math.max(kn, q[X.kneeR]); lean[0] = Math.min(lean[0], y); } if (G && !R) lean[1] = Math.max(lean[1], y); hi = Math.max(hi, s[3 * P.head + 2]); lo = Math.min(lo, s[3 * P.head + 2]); }
+  ok(bad < good - .2 && !air && kn < 45 && lean[1] > .15 && lean[0] < 0 && hi - lo > .1, 'limp: the bad leg is down ' + bad.toFixed(2) + ' of the stride, the good one ' + good.toFixed(2) + '; the bad knee at most ' + kn.toFixed(0) + ' deg while it carries him; the head swings ' + ((lean[1] - lean[0]) * 100).toFixed(0) + ' cm sideways, ' + ((hi - lo) * 100).toFixed(0) + ' cm up and down');
+  let up = 9; for (let i = 0; i < 60; i++) { const s = Body.solve(B, Body.sample(B, 'limpHelp', Body.period(B, 'limpHelp', { speed: .8 }) * i / 60, { speed: .8 }, q), null); up = Math.min(up, s[3 * P.toR + 2], s[3 * P.heR + 2]); }
+  ok(up > .06, 'limpHelp: the bad foot stays off the grass (' + (up * 100).toFixed(0) + ' cm)');
+  const palm = (b, s, g) => { const a = Body.solve(b, q, null, null, g), w = 3 * (s > 0 ? P.wrL : P.wrR); return [0, 1, 2].map(i => a[w + i] + (a[w + i] - a[w - 3 + i]) * .06 * b.h / 1.8 / b.forearm); };
+  let pole = 0; for (const h of [168, 180, 186]) { const b = Body.make(h, 76), Tb = Body.period(b, 'bear', { speed: 1.2 });
+    for (let i = 0; i < 40; i++) { Body.sample(b, 'bear', Tb * i / 40, { speed: 1.2 }, q); pole = Math.max(pole, dist(palm(b, 1), [.02, .3, Body.poleZ(1)])); Body.sample(b, 'hoist', .8 * i / 40, {}, q); pole = Math.max(pole, dist(palm(b, 1), [.02, .3, Body.poleZ(i / 40)])); } }
+  ok(pole < .03, 'the bearers\' near hand stays on the pole, lifting and walking (' + (pole * 100).toFixed(1) + ' cm)');
+  Body.sample(B, 'getup', 0, {}, q); Body.sample(B, 'ouch', 0, {}, m); let a = 0; for (let j = 0; j < Body.N; j++) a = Math.max(a, Math.abs(q[j] - m[j]));
+  const s0 = Body.solve(B, Body.sample(B, 'getup', 1.2, {}, q), null), x0 = s0[3 * P.toL], z0 = s0[2], s1 = Body.solve(B, Body.sample(B, 'limp', 0, { speed: 0 }, m), null);
+  ok(a < 1 && z0 > .93 * B.hipH && Math.abs(x0 - s1[3 * P.toL] - Body.UP_X) < .02, 'getup starts as he sits and ends as he stands to limp (' + a.toFixed(1) + ' deg, ' + ((x0 - s1[3 * P.toL] - Body.UP_X) * 100).toFixed(1) + ' cm)');
+}
+
 console.log((fails ? 'FAIL' : 'PASS') + ': ' + (checks - fails) + '/' + checks + ' checks');
 process.exit(fails ? 1 : 0);

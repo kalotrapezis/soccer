@@ -295,7 +295,7 @@ const GAITS = {
   stagger: { v: 2.6, dir: 70, f: 4.6, duty: .4, H: .1, crouch: .9, width: .15, p0: 10, p1: 30, lean: 5, spine: 6, elbow: 60, arms: 'save', twist: .4 },
   celebrate: { v: 3.4, arms: 'up', spine: -8, neck: [-15, 0, 0] },
   // hurt, his right leg the bad one (side −1: the left): he limps by himself; hops on the good leg with an arm over a helper on his bad side; and that helper (limpSample, handsOn)
-  limp: { v: 1, limp: 1, T: v => clamp(1.5 - .35 * v, .95, 1.5) }, limpHelp: { v: .8, limp: 2, T: v => clamp(1 - .25 * v, .6, .9) },
+  limp: { v: 1, limp: 1, T: v => clamp(1.65 - .52 * v, .85, 1.5) }, limpHelp: { v: .8, limp: 2, T: v => clamp(1 - .25 * v, .6, .9) },
   helper: { v: .8, still: true, on: 'helper', lean: 5, spine: 5, roll: 2 },
   // a corner of the stretcher, the pole at his left hand (side −1: his right)
   bear: { v: 1.7, still: true, on: 'bear', lean: 4, spine: 3, roll: -3 },
@@ -495,10 +495,10 @@ function limpSample(B, c, t, o, q) {
   if (hop) {
     put(1, 0, HOPD, .1 * S + .24 * g.v, .04, .05, 0, 34, 6); TGT[11] = .5; TGT[6] = 0; TGT[7] = -.1; TGT[8] = .3; TGT[9] = TGT[10] = 0;
     reachZ(B, q, true); foot(B, q, 1, TGT[0], TGT[1], TGT[2], TGT[3], TGT[4], TGT[5] === 1);
-    const sw = Math.cos(TAU * (ph - .1)) * go; q[26] = 22 - 7 * sw; q[27] = 4; q[28] = 0; q[29] = 74 + 6 * sw; q[30] = -22; setLast(-1, 0, 0, 0, 0, 0, false);   // the bad leg hangs bent behind him
+    const sw = Math.cos(TAU * (ph - .1)) * go; q[26] = 25 - 7 * sw; q[27] = 4; q[28] = 0; q[29] = 82 + 6 * sw; q[30] = -22; setLast(-1, 0, 0, 0, 0, 0, false);   // the bad leg hangs bent behind him
     const k = other(B, o); handTo(B, q, -1, .06, -MATE - .2 * k, 1.42 * k, -20, 120, 1); return q;
   }
-  put(1, 0, .68, .1 * S + .37 * g.v, .075, .07, 0, 46, 7);
+  put(1, 0, .68, .1 * S + .4 * g.v, .075, .07, 0, 48, 7);
   put(-1, .62, .42, .14 * S + .1 * g.v, .135, .025, 7, 18, 14);
   reachZ(B, q, true);
   for (let i = 0; i < 2; i++) { const o6 = i * 6; foot(B, q, i ? -1 : 1, TGT[o6], TGT[o6 + 1], TGT[o6 + 2], TGT[o6 + 3], TGT[o6 + 4], TGT[o6 + 5] === 1); }
