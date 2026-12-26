@@ -280,6 +280,7 @@ function draw2d(ctx, p, B, L, ppm) {
   for (let i = 1; i < 6; i++) { const v = order[i]; let j = i - 1; while (j >= 0 && depth[order[j]] > depth[v]) { order[j + 1] = order[j]; j--; } order[j + 1] = v; }
   for (let i = 0; i < 6; i++) {
     const o = order[i];
+    if (L.part && (o === (L.part > 0 ? 2 : 3)) !== !L.rest) continue;
     if (o < 2) leg(ctx, p, B, L, o ? -1 : 1, m, side && depth[o] < depth[1 - o]); else if (o < 4) arm(ctx, p, B, L, o === 2 ? 1 : -1, m, side && depth[o] < depth[4], depth[o] > depth[4]);
     else if (o === 4) torso(ctx, p, B, L, m); else head(ctx, p, B, L, m);
   }
