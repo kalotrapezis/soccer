@@ -3633,7 +3633,7 @@ function gkBeaten(p,z,d){
   return !b.chip&&(at?z>=(hyp(b.vx,b.vy)<460?43:37):z>=28)&&!(b.hi??(b.hi=rnd()<(at?.35+.45*p.a.dive:1-.55*(1.4-p.a.dive)*clamp(need/stretch(p),0,1))))}
 // each step, before he decides: where his hands (or a leg) go for the ball that is nearly there
 function gkHands(p){
-  const b=G.ball,h=p.hd,t=p.team;if(h&&h.hit!=null){if(G.t-h.hit<.5)return;p.hd=null}
+  const b=G.ball,h=p.hd,t=p.team;if(h&&h.hit!=null){if(b.owner===p&&h.z>36&&!p.diving)h.z=Math.max(36,h.z-1.9);if(G.t-h.hit<.5)return;p.hd=null}   // caught high: the hands come down with him
   if(b.owner||b.net||G.phase!=='play'&&G.phase!=='pens'||p.feet||b.kind==='pass'&&b.lastTeam===t||p.stun>0&&!second(p)){p.hd=null;return}
   if(b.dshT>G.t-.22+.12*p.a.gref){if(h&&h.t<G.t-.05)p.hd=null;return}   // it has just come off somebody: his hands are still going to the old place
   const go=p.diving&&G.t<p.dvC,x=go?p.dx:p.x,y=go?p.dy:p.y,q=p.sm?smAt(p,b)&&{x:b.x,y:b.y,z:b.z,t:Math.max(0,p.dvT+SMT-G.t),o:0,nx:0,ny:0}:gkPath(x,y,hpOf(p));
