@@ -237,6 +237,30 @@ function plant(B, q, place, s, X, Y, yawWorld, pitch) {
   return true;
 }
 
+// ---------- a hand to a point: two-bone arm IK ----------
+// Brings the palm (PALM past the wrist, along the forearm) of arm s (+1 left, −1 right) to (tx, ty, tz) in the body frame, z from the grass, by the share w (0 = the clip's own arm).
+// The point is moved, not the angles, so nothing flips; the elbow stays on the side the clip has it.
+const PALM = .06, aI = new Float64Array(NP * 3);
+function armIK(B, q, s, tx, ty, tz, w, ground) {
+  const b = s > 0 ? 12 : 16, j = s > 0 ? 4 : 7;
+  solve(B, q, null, aI, ground); const lift = aI[2] - q[2];
+  const S = 3 * j, E = S + 3, W = S + 6, p = PALM * B.h / 1.8, L1 = B.upperArm, L2 = B.forearm + p, k0 = p / B.forearm;
+  const c = [0, 1, 2].map(i => aI[W + i] + (aI[W + i] - aI[E + i]) * k0), t = [tx, ty, tz].map((v, i) => lerp(c[i], v, w));
+  zyx(Rr, q[5] * RAD, q[3] * RAD, -q[4] * RAD); zyx(Rl, q[8] * RAD, q[6] * RAD, -q[7] * RAD); mul(Rr, Rl, Rc);
+  const loc = v => [0, 1, 2].map(i => Rc[i] * v[0] + Rc[3 + i] * v[1] + Rc[6 + i] * v[2]);   // into the frame of the chest
+  let d = loc([t[0] - aI[S], t[1] - aI[S + 1], t[2] - lift - (aI[S + 2] - lift)]), D = Math.hypot(d[0], d[1], d[2]) || 1e-6; d = d.map(v => v / D);
+  D = clamp(D, .15 * (L1 + L2), .9995 * (L1 + L2));
+  const e = loc([aI[E] - aI[S], aI[E + 1] - aI[S + 1], aI[E + 2] - aI[S + 2]]), pole = [e[0] - .06, e[1] + s * .06, e[2] - .04];   // where the elbow is now; a straight arm: a little back, out and down
+  let k = pole[0] * d[0] + pole[1] * d[1] + pole[2] * d[2], m = pole.map((v, i) => v - k * d[i]), l = Math.hypot(m[0], m[1], m[2]) || 1; m = m.map(v => v / l);
+  const ca = clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1), sa = Math.sqrt(1 - ca * ca), T = d.map((v, i) => ca * v + sa * m[i]);   // the upper arm
+  k = -(m[0] * T[0] + m[1] * T[1] + m[2] * T[2]); const F = m.map((v, i) => -v - k * T[i]);   // its front: the elbow bends that way
+  const psi = Math.asin(clamp(T[1], -1, 1)); let f = Math.atan2(T[0], -T[2]);
+  const cf = Math.cos(f), sf = Math.sin(f), cp = Math.cos(psi), sp = Math.sin(psi), ax = F[0] * cf + F[2] * sf, az = -F[0] * sf + F[2] * cf, r = Math.atan2(F[1] * cp + az * sp, ax);
+  f *= DEG; if (f < -100) f += 360;
+  q[b] = clamp(f, LO[b], HI[b] + 40); q[b + 1] = clamp(psi * DEG * s, -90, 90); q[b + 2] = r * DEG * s;   // the shoulder turns freely here (and a little past straight up): a limit would throw the hand off the ball
+  q[b + 3] = clamp(180 - Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1)) * DEG, LO[b + 3], HI[b + 3]);
+}
+
 // ---------- utilities on poses ----------
 function neutral(B, out) { out = out || new Float64Array(N); out.fill(0); out[2] = B.hipH; return out; }
 function clampPose(q) { for (let i = 0; i < N; i++) q[i] = clamp(q[i], LO[i], HI[i]); return q; }
@@ -835,6 +859,35 @@ const ACTIONS = {
     { t: .65, r: [.45, 0, .62, 35, 0, -5], sp: [35, 0, -10], nk: [-25, 0, 0], fR: [0, -.11, 0, -7, 45], aL: [20, 50, 0, 30], aR: [50, 10, 0, 5] },
     { t: 1, r: [.45, 0, .7, 25, 0, -10], aR: [110, 10, 0, 10] },
     { t: 1.4, r: [.32, 0, .95, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 14, 0, 20], aR: [5, 14, 0, 20], fR: [0, -.11, 0, -7, 0] }] },
+  // the keeper's other dives (the user, 2026-12-26: his hands go where the ball will pass). The same moments as gk-dive: take-off .15, full stretch .55, on the grass .8; from there they are gk-dive's own keys (added below).
+  // a low ball: no leap, the near knee gives way and he goes down along the grass on his side
+  'gk-dlow': { dur: 2.5, ground: [.45, 2.2], keys: [
+    { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .25, 0, 9, 12], fR: [0, -.25, 0, -9, 12] },
+    { t: .15, r: [0, .15, .6, 16, 20, 0], sp: [22, 4, 0], fL: [0, .34, 0, 20, 14], fR: [0, -.2, 0, -10, 30], aL: [55, 50, 0, 20], aR: [70, 5, 0, 25] },
+    { t: .35, r: [0, .6, .32, 8, 60, 0], sp: [16, 8, 0], nk: [-24, 10, 0], lL: [35, 20, 0, 92, -20, 0], lR: [12, 26, 0, 30, -35, 0], aL: [35, 135, 0, 8], aR: [125, 5, 0, 12] },
+    { t: .55, r: [0, 1.4, .18, 2, 86, 0], sp: [8, 6, 0], nk: [-16, 14, 0], lL: [28, 8, 0, 55, -30, 0], lR: [8, 26, 0, 18, -35, 0], aL: [12, 166, 0, 4], aR: [164, 8, 0, 6] }] },
+  // a high one: he loads the near leg and goes up and across, the far hand on top
+  'gk-dhigh': { dur: 2.5, ground: [.82, 2.2], keys: [
+    { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .25, 0, 9, 12], fR: [0, -.25, 0, -9, 12] },
+    { t: .15, r: [0, .12, .7, 8, 10, 0], sp: [8, 10, 0], fL: [0, .28, 0, 15, 14], fR: [0, -.18, 0, -10, 30], aL: [70, 45, 0, 40], aR: [80, 10, 0, 40] },
+    { t: .35, r: [0, .5, 1.04, 0, 28, 0], sp: [0, 12, 0], nk: [-20, 10, 0], fL: [0, .3, 0, 15, 62], lR: [42, 22, 0, 62, -30, 0], aL: [60, 115, 0, 20], aR: [158, 8, 0, 14] },
+    { t: .55, r: [0, 1.1, 1.2, -4, 50, 0], sp: [-6, 12, 0], nk: [-14, 14, 0], lL: [-6, 8, 0, 14, -40, 0], lR: [26, 26, 0, 45, -35, 0], aL: [20, 138, 0, 14], aR: [174, 6, 0, 3] },
+    { t: .7, r: [0, 1.6, .74, 0, 76, 0], sp: [6, 6, 0], aL: [40, 130, 0, 30], aR: [120, 10, 0, 30], lL: [16, 8, 0, 30, -30, 0], lR: [36, 20, 0, 50, -30, 0] }] },
+  // on his feet: a low ball at him. One knee down beside the other heel, both hands behind the ball on the grass (.2); it rolls up his arms to his chest, and up
+  'gk-scoop': { dur: 1.3, keys: [
+    { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 60], aR: [45, 32, -10, 60], fL: [0, .2, 0, 9, 12], fR: [0, -.2, 0, -9, 12] },
+    { t: .2, r: [-.05, 0, .5, 34, 0, 0], sp: [40, 0, 0], nk: [-30, 0, 0], aL: [66, 2, -10, 4], aR: [66, 2, -10, 4], fL: [.16, .16, 0, 14, 0], lR: [14, 16, 0, 104, -45, 0] },
+    { t: .34, r: [-.05, 0, .5, 32, 0, 0], sp: [44, 0, 0], nk: [-10, 0, 0], aL: [56, 2, -20, 30], aR: [56, 2, -20, 30] },
+    { t: .62, r: [-.03, 0, .52, 18, 0, 0], sp: [34, 0, 0], nk: [6, 0, 0], aL: [10, 6, -16, 96], aR: [10, 6, -16, 96] },
+    { t: .8, r: [0, 0, .56, 14, 0, 0], sp: [24, 0, 0], nk: [-4, 0, 0], aL: [-4, 7, -14, 88], aR: [-4, 7, -14, 88] },
+    { t: 1.3, r: [.12, 0, .96, 4, 0, 0], sp: [6, 0, 0], nk: [0, 0, 0], aL: [-12, 8, -14, 78], aR: [-12, 8, -14, 78], fL: [.16, .13, 0, 9, 0], fR: [.05, -.13, 0, -9, 0] }] },
+  // on his feet, over his head: up off one leg, the other knee raised, both arms straight up (.22); then the arms come down with it, or without
+  'gk-high': { dur: 1.1, keys: [
+    { t: 0, r: [0, 0, .82, 14, 0, 0], sp: [18, 0, 0], nk: [-30, 0, 0], aL: [45, 32, -10, 85], aR: [45, 32, -10, 85], fL: [0, .2, 0, 9, 12], fR: [0, -.2, 0, -9, 12] },
+    { t: .22, r: [.05, 0, 1.03, 2, 0, 0], sp: [-4, 0, 0], nk: [-34, 0, 0], aL: [164, 12, 0, 12], aR: [164, 12, 0, 12], lL: [2, 4, 0, 4, -42, 0], lR: [62, 8, 0, 84, -20, 0] },
+    { t: .42, r: [.05, 0, 1.02, 3, 0, 0], sp: [0, 0, 0], nk: [-26, 0, 0], aL: [140, 14, 0, 40], aR: [140, 14, 0, 40], lL: [4, 5, 0, 8, -35, 0], lR: [40, 8, 0, 60, -25, 0] },
+    { t: .66, r: [.03, 0, .8, 12, 0, 0], sp: [18, 0, 0], nk: [0, 0, 0], aL: [20, 14, -10, 100], aR: [20, 14, -10, 100], fL: [.05, .15, 0, 9, 6], fR: [0, -.16, 0, -9, 10] },
+    { t: 1.1, r: [0, 0, .96, 4, 0, 0], sp: [6, 0, 0], nk: [0, 0, 0], aL: [-6, 9, -12, 80], aR: [-6, 9, -12, 80], fL: [.05, .13, 0, 9, 0], fR: [0, -.13, 0, -9, 0] }] },
   'throw-in': { dur: 1.3, ball: (t, H) => t < .8 ? H() : (u => [.3 + 10 * u, 0, 2.15 + 4 * u - 4.9 * u * u])(t - .8), keys: [
     { t: 0, r: [0, 0, .96, 3, 0, 0], aL: [60, 15, 0, 100], aR: [60, 15, 0, 100], fL: [.25, .12, 0, 5, 0], fR: [-.2, -.12, 0, -5, 25] },
     { t: .35, r: [-.05, 0, .94, -5, 0, 0], sp: [-20, 0, 0], nk: [-10, 0, 0], aL: [165, 20, 0, 110], aR: [165, 20, 0, 110] },
@@ -855,6 +908,7 @@ for (const n in ACTIONS) {   // fill each key from the one before
     return (prev = o);
   });
 }
+for (const n of ['gk-dlow', 'gk-dhigh']) ACTIONS[n].keys.push(...ACTIONS['gk-dive'].keys.filter(k => k.t >= .8));   // down and up again: one way for every dive
 const qa = new Float64Array(N), qb = new Float64Array(N);
 function keyRoot(B, k, q) {
   const sc = B.h / 1.8, r = k.r;
@@ -898,7 +952,7 @@ for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted',
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 CLIPS['gk-ready'] = { kind: 'stand', c: STANDS['gk-ready'] };
-for (const n of ['gk-dive', 'gk-smother', 'gk-catch', 'gk-roll', 'gk-throw', 'place', 'throw-in']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['gk-dive', 'gk-dlow', 'gk-dhigh', 'gk-scoop', 'gk-high', 'gk-smother', 'gk-catch', 'gk-roll', 'gk-throw', 'place', 'throw-in']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.celebrate = { kind: 'gait', c: GAITS.celebrate };
 CLIPS.protest = { kind: 'stand', c: STANDS.protest };
 const NAMES = Object.keys(CLIPS);
@@ -984,7 +1038,7 @@ Anim.prototype.update = function (dt, place) {
 
 const Body = {
   PPM, DOF, N, IX, LIMITS, LO, HI, PTS, NP, NJ, PI: PI_, NAMES, CLIPS, GAITS, STANDS, ACTIONS,
-  make, vary, VARY, fk, solve, project, legIK, plant, neutral, clampPose, blend, mirror, within,
+  make, vary, VARY, fk, solve, project, legIK, armIK, plant, neutral, clampPose, blend, mirror, within,
   sample, period, travel, ball, isCycle, speedOf, toWorld, toBody, Anim, LAST,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = Body;
