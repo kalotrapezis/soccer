@@ -2007,7 +2007,7 @@ function clash(a,c,nx,ny,j){
   const w=(p,x,y,d)=>d*(1.63-.6*p.a.bal-.3*p.a.str)*(1+.35*clamp((Math.abs(angD(Math.atan2(y,x),p.face))-.7)/1.6,0,1))*(sees(p,x,y)?1:p!==b.owner&&Math.abs(angD(Math.atan2(y,x),p.face))>130*DEG?2.1:1.25)*(p.energy<.3?1.15:1)*(p.stumT>0?1.25:1),
     sa=w(a,nx,ny,da),sc=w(c,-nx,-ny,dc),l=sa>sc?a:c,o=l===a?c:a,k=l===a?-1:1,S=Math.max(sa,sc),has=b.owner===l,near=Math.min(dist(a,b),dist(c,b))<80;
   // knocking a man off the ball is no way to win it: braced he goes down less, and never from a man only holding the key; a computer who would earn a red pulls out
-  const u=rnd(),free=!(has&&holdingE(o))&&!(o.team.human==null&&has&&cardRisk(o,l,'push')==='red'),Pf=free?clamp((S-FALLS[0])/FALLS[1],0,.6)*(has?.5:1):0,Pk=clamp((S-75)/320,0,.3);
+  const u=rnd(),free=!(has&&holdingE(o))&&!(o.team.human==null&&has&&cardRisk(o,l,'push')==='red'),Pf=free?clamp((S-FALLS[0])/FALLS[1],0,.6)*(has?.5:1):0,Pk=clamp((S-85)/420,0,.22);
   if(S<55||u>=Math.max(Pf+Pk,Math.min(.85,(S-55)/170)*(near?1:clamp((S-60)/120,.3,1))))return;
   // they turn round each other, each on the side he was already going past
   const tv=(c.vy-a.vy)*nx-(c.vx-a.vx)*ny,sg=Math.abs(tv)>12?Math.sign(tv):Math.sign((c.wy-a.wy)*nx-(c.wx-a.wx)*ny)||1,q=Math.min(70,.5*S);
@@ -2018,10 +2018,10 @@ function clash(a,c,nx,ny,j){
   if(u<Pf){const to=(o.vx*nx+o.vy*ny)*k,from=-(l.vx*nx+l.vy*ny)*k,d=dist(l,b);
     topple(l,1.2+.3*rnd()+Math.min(.4,S/700),px*S+l.vx*.35,py*S+l.vy*.35,'clash');
     if(S>120&&rnd()<.6)stagger(o,-px,-py,S*.7);
-    if(rulesOn()&&to>from+40&&(has||d<60||!sees(l,-nx*k,-ny*k)&&rnd()<.4)){foul(o,l,'push');return true}}   // he ran into him, not the other way
+    if(rulesOn()&&to>from+40&&rnd()<(has?.75:d<60?.25:sees(l,-nx*k,-ny*k)?0:.12)){foul(o,l,'push');return true}}   // he ran into him, not the other way
   else if(u<Pf+Pk)kneeDown(l,'clash');
   else stagger(l,px,py,S)}
-const FALLS=[95,260];
+const FALLS=[108,300];
 // ---------- the man on the grass (the user, 2026-12-26: «it is forbidden to step on him»): he lies along a line, and everybody sees him ----------
 const LIE=19;   // half his length (px); his hips are where the engine has him
 // which way his head points, or null when he is not lying there
@@ -2078,7 +2078,7 @@ function collide(a,c,nx,ny,d,dt=1/60){
   a.x-=nx*ov*mc/(ma+mc);a.y-=ny*ov*mc/(ma+mc);c.x+=nx*ov*ma/(ma+mc);c.y+=ny*ov*ma/(ma+mc);
   if(on&&d<13)for(const p of [a,c])if(p.cwQ){p.vx-=ny*p.cwQ*8*dt;p.vy+=nx*p.cwQ*8*dt}
   if(G.ball.owner!==a&&G.ball.owner!==c&&!(soft&&d>13))for(const [p,x,y] of [[a,nx,ny],[c,-nx,-ny]]){const w=(p.wx||0)*x+(p.wy||0)*y;   // still wanting to go through him: he rolls round the body
-    if(w>40&&hyp(p.vx,p.vy)<1.1*hyp(p.wx,p.wy)){const s=(p.wx*y-p.wy*x)>0?1:-1;p.vx+=y*s*12;p.vy-=x*s*12}}
+    if(w>40&&!(soft&&hyp(p.vx,p.vy)>1.1*hyp(p.wx,p.wy))){const s=(p.wx*y-p.wy*x)>0?1:-1;p.vx+=y*s*12;p.vy-=x*s*12}}
   if(rv>=0)return;let V=-rv;
   if(a.team===c.team){a.vx+=nx*rv*mc/(ma+mc);a.vy+=ny*rv*mc/(ma+mc);c.vx-=nx*rv*ma/(ma+mc);c.vy-=ny*rv*ma/(ma+mc);return}   // team-mates stop each other, nobody is knocked over
   if(men){   // a keeper only separates (he does not body-check); charging into him is still judged below
@@ -8058,11 +8058,20 @@ function testV5f(seed,out,fails){
      Object.assign(q,{x:c.x+d*60,y:CY,vx:0,vy:0,bal:1});setFace(q,d>0?Math.PI:0);G.teams[0].sel=q;G.autoSwitch=false;game.input();simStep(1/60);const e0=G.ev.length;request(c,'shoot',.35,d,0,0);game.input({slide:true});simStep(1/60);game.input();if(q.bkT>0)kn++;runFor(.5);n++;if(G.ev.slice(e0).some(e=>e.type==='deflect'&&e.knee))st++}
    r.push('δυνατή μπάλα πάνω σε παίκτη: '+hit+' χτυπήματα, κάτω '+down+' · C στο σουτ: γόνατο '+kn+'/'+n+', σταμάτησε το χαμηλό σουτ '+st+'/'+n);
    F(hit>=80&&down>0&&down/hit<=.2,'η δυνατή μπάλα δεν φαίνεται σωστά πάνω στον παίκτη');F(kn===n&&st/n>=.7,'το C στο σουτ δεν κάνει μπλοκ')}
-  // the clash that costs a step: at middling speed the lighter man loses his stride now and then, nobody falls, no foul, he is back in .6 s; at a soft touch nobody does
-  {let n=0,light=0,bad=0,soft=0,back=0;for(let i=0;i<120;i++){labV2(OS(seed,73,i));const p=G.teams[0].players[4],q=G.teams[1].players[5],v=i<90?190+i%3*40:60;loose();Object.assign(G.ball,{x:CX+60,y:CY+40});Object.assign(p,{x:CX,y:CY,vx:0,vy:100,bal:1});pinA(p,{bal:.65,str:.65});setFace(p,Math.PI/2);G.teams[0].sel=p;G.autoSwitch=false;
+  // the clash that costs a step: at middling speed the lighter man loses his stride now and then, few fall (since 2026-12-26 clashes can throw a man down), no foul, he is back in .6 s; at a soft touch nobody does
+  {let n=0,light=0,bad=0,fell=0,soft=0,back=0;for(let i=0;i<120;i++){labV2(OS(seed,73,i));const p=G.teams[0].players[4],q=G.teams[1].players[5],v=i<90?190+i%3*40:60;loose();Object.assign(G.ball,{x:CX+60,y:CY+40});Object.assign(p,{x:CX,y:CY,vx:0,vy:100,bal:1});pinA(p,{bal:.65,str:.65});setFace(p,Math.PI/2);G.teams[0].sel=p;G.autoSwitch=false;
      Object.assign(q,{stun:0,x:CX-21,y:CY+(i%5-2)*3,vx:v,vy:0,bal:1});pinA(q,{bal:.85,str:.85});setFace(q,0);game.input({y:1});const e0=G.ev.length;runFor(.2);const e=G.ev.slice(e0),s=e.filter(x=>x.type==='stagger');
-     if(i>=90)soft+=s.length;else if(s.length){n++;if(s[0].team===0)light++}bad+=e.filter(x=>x.type==='foul'||x.type==='fall').length;runFor(.6);if(s.length&&!stag(p)&&!stag(q))back++;game.input()}
-   r.push('σύγκρουση που κοστίζει βήμα: '+n+'/90 (ο ελαφρύς '+light+'), σε απαλή επαφή '+soft+'/30');F(n>=10&&n<=65&&light/n>=.7&&!bad&&soft<=1&&back>=n,'η σύγκρουση δεν κοστίζει σωστά ένα βήμα ('+[n,light,bad,soft,back]+')')}
+     if(i>=90)soft+=s.length;else if(s.length){n++;if(s[0].team===0)light++}bad+=e.filter(x=>x.type==='foul'||i>=90&&x.type==='fall').length;fell+=e.some(x=>x.type==='fall');runFor(.6);if(s.length&&!stag(p)&&!stag(q))back++;game.input()}
+   r.push('σύγκρουση που κοστίζει βήμα: '+n+'/90 (ο ελαφρύς '+light+'), έπεσαν '+fell+', σε απαλή επαφή '+soft+'/30');F(n>=10&&n<=65&&light/n>=.7&&!bad&&fell<=12&&soft<=1&&back>=n,'η σύγκρουση δεν κοστίζει σωστά ένα βήμα ('+[n,light,bad,fell,soft,back]+')')}
+  // the man on the grass (the user, 2026-12-26: «it is forbidden to step on him»): who runs jumps over him, who walks goes round, a person's slide into him is a foul and a card; two who sprint into each other go down now and then and never stop dead in one picture
+  {let jump=0,on=0,card=0,down=0,stop=0;const N=24;for(let i=0;i<4*N;i++){labV2(OS(seed,75,i));const k=i/N|0,p=G.teams[0].players[4],q=G.teams[1].players[5],w=k===1?40:110;for(const z of G.all)if(z!==p&&z!==q&&!z.gk)z.y=PT+8;loose();Object.assign(G.ball,{x:CX+300,y:CY+150});G.teams[0].sel=p;G.autoSwitch=false;Object.assign(q,{stun:0,x:CX,y:CY,vx:0,vy:0,bal:1});setFace(q,Math.PI/2);
+     if(k<3){topple(q,2,0,1,'clash');runFor(.5)}Object.assign(p,{x:q.x-(k===2?44:k===3?70:60),y:q.y+(k===3?0:i%5-2),vx:k===3?160:w,vy:0,bal:1,energy:1});setFace(p,0);
+     if(k===3){Object.assign(q,{x:CX,vx:-160,vy:0});setFace(q,Math.PI)}
+     const e0=G.ev.length;if(k===2)tackle(p,1,0);game.input(k===2?undefined:{x:1,y:0,sprint:k===3});let v0=hyp(p.vx,p.vy);
+     for(let j=0;j<(k===1?90:45)&&G.phase==='play';j++){if(k===3&&j<15)Object.assign(q,{cmT:.1,cmx:-1,cmy:0});simStep(1/60);const v=hyp(p.vx,p.vy);if(k===3&&v<v0*.4&&v0>60)stop++;v0=v;if(k===1){const [a,b]=lieAt(q,p.x,p.y);if(q.fallT>0&&Math.abs(a)<LIE&&Math.abs(b)<6)on++}}
+     const e=G.ev.slice(e0);if(k===0&&e.some(x=>x.type==='hop'))jump++;if(k===2&&e.some(x=>x.type==='foul'&&x.card))card++;if(k===3&&e.some(x=>x.type==='fall'||x.type==='knee'))down++;game.input()}
+   r.push('ο παίκτης στο χορτάρι: πηδούν από πάνω του '+jump+'/'+N+', όποιος περπατά τον πατά '+on+', τάκλιν πάνω του κάρτα '+card+'/'+N+' · σπριντ ο ένας πάνω στον άλλον: κάτω ή στο γόνατο '+down+'/'+N);
+   F(jump>=N*.8&&on===0&&card>=N*.9&&down>=2&&down<=N*.8&&!stop,'ο παίκτης στο χορτάρι ή η σύγκρουση στο σπριντ δεν παίζεται σωστά ('+[jump,on,card,down,stop]+')')}
   // the high ball fought for: a marker with good reading steps round in front of the waiting man and meets it first now and then; the hard-won ball gets away from him by a step now and then
   {let fr=0,won=0,ls=0;const N=60;for(let i=0;i<N;i++){labV2(OS(seed,74,i));const t=G.teams[0],o=G.teams[1],p=t.players[4],w=o.players[9],c=o.players[6],d=o.dir;G.autoSwitch=false;t.sel=t.players[7];Object.assign(t.sel,{stun:0,x:CX,y:B-40});pinA(p,{rd:.85,spd:.75,str:.75,ctl:.7});
      for(const [q,x,y] of [[c,CX-d*560,CY],[w,CX,CY+rr(-15,15)],[p,CX+d*36,CY]]){Object.assign(q,{stun:0,x,y,vx:0,vy:0,bal:1});setFace(q,d>0?Math.PI:0)}
