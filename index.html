@@ -3384,6 +3384,7 @@ function gkBeaten(p,z,d){
   const b=G.ball,shot=b.kind==='shot'||b.kind==null||b.kind==='clear';if(!shot||b.lastTeam===p.team&&b.kind!=null)return false;
   const need=p.need??d,at=need<18;
   if((b.pen||G.phase==='pens')&&p.penDec&&G.t-p.penDec.t<1.5)return !p.penDec.save;
+  if(b.chip)return b.chDec===false||!!b.chipBeat;   // a chip: did he read it, not how far it was from him at the strike
   if(p.svDec===false&&p.oneOut||need>stretch(p)+6)return true;
   return !b.chip&&(at?z>=(hyp(b.vx,b.vy)<460?43:37):z>=28)&&!(b.hi??(b.hi=rnd()<(at?.35+.45*p.a.dive:1-.55*(1.4-p.a.dive)*clamp(need/stretch(p),0,1))))}
 // each step, before he decides: where his hands (or a leg) go for the ball that is nearly there
@@ -3528,7 +3529,7 @@ function keeper(p,t,dt){
 const THRT={roll:.48,throw:.4};   // s from the key to the release (the clips let go at .65 and .4)
 function keeperHands(p,t,dt){
   const d=t.dir,hum=t.human!=null,inp=hum&&INPUT[t.human],pr=t.prev;
-  p.wx=p.wy=0;if(p.stun>0)return;   // still on the ground with it: he gets up first
+  p.wx=p.wy=0;if(p.stun>0){if(hum)p.handT=(p.handT||0)+dt;return}   // still on the ground with it: he gets up first; a person's six seconds run from the catch
   p.handT=(p.handT||0)+dt;p.bnc=0;const mv=hum&&hyp(inp.x,inp.y)>.2&&!p.charging&&!p.req;
   if(mv)steer(p,inp.x,inp.y,inp.sprint,inp.sprint?170:95);else setFace(p,p.face+clamp(angD(d>0?0:Math.PI,p.face),-9*dt,9*dt));   // a person walks or runs him, inside his area
   if(hum&&inp.change&&!pr.change&&!opp(t).players.some(q=>!q.off&&dist(q,p)<200)){p.feet=true;p.hold=.4;return}   // Q: down at his feet, an outfield player from now on; never with an opponent within 10 m (Q is also «change player», pressed just as he catches it: the ball fell at the striker's feet)
