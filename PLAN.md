@@ -3887,3 +3887,11 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - A fourth trick in a row, against a whole team: 12/24/29 → 5/11/17 → 7/13/32 %; the ball still his 1 s after the fourth: 70 → 54 → 45 % (skill 90). So only a great one gets there, and few keep it: the others gather (within 3 m after the third: 1.8 → 2.7).
 - E tap on a man who stands still: won 15 → 85 → 51 %.
 - Fouls with the two men more than 1.3 m apart: 6 % → 4 % → 1 in 700 (`NEARF`): the push steps in to the man, not to the ball, a slide that misses the ball is a foul only when he slides on into the man (`lateOn`).
+
+### Passes in numbers (2026-12-26 night, `tools/trials/passes.js`, 86,000 kicks; 20261226d → e). Nothing changed on the passes: the user wants to watch them first
+- **Ground pass** reaches a mate 52 → 50 % (match), 68 → 68 % (two or three mates and a marker): no difference. Short press: the nearest mate 9 times in 10; the held key (it fires by itself at .42 s): the third man or farther 27 % in a match, 92 % when three stand in line.
+- **«✕ looks like a through ball»:** a man who stands gets it at his feet always. For a man who runs forward the short pass is aimed 4–6 m ahead of him, the short through ball 7 m: a small gap to see. It runs more than 3 m past him 5 % of the time in a match, by the hold .05–.12 s: 5 %, .2–.3: 16–20 %, .45: 22 % with few men. So holding the key does it: he was right («μπορεί να φταίω εγώ»).
+- **High balls:** a mate touches first: high pass 47 → 71 %, lofted through 31 → 63 %, cross 26 → 44 %.
+- **Short through ball** in a match reaches him 48 → 45 % (defenders get a leg to it more often). Left: he said nothing changes there.
+- **Open, both versions (ask him):** a short pass with nobody in the arrow's direction is a tap of 1–2 m at his own feet, an opponent takes 2 in 3. It happens when he presses while running straight on with nobody ahead. A person means «to the nearest mate» there. Seeds: `part=ground&scene=match&lv=75&h=0&sd=2&one=49`.
+- **Open:** the passer's level hardly shows (64 → 90: 49 → 51 %).
