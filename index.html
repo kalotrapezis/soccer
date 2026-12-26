@@ -2513,15 +2513,15 @@ function askKey(k){const a=G.ask;if(!a)return;
 function askDone(sub){const a=G.ask;if(!a)return;G.ask=null;if(sub&&a.l.length&&a.p.m===a.m)swapNo(a.t,a.m.no,a.t.roster[a.l[a.i]].no)}
 const askOf=u=>!!G.ask&&teamOf(u)===G.ask.t;   // is it this person's card?
 // ---- the staff. Stages: wait (the card, the replay) · in (they run on) · care (spray / a look) · up or lift · off (to the touchline) · end (the coach still thinks)
-const MEDT={care:[2.4,1.8],up:1.2,lift:1.7},MEDC={care:[2.8,2.8],up:1.2,lift:2.2};   // seconds, light / serious; MEDC: in the close-ups
+const MEDT={care:[1.6,1.6],up:1.2,lift:1.7},MEDC={care:[2.8,2.8],up:1.2,lift:2.2};   // seconds, light / serious; MEDC: in the close-ups
 function staffMan(q,x,y,c,no,cel,hair){const z=Object.assign({},q.o,{m:Object.assign({},q.m,{no:'',look:{skin:no>2?'#c68e63':'#e8b48a',hair,style:'short',beard:no%3?0:1},h:176+no*2,w:76}),team:Object.assign({},q.t,{color:c,shorts:'#22262e'}),x,y,gk:false,cel,anim:null,lk:null,bad:null});setFace(z,0);return z}
 function medNext(q,st){const g=G,o=q.o,no=q.m.no;q.st=st;q.s=0;
   if(st==='in'){const bx=CX+(q.t.i?260:-260),d=hyp(bx-q.x,PT-30-q.y)||1,f=Math.min(1,420/d),sx=q.x+(bx-q.x)*f,sy=q.y+(PT-30-q.y)*f;   // from the bench, at most the last 21 m of it
     q.doc=staffMan(q,sx,sy,'#f2f4f6',0,'run','#8d8d92');q.staff=[q.doc];
-    if(q.kind==='serious'){q.men=[0,1,2,3].map(i=>Object.assign(staffMan(q,sx,sy,'#e8622a',i+1,'bear',['#1d1a19','#6b4423','#2b2b2b','#a8763e'][i]),{side:i%2?1:-1,fr:i<2?1:-1}));q.staff.push(...q.men);q.sb={x:sx+(sx<q.x?-50:50),y:sy-10,up:1};q.v0=Math.max(170,d*f/2.4);ev('stretcher',q.t,{no})}else q.v0=Math.max(170,d*f/2.4)}
+    if(q.kind==='serious'){q.men=[0,1,2,3].map(i=>Object.assign(staffMan(q,sx,sy,'#e8622a',i+1,'bear',['#1d1a19','#6b4423','#2b2b2b','#a8763e'][i]),{side:i%2?1:-1,fr:i<2?1:-1}));q.staff.push(...q.men);q.sb={x:sx+(sx<q.x?-50:50),y:sy-10,up:1};q.v0=Math.max(170,d*f/1.9);ev('stretcher',q.t,{no})}else q.v0=Math.max(170,d*f/1.9)}
   if(st==='care'){q.doc.vx=q.doc.vy=0;q.doc.cel=q.kind==='light'?'spray':'tend';setFace(q.doc,Math.atan2(o.y-q.doc.y,o.x-q.doc.x));if(q.kind==='light'){const a=sprayAt(o);Object.assign(q.doc,a);setFace(q.doc,a.face)}if(q.kind==='light')ev('inj-spray',q.t,{no})}
   if(st==='up'){o.cel='getup';q.doc.cel=null;setFace(o,Math.atan2(q.sg,0))}
-  if(st==='lift'){setFace(o,Math.atan2(q.sg,0));Object.assign(q.sb,{x:o.x,y:o.y});for(const b of q.men)b.cel='lift'}
+  if(st==='lift'){q.la=q.cu?0:Math.atan2(q.sg,0);setFace(o,q.la);Object.assign(q.sb,{x:o.x,y:o.y});for(const b of q.men)b.cel='lift'}
   if(st==='off'){if(q.kind==='light'){o.cel='limp';ev('inj-limp',q.t,{no})}else{Object.assign(o,{cel:'stretched',up:1,cover:true});for(const b of q.men)b.cel='bear';q.doc.cel=null;ev('hospital',q.t,{no})}}
   if(st==='end'&&q.o)medOut(q)}
 // the four round the stretcher, which points along a
@@ -2533,10 +2533,10 @@ function medStage(q,dt,D){   // D: the seconds of each stage
   if(q.st==='in'){const w=se?{x:o.x-22,y:o.y+5}:sprayAt(o),at=walk(q.doc,w.x,w.y,q.v0);if(se)near();if(at)medNext(q,'care')}
   else if(q.st==='care'){const at=!se||near();if(q.s>=D.care[se]&&at)medNext(q,se?'lift':'up')}
   else if(q.st==='up'){if(q.s>=D.up)medNext(q,'off')}
-  else if(q.st==='lift'){const u=clamp(q.s/D.lift,0,1);q.sb.up=o.up=sm01((u-.35)/.65);bearers(q,Math.atan2(q.sg,0),0,0);if(u>.15)Object.assign(o,{cel:'stretched',cover:true});if(u>=1)medNext(q,'off')}
-  else if(q.st==='off'){const v=q.vo||(q.vo=clamp(Math.abs(q.ex-o.y)/6.5,se?34:22,se?95:75)),d=q.sg*v*dt;o.y+=d;o.vx=0;o.vy=q.sg*v;setFace(o,Math.atan2(q.sg,0));
+  else if(q.st==='lift'){if(!walk(q.doc,o.x-64,o.y-22,60))q.doc.cel=null;const u=clamp(q.s/D.lift,0,1);q.sb.up=o.up=sm01((u-.35)/.65);bearers(q,q.la,0,0);if(u>.15)Object.assign(o,{cel:'stretched',cover:true});if(u>=1)medNext(q,'off')}
+  else if(q.st==='off'){const v=q.vo||(q.vo=clamp(Math.abs(q.ex-o.y)/5,se?34:22,se?100:75)),d=q.sg*v*dt;o.y+=d;o.vx=0;o.vy=q.sg*v;setFace(o,Math.atan2(q.sg,0));
     if(se){Object.assign(q.sb,{x:o.x,y:o.y,up:1});bearers(q,Math.atan2(q.sg,0),0,q.sg*v);o.vx=o.vy=0}
-    q.doc.x+=(o.x-(se?26:17)-q.doc.x)*Math.min(1,3*dt);q.doc.y=se?o.y:o.y-q.sg*3;q.doc.vx=0;q.doc.vy=q.sg*v;setFace(q.doc,Math.atan2(q.sg,0));
+    q.doc.x+=(o.x-(se?0:12)-q.doc.x)*Math.min(1,3*dt);q.doc.y=o.y-q.sg*(se?50:22);q.doc.vx=0;q.doc.vy=q.sg*v;setFace(q.doc,Math.atan2(q.sg,0));
     if((o.y-q.ex)*q.sg>=0)medNext(q,'end')}}
 // off the field of play: the light one waits at the line, the stretcher goes on outside it, the doctor back to the bench
 const besideWay=(x,sg)=>{const e=sg<0?PT-50:B+50,w=x<CX?L-75:R+75;return sg<0?[{x,y:e},{x:CX,y:e}]:[{x,y:e},{x:w,y:e}]};
@@ -2568,19 +2568,20 @@ function injBreak(){const g=G;for(const q of g.outs||[])if(q.p.m===q.m)comeBack(
 // ---- the close-ups: the same stages seen from near by, cut to the moments that count. Any key skips them
 function injScene(){
   const g=G,q=g.med,t=q.t,save=keepAll(),x=clamp(q.x,L+260,R-260),y=clamp(q.y,PT+200,B-130),o=q.o;
-  medNext(q,'in');o.x=x;o.y=y;setFace(o,Math.PI*.3);Object.assign(q.doc,{x:x-22,y:y+5});if(q.men){q.sb.x=x+210;q.sb.y=y-46;q.v0=130}medNext(q,'care');
+  q.cu=true;medNext(q,'in');o.x=x;o.y=y;setFace(o,Math.PI*.3);Object.assign(q.doc,{x:x-22,y:y+5});if(q.men){q.sb.x=x+210;q.sb.y=y-46;q.v0=130}medNext(q,'care');
   const mates=t.players.filter(p=>!p.off&&!p.gk).sort((a,c)=>dist(a,q)-dist(c,q)).slice(0,3);
   for(const p of g.all)if(hyp(p.x-x,p.y-y)<420||Math.abs(p.y-q.ex)<330&&Math.abs(p.x-x)<420)p.gone=true;
   if(q.kind==='serious')mates.forEach((p,i)=>{p.gone=false;p.x=x+[24,-64,-92][i];p.y=y+[-6,-34,-22][i];p.vx=p.vy=0;p.cel=['tend','sad','sad'][i];setFace(p,Math.atan2(y-p.y,x-p.x))});
   for(const l of g.leavers)l.hold=Math.max(l.hold||0,.01);
   g.scene={kind:'inj',t:0,dur:99,save,mates,x,y,shots:[{to:99,v:medView}]}}
 function injStep(s,dt){const q=G.med;if(!q)return endScene();if(G.ask){G.ask.T+=dt}const st=q.st;medStage(q,dt,MEDC);if(q.st==='end')return endScene();
-  if(q.st==='off'&&st!=='off'){const o=q.o,se=q.kind==='serious';o.x=s.x;o.y=q.ex-q.sg*(se?118:86);q.vo=se?32:21;q.doc.x=s.x-(se?26:17);q.doc.y=o.y;   // the cut: the last steps to the line, from the side
-    s.mates.forEach((p,i)=>{p.gone=!se||i>1;p.x=s.x+(s.x<CX?1:-1)*(46+i*24);p.y=q.ex-q.sg*(62+i*20);p.vx=p.vy=0;p.cel='clap'});if(se)G.cheer=Math.max(G.cheer,1.5)}
+  if(q.st==='off'&&st!=='off'){const o=q.o,se=q.kind==='serious';o.x=s.x;o.y=q.ex-q.sg*(se?118:86);q.vo=se?32:21;q.doc.x=s.x-(se?0:12);   // the cut: the last steps to the line, from the side
+    s.mates.forEach((p,i)=>{p.gone=!se||i>1;p.x=s.x+(s.x<CX?1:-1)*(70+i*20);p.y=q.ex-q.sg*(26+i*34);p.vx=p.vy=0;p.cel='clap'});if(se)G.cheer=Math.max(G.cheer,1.5)}
+  if(q.st==='lift'){const p=s.mates[0],d=Math.min(60*dt,Math.max(0,s.x+66-p.x));p.cel='sad';p.x+=d;p.y-=d*.6;p.vx=d>0?60:0;p.vy=-p.vx*.6}   // the mate makes room for them
   s.mates.forEach(p=>setFace(p,Math.atan2(q.o.y-p.y,q.o.x-p.x)))}
 function medView(){const q=G.med;if(!q||!q.o)return null;const s=G.scene,o=q.o,d=s.x<CX?1:-1,se=q.kind==='serious';
   if(q.st!=='off')return nearView(s.x,s.y,q.st==='lift'?4.6:5.4);
-  const k=se?4.3:5.6,back=150;return {th:d>0?0:Math.PI,ax:o.x-d*back,ay:o.y,Z:k*(300+back)/300,D:300,tl:Math.max(.107,80/(back*k))}}   // across his way: he walks through the picture from side to side
+  const k=se?4.6:6.6,back=150;return {th:d>0?0:Math.PI,ax:o.x-d*back,ay:o.y,Z:k*(300+back)/300,D:300,tl:Math.max(.107,80/(back*k))}}   // across his way: he walks through the picture from side to side
 const medMen=()=>{const g=G,q=g.med,l=q&&q.o&&q.st!=='end'?[q.o,...q.staff]:[];if(g.medGo)l.push(g.medGo.o,...g.medGo.staff);for(const z of g.outs||[])l.push(z.o);return l};
 // the stretcher lies the way the man on it faces (s.o.face); s.o.up 0–1: how far it is lifted (none = carried). Its four bearers stand at bearPos(s.o)
 const STRC={l:27,w:5,at:23,hand:6};
@@ -2606,7 +2607,7 @@ function drawSpray(doc,o,t){const a=doc.can,b=o.hurt;if(!a||!b||!doc.anim||doc.a
 // «sent to hospital»: a small board with a yellow cross (the red one is a protected emblem); x, y = its middle on the screen, w = its width
 function drawHospitalSign(x,y,w){const r=w*.16,c=w*.115,l=w*.33;ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.fillStyle='#12306b';ctx.strokeStyle='#fff';ctx.lineWidth=w*.06;
   ctx.beginPath();ctx.moveTo(-w/2+r,-w/2);for(const [ax,ay,bx,by] of [[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1],[-1,-1,1,-1]])ctx.arcTo(ax*w/2,ay*w/2,bx*w/2,by*w/2,r);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#ffd21a';ctx.fillRect(-c,-l,2*c,2*l);ctx.fillRect(-l,-c,2*l,2*c);ctx.restore()}
+  ctx.fillStyle='#ffd21a';ctx.fillRect(-c,-l,2*c,2*l);ctx.fillRect(-l,-c,2*l,2*c);ctx.restore();if(G.scene)bigText(T('ΝΟΣΟΚΟΜΕΙΟ'),y+w*.5+24,18,'#ffd400')}
 // substitutions made in play wait for the next stoppage; the man going off walks to the bench
 function applySubs(){
   for(const t of G.teams)if(t.subPend){t.subPend=false;
@@ -5305,7 +5306,7 @@ function draw(){
   if(G.dead&&!REP){const d=G.dead;ents.push([depth(d.x,d.y),()=>{const b=G.ball;G.ball=d;drawBall();G.ball=b}])}   // the ball that went out
   for(const y of boysWait())if(!hid(y.x,y.y)&&(q=>q[0]>-60&&q[0]<VW+60&&q[1]>-40&&q[1]<640)(P(y.x,y.y,0)))ents.push([depth(y.x,y.y),()=>{if(nw)drawLeaver(y);else drawPerson(y.x,y.y,y.team.color,y.team.shorts,{vx:0});const b=G.ball;G.ball=y.nb||(y.nb={});Object.assign(y.nb,nw&&y.hb||{x:y.x,y:y.y+3,z:20});drawBall();G.ball=b;if(nw&&y.grip)y.grip()}]);
   if(G.rules===0&&G.ref&&!G.cprev&&!(G.scene&&G.scene.kind==='sub')){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
-    G.asst.forEach((a,i)=>ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
+    G.asst.forEach((a,i)=>G.scene&&G.scene.kind==='inj'&&Math.abs(a.x-G.scene.x)<420||ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   for(const q of [G.med&&G.med.st!=='end'&&G.med,G.medGo])if(q&&q.sb)ents.push([depth(q.sb.x,q.sb.y)-.2,()=>drawStretcher({o:q.sb})]);
   if(G.scene&&G.scene.kind==='trophy'){const s=G.scene,S=s.S,bk=(i,c)=>vpanel(S.x-170+i*85,S.y-52,S.x-85+i*85,S.y-52,58,c);for(let i=0;i<4;i++)bk(i,i%2?'#c9a227':'#24407a');ents.push([depth(s.cap.x,s.cap.y)+.6,()=>drawTrophy(s)])}
@@ -5331,7 +5332,7 @@ function draw(){
     else bigText(T('ΓΚΟΛ!')+(q&&q.name?' '+PN(q.name)+(q.og?T(' (αυτ.)'):'')+' '+q.min+'′':''),505,44,'#ffe14d')}   // in the close view: under his feet, not over his face
   if(g.scene&&g.scene.kind==='sub')g.scene.pair.forEach(({p,o},i)=>{const y=500-(g.scene.pair.length-1-i)*30,tx=(c,a,x,m)=>{ctx.font='bold 22px system-ui,sans-serif';ctx.textAlign=a;ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(m,x,y);ctx.fillStyle=c;ctx.fillText(m,x,y)};
     tx('#ff8a7a','right',VW/2-14,PN(o.m.name)+' '+o.m.no+' ▼');tx('#8df08d','left',VW/2+14,'▲ '+p.m.no+' '+PN(p.m.name));ctx.textAlign='center'});
-  if(g.med&&g.med.kind==='serious'&&g.med.st==='off'||g.medGo&&g.medGo.T<3){drawHospitalSign(VW/2,92,64);bigText(T('ΝΟΣΟΚΟΜΕΙΟ'),146,17,'#ffd400')}
+  if(g.med&&g.med.kind==='serious'&&g.med.st==='off'||g.medGo&&g.medGo.T<3)drawHospitalSign(G.scene?VW/2:VW-48,G.scene?92:80,G.scene?72:48);
   if(g.scene&&g.scene.kind==='trophy'){const s=g.scene;drawConfetti(s);if(s.t>3){bigText(s.c.kind==='league'?T('ΠΡΩΤΑΘΛΗΤΕΣ!'):T('ΚΥΠΕΛΛΟΥΧΟΙ!'),452,46,'#ffe14d');bigText(T(s.team.name),490,28,'#fff')}if(s.t>1)bigText(T('Enter: συνέχεια'),522,18,'#cfe3d2')}
   if(g.phase==='half'&&!g.scene&&g.phaseT>.02)statsPanel(g.period===1?T('Ημίχρονο'):g.period===2?T('Ισοπαλία: παράταση!'):T('Αλλαγή γηπέδου'),g.teams[0].score+' – '+g.teams[1].score,T('Enter: συνέχεια'));
   if(g.pen&&g.phase!=='end')drawPens();
