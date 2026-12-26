@@ -2498,9 +2498,31 @@ function injStep(s,dt,walk){const {o,doc,b1,b2,mates,d,y}=s;
   if(!s.st){s.st=true;o.cel='stretched';b1.gone=b2.gone=false;setFace(o,d>0?0:Math.PI);setFace(b1,o.face);setFace(b2,o.face);doc.cel=null;mates.forEach((p,i)=>{p.x=s.x+d*(40+i*62);p.y=y-42-i%2*10;p.cel='clap'})}
   o.x+=d*34*dt;o.y=y;o.vx=o.vy=0;b1.x=o.x+d*25;b2.x=o.x-d*25;b1.y=b2.y=y;for(const b of [b1,b2])b.vx=d*34,b.vy=0;doc.x=o.x-d*8;doc.y=y-15;doc.vx=d*34;doc.vy=0;setFace(doc,o.face);
   mates.forEach(p=>setFace(p,Math.atan2(y-p.y,o.x-p.x)))}
-function drawStretcher(s){const x=s.o.x,y=s.o.y,z=14.5;
-  for(const u of [-1,1]){ctx.strokeStyle='#c8ccd2';ctx.lineCap='round';ctx.lineWidth=1.3*P(x,y,0)[2];const a=P(x-27,y+u*5,z),b=P(x+27,y+u*5,z);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
-  quad([[x-20,y-5,z],[x+20,y-5,z],[x+20,y+5,z],[x-20,y+5,z]],'#e8622a')}
+// the stretcher lies the way the man on it faces (s.o.face); s.o.up 0–1: how far it is lifted (none = carried). Its four bearers stand at bearPos(s.o)
+const STRC={l:27,w:5,at:23,hand:6};
+const bearPos=o=>[[1,1],[1,-1],[-1,1],[-1,-1]].map(([f,r])=>({x:o.x+o.fx*f*STRC.at-o.fy*r*(STRC.w+STRC.hand),y:o.y+o.fy*f*STRC.at+o.fx*r*(STRC.w+STRC.hand),side:r}));   // side 1: he walks on its right, the pole at his left hand
+const strZ=o=>20*(BODY?Body.poleZ(o.up??1):.78),strP=(o,f,r,z)=>[o.x+o.fx*f-o.fy*r,o.y+o.fy*f+o.fx*r,z];
+function drawStretcher(s){const o=s.o,z=strZ(o),W=STRC.w,pt=(f,r,h)=>P(...strP(o,f,r,h)),k=P(o.x,o.y,z)[2];
+  ctx.lineCap='round';ctx.strokeStyle='#8d949d';ctx.lineWidth=.8*k;for(const f of [-19,19])for(const u of [-1,1]){const a=pt(f,u*W,z),b=pt(f,u*W,z-2.6);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}   // its short feet
+  quad([strP(o,-20,-W,z),strP(o,20,-W,z),strP(o,20,W,z),strP(o,-20,W,z)],'#e8622a');
+  for(const u of [-1,1])for(const [c,w,e] of [['#c8ccd2',1.3,STRC.l],['#2b2f36',1.7,0]])for(const v of e?[0]:[-1,1]){const a=e?pt(-e,u*W,z):pt(v*21,u*W,z),b=e?pt(e,u*W,z):pt(v*STRC.l,u*W,z);ctx.strokeStyle=c;ctx.lineWidth=w*k;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}   // the poles, dark grips at the ends
+// a blanket over the man on the stretcher (o.cover), from the chest to the feet: the near side hangs to the pole
+function drawBlanket(o){const z=strZ(o),W=STRC.w,top=[[-7,4.6],[-2,5],[4,5.2],[9,5],[15,3.6],[18.5,4.8],[20,2]];
+  for(const r of [-1,1])quad(top.map(([f,h])=>strP(o,f,r*3,z+h)).concat([strP(o,20,r*W,z),strP(o,-7,r*W,z)]),r*o.fx*(cam.pb>0?-cam.q.fy:1)>0?'#cfd8e3':'#b9c4d2');
+  quad(top.map(([f,h])=>strP(o,f,-3,z+h)).concat(top.map(([f,h])=>strP(o,f,3,z+h)).reverse()),'#e6ecf3')}
+// where the doctor kneels for the spray: beyond the feet of the man who sits (ouch), facing him. Object.assign(doc,sprayAt(o)); setFace(doc,doc.face)
+const sprayAt=o=>{const s=o.bad==='L'?-1:1;return {x:o.x+o.fx*23-o.fy*3.2*s,y:o.y+o.fy*23+o.fx*3.2*s,face:Math.atan2(-o.fy,-o.fx),bad:o.bad}};
+// the can in the doctor's hand; p.can = its nozzle (px of the pitch)
+function drawCan(p,pts){const l=p.anim.o.side<0,w=3*(l?BP.wrL:BP.wrR),e=w-3,q=[0,1,2].map(i=>(BSK[w+i]+(BSK[w+i]-BSK[e+i])*.3)*20),k=pts[w+2],a=P(q[0],q[1],q[2]);p.can=[q[0],q[1],q[2]+2.6];
+  ctx.save();ctx.translate(a[0],a[1]);ctx.rotate((P(q[0]+p.fx,q[1]+p.fy,q[2])[0]<a[0]?-1:1)*.3);ctx.scale(k,k);ctx.lineWidth=.22;ctx.strokeStyle='#37424f';ctx.fillStyle='#f4f7fa';ctx.beginPath();ctx.rect(-.75,-1.9,1.5,4);ctx.fill();ctx.stroke();ctx.fillStyle='#2f86d6';ctx.fillRect(-.65,-.9,1.3,1.5);ctx.fillStyle='#37424f';ctx.fillRect(-.35,-2.6,.7,.7);ctx.restore()}
+// the cold cloud from the can to the leg of the sitting man, t = any running clock (s). Call it after both men are drawn; nothing while he still shakes the can
+function drawSpray(doc,o,t){const a=doc.can,b=o.hurt;if(!a||!b||!doc.anim||doc.anim.name!=='spray'||doc.anim.t<Body.SPRAY[0])return;
+  ctx.fillStyle='#fff';for(let i=0;i<16;i++){const u=(t*1.7+i/16)%1,go=Math.min(1,u*2.2),r=Math.max(0,u-.45),w=Math.sin(i*2.4)*(.3+2.2*u),q=P(a[0]+(b[0]-a[0])*go+w,a[1]+(b[1]-a[1])*go+Math.cos(i*2.4)*u,a[2]+(b[2]-a[2])*go+r*5+w*.3);
+    ctx.globalAlpha=.42*(1-u)*Math.min(1,u*8);ctx.beginPath();ctx.arc(q[0],q[1],(.35+2.6*u)*q[2],0,7);ctx.fill()}ctx.globalAlpha=1}
+// «sent to hospital»: a small board with a yellow cross (the red one is a protected emblem); x, y = its middle on the screen, w = its width
+function drawHospitalSign(x,y,w){const r=w*.16,c=w*.115,l=w*.33;ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.fillStyle='#12306b';ctx.strokeStyle='#fff';ctx.lineWidth=w*.06;
+  ctx.beginPath();ctx.moveTo(-w/2+r,-w/2);for(const [ax,ay,bx,by] of [[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1],[-1,-1,1,-1]])ctx.arcTo(ax*w/2,ay*w/2,bx*w/2,by*w/2,r);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffd21a';ctx.fillRect(-c,-l,2*c,2*l);ctx.fillRect(-l,-c,2*l,2*c);ctx.restore()}
 // substitutions made in play wait for the next stoppage; the man going off walks to the bench
 function applySubs(){
   for(const t of G.teams)if(t.subPend){t.subPend=false;
@@ -4619,8 +4641,13 @@ function celClip(p,a,v){
   const c=p.cel,ph=(G.t+(p.m?p.m.no*.137:0))%1;
   if(c==='knees')return ['knees',1,0,9,null,1,p.celT];
   if(c==='leap')return ['leap',p.m&&p.m.no%2?1:-1,0,9,null,1,ph];
+  const bd=p.bad==='L'?-1:1;   // hurt men and their carriers (body/README «Hurt men»): the clips are made for the right leg
+  if(c==='limp'||c==='limpHelp'||c==='helper'||c==='getup')return [c,bd,0,9];
+  if(c==='spray')return [c,-bd,0,9,null,1,a&&a.name===c&&a.t>=Body.SPRAY[1]?Body.SPRAY[0]:undefined];   // the can in the hand on the camera's side; he goes on spraying
+  if(p.side&&c==='bear')return [c,p.side,0,9];
+  if(p.side&&c==='lift')return ['hoist',p.side,0,9,null,1,p.up!=null?p.up*.8:undefined];
   if(c==='lift')return ['idle',1,0,9,'lift'];
-  if(c==='ouch'||c==='stretched')return [c,1,0,9,null,1,G.t%2];
+  if(c==='ouch'||c==='stretched')return [c==='ouch'||!p.hold?c:'stretchleg',bd,0,9,null,1,G.t%2];
   if(c==='tend')return ['place',1,0,9,null,1,.4];
   if(c==='sit'||c==='sitdrink')return ['sit',1,0,9,c==='sit'?null:'drink'];
   if(v>1.5){if(c==='up')return ['celebrate',1,0,9];const q=gait(p,a,v,false);q[4]=c==='plane'?'plane':c==='sad'?null:c==='clap'||c==='drink'||c==='bear'?c:'fist';return q}
@@ -4756,14 +4783,19 @@ function bodyPose(o,B,clip,place,yaw){
   // the lean into a turn: the acceleration to his left (m/s²), eased in over about .25 s; under 2 he is only steering and stays upright; at most 22° (the cone drill in the user's video: 20–25°)
   const vx=o.vx||0,vy=o.vy||0,la=dt>0?((vx-(a.vx0??vx))*Math.sin(yaw)-(vy-(a.vy0??vy))*Math.cos(yaw))/20/dt:0;a.vx0=vx;a.vy0=vy;a.lat=(a.lat||0)+(clamp(la,-12,12)-(a.lat||0))*Math.min(1,dt*4);
   a.br=clamp((a.br||0)+(acc<-6&&v0>1.5?dt*15:-dt*2.4),0,1);   // braking: quickly in, then he settles for a third of a second
-  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):Math.max(.4,Math.min(12,v))):undefined,side,acc:a.acc,brake:a.br,lat:Math.sign(a.lat)*clamp((Math.abs(a.lat)-2)*.8,0,5)*(side<0?-1:1)};   // a mirrored clip mirrors the lean too
+  const gc=Body.CLIPS[name].c,own1=gc.limp||gc.still;   // these stand still by themselves at speed 0
+  const o2={speed:Body.CLIPS[name].kind==='gait'?(name==='turn'?Math.abs(a.wy):own1?Math.min(2,v):Math.max(.4,Math.min(12,v))):undefined,side,acc:a.acc,brake:a.br,lat:Math.sign(a.lat)*clamp((Math.abs(a.lat)-2)*.8,0,5)*(side<0?-1:1)};   // a mirrored clip mirrors the lean too
+  if(own1){o2.mh=o.mate&&o.mate.m&&o.mate.m.h;if(v>.15)o2.dir=Math.atan2((vx*Math.sin(yaw)-vy*Math.cos(yaw))*side,vx*Math.cos(yaw)+vy*Math.sin(yaw))/DEG}
+  if(a.gx&&name!=='getup'){place.x+=Math.cos(yaw)*a.gx;place.y+=Math.sin(yaw)*a.gx;a.gx=Math.max(0,a.gx-dt*v*.2)}   // he got up a little ahead of where he sat: lost again over his first steps
   if(name==='stagger'){const on=stag(o),u=on?1-(o.sgE-G.t)/o.sgT:0,c=Math.cos(yaw),s=Math.sin(yaw);   // his feet go where he goes; the trunk where he was pushed (a stumble with no push: forward)
     o2.dir=Math.atan2((o.vx*s-o.vy*c)*side,o.vx*c+o.vy*s)/DEG;o2.amp=on?sm01(u/.2)*(1-sm01((u-.55)/.45)):clamp(o.stumT/.15,0,1);o2.tip=on?Math.abs(o.sgX*s-o.sgY*c):.25;o2.nod=on?o.sgX*c+o.sgY*s:1}
   if(name==='dribble'&&!o.gk&&o.tcT&&v>.7){o2.f=(o.tcK?2:1)/o.tcT;o2.foot=o.tcF;o2.u=clamp(o.tcU,0,1);o2.two=!!o.tcK}   // his feet keep the time of the touches
-  if(name!==a.name){a.play(name,o2,a.fresh?0:ACT_END[name]&&clip[6]!=null?.05:undefined);if(t0)a.t=t0}else a.o=o2;const fr=a.fresh;a.fresh=false;
+  if(name!==a.name){a.play(name,o2,a.fresh?0:ACT_END[name]&&clip[6]!=null?.05:undefined);if(t0)a.t=t0;if(a.gx)a.from[0]=0}else a.o=o2;const fr=a.fresh;a.fresh=false;
   if(clip[6]!=null)a.t=Math.max(0,clip[6]-dt*(rate||1));   // a kick's wind-up: the clip time follows the engine
   const cyc=Body.isCycle(name);if(!cyc&&a.t>hold)a.t=hold;
-  const own=cyc||o.mk&&MV[name],q=a.update(dt*(rate||1),own?place:null);if(!own){q[0]=0;q[1]=0}   // the engine moves him: the clip's own travel is taken out
+  const own=cyc||name==='getup'||o.mk&&MV[name],q=a.update(dt*(rate||1),own?place:null);if(!own){q[0]=0;q[1]=0}   // the engine moves him: the clip's own travel is taken out
+  if(name==='getup')a.gx=q[0];
+  if(o.up!=null&&name.startsWith('stretch'))q[BI.z]-=Body.poleZ(1)-Body.poleZ(o.up);   // lying on the stretcher while it is lifted
   if(o.wallT>0)q[BI.z]+=wallZ(o)/20;
   if(hops(o)&&name!=='hop'){const u=Math.sin(Math.PI*(1-(o.hopE-G.t)/o.hopL));q[BI.z]+=.42*u;for(const k of [BI.hipFlexL,BI.hipFlexR])q[k]=Math.min(118,q[k]+42*u);for(const k of [BI.kneeL,BI.kneeR])q[k]=Math.min(145,q[k]+45*u)}   // the hurdle: up, knees tucked
   if(o.scT>G.t&&o.scL!=='knee'&&name!=='gk-k'){const l=o.scT-G.t,u=sm01((.5-l)/.08)*sm01(l/.22),R=side<0?'L':'R',to=(k,v)=>{q[BI[k+R]]+=(v-q[BI[k+R]])*u};   // lying there he throws a leg (or an arm) at it
@@ -4807,7 +4839,10 @@ function drawBody(p){
   const L=p.lk,lk=m.look||(m.look=lookOf(t.ti|0,m,[])),shirt=p.gk?GK_SHIRT[t.i]:t.color,temp=G.env&&G.env.temp!=null?G.env.temp:18;
   Object.assign(L,lk);L.shirt=shirt;L.shorts=t.shorts;L.socks=shirt;L.num=m.no;L.numCol=lumi(shirt)>150?'#111':'#fff';L.gloves=p.gk?'#f4f4f4':null;
   L.long=(lk.ls||0)<(p.gk?.6:.12)+(temp<8?.45:temp<14?.15:0);L.hand=clip[0]==='gk-catch'&&a.t<.4||isDv(clip[0])||clip[0]==='gk-scoop'||clip[0]==='gk-high'&&!clip[4]?own_(p)&&a.t>.6?'gk-catch':'gk-ready':clip[4]||clip[0];
+  if(clip[0]==='spray')drawCan(p,pts);   // under his fingers
   Body.draw2d(ctx,pts,a.B,L,20);
+  if(clip[0]==='ouch'||clip[0]==='getup'){const j=3*(p.bad==='L'?BP.anL:BP.anR);p.hurt=[0,1,2].map(i=>(BSK[j+i]*.7+BSK[j-3+i]*.3)*20)}   // his shin, for the spray
+  if(p.cover&&clip[0].startsWith('stretch'))drawBlanket(p);
   if(p.board){const [on,off]=p.board[Math.floor(G.t/1.3)%p.board.length],y=sy-53*k,w=34*k,h=17*k;ctx.fillStyle='#0b0d10';ctx.strokeStyle='#e8eef2';ctx.lineWidth=.9*k;ctx.beginPath();ctx.rect(sx-w/2,y-h/2,w,h);ctx.fill();ctx.stroke();
     ctx.font='bold '+13*k+"px 'Courier New',monospace";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#3dff5a';ctx.fillText(on,sx-w*.25,y+.5*k);ctx.fillStyle='#ff3b30';ctx.fillText(off,sx+w*.25,y+.5*k);ctx.textBaseline='alphabetic'}
   if(clip[4]==='drink'){const w=3*BP.wrR,h=3*BP.head,x=pts[w],y=pts[w+1],a=Math.atan2(pts[h+1]-y,pts[h]-x);   // a water bottle from his hand to his mouth
