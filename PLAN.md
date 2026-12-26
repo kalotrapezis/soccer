@@ -3854,3 +3854,9 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - **After a goal** the computer keeps the ball 10 s without hurry.
 - **Balance, 16 matches on the same seeds, live 20261226d → now:** goals 22 → 18, shots 272 → 257, on target 119 → 93, tackles won 113 → 115, fouls 37 → 41, pass 81.3 → 80 %, headers at goal 32 → 20 and none scored (4 before).
 - **Left:** the computer heads at goal less than before; it almost never toe-pokes.
+
+### Play-test notes, 2026-12-26 night (played on 20261226d; notes only, nothing to change yet)
+- The pass (✕) sometimes looks like a through ball. The user: «it may be me, pressing it too long; don't change it, I want to watch it a little». It does not bother the match much. If it comes back: read in the log the press length and which man it chose.
+- «The match is fun»: tricks and tackles work well.
+- Dribbling is too easy now: he beats one man, goes to the next, beats him too. Wanted: with many tricks in a row the opponents gather on him (built in 20261226e, not yet played by him). That he can then find a free mate with a pass is right: so it is in a real match when everybody gathers on the star.
+- «Not everybody is Messi»: perhaps tricks a little sloppier for the ordinary player. **Not now**: he likes the nice tricks, and the computer does them too. Decide after he has played 20261226e.
