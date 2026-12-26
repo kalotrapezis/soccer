@@ -400,11 +400,22 @@ def man(row, r):
     assert abs(m['ov'] - L) <= 1, (row, m['ov'])
     return m
 
+def twins(sq):
+    """two outfield mates less than 5.5 points apart on the ten attributes where they differ most (testLeagues asks for 5)"""
+    of = [m['a'] for m in sq if m['zone'] != 'ΤΦ']
+    return any(sum(sorted((abs(a[k] - b[k]) for k in ATTR if k not in GK), reverse=True)[:10]) < 55 for i, a in enumerate(of) for b in of[i + 1:])
+
 if __name__ == '__main__':
     teams, squads, tac, en, names = [], [], {}, {}, {}
-    for ti, (kit, name_en, tactic, rows) in enumerate(LEAGUES):
-        r = random.Random(3000 + ti)
-        sq = [man(x, r) for x in rows.strip().split('\n')]
+    import more_leagues
+    more, home, en_more = more_leagues.build(LEAGUES, NAMES); want = {}
+    for ti, (kit, name_en, tactic, rows, *S) in enumerate(LEAGUES + more):
+        if S: want[kit[0]] = S[0]
+        for again in range(50):   # a new team is dealt again until no man is a copy of a mate (the hand-made ones are as written)
+            r = random.Random(3000 + ti + 1000 * again)
+            sq = [man(x, r) for x in rows.strip().split('\n')]
+            if not S or not twins(sq) and not any(m['role'] == 'ΚΑΜ' and m['a']['fin'] + m['a']['pow'] > 142 for m in sq): break   # nor is a centre-back a hidden striker (testPages)
+        else: raise SystemExit(kit[0] + ': no good deal')
         sq.sort(key=lambda m: ORDER[m['zone']])
         assert len(sq) == 20 and len({m['out'][10] for m in sq}) == 20 and len({m['out'][11] for m in sq}) == 20, kit[0]
         assert [m['out'][11] for m in sq[:2]] == [1, 12], kit[0]
@@ -413,10 +424,11 @@ if __name__ == '__main__':
         teams.append(kit); squads.append([m['out'] for m in sq]); tac[kit[0]] = tactic; en[kit[0]] = name_en
         top = sorted((m['ov'] for m in sq), reverse=True)
         print(f"{8 + ti:2} {kit[0]:28} best 11 {sum(top[:11]) / 11:.1f}  best {top[0]}  last {top[-1]}  best attribute {max(max(m['a'].values()) for m in sq)}")
-    en.update({g: e for pool in NAMES for g, e in pool.items()})
+    en.update({**en_more, **{g: e for pool in NAMES for g, e in pool.items()}})
+    assert len({t[0] for t in teams}) == len(teams), 'two teams with one name'
     J = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, '..', 'leagues.js'), 'w', encoding='utf-8') as f:
-        f.write('// made by tools/leagues.py, do not edit by hand: the Spanish (teams 8-15) and the English league (16-23), in the format of TEAMS, SQUADS and TAC_DEF in index.html;\n'
-                '// a squad row ends with the name and the number, a team row may end with its second kit\n')
-        f.write('window.LEAGUES2={teams:[\n' + ',\n'.join(J(t) for t in teams) + '],\ntac:' + J(tac) + ',\nen:' + J(en) + ',\nsquads:[\n' + ',\n'.join('[' + ',\n '.join(J(m) for m in s) + ']' for s in squads) + ']};\n')
+        f.write('// made by tools/leagues.py, do not edit by hand: the Spanish (teams 8-15) and the English league (16-23), six more (24-71) and the national teams (72-87), in the format of TEAMS, SQUADS and TAC_DEF in index.html;\n'
+                '// a squad row ends with the name and the number, a team row may end with its second kit and, a national team, its flag; home: the home grounds from team 24; strength: the best eleven of the new teams, for the test\n')
+        f.write('window.LEAGUES2={teams:[\n' + ',\n'.join(J(t) for t in teams) + '],\ntac:' + J(tac) + ',\nhome:' + J(home) + ',\nstrength:' + J(want) + ',\nen:' + J(en) + ',\nsquads:[\n' + ',\n'.join('[' + ',\n '.join(J(m) for m in s) + ']' for s in squads) + ']};\n')

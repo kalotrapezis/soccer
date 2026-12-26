@@ -3799,3 +3799,22 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - The pointer hides while the controller is used and comes back 3 s after.
 - **«Δοκιμή χειριστηρίου»** in the keys page: what you press lights up and says what it does («X → Σουτ»); nothing else happens. Start held or Esc ends it.
 - Tried with a pretend controller only.
+
+### New match pages, grounds, leagues, countries and the cup journey, as built (the user, 2026-12-26, version 20261226c)
+- **The user (with a sketch):** cards for the league, the team, then the ground, the tactics or straight to the start; one page «Ρυθμίσεις αγώνα» instead of settings here and there; ground cards from our own models, each with its own mowing; before the match the ground and the people coming in, each ground its own opening; more leagues; national teams with flags and no names; the system's language the first time.
+- **Φιλικός αγώνας:** each side has its league (flag), its team card and its two kits. Below: Ρυθμίσεις αγώνα, Τακτικές, Πλευρές, Ξεκίνα! (it has the focus: Enter plays at once).
+- **Leagues page** (`lgScr`): a card with a flag each, then its teams. On the pages of teams the row of leagues is one button: ← → or Q / E change it, Enter opens the cards.
+- **Τακτικές** (`tacScr`): both teams side by side, shape, strategy, players. The opponent's plan is `PREP2` and goes only into a friendly.
+- **Ρυθμίσεις αγώνα:** the old settings page of the match with the ground's picture beside it; Enter on the ground opens the cards.
+- **No «Της έδρας» in a friendly** (the user: «we have eight grounds and very many teams»): you choose one of the eight (`OPT.ground`). `HOME` stays for the league and the cups. The kits are called 1η and 2η στολή, not home and away.
+- **Grounds:** three more at the end of `STADIUMS`: Πέτρινο Στάδιο (lines both ways), Στάδιο της Λίμνης (rings), Γήπεδο του Δάσους (zigzag). The cards' pictures are the game's own drawing (`groundPic`), at the hour and weather chosen.
+- **The opening** (`GROUND`, `INTRO` = 4 s): each ground has its own way of the camera, sign, number of people and a line about it. The people walk to their seats while the number goes up. Then the walk-out as before; any key skips both. Only drawing, off with «Κοντινά».
+- **Leagues:** Italy, Germany, France, Netherlands, Portugal, Turkey (`tools/more_leagues.py`): 48 clubs, and 16 countries. A club is its colours, strength and 2–8 outstanding kinds of player; the rest of the twenty are filled in from the hand-made men. A squad is dealt again if two mates are alike or a centre-back would be a striker. A country is a flag: no federation's badge, every name invented.
+- **Cups:** «Κύπελλο πρωταθλήματος» as before. **«Το Ταξίδι του Κυπέλλου»**: 32 clubs of nine leagues, 8 groups of 4, three matches; the first two go to the Κύπελλο Αστεριών, the other two to the Κύπελλο Κομητών, both from the last 16. **«Κύπελλο Χωρών»**: 16 countries, 4 groups, the first two go on, the others are out. No real tournament's name.
+- **The draw** (`drawScr`): the class's «Κληρωτίδα» in small: a ball down the tube, the team, its group. At ours a light runs over the free groups, slower and slower. The button shows it all at once.
+- **An old fault:** the cup page showed our result the wrong way round when we were second in the pair. Put right, with a check.
+- **Language:** the first time Greek on a Greek system, English on any other; a choice made stays.
+- **The commentators about each ground** (the user, the same evening: «write a dialogue for each ground, you have humour»): `GROUNDS` in the two scripts, eight in Greek and eight in English, each its own jokes. `hi`: as the ground comes into view, its name, its seats and one joke, the first time you play there since the page opened. `talk`: their chat about it early in the match, the ball far from the goals; only a goal, a save or a penalty cuts it. Stars yes, names no. 90 new clips.
+- **For later (the user):**
+  - A home advantage in the league, perhaps in the cup, and in the career; not in a friendly.
+  - Career: you are one player; or the manager, with a championship among all the countries. After the normal game is finished.

@@ -154,16 +154,35 @@ const TALK=[
  ['s:Slow and steady today.','h:Like my grandmother at the market. She always came home with the best tomatoes.'],
  ['h:That\'s a good passing game.','s:[emotion=playful] Praise? From you?','h:[emotion=amused] Don\'t get used to it.'],
 ];
+// the grounds, in the game's order: hi = as the ground comes into view, talk = their chat in the first quiet moment. Stars yes, names no, and nobody is insulted
+const GROUNDS=[
+ {hi:['s:[emotion=happy] Hello from the Old Town Ground! Twelve thousand seats, and every one of them creaks.','h:[emotion=amused] Mine creaks the loudest. Or that might be my knees.'],
+  talk:['s:Great stars have played here, Howard.','h:They have. The hook where one of them hung his coat is still in the dressing room.','s:[emotion=surprised] Really? Is it behind glass?','h:[emotion=amused] No. My coat is on it.']},
+ {hi:['s:[emotion=excited] Welcome to the Harbour Stadium! Twenty-eight thousand seats, and a good sea breeze.','h:[emotion=amused] Hold on to your notes. Mine left on the last ferry.'],
+  talk:['h:I saw a great star take a corner here, on a very windy night.','s:Did it go in?','h:[emotion=amused] Nobody knows. The ball hasn\'t come down yet.']},
+ {hi:['s:[emotion=happy] Hello from the Mountain Ground! Six thousand seats, and everybody walked up.','h:[emotion=amused] I set off yesterday morning.'],
+  talk:['s:It\'s a long climb for the visitors.','h:One great star came up here on a donkey.','s:And how did he play?','h:[emotion=amused] Very well. But the donkey was better in the air.']},
+ {hi:['s:[emotion=excited] Welcome to the New Arena! Fifty-five thousand seats!','h:[emotion=amused] And one queue for the tea.'],
+  talk:['s:The biggest stars in the game have walked on this grass.','h:I walked on it once myself.','s:[emotion=surprised] You played here?','h:[emotion=amused] No. I was looking for the car park.']},
+ {hi:['s:[emotion=happy] Hello from the Plain Ground! Nine thousand seats, and a running track all the way round.','h:[emotion=amused] If you\'re in the back row, bring a telescope.'],
+  talk:['h:I ran on that track once. I set a record, too.','s:[emotion=playful] What was your time?','h:[emotion=amused] They put the watch away. They used a calendar.']},
+ {hi:['s:[emotion=happy] Welcome to the Stone Stadium! Thirty-five thousand seats, all cut from stone.','h:[emotion=amused] I brought a cushion. Best signing of the season.'],
+  talk:['s:How old is this place, Howard?','h:So old that the first team sheet was carved on the wall.','s:And if the coach wanted a change?','h:[emotion=amused] He had to ask for a hammer.']},
+ {hi:['s:[emotion=happy] Hello from the Lake Stadium! Twenty-four thousand seats, right beside the water.','h:[emotion=amused] The ducks get in for free.'],
+  talk:['h:Do you know who has caught the most balls at this ground?','s:Some great goalkeeper?','h:[emotion=amused] The fisherman across the lake. He has opened a sports shop.']},
+ {hi:['s:[emotion=happy] Welcome to the Forest Ground! Seven and a half thousand seats, in among the trees.','h:[emotion=amused] More, if you count the branches.'],
+  talk:['s:Which great star do they still talk about here in the forest?','h:A squirrel. He came on in the second half and went past six defenders.','s:[emotion=surprised] Did he score?','h:[emotion=amused] No. He buried the ball for the winter.']},
+];
 const id=(v,t)=>crypto.createHash('sha1').update(v+t).digest('hex').slice(0,8),want=new Map(),add=(v,t)=>{want.set(id(v,t),[v,t]);return id(v,t)};
 // the Greek script marks the mood with a face
 const MOOD={'🔥':'excited','😊':'happy','😄':'amused','😏':'playful','😌':'calm','😬':'tense','😮':'surprised','😞':'disappointed','😠':'frustrated'};
 const mood=t=>t.replace(/^\p{Extended_Pictographic}/u,m=>{if(!MOOD[m])throw Error('unknown face: '+t);return '[emotion='+MOOD[m]+'] '});
 // a moment is {s:[…],h:[…]} (any h after any s) or a list of 'line' and ['line','his answer',…]: r keeps each line's own answers
-const book=(L,TALK,p)=>{const m={};for(const k in L)if(Array.isArray(L[k])){const r={};m[k]={s:L[k].map(x=>{const [t,...a]=[].concat(x),i=add(p+'s',mood(t));if(a.length)r[i]=a.map(t=>add(p+'h',mood(t)));return i}),h:[],r}}
+const book=(L,TALK,GROUNDS,p)=>{const chat=c=>c.map(x=>[x[0],add(p+x[0],mood(x.slice(2)))]);const m={};for(const k in L)if(Array.isArray(L[k])){const r={};m[k]={s:L[k].map(x=>{const [t,...a]=[].concat(x),i=add(p+'s',mood(t));if(a.length)r[i]=a.map(t=>add(p+'h',mood(t)));return i}),h:[],r}}
   else m[k]={s:L[k].s.map(t=>add(p+'s',mood(t))),h:L[k].h.map(t=>add(p+'h',mood(t)))};
-  return {m,talk:TALK.map(c=>c.map(x=>[x[0],add(p+x[0],mood(x.slice(2)))]))}};
-const EL=require('./commentary-el.js'),en=book(L,TALK,''),el=book(EL.L,EL.TALK,'el');
-{const a=Object.keys(L).sort().join(),b=Object.keys(EL.L).sort().join();if(a!==b)throw Error('the two scripts do not have the same moments');}
+  return {m,talk:TALK.map(chat),g:GROUNDS.map(g=>({hi:chat(g.hi),talk:chat(g.talk)}))}};
+const EL=require('./commentary-el.js'),en=book(L,TALK,GROUNDS,''),el=book(EL.L,EL.TALK,EL.GROUNDS,'el');
+{const a=Object.keys(L).sort().join(),b=Object.keys(EL.L).sort().join();if(a!==b)throw Error('the two scripts do not have the same moments');if(EL.GROUNDS.length!==GROUNDS.length)throw Error('a ground is missing from one script');}
 const file=h=>path.join(DIR,h+'.ogg'),secs=f=>+execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',f]);
 const plain=t=>t.replace(/\[[^\]]*\]\s*/g,''),words=t=>plain(t).toLowerCase().replace(/[^a-z ]/g,'').split(/\s+/).filter(Boolean);
 // Greek comes back from the transcriber in Latin, Cyrillic or Greek letters: compared by its consonants, whatever the alphabet
@@ -173,7 +192,9 @@ const wait=s=>new Promise(r=>setTimeout(r,s*1000));
 async function post(url,key,o){for(let n=1;;n++){let r;try{r=await fetch(url,Object.assign({method:'POST'},o,{headers:Object.assign({Authorization:'Bearer '+key},o.headers)}))}catch(e){if(n>5)throw e;await wait(2*n);continue}
   if(r.ok)return r.json();if(n>6||![429,500,502,503,504].includes(r.status))throw Error(r.status+' '+(await r.text()).slice(0,200));await wait(2*n)}}
 // lines the transcriber wrote down translated, or in another alphabet, but with the right words (read one by one, 2026-12-25)
-const HEARD=new Set(['Και τι άλλο θέλει ο άνθρωπος.','Ισοπαλία, και μάλλον έτσι έπρεπε.','Γκολάρα! Τι έκανε ο άνθρωπος!','Γυρίζουν την μπάλα από τη μία πλευρά στην άλλη.','Έχει ανοιχτό δρόμο στην πλευρά του!','Η σέντρα, και τι θα γίνει;','Θέλει χάδι η μπάλα, όχι κλωτσιά.','Τώρα πρέπει ο καθένας να τρέξει για δύο.','Ένα ακόμα γκολ, και θα καθίσω πιο αναπαυτικά.','Αν σταματήσουν να τρέχουν, θα παγώσουν.']);
+const HEARD=new Set(['Και τι άλλο θέλει ο άνθρωπος.','Ισοπαλία, και μάλλον έτσι έπρεπε.','Γκολάρα! Τι έκανε ο άνθρωπος!','Γυρίζουν την μπάλα από τη μία πλευρά στην άλλη.','Έχει ανοιχτό δρόμο στην πλευρά του!','Η σέντρα, και τι θα γίνει;','Θέλει χάδι η μπάλα, όχι κλωτσιά.','Τώρα πρέπει ο καθένας να τρέξει για δύο.','Ένα ακόμα γκολ, και θα καθίσω πιο αναπαυτικά.','Αν σταματήσουν να τρέχουν, θα παγώσουν.',
+ // the number came back in figures, which have no consonants to compare (2026-12-26)
+ 'Γεια σας από το Στάδιο του Λιμανιού! Είκοσι οχτώ χιλιάδες θέσεις, και όλες με αεράκι.','Καλώς ήρθατε στη Νέα Αρένα! Πενήντα πέντε χιλιάδες κόσμο χωράει αυτό το γήπεδο.','Γεια σας από το Στάδιο της Λίμνης! Είκοσι τέσσερις χιλιάδες θέσεις, δίπλα στο νερό.','Καλώς ήρθατε στο Γήπεδο του Δάσους! Εφτά χιλιάδες πεντακόσιες θέσεις, μέσα στα δέντρα.']);
 // a clip counts only if it says its words: the model sometimes swallows the first one after a tag, or runs on (it is heard back by the transcriber)
 async function make(h,v,t,key){
   const gr=v.length>1,bare=plain(t),TRY=[t,t,bare,bare,bare.replace(/[.!]$/,'...'),bare.replace(/[.]$/,'!')];let best=null,no;
