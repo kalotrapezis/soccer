@@ -3880,3 +3880,10 @@ There already (2026-12-25): about one match in five a man cannot go on, one mate
 ### A forward who has run past the defenders comes back (the user, 2026-12-26; built)
 «Επιθετική αντίληψη» (`mov`) already set where he stands; it did not decide when he notices. Now each forward past the last man, with no ball coming to him, has a clock (`ofT`): about .25 s for a sharp one, 2 s for a poor one, ±40 %; now and then he forgets himself for 2.5 s more (3–14 %). Then he comes back to the shoulder of the defence and keeps it in mind for a while (`ofN`, 2–9 s, longer for the sharp).
 Measured (`tools/trials/offside.js`, whole matches), share of our possession beyond the line, before → after. Μέτριο: under 65: 60 → 37 %, 65–74: 55 → 30 %, 75–84: 30 → 18 %, 85+: 14 → 12 %. Δύσκολο: 62 → 46, 60 → 45, 46 → 36, 27 → 28 %. 16 matches before and after: shots 251 → 239, on target 99 → 105, goals 25 → 18 (chance: the shots on target are the same), offsides whistled 8 → 10.
+
+### The standing steal, back to what it was; no foul from a distance (2026-12-26 night, from the trials)
+`tools/trials/duels.js`, 200–300 tries of each kind, 20261226d → e before this → e now. The feet have to get to the ball since e, and the steal had been made more likely to pay for it (`stealP` .22 → .4, the poke .28 → .54): too much, a defender took the ball twice as often even at the first trick. Both are back.
+- Trick at the right moment, past the man, skill 64 / 75 / 90 against 75, Μέτριο: 55/54/50 → 39/52/56 → 47/54/64 %; the ball lost 33/19/17 → 54/29/25 → 44/21/14 %.
+- A fourth trick in a row, against a whole team: 12/24/29 → 5/11/17 → 7/13/32 %; the ball still his 1 s after the fourth: 70 → 54 → 45 % (skill 90). So only a great one gets there, and few keep it: the others gather (within 3 m after the third: 1.8 → 2.7).
+- E tap on a man who stands still: won 15 → 85 → 51 %.
+- Fouls with the two men more than 1.3 m apart: 6 % → 4 % → 1 in 700 (`NEARF`): the push steps in to the man, not to the ball, a slide that misses the ball is a foul only when he slides on into the man (`lateOn`).

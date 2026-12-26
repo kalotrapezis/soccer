@@ -1,6 +1,7 @@
 // Tricks, defending, clashes: percentages of staged duels. Scale 20 px = 1 m. Only measures.
 // ?p=trick | row | pass | cputrick | cpurow | tackle | late | clash | grass | match   which part
 // &from=0&n=100   tries (seeds) of every combination      &k=0&of=1   shard: only the combinations with number % of === k
+// &name=<regex>   only the combinations whose name fits
 // &show=<text>&seed=<i>   the combination whose name contains the text, that one try, printed step by step
 // a line: name <tab> tries <tab> sums (counts, or sums to divide by the tries); lines of shards can be added. FIND lines: something that should not happen, with its seed
 const PART=Q.get('p')||'trick',FROM=+Q.get('from')||0,N=+Q.get('n')||100,K=+Q.get('k')||0,OF=+Q.get('of')||1,SHOW=Q.get('show'),ONE=Q.get('seed'),T0=performance.now();
@@ -199,7 +200,7 @@ if(PART==='late')for(const d of [.05,.15,.3,.5])mk(`4l ${d}`,i=>lateSlide(i,d));
 if(PART==='clash')for(const k in CL)for(const v of CL[k])for(const [a,c] of [[90,64],[75,75],[64,90]])for(const b of [0,1])mk(`5 ${k} ${v} ${a}-${c} ${b}`,i=>clashTry(i,k,v,a,c,b));
 if(PART==='grass')for(const v of [2,5,8])for(const s of [0,1])for(const b of [0,1])mk(`5g ${v} ${s} ${b}`,i=>grassTry(i,v,s,b));
 if(PART==='match')for(const lv of LV3)mk(`6 ${lv}`,i=>matchTry(i,lv));
-let done=0;C.forEach(([name,f],j)=>{if(SHOW?!name.includes(SHOW):j%OF!==K)return;for(let i=ONE!=null?+ONE:FROM;i<(ONE!=null?+ONE+1:FROM+N);i++){CUR=name+' seed '+i;try{f(i)}catch(e){find('ERROR',e.stack.split('\n').slice(0,3).join(' '))}done++}});
+let done=0;C.forEach(([name,f],j)=>{if(SHOW?!name.includes(SHOW):Q.get('name')?!new RegExp(Q.get('name')).test(name):j%OF!==K)return;for(let i=ONE!=null?+ONE:FROM;i<(ONE!=null?+ONE+1:FROM+N);i++){CUR=name+' seed '+i;try{f(i)}catch(e){find('ERROR',e.stack.split('\n').slice(0,3).join(' '))}done++}});
 for(const [k,r] of RES)out.push(k+'\t'+r.n+'\t'+Object.entries(r.s).map(([a,v])=>a+'='+(Math.round(v*100)/100)).join(' '));
 for(const k in FIND)out.push('FIND\t'+k+'\t'+FIND[k].n+'\t'+FIND[k].ex.join(' | '));
 if(SHOW)out.push(...LOG);

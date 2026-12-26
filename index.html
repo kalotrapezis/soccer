@@ -2267,14 +2267,15 @@ function bodyStep(dt){
 // the move itself: across to the ball's line, a step in front of him
 function bodyRun(q){const c=q.biC,v=hyp(c.vx,c.vy)||1,hx=c.vx/v,hy=c.vy/v,T=Math.max(.06,q.biT),rx=(c.x+hx*(2*PR+1)-q.x)/T,ry=(c.y+hy*(2*PR+1)-q.y)/T,k=Math.min(1,150/(hyp(rx,ry)||1));q.wx=c.vx+rx*k;q.wy=c.vy+ry*k}
 // E pressed again close to the carrier (within 30 px): presses less than .5 s apart count up. 1 = poke a leg and lean, 2 = hard shoulder push, 3+ = barge / shirt pull (always a foul)
+const NEARF=2*PR+4;   // 1.3 m from middle to middle: farther than this nobody is pushed, tripped or caught late (the user, 2026-12-26: «I tackled nothing»)
 const holdingE=p=>{const h=manOf(p);return !!h&&!!(INPUT[h.human]||{}).chase};   // a man only holding E (jockeying, chasing) never fouls by contact
 function challenge(p,c,lvl){
   if(G.t<p.wrong)return;
-  if(lvl>1){const b=G.ball,dd=dist(p,b);if(dd>PR+18){const k=Math.min(26,dd-(PR+14))/dd;p.x+=(b.x-p.x)*k;p.y+=(b.y-p.y)*k}}   // from the jockey: a step in, then the leg
+  if(lvl>1){const dd=dist(p,c);if(dd>2*PR+2){const k=Math.min(26,dd-2*PR)/dd;p.x+=(c.x-p.x)*k;p.y+=(c.y-p.y)*k}}   // from the jockey: a step in to the man he pushes
   const t=p.team,b=G.ball,behind=Math.abs(angD(Math.atan2(p.y-c.y,p.x-c.x),c.face))>130*DEG;
   p.energy=Math.max(0,p.energy-[.04,.07,.1][Math.min(lvl,3)-1]);p.leanT=.3;p.leanS=1;
   if(lvl===1){legGo(p,'poke',180,{ow:c});return}   // from the jockey: a step in with the leg
-  if(lvl===2){ev('challenge',t,{level:2});ev('push',t,{fair:true});
+  if(lvl===2){ev('challenge',t,{level:2});ev('push',t,{fair:true});if(dist(p,c)>NEARF)return;   // his arms do not get to him
     if(rulesOn()&&rnd()<(behind?.72:.2)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'push');return}   // a person's E keeps its old foul share; the CPU keeps the 15 % more of 8108b45
     unbalance(c,.55+.35*Math.max(0,p.a.str-c.a.str+(p.a.w-c.a.w)*.004),'push');return}
   // mashing: he loses control, the attacker goes down, always a foul (a card for five or more, or for stopping a clear run)
@@ -2284,9 +2285,9 @@ function challenge(p,c,lvl){
 }
 function pokeHit(p,c,got){   // the poke is there
   const t=p.team,b=G.ball,behind=Math.abs(angD(Math.atan2(p.y-c.y,p.x-c.x),c.face))>130*DEG;p.pose='leg';p.poseT=.2;
-  if(got&&b.owner===c&&rnd()<(.54+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
+  if(got&&b.owner===c&&rnd()<(.28+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
   p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
-  if(dist(p,c)>2*PR+10)return;   // he did not get to the man either
+  if(dist(p,c)>NEARF)return;   // he did not get to the man either
   if(rulesOn()&&rnd()<(behind?.16:.055)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'trip');return}
   unbalance(c,.15,'poke')}
 // ---------- fouls, advantage, cards, offside (version 4, stage C) ----------
@@ -2766,7 +2767,7 @@ function cpuSet(r){
 // a firm pass (over 330 px/s where it arrives): the chance of a heavy first touch falls with Κοντρόλ
 const touchMiss=(p,v)=>clamp((v-330)/282,0,1)*1.75*Math.max(0,1.08-p.a.ctl);
 // a foot in on the carrier: his Τάκλιν against the carrier's Ντρίμπλα (close control) and Ισορροπία
-const stealP=(q,ow)=>clamp(.4+.3*q.a.tck-.4*ow.a.dri,.06,.75);   // .22 until the leg had to get there itself (now half of them come too late)
+const stealP=(q,ow)=>clamp(.22+.3*q.a.tck-.4*ow.a.dri,.03,.6);   // .4 for a day, because the leg has to get there itself: 300 duels of each kind showed twice the steals of before
 // a carrier running straight into a man who stands goal-side of him: that man (by his Αμυντική αντίληψη) gets a foot to it more often — a feint or a turn first is the way past
 const inFront=(q,ow)=>{const gx=ownX(q.team),dx=q.x-ow.x,dy=q.y-ow.y,d=hyp(dx,dy)||1;return hyp(q.x-gx,q.y-CY)<hyp(ow.x-gx,ow.y-CY)&&(ow.vx*dx+ow.vy*dy)/d>60&&!(ow.burstT>0)&&!ow.mk?1+.8*q.a.rd:1};
 // a stretched leg does not go through anybody (the user, 2026-12-26, the shooter of 59′): it stops at him, and he feels it. The man with the ball is judged where the poke and the slide are; this is for the one who has just let it go, or has nothing to do with it
@@ -2796,11 +2797,13 @@ function contact(){
     if(p.lunge>0&&!p.tried&&p.tgt&&!p.tgt.off&&p.tgt!==ow&&dist(p,p.tgt)<2*PR+2){const v=p.tgt;p.tried=true;   // the man he went for: no try for the ball at all. When he touches him, as in every other slide (it was 2.1 m: the user, 2026-12-26, «I tackled nothing, and he fell»)
       if(v.team!==p.team){if(rulesOn())foul(p,v,'offball');else{v.stun=Math.max(v.stun,1);v.fallT=.5}if(G.phase!=='play')return;continue}
       v.stun=Math.max(v.stun,.8);v.fallT=.5;v.charging=null;ev('tackle-mate',p.team,{no:v.m.no});continue}   // his own mate: he goes down, nothing is given
+    if(p.lunge>0&&p.lateOn&&dist(p,p.lateOn)<=NEARF){const v=p.lateOn;p.lateOn=null;if(!v.off&&!(v.fallT>0)&&rulesOn()&&rnd()<.6){foul(p,v,'late');if(G.phase!=='play')return;continue}}   // the ball missed, he slides on into the man
     if(p.lunge>0&&!p.tried&&ow&&ow.team!==p.team&&(!ow.gk||ow.feet)){
       const db=dist(p,b),dm=dist(p,ow),reach=PR+7+8*p.a.tck;if(db>=reach&&dm>=2*PR)continue;
       if(rnd()<(ow.dragT>0?.6+.3*ow.a.dri:ow.mk&&ow.mt>0&&!/sole|step|feint/.test(ow.mk)?.2+.55*ow.a.dri:-1)){p.tried=true;ev('drag-beat',ow.team);if(!ow.mk)hop(ow);continue}   // he dragged it back, or the ball is just going the other way: the slide goes past
       p.tried=true;unbalance(ow,.12,'slide');
       const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG,clean=db<reach&&(!behind||db<dm)&&rnd()<=.15+.9*p.a.tck;
+      if(!clean&&dm>NEARF){p.lateOn=ow;continue}
       if(!clean){if(rulesOn()&&(behind||db>=reach||rnd()<(p.team.human==null?.28:.4)))foul(p,ow,behind?'behind':'late');else if(!(ow.stumT>0)&&!(ow.fallT>0)&&hyp(ow.vx,ow.vy)>90)hop(ow);if(G.phase!=='play')return;continue}   // the man before the ball, or from behind
       {const a=Math.atan2(p.fy,p.fx)+rr(-1,1)*.6,u=rr(150,240);ow.stun=.6;ow.charging=null;b.owner=null;touchNow(p,'foot');b.vx=Math.cos(a)*u;b.vy=Math.sin(a)*u}   // the ball squirts off the tackle
       b.lastTeam=p.team;b.kickT=0;b.kind=null;
@@ -2846,7 +2849,7 @@ function contact(){
       dist(q,b)<PR+11+(Math.abs(angD(Math.atan2(q.y-ow.y,q.x-ow.x),ow.face))>110*DEG?-4:1)-(ow.shieldT>0?6:0)){   // shielding: harder to rob from behind
       if(q.gk){if(!q.sm&&!(q.smT>G.t))goDown(q,ow);continue}   // the keeper: down on it with his hands
       if(G.t<(q.stealT||0))continue;if(rnd()>=stealP(q,ow)*inFront(q,ow)){q.stealT=G.t+.4;
-        if(rulesOn()&&!holdingE(q)&&!(q.team.human!=null&&hyp(q.vx,q.vy)<40)&&rnd()<(Math.abs(angD(Math.atan2(q.y-ow.y,q.x-ow.x),ow.face))>110*DEG?.08:.02)*aggF(q)&&!(q.team.human==null&&cardRisk(q,ow,'trip')==='red')){foul(q,ow,'trip');return}continue}   // a foot in: it works now and then (his Άμυνα against the carrier's Τεχνική), not on every touch
+        if(rulesOn()&&dist(q,ow)<=NEARF&&!holdingE(q)&&!(q.team.human!=null&&hyp(q.vx,q.vy)<40)&&rnd()<(Math.abs(angD(Math.atan2(q.y-ow.y,q.x-ow.x),ow.face))>110*DEG?.08:.02)*aggF(q)&&!(q.team.human==null&&cardRisk(q,ow,'trip')==='red')){foul(q,ow,'trip');return}continue}   // a foot in: it works now and then (his Άμυνα against the carrier's Τεχνική), not on every touch
       q.stealT=G.t+.4;legGo(q,'steal',15,{ow});return}
   }
 }
@@ -3484,7 +3487,7 @@ const inWay=(p,n,ux=p.fx,uy=p.fy)=>G.all.find(v=>{if(v===p||lieA(v)==null)return
 function tackle(p,dx,dy){
   {const h=hyp(dx,dy)||1;if(!manOf(p)&&inWay(p,90,dx/h,dy/h))return}   // the computer never goes in on a man on the grass
   if(p.lunge>0||p.stun>0||G.t<p.wrong)return;   // wrong-footed by a feint: no foot in until he has his balance back
-  p.tgt=null;setFace(p,Math.atan2(dy,dx));p.req=null;p.lunge=.26;p.won=false;p.tried=false;p.team.st.tt++;G.stats.tackles++;sfx('tackle');if(logOn(p))logAct(p,'τάκλιν');
+  p.tgt=null;setFace(p,Math.atan2(dy,dx));p.req=null;p.lunge=.26;p.won=false;p.tried=false;p.lateOn=null;p.team.st.tt++;G.stats.tackles++;sfx('tackle');if(logOn(p))logAct(p,'τάκλιν');
 }
 // the human's slide (the user, 2026-12-23): buttons cannot aim a foot, so it goes where he most probably means. In this order:
 // the man with the ball near him (or a loose ball), else the nearest opponent (a deliberate foul: a card, most often red),
