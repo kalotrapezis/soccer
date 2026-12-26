@@ -2069,7 +2069,7 @@ function offCarrier(a,c,nx,ny,V,k){
   if(hyp(d0.x-gx,d0.y-CY)<hyp(ow.x-gx,ow.y-CY)&&(vx*dx+vy*dy)/(vv*dd)>.7&&rnd()<.6*(1+d0.a.str-ow.a.str)*(1.2-.4*ow.a.bal)){loose();const b=G.ball;b.vx=vx*.3+rr(-90,90);b.vy=vy*.3+rr(-90,90);b.lastTeam=d0.team;b.kind=null;ow.noBall=.4;ev('block-carrier',d0.team)}}
 function collide(a,c,nx,ny,d,dt=1/60){
   if(a.biT>0&&a.biC===c||c.biT>0&&c.biC===a){const o=(2*PR-2-d)*.25,r=a.biT>0?c:a;a.x-=nx*o;a.y-=ny*o;c.x+=nx*o;c.y+=ny*o;r.vx*=.985;r.vy*=.985;return}   // stepping across him: hip to hip, no bump
-  if(hops(a)||hops(c)||[a,c].some(k=>k.lie&&(k.diving||k.stun>0)))return;   // a keeper on the ground: hurdle()
+  if([a,c].some(k=>hops(k)&&k.pose!=='hop'||k.lie&&(k.diving||k.stun>0)))return;   // a keeper on the ground: hurdle()
   const on=a.cw===c&&c.cw===a&&a.cwE>G.t;
   const sl=a.lunge>0||c.lunge>0;
   if(!on&&(a.fallT>0||c.fallT>0||!sl&&(lieA(a)!=null||lieA(c)!=null)))return;   // a man on the ground is not pushed along the grass: grass(). Only the slide that has just brought him down pushes on
@@ -2650,7 +2650,7 @@ function legs(){
       Object.assign(p,{lgA:l[0],lgX:Math.max(6,al-4),lgE:G.t+.12});   // the drawing holds the foot there
       if(o===ow||p.lgN>G.t)continue;p.lgN=G.t+.7;
       const v=hyp(o.vx,o.vy),sl=p.lunge>0;
-      if(v>90&&rnd()<.25+.35*o.a.acc){hop(o);leap(o,.33);continue}   // he sees it and lifts his feet
+      if(v>90&&Math.abs(dy*o.vx-dx*o.vy)>10*v&&rnd()<.25+.35*o.a.acc){hop(o);leap(o,.33);continue}   // he runs past the man, not into him: he sees the leg and lifts his feet
       if(rnd()<(sl?.75:.35)*clamp(v/150,.15,1)*(1.4-.6*o.a.bal)&&!(p.team.human==null&&cardRisk(p,o,'trip')==='red')){
         if(rnd()<.4)topple(o,1+.3*rnd(),v>40?o.vx:c,v>40?o.vy:s,'leg');else kneeDown(o,'leg');ev('leg-body',p.team,{no:p.m.no,trip:true});
         if(rulesOn()&&!p.won&&rnd()<(sl?.7:.4)){foul(p,o,sl?'late':'trip');if(G.phase!=='play')return}}
