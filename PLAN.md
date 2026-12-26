@@ -3728,3 +3728,28 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - Measured, one sharp turn at a man who charges, 30 each: on time 24 past him, early 0, late 10; on time with Ντρίμπλα 50: 5. «Εύκολο», the simulated child, 96 matches: 66 wins before and after. The computer's own tricks are as they were. Check in testV5a.
 - Tests, version r: 25 of 27 sections pass. testV5g: the old edge, the share of forward passes. testV5h: shots after «everybody up» 28 of 160 with the men high and 28 without (28 and 25 before): chance, too small a sample; in that section the child won 30 of 40 and the computer had 3.6 shots. In the 96 matches the child lost 5 (2 before).
 - Three checks read the game wrongly and were corrected: a poor dribbler now tries tricks too; the shot off a ball from the side is hit first time with the body already open; a lofted pass taken on the chest counts as down.
+
+### Contacts, the keeper's hands and dive, the pace after a goal (the user, 2026-12-26, version r; nothing built)
+- **What is good, keep it:** «attackers and defenders are in balance now, because the ones can dribble and the others can stretch a leg and block. It plays a nice game.»
+- **The user:** «I pressed shoot, he shot, but it did not show in the replay: he did not touch it where he should have.» The keeper's fall is still odd at times; his hands are not where they should be (that the ball slips out of them is fine); the green keeper jumped to the left while the ball was on the right. After a goal, when the computer has the ball, it seems to run at ×1.5. And: «that is why the other one said to make the physics of the ball and the contacts first: afterwards the whole game has to change.»
+
+**1. Contacts.** In the clip of 44′ the ball rolls 1–1.5 m to the side of No 14 after the keeper's save, turns by itself and goes in; he only runs. It is `toePoke`: a press with a loose ball 1–2.1 m away kicks at once, and the leg moves afterwards. He does not turn to the ball, and the foot is his strong one, not the near one.
+- Measured, the nearest drawn joint to the ball at the moment of the contact, middle value: normal shot .07–.09 m (good); pass and cross .3; first-time .3–.6; deflection .55–.7; receiving .9; toe-poke 1.24 (120 tries, all over .4 m, and in 70 % the foot never comes near). Headers 1.26 and the keeper's takes .9, but only 3 of each in a run. Computer matches, two runs; the toe-poke by itself.
+- So the kicks with a wind-up are right; what happens in one instant (stretch, first touch, header, block) is decided by a circle round the man, not by his body.
+- In 59′ a defender's stretched leg goes through the shooter with no effect.
+
+**2. The keeper.**
+- 59′: a low ball passes beside his shin, his arm is stretched up and away; he hangs flat in the air, then stands in ~.2 s without landing. 82′: he goes to his right, the ball passes on the other side, by his feet. 44′: the ball hits his hip, the arms point elsewhere.
+- Hands: in 15 staged saves with a dive the nearest hand was 1.55 m from the ball (middle value). The clip follows the dive, not the ball.
+- Side: in 54 dives in computer matches the ball came past on the other side 3 times, one of them after a deflection. Two weak points in the code: he reads the shot as a straight line, without its curl (`cy=b.y+b.vy*tt`; most shots curl), and once he has gone he cannot change. Not proven that this is what happened in 82′.
+
+**3. The pace after a goal.** Nothing in the code speeds the match up: the step is the same before and after a goal and a replay, and the match minutes in the user's log keep the same length. In 10 computer matches the computer, in the 25 s after a goal, runs and passes as fast as before it, or a little slower. Possible reasons for the impression, not tested: the slow motion of the replay just before; and that the computer always plays fast (a man keeps the ball ~.5 s, the ball travels at ~17 m/s, his mates run at ~6 m/s on average). If it still bothers, that is where to look: a second more on the ball after the kick-off.
+
+**4. The order (the user is right about it).** The ball by itself (flight, bounce, curl, nets) is already physics. What is missing is one rule for the contacts, and it touches everything above, so it goes before any new feature:
+- **The rule:** the ball changes way only where a drawn foot, leg, body, head or hand is. One shared function for all contacts, not a repair for each.
+- **The man goes to the ball:** the foot nearer to it, a turn towards it, .1–.15 s of reach, and the kick when the foot arrives. Beyond his real reach there is no kick, he runs to it. The log names it «τέντωμα».
+- **The keeper:** the hands go to the place where the ball will pass, low or high, both when he can; a low ball near him with the leg. He reads the curl, better the better he is. After a deflection he can at most throw out an arm or a leg. He lands on the grass and gets up through a movement, never straight from flat to standing.
+- **A leg against a body** stops there, or trips him.
+- **Not the whole game again:** movement, tactics, tricks, passes' choices and commentary stay. What has to be tuned again is what the contacts decide: saves, blocks, interceptions, headers. The circles are bigger than the bodies, so with the rule there will be fewer of each; the balance the user likes is the measure (shots, goals and dribbles of version r, same seeds, before and after).
+- **Steps, each one published alone:** toe-poke and first touch; then the keeper's hands, side and landing; then headers, blocks and legs against bodies.
+- **Test by seeing:** the same contact probe (every kind under .4 m) and frames at 25 a second of each kind.
