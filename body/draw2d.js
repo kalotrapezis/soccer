@@ -123,10 +123,11 @@ function leg(ctx, p, B, L, s, m, far) {
 const same = c => c;
 // ---------- hands ----------
 // [turn of the forearm (0 = palm to his body, 90 = palm down / forward), wrist bent back, how far the fingers spread, how far they close], degrees; the left hand, then the right one if it differs
-const REST = [25, 0, 8, 36], OPEN = [85, 50, 34, 14], WIDE = [80, 30, 48, 4], FIST = [60, 0, 0, 150], WRAP = [10, 2, 26, 26], FLAT = [90, 0, 6, 8], POINT = [70, 0, 0, 151];   // 151: closed, the first finger straight
+const REST = [25, 0, 8, 36], OPEN = [85, 50, 34, 14], WIDE = [80, 30, 48, 4], FIST = [60, 0, 0, 150], WRAP = [10, 2, 26, 26], FLAT = [90, 0, 6, 8], GRIP = [10, 0, 2, 96], POINT = [70, 0, 0, 151];   // 151: closed, the first finger straight
 const HANDS = {
   'gk-ready': [OPEN], 'gk-catch': [WRAP], carry: [WRAP], hold: [WRAP], fists: [FIST], spread: [WIDE], 'gk-dive': [OPEN], 'gk-smother': [WRAP], push: [WIDE], 'gk-roll': [[30, 0, 14, 30]], 'throw-in': [OPEN],
   point: [REST, POINT], pointL: [POINT, REST], raise: [REST, FLAT], arms: [[-80, 10, 10, 12]], card: [REST, FIST], red: [POINT, FIST], flag: [FIST], place: [WRAP], 'gk-throw': [[60, 20, 20, 20]],
+  bear: [GRIP], hoist: [GRIP], spray: [GRIP],
 };
 const HD = new Float64Array(8);
 // the palm as one wide stroke, the thumb and four fingers as short ones; every direction is turned in space first, so a hand seen from its edge is thin.
@@ -279,6 +280,7 @@ function draw2d(ctx, p, B, L, ppm) {
   for (let i = 1; i < 6; i++) { const v = order[i]; let j = i - 1; while (j >= 0 && depth[order[j]] > depth[v]) { order[j + 1] = order[j]; j--; } order[j + 1] = v; }
   for (let i = 0; i < 6; i++) {
     const o = order[i];
+    if (L.part && (o === (L.part > 0 ? 2 : 3)) !== !L.rest) continue;
     if (o < 2) leg(ctx, p, B, L, o ? -1 : 1, m, side && depth[o] < depth[1 - o]); else if (o < 4) arm(ctx, p, B, L, o === 2 ? 1 : -1, m, side && depth[o] < depth[4], depth[o] > depth[4]);
     else if (o === 4) torso(ctx, p, B, L, m); else head(ctx, p, B, L, m);
   }
