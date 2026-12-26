@@ -1257,7 +1257,7 @@ function step(dt){
     ballStep(0);return}
   if(g.phase==='half'){if((g.phaseT-=dt)<=0)nextPeriod();return}
   if(g.phase==='pens')return penStep(dt);
-  if(g.injP||g.medGo||g.outs)injStepPlay(dt);
+  if(g.injP||g.medGo||g.outs){injStepPlay(dt);if(g.scene)return}
   if(g.phase==='set')return setStep(dt);
   if(g.phase==='goal'){
     for(const p of g.all)if(p.stun<1e8)for(const k of ['stun','poseT','fallT','stumT','dive'])if(p[k]>0&&(p[k]-=dt)<=0&&k==='dive')p.diving=false;   // who is down gets up: the beaten keeper lay there with his hands on his head until the kick-off (the user, 2026-12-23)
@@ -2404,7 +2404,7 @@ function cardScene(sc){const g=G,red=sc.card==='red',who=red?g.leavers.find(l=>l
   g.scene={kind:'card',t:0,dur:2.6,who,red,card:sc.card,pose:'protest',mates,vic,help};g.ref.card=null;g.cfocus={x:who.x,y:who.y+60}}
 function endScene(){const g=G,s=g.scene;if(!s)return;
   if(s.kind==='leave'){if(s.t<.8)return;for(const p of g.all){p.cel=null;p.gone=false;p.vx=p.vy=0}for(const o of s.off)o.gone=false;g.scene=null;return}   // then the stats panel
-  if(s.kind==='back'||s.kind==='sub'||s.kind==='inj'){if(s.t<.5)return;putBack(s.save);g.scene=null;if(s.kind==='inj')medSkip();return}
+  if(/^(back|sub|inj|on)$/.test(s.kind)){if(s.t<.5)return;putBack(s.save);g.scene=null;if(s.kind==='inj')medSkip();if(s.kind==='on'){g.outs=g.outs.filter(z=>z!==s.q);comeBack(s.q,true)}return}
   if(s.kind==='trophy'){if(s.t<1)return;g.scene=null;g.cfocus=null;return showComp(s.c)}
   if(s.kind==='walkout'){for(const q of s.save){Object.assign(q.p,{gone:false,x:q.x,y:q.y,vx:0,vy:0,fx:q.fx,fy:q.fy,face:Math.atan2(q.fy,q.fx),pose:null})}
     g.ref.x=s.rs.x;g.ref.y=s.rs.y;g.ref.vx=g.ref.vy=0;g.asst.forEach((a,i)=>{a.x=s.as[i].x;a.y=s.as[i].y;a.vx=a.vy=0})}
@@ -2421,6 +2421,7 @@ function sceneStep(dt){
   if(s.kind==='leave')leaveStep(s,dt,walk);
   if(s.kind==='back')backStep(s,dt,walk);
   if(s.kind==='sub')subStep(s,dt,walk);
+  if(s.kind==='on')onStep(s,dt,walk);
   if(s.kind==='inj')return injStep(s,dt);
   if(s.kind==='card'){const w=s.who,r=g.ref;   // the referee runs in and raises the card; the player protests or pleads; team-mates come in with raised palms
     walk(r,w.x+8,w.y+62,200);if(!r.card&&(hyp(r.x-w.x-8,r.y-w.y-62)<8||s.t>1.2)){r.card={c:s.card,t:2};r.raise=1}   // a few metres in front of him, the card held high
@@ -2502,7 +2503,7 @@ function injury(quick){
   g.added=(g.added||0)+lost;g.injT=(g.injT||0)+lost;if(g.addT!=null)g.addT+=lost/60*realMin();
   (g.hurts=g.hurts||[]).push({team:t.i,no:m.no,name:m.name,min:footMin(),kind});ev('injury',t,{no:m.no,kind});if(g.log)g.log.lines.push({t:g.t,l:footMin()+'′ τραυματισμός ('+(kind==='light'?'ελαφρύς':'σοβαρός')+'): '+m.no+' '+m.name});
   p.hurt=m;manOff(p);g.msg=T('Τραυματισμός: ')+m.no+' '+PN(m.name);g.msgT=4;
-  const q=g.med={p,t,m,kind,x,y,sg,ex,st:quick?'end':'wait',s:0,T:0,lost,back:rr(20,60),staff:[]},l=subsFor(t,m),can=l.length>0&&t.subsLeft>0;
+  const q=g.med={p,t,m,kind,x,y,sg,ex,st:quick?'end':'wait',s:0,T:0,lost,back:rr(12,35),staff:[]},l=subsFor(t,m),can=l.length>0&&t.subsLeft>0;
   if(!quick)q.o=Object.assign(man,{med:true,anim:null,lk:null,grip:null,req:null,vx:0,vy:0,gone:false,pose:null,poseT:0,stun:0,stumT:0,fallT:0,htT:0,brT:0,bkT:0,mk:null,lunge:0,flE:0,bad:-sg===(x<CX?1:-1)?'R':'L',cel:'ouch'});   // bad: the leg away from the camera when he limps off
   if(t.human==null){if(can&&(kind==='serious'||p.fit<.5||rnd()<.3))swapNo(t,m.no,t.roster[l[0]].no)}   // the computer decides at once
   else g.ask={t,p,m,kind,l:can?l:[],i:0,row:0,T:0,why:t.subsLeft<=0?T('Δεν μένουν αλλαγές'):l.length?'':T('Δεν υπάρχει αναπληρωματικός')};
@@ -2559,9 +2560,24 @@ function injStepPlay(dt){const g=G,b=g.ball,v=g.injP;
   if(v){if(v.off)g.injP=null;else{v.stun=Math.max(v.stun,1);v.poseT=0;if(b.owner===v)loose()}}
   const go=g.medGo;if(go){go.T+=dt;const w=go.to[0],c=go.sb,d=hyp(w.x-c.x,w.y-c.y),k=Math.min(d,46*dt),a=Math.atan2(w.y-c.y,w.x-c.x);if(d<2){go.to.shift();if(!go.to.length)g.medGo=null}else{c.x+=Math.cos(a)*k;c.y+=Math.sin(a)*k;go.o.x=c.x;go.o.y=c.y;setFace(go.o,a);bearers(go,a,Math.cos(a)*46,Math.sin(a)*46)}}
   if(g.outs)for(const q of g.outs.slice()){const back=q.p.m===q.m;
-    if(back&&!(g.playT>=q.until&&!g.med&&(g.phase==='set'||g.phase==='play'&&hyp(b.x-q.x,b.y-q.y)>300)))continue;
+    if(back&&!(g.playT>=q.until&&!g.med&&(g.phase==='set'||g.phase==='play'&&g.playT>=q.until+45&&hyp(b.x-q.x,b.y-q.y)>300)))continue;   // at the next stoppage; if the ball never goes out, the referee waves him on
+    if(back&&g.closeups&&g.phase==='set'&&g.restart&&g.restart.kind!=='penalty')return onScene(q);
     g.outs=g.outs.filter(z=>z!==q);if(back)comeBack(q);else g.leavers.push({x:q.x,y:q.y,team:q.t,m:q.m,t:16,hold:0,to:besideWay(q.x,q.sg)})}}
-function comeBack(q){manOn(q.p,q.x,q.sg<0?PT+8:B-8);q.p.sore=G.playT+Math.max(30,5*realMin());ev('inj-back',q.t,{no:q.m.no});G.msg=T('Ξαναμπαίνει: ')+q.m.no+' '+PN(q.m.name);G.msgT=2.5}
+const backSay=q=>{ev('inj-back',q.t,{no:q.m.no});G.msg=T('Ξαναμπαίνει: ')+q.m.no+' '+PN(q.m.name);G.msgT=2.5};
+function comeBack(q,said){manOn(q.p,q.x,q.sg<0?PT+8:B-8);q.p.sore=G.playT+Math.max(30,5*realMin());if(!said)backSay(q)}
+// ---- the close-up of his return (the user, 2026-12-27): he tries his leg at the line beside the doctor, runs on, a mate meets him. Any key skips it
+function onScene(q){const g=G,save=keepAll(),o=q.o,x=clamp(q.x,L+260,R-260),d=x<CX?1:-1,doc=staffMan(q,x+d*16,q.y+q.sg*12,'#f2f4f6',0,'clap','#8d8d92'),side=(k,y)=>{const back=150;return {th:d>0?0:Math.PI,ax:x-d*back,ay:y,Z:k*(300+back)/300,D:300,tl:Math.max(.107,80/(back*k))}};
+  Object.assign(o,{x,y:q.y,vx:0,vy:0,cel:'stand'});setFace(o,Math.atan2(-q.sg,-d*.8));setFace(doc,Math.atan2(-q.sg,-d*.5));
+  const mate=q.t.players.filter(p=>!p.off&&!p.gk).sort((a,c)=>dist(a,q)-dist(c,q))[0];
+  for(const p of g.all)if(Math.abs(p.x-x)<500&&Math.abs(p.y-q.y)<420)p.gone=true;
+  if(mate){Object.assign(mate,{gone:false,x:x+d*6,y:q.y-q.sg*150,vx:0,vy:0,cel:'clap'});setFace(mate,Math.atan2(q.sg,0))}
+  g.leavers=g.leavers.filter(l=>Math.abs(l.x-x)>500);for(const l of g.leavers)l.hold=Math.max(l.hold||0,.01);
+  backSay(q);
+  g.scene={kind:'on',t:0,dur:5.2,save,q,x,mate,extra:[doc],shots:[{to:2.2,v:()=>side(7.4,q.y)},{to:9,v:()=>side(5.4,o.y-q.sg*14)}]}}
+function onStep(s,dt,walk){const {q,mate}=s,o=q.o;
+  if(s.t<2.2){o.vx=0;const hop=s.t>1.2;o.cel=hop?'leap':'stand';o.vy=hop?0:64;return}   // running on the spot, then a jump
+  o.cel=null;const to=mate?mate.y+q.sg*24:q.y-q.sg*150;walk(o,s.x,to,95);
+  if(mate&&Math.abs(o.y-to)<=1.5){o.vx=o.vy=0;setFace(o,Math.atan2(-q.sg,0));o.cel=mate.cel='shake'}}
 // a man comes on in a spot that was empty: everybody back to his own place, then the gaps that are left are closed again
 function manOn(p,x,y){const t=p.team;Object.assign(p,{off:false,hurt:null,x,y,vx:0,vy:0,wx:0,wy:0,stun:0,stumT:0,fallT:0,lunge:0,req:null,charging:null,pose:null,poseT:0,noBall:0,bal:1,mk:null});setFace(p,Math.atan2(CY-y,0));
   G.all=G.teams[0].players.concat(G.teams[1].players).filter(q=>!q.off);for(const q of t.players){q.cover=null;equip(q)}for(const q of t.players)if(q.off)closeGap(t,q)}
@@ -5309,12 +5325,12 @@ function draw(){
   const ents=G.all.filter(p=>!p.gone&&!(cam.fest&&G.celeb&&p!==G.celeb.sc&&p.y>G.celeb.sc.y+16)).concat((G.scene&&G.scene.extra||[]).filter(p=>!p.gone),md).map(p=>[depth(p.x,p.y),()=>dp(p)]);
   const su=G.restart&&G.restart.su,fb=su&&su.boy&&!su.done&&su.fb;
   const ho=nw&&!fb&&G.ball.owner&&G.ball.owner.hb?G.ball.owner:null;   // in a keeper's hands: before or behind him
-  if(!(G.scene&&G.scene.kind==='inj'))ents.push([ho?depth(ho.x,ho.y)+(ho.hf?.5:-.5):depth(fb?fb.x:G.ball.x,fb?fb.y:G.ball.y)+.5,()=>{const o=G.ball.owner;if(fb||ho){const b=G.ball,k={x:b.x,y:b.y,z:b.z},y=su&&su.boy;Object.assign(b,fb?y.grip&&y.hb||fb:ho.hb||{});drawBall();Object.assign(b,k);if(fb&&nw&&y.grip)y.grip()}else drawBall();if(nw&&o&&o.grip)o.grip()}]);
+  if(!(G.scene&&/^(inj|on)$/.test(G.scene.kind)))ents.push([ho?depth(ho.x,ho.y)+(ho.hf?.5:-.5):depth(fb?fb.x:G.ball.x,fb?fb.y:G.ball.y)+.5,()=>{const o=G.ball.owner;if(fb||ho){const b=G.ball,k={x:b.x,y:b.y,z:b.z},y=su&&su.boy;Object.assign(b,fb?y.grip&&y.hb||fb:ho.hb||{});drawBall();Object.assign(b,k);if(fb&&nw&&y.grip)y.grip()}else drawBall();if(nw&&o&&o.grip)o.grip()}]);
   if(su&&su.boy&&!su.boy.off){const y=su.boy;ents.push([depth(y.x,y.y),nw?()=>drawLeaver(y):()=>drawPerson(y.x,y.y,y.team.color,y.team.shorts,{vx:0})])}   // the ball boy
   if(G.dead&&!REP){const d=G.dead;ents.push([depth(d.x,d.y),()=>{const b=G.ball;G.ball=d;drawBall();G.ball=b}])}   // the ball that went out
   for(const y of boysWait())if(!hid(y.x,y.y)&&(q=>q[0]>-60&&q[0]<VW+60&&q[1]>-40&&q[1]<640)(P(y.x,y.y,0)))ents.push([depth(y.x,y.y),()=>{if(nw)drawLeaver(y);else drawPerson(y.x,y.y,y.team.color,y.team.shorts,{vx:0});const b=G.ball;G.ball=y.nb||(y.nb={});Object.assign(y.nb,nw&&y.hb||{x:y.x,y:y.y+3,z:20});drawBall();G.ball=b;if(nw&&y.grip)y.grip()}]);
-  if(G.rules===0&&G.ref&&!G.cprev&&!(G.scene&&G.scene.kind==='sub')){const r=G.ref;ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
-    G.asst.forEach((a,i)=>G.scene&&G.scene.kind==='inj'&&Math.abs(a.x-G.scene.x)<420||ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
+  if(G.rules===0&&G.ref&&!G.cprev&&!(G.scene&&G.scene.kind==='sub')){const r=G.ref;if(!(G.scene&&G.scene.kind==='on'&&Math.abs(r.x-G.scene.x)<420))ents.push([depth(r.x,r.y),nw?()=>drawOfficial(r,0,null):()=>drawPerson(r.x,r.y,'#151515','#151515',{vx:r.vx,vy:r.vy,card:r.card&&r.card.c,arms:r.arms>0,raise:r.raise,point:r.point})]);
+    G.asst.forEach((a,i)=>G.scene&&/^(inj|on)$/.test(G.scene.kind)&&Math.abs(a.x-G.scene.x)<420||ents.push([depth(a.x,a.y),nw?()=>drawOfficial(a,i+1,a.flag>0?'#ffd400':'#e33'):()=>drawPerson(a.x,a.y,'#151515','#151515',{vx:a.vx,vy:a.vy,flag:a.flag>0?'#ffd400':'#e33'})]))}
   for(const l of G.leavers)ents.push([depth(l.x,l.y),nw?()=>drawLeaver(l):()=>drawPerson(l.x,l.y,l.team.color,l.team.shorts,{vx:l.hold>0?0:100,no:l.m.no,pose:l.pose,head:l.head})]);
   for(const q of [G.med&&G.med.st!=='end'&&G.med,G.medGo])if(q&&q.sb)ents.push([depth(q.sb.x,q.sb.y)-.2,()=>drawStretcher({o:q.sb})]);
   if(G.scene&&G.scene.kind==='trophy'){const s=G.scene,S=s.S,bk=(i,c)=>vpanel(S.x-170+i*85,S.y-52,S.x-85+i*85,S.y-52,58,c);for(let i=0;i<4;i++)bk(i,i%2?'#c9a227':'#24407a');ents.push([depth(s.cap.x,s.cap.y)+.6,()=>drawTrophy(s)])}
@@ -6971,7 +6987,7 @@ function testInjury(seed,out,fails){
   const one=(kind,hum,left,keys,cu)=>{game.start({level:1,mins:3,seed,closeups:cu,auto:!hum});G.scene=null;G.phase='play';G.kickPending=null;G.walks=true;mode='match';show(null);
     const t=G.teams[0],v=t.players[8],m=v.m,a0=G.added||0;if(!hum)t.human=null;t.subsLeft=left;Object.assign(v,{x:CX-300,y:CY+60});G.ball.owner=null;G.injP=v;G.injK=kind;G.injN=1;startRestart('freekick',t,v.x,v.y);
     const r=G.restart,want=()=>G.ask&&G.ask.l.length?t.roster[G.ask.l[G.ask.i]].no:null;let no=null,early=false,k=0;for(;k<1500&&(G.med||k<5);k++){simStep(1/60);early=early||!!G.med&&G.restart!==r;if(k===100)for(const c of keys||[]){if(c==='Enter')no=want();key(c)}}
-    const o={t,v,m,no,s:k/60,men:on(t),lost:(G.added-a0)-(t.subsLeft<left?30:0),early,ask:!!G.ask};if(hum&&G.restart)setKick(.3,0);for(let i=0;i<60*(kind==='light'?100:6)&&on(t)<NP&&G.phase!=='end';i++){simStep(1/60);if(t.human!=null&&G.restart&&i%60===0)setKick(.3,0)}o.end=on(t);o.in=t.players.some(p=>!p.off&&p.m===m);return o};
+    const o={t,v,m,no,s:k/60,men:on(t),lost:(G.added-a0)-(t.subsLeft<left?30:0),early,ask:!!G.ask};if(hum&&G.restart)setKick(.3,0);for(let i=0;i<60*(kind==='light'?140:6)&&on(t)<NP&&G.phase!=='end';i++){simStep(1/60);if(t.human!=null&&G.restart&&i%60===0)setKick(.3,0)}o.end=on(t);o.in=t.players.some(p=>!p.off&&p.m===m);return o};
   const rows=[['υπολογιστής, σοβαρός','serious',0,3,null,NP,NP,false],['χωρίς αλλαγές, σοβαρός','serious',0,0,null,NP-1,NP-1,false],['χωρίς αλλαγές, ελαφρύς','light',0,0,null,NP-1,NP,true],
     ['παιδί, σοβαρός, δεν διαλέγει','serious',1,3,null,NP-1,NP-1,false],['παιδί, ελαφρύς, δεν διαλέγει','light',1,3,null,NP-1,NP,true],
     ['παιδί, σοβαρός, ► Enter','serious',1,3,['ArrowRight','Enter'],NP,NP,false],['παιδί, σοβαρός, ▼ Enter','serious',1,3,['ArrowDown','Enter'],NP-1,NP-1,false]];
