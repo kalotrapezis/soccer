@@ -4,7 +4,7 @@
 const Comm=(()=>{
   const GAP=[5,3.6,1.4,.4,0,0],HOT=['goal','goalTheirs','goalLevel','save','wood','near','shoot','cross','penalty','kick','helloDay','helloNight','helloWet'],TIMELY={shoot:1,cross:1,rush:1};
   let g=null,n=0,now=0,cur=null,pend=null,last=0,idle=0,bag={},el=null,phase='',scene=null,restart=null,period=0,shot=null,lost=[],seen={},talked=0,load=[],loadT=0;
-  const told={};   // the grounds they have talked about since the page opened: hi, talk
+  const told={};   // how many openings they have talked over at each ground
   const say_=[];   // what was said, for the tests: [s, moment, voice]
   const K=()=>COMM[OPT.clang===1?'en':'el'];   // the language of the commentary, «Ρυθμίσεις» → «Ήχος»
   const live=()=>typeof COMM!=='undefined'&&typeof OPT!=='undefined'&&OPT.comm===0&&OPT.vcomm>0;
@@ -21,8 +21,8 @@ const Comm=(()=>{
   // h = how often Howard answers; more = moments that follow in the same breath
   function say(key,prio,h,more){
     const m=K().m[key];if(!m){if(TEST)throw Error('no commentary for '+key);return}
-    const cut=cur&&(prio>=4&&prio>cur.prio||prio>=3&&cur.prio<=1);
-    if(cur&&!cut||!cur&&now-last<GAP[prio]){if(prio>=2&&!TIMELY[key]&&(!pend||prio>=pend.prio))pend={key,prio,h,more,till:now+(prio>3?6:prio>2?4:2.5)};return}
+    // nobody is cut in the middle of a sentence (the user, 2026-12-26): the moment waits for its end. A shot is then told as something that was
+    if(cur||now-last<GAP[prio]){if(key==='shoot')key='shotWas';if(prio>=2&&!TIMELY[key]&&(!pend||prio>=pend.prio))pend={key,prio,h,more,till:now+(cur&&cur.key==='ground'?15:prio>3?10:prio>2?6:2.5)};return}
     const q=[];for(const k of [key,...(more||[])]){const c=K().m[k];const i=draw_(k+'s',c.s),a=c.r&&c.r[i]||c.h;q.push(['s',i]);if(a.length&&Math.random()<(h??.7))q.push(['h',draw_(k+'h'+(c.r?i:''),a)])}   // r: the answers that belong to this line
     if(pend&&pend.prio<=prio)pend=null;begin(key,prio,q)}
   const once=(key,s)=>now-(seen[key]??-99)>s&&(seen[key]=now,true),half=p=>Math.random()<p;
@@ -66,20 +66,21 @@ const Comm=(()=>{
     if(g.phase!=='play'){if(once('talk',35)&&g.phase==='set')talk();return}
     if(!t||!o||o.gk)return;
     const d=Math.abs(goalX(t)-b.x),side=Math.abs(b.y-CY);
-    if(d>700&&g.clock>15){const c=ground('talk');if(c)return begin('ground',4,c)}   // 4: a joke needs its end, only a goal, a save or a penalty cuts it
     if(++talked%4===0){if(d>1000&&once('talk',40))return talk();return say(stand(),1,.7)}
     const e=g.env||{},sky=e.weather===4?'snow':e.weather>1?'rain':e.weather===0&&!e.time?'sun':null;   // the weather, now and then
     if(sky&&talked%4===2&&d>700&&once('sky',45))return say(sky,1,.8);
     if(d<560)return say('danger',1,.25);
     if(side>430&&d<1100)return say('wing',1,.35);
     say(d<1050?'mid':'pass',1,.5)}
-  const ground=w=>{const s=(g.env||{}).stadium,c=K().g&&K().g[s];const k=OPT.clang+w+s;if(!c||told[k])return null;told[k]=1;return c[w].slice()}
+  // what they say while the ground is shown (the user, 2026-12-26): the one word about it, the other, then a plain welcome, and round again
+  const ground=()=>{const st=(g.env||{}).stadium,k=OPT.clang+'-'+st,c=K().g&&K().g[st];told[k]=told[k]==null?Math.random()*2|0:(told[k]+1)%3;return c&&told[k]<2?c[told[k]?'talk':'hi'].slice():null}
   function talk(){const i=draw_('talk',K().talk.map((_,i)=>i));begin('talk',0,K().talk[i].slice())}
   function stop(){hush();cur=pend=null}
   function fresh(){stop();n=g.ev.length;for(const e of g.ev)if(e.type!=='kick-off')n=Math.min(n,g.ev.indexOf(e));last=now-9;idle=0;phase=scene=restart=null;period=0;shot=null;lost=[];seen={};talked=0;
     const e=g.env||{},k=e.weather>1?'helloWet':e.time?'helloNight':'helloDay';   // weather 0 sun, 1 clouds, 2 rain, 3 storm, 4 snow; time 0 day, 1 evening, 2 night
-    const hi=g.scene&&g.scene.kind==='walkout'&&ground('hi');load=[];   // the first match at a ground is opened with a word about it, later ones as always
-    if(hi)begin('ground',3,hi);else if(g.scene&&g.scene.kind==='walkout')say(k,3,1,['walkout']);else say(k,3,1);
+    const hi=g.scene&&g.scene.kind==='walkout'&&ground();load=[];
+    if(hi)begin('ground',4,hi);   // 4: a joke needs its end, the kick-off waits for it
+    else if(g.scene&&g.scene.kind==='walkout')say(k,3,1,['walkout']);else say(k,3,1);
     for(const h of HOT)if(h.slice(0,5)!=='hello'||h===k)for(const v of ['s','h'])load.push(...K().m[h][v])}
   function step(dt){
     if(!live()||mode!=='match'||!G||G.auto&&!TEST||G.practice){if(cur)stop();g=null;return}
@@ -96,7 +97,8 @@ const Comm=(()=>{
     const sc=g.scene&&g.scene.kind;if(!rep&&sc!==scene){scene=sc;if(sc==='leave'&&!g.scene.end)say('leave',2,.8);else if(sc==='back')say('back2',4,1);else if(sc==='card')g.scene.card==='red'?say('red',4,1,['tenMen']):say('yellow',4,1);else if(sc==='sub')say('sub',3,1);else if(sc==='trophy')say(g.scene.c.kind==='cup'?'cupWon':'leagueWon',5,1,['trophy'])}
     const r=g.restart;if(!rep&&r!==restart){restart=r;if(r&&r.kind==='penalty')say('penalty',4,1);else if(r&&r.kind==='freekick'&&Math.hypot(goalX(r.team)-r.x,CY-r.y)<620)say('freekick',2,.6)}
     if(cur&&now>=cur.end){
-      if(cur.q.length&&!(pend&&pend.prio>=cur.prio)&&!(cur.prio<2&&shot&&now-shot.t<1)){const [v,id]=cur.q.shift();start(id,v,cur.key)}
+      const joke=cur.key==='ground'?5:cur.key==='talk'?4:0;   // a conversation is left unfinished only for this much
+      if(cur.q.length&&!(pend&&pend.prio>=(joke||cur.prio))&&(joke||!(cur.prio<2&&shot&&now-shot.t<1))){const [v,id]=cur.q.shift();start(id,v,cur.key)}
       else{cur=null;el=null;last=now;idle=1.5+Math.random()*3}}
     if(!cur&&pend){if(now>pend.till)pend=null;else if(now-last>=GAP[pend.prio]*.5){const p=pend;pend=null;last=-99;say(p.key,p.prio,p.h,p.more)}}
     if(!cur&&!pend&&now-last>GAP[1]+idle)run()}

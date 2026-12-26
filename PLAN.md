@@ -3814,7 +3814,29 @@ The user: «I like the idea of having a dribbling training and ball control trai
 - **The draw** (`drawScr`): the class's «Κληρωτίδα» in small: a ball down the tube, the team, its group. At ours a light runs over the free groups, slower and slower. The button shows it all at once.
 - **An old fault:** the cup page showed our result the wrong way round when we were second in the pair. Put right, with a check.
 - **Language:** the first time Greek on a Greek system, English on any other; a choice made stays.
-- **The commentators about each ground** (the user, the same evening: «write a dialogue for each ground, you have humour»): `GROUNDS` in the two scripts, eight in Greek and eight in English, each its own jokes. `hi`: as the ground comes into view, its name, its seats and one joke, the first time you play there since the page opened. `talk`: their chat about it early in the match, the ball far from the goals; only a goal, a save or a penalty cuts it. Stars yes, names no. 90 new clips.
+- **The commentators about each ground** (the user, the same evening: «write a dialogue for each ground, you have humour»; «they should talk when the ground is shown»): `GROUNDS` in the two scripts, two conversations for each of the eight. Both belong to the opening: one time the first (`hi`: its name, its seats, a joke), one time the second (`talk`), then an ordinary welcome, and round again. They may run past the walk-out; the line of the kick-off waits for them. The English jokes are not the Greek ones over again (the user: «they must make sense in each language and culture»). Stars yes, names no.
 - **For later (the user):**
   - A home advantage in the league, perhaps in the cup, and in the career; not in a friendly.
   - Career: you are one player; or the manager, with a championship among all the countries. After the normal game is finished.
+
+### «I tackled nothing, and he fell», as built (the user, 2026-12-26, version 20261226d)
+- **The user, online:** «I was tackling from 500 metres», then: «probably he did not have the ball, a pass was made and the camera was far from my man».
+- **Why:** a slide at a man without the ball (`p.tgt`, «offball») was a foul 2.1 m from him, before anything touched him; every other slide counts at about 1 m. Measured in matches: 12 of 12 such fouls at 2.0–2.1 m.
+- **Now:** at the touch (`2*PR+2`, 1.1–1.2 m). If he gets away, the slide goes by and nothing is given.
+- **Not changed, for the user to judge:** pressed just as the carrier passes, the slide goes to the nearest opponent (his order of 2026-12-23) and is most often a red. Perhaps for a moment after a pass it should still mean the ball.
+
+### The commentators finish their sentence, as built (the user, 2026-12-26, version 20261226d)
+- **The user:** «one after the other, no hurry. At an important moment wait for it to end and then say it; and if the moment has passed, say it calmly: what a shot that was».
+- **Before:** a save or a goal faded them out in the middle of a word, and a shot while they talked was never mentioned.
+- **Now:** nothing cuts a sentence. The moment waits (a goal or a save up to 10 s, a corner or a foul 6 s), then it comes before any answer still to be said. A conversation about the ground gives way only to a goal, the other conversations to a goal, a save or a penalty. A shot that had to wait is told as something that was (`shotWas`).
+
+### Each controller its own buttons, as built (the user, 2026-12-26, version 20261226d)
+- **The user:** «if I set one controller, then the other, one PlayStation and one Xbox, whose setting stays?». It was one for all: the last one set. («Μάθε τον μοχλό» was already kept for each controller.)
+- **Now:** `KEYMAP[0].pads[id]`, one map for each kind of controller. One that was never set keeps the common map, so nothing saved is lost. In «Πλήκτρα», above the picture: «Ρυθμίζεις: PlayStation · Xbox». The controller you touch is chosen by itself; the picture, the names and the try-out follow it.
+- Two controllers of exactly the same model share their buttons (the browser gives both the same name). «Προεπιλογή» resets them all.
+
+### Two people choose their teams on one page, as built (the user, 2026-12-26, version 20261226d)
+- **The user:** «each controls his own set of teams, both on the page together, not jumping from one to the other; P1 has the rest too, P2 only his team and league»; «when a second controller is there, two and more, show the choice of sides as well, as a card of its own before the teams».
+- **«Πλευρές» first:** with two or more controllers «Φιλικός αγώνας» opens «Πλευρές» (headed left and right team), ✕ goes on to the teams, ○ goes back. A controller that joins while the teams are on show brings it back once.
+- **The teams** (`menuScr.duo`): when both sides have a person, keyboard or controller, each has a frame in his own colour (P1 blue, P2 red) on his own side: ▲ ▼ league, team, kit; ◄ ► changes it there; L1 / R1 the league. The other's team is skipped. P1 (the first of those who play) goes on down to the settings, the tactics and «Ξεκίνα!». The mouse still opens the cards.
+- **Not done:** in «Τακτικές» both still move the same cursor. A controller that joins during a match changes nothing until «Πλευρές» is opened from the pause.
