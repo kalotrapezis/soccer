@@ -2930,6 +2930,11 @@ function penStep(dt){
 // seconds a player needs to reach the ball: a moving ball where his run meets its path, or where it stops
 // a high ball (cross, corner, long ball, keeper's kick) that will come down within reach of a header
 const foeBy=(p,d=70)=>opp(p.team).players.some(q=>!q.off&&!(q.stun>0)&&dist(q,p)<d),underIt=p=>dropPoint(p,null,foeBy(p)?32+20*air(p):30);   // to bring it down: with a man near he goes up for it at the top of his jump, alone he lets it come to his chest
+// the shot asked for: of the places where he can meet it, from his head down to his knee, the one that fits the run he is on, a little nearer the goal rather than farther (he ran out to the wing to head a ball that was coming to his foot)
+function shotPoint(p){const b=G.ball,s0=canRun(p)*1.15,h=manOf(p),ak=h&&h.airKey;let q=null,m=1e9;if(ak&&ak.q&&ak.p===p)return ak.q;   // decided once, at the press
+  for(let k=1;k<=90;k++){const tt=k/30,z=b.z+b.vz*tt-GR/2*tt*tt;if(z<=6)break;if(z>32+20*air(p)||b.vz-GR*tt>0)continue;const {x,y}=ballIn(tt);if(hyp(x-p.x,y-p.y)/s0>tt+.08)continue;
+    const c=hyp(x-p.x-p.vx*tt,y-p.y-p.vy*tt)+.35*hyp(goalX(p.team)-x,CY-y);if(c<m){m=c;q={x,y}}}
+  q=q||dropPoint(p,null,32+20*air(p));if(ak){ak.q=q;ak.p=p}return q}
 const airBall=t=>{const b=G.ball;return !b.owner&&!b.net&&(b.z>12||b.vz>150*VF)&&b.kind!=='touch'};
 // where he meets a high ball: the first point of its flight at head height or lower (coming down) he can reach in time, else where it lands
 // the pace a man could run at, for choosing whom a person gets: with sp() the controlled man (an easy jog without the run key) always looked slower than a mate,
@@ -3451,7 +3456,7 @@ const o2near=p=>opp(p.team).players.some(q=>dist(q,p)<90);   // an opponent clos
 const runsOn=p=>{const t=p.team,b=G.ball,at=t.passAt;return !!(at&&at.run&&t.passTo===p&&!b.owner&&b.kind==='pass'&&b.lastTeam===t&&dist(p,at)>20&&(at.x-b.x)*b.vx+(at.y-b.y)*b.vy>30*hyp(b.vx,b.vy))};
 function chase(p,spr){
   const b=G.ball,pl=p.team.passLand;
-  if(pl&&!b.owner&&b.z>12&&p.team.passTo===p){const q=manOf(p)&&(foeBy(p)||airIntent(p))?dropPoint(p,null,32+20*air(p)):pl;return go(p,q.x,q.y,spr||q!==pl&&p.energy>0&&hyp(q.x-p.x,q.y-p.y)>20)}   // a lofted ball: he waits where it will drop
+  if(pl&&!b.owner&&b.z>12&&p.team.passTo===p){const ai=manOf(p)&&airIntent(p),q=ai==='shoot'?shotPoint(p):manOf(p)&&(ai||foeBy(p))?dropPoint(p,null,32+20*air(p)):pl;return go(p,q.x,q.y,spr||q!==pl&&p.energy>0&&hyp(q.x-p.x,q.y-p.y)>20)}   // a lofted ball: he waits where it will drop
   if(pl&&(b.owner||b.z<=0))p.team.passLand=null;
   if(b.owner)return b.owner.team!==p.team&&!(p.team.human==null&&(G.level===0||G.level===1&&hyp(b.owner.x-ownX(p.team),b.owner.y-CY)>470))?jockey(p,b.owner):drawLevel(p,b.owner,spr)||go(p,b.x,b.y,spr);   // the CPU jockeys near its goal (everywhere on «Δύσκολο»), presses higher up; «Εύκολο» always charges
   {const kn=b.kind==='touch'&&b.lastTeam&&b.lastTeam!==p.team?b.lastTeam.players.reduce((a,q)=>!q.gk&&dist(q,b)<220&&(!a||dist(q,b)<dist(a,b))?q:a,null):null;   // his knock-on: get round him to it
