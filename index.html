@@ -1804,7 +1804,7 @@ function touchStepAll(dt){
      
       if(h.m>4){const tc=h.t+.02,s=Math.min(90,(h.m-4)/tc)*dt,cx=h.dx,cy=h.dy,vx=b.vx-p.vx,vy=b.vy-p.vy,v2=vx*vx+vy*vy,u=(cx*vx+cy*vy)/v2,mx=cx-vx*u,my=cy-vy*u,m=hyp(mx,my)||1;p.x+=mx/m*s;p.y+=my/m*s}
       let kd=partFor(p,h.z,k);if(kd==='head'||kd==='chest'&&k==='shoot'&&h.z>=28){const f=G.t-b.kickT;if(!(Math.abs((p.ovF??-9)-f)<.03)){p.ovF=f;p.ovr=k==='shoot'&&goalOff(p)>100*DEG&&rnd()<(keyed(p)?ovrP(p):lvl3([.03,.06,.12]))}   // the overhead kick is made up his mind on now: he has to fall back for it
-        if(p.ovr&&h.z<=55&&goalOff(p)>100*DEG)kd='over'
+        if(p.ovr&&h.z<=55&&goalOff(p)>100*DEG&&Math.abs(angD(Math.atan2(CY-p.y,goalX(p.team)-p.x),p.face))>90*DEG)kd='over'
         else if(kd==='head'&&k==='shoot'){const g=angD(Math.atan2(CY-p.y,goalX(p.team)-p.x),p.face),v2=angD(inc,p.face),to=clamp(g,v2-74*DEG,v2+74*DEG);setFace(p,p.face+clamp(to,-q,q))}}   // a header at goal: he turns to the goal as far as he still sees the ball
       if(h.z<30&&k==='shoot')kd='foot';
       if(h.t<(kd==='head'?.28:kd==='over'?.3:kd==='chest'?.22:.16))part(p,kd,h.dx,h.dy,h.z,G.t+h.t);continue}
@@ -1940,7 +1940,7 @@ function trick(p,ix,iy){
   if(near&&rnd()<clamp(.3-.35*p.a.dri+(dist(near,p)<25?.15:0),.02,.45)){loose();b.vx=fx*120+rr(-60,60);b.vy=fy*120+rr(-60,60);ev('trick-lost',t);return true}
   if(kind==='feint'){ev('feint',t);const s0=near?Math.sign((near.x-p.x)*-fy+(near.y-p.y)*fx)||1:1;startMove(p,'feint',Math.atan2(fy,fx),s0,near);p.msl=true;   // his Ντρίμπλα against the defender's reading (Αμυντική αντίληψη) and balance
     const fd=near?p.a.dri-.75*near.a.rd-.25*near.a.bal:0;   // far below the defender: next to no chance
-    if(near&&rnd()<clamp((.38+.6*fd-Math.max(0,-.3-fd))*(.68+.4*handy(p)),.02,.85)){unbalance(near,.3,'feint');const sd=Math.sign((near.x-p.x)*-fy+(near.y-p.y)*fx)||1;near.x+=-fy*sd*14;near.y+=fx*sd*14;near.vx=-fy*sd*260;near.vy=fx*sd*260;
+    if(near&&rnd()<clamp((.38+.6*fd-3*Math.max(0,-fd))*(.68+.4*handy(p)),.02,.85)){unbalance(near,.3,'feint');const sd=Math.sign((near.x-p.x)*-fy+(near.y-p.y)*fx)||1;near.x+=-fy*sd*14;near.y+=fx*sd*14;near.vx=-fy*sd*260;near.vy=fx*sd*260;
       near.cmT=.325+.4*(1-near.a.bal);near.cmx=-fy*sd;near.cmy=fx*sd;near.stumT=Math.max(near.stumT,1.05+.4*(1-near.a.bal));near.wrong=G.t+near.stumT;p.burstT=1.1;ev('feint-won',t)}}   // he is wrong-footed: a burst past him
   else if(kind==='step'){const s=Math.sign(cr)||1;startMove(p,'chop',Math.atan2(fy,fx)+s*70*DEG,-s,near);p.msl=true}   // a sharp change of direction, ball kept close
   else if(kind==='drag'){p.dragT=.45;startMove(p,'pull',Math.atan2(-fy,-fx),cr>0?-1:1,near);p.msl=true}   // under the sole and stop: a lunging defender misses
@@ -8828,7 +8828,7 @@ function testV4c(seed,out,fails){
   const aimed=offB=>{labV2(seed);G.restart=null;G.adv=null;const v=G.teams[1].players[9],w=G.teams[1].players[8],k=G.teams[0].players[4];
     Object.assign(v,{stun:0,x:offB?CX-400:CX,y:CY,vx:0,vy:0});setFace(v,Math.PI);take(v);v.hold=0;ballStep(0);G.teams[1].human=1;INPUT[1]={x:0,y:0};pinAb(k,{def:99});
     for(const q of G.all)if(q!==v&&q!==w&&q!==k&&!q.gk&&Math.abs(q.x-CX)<200&&Math.abs(q.y-CY)<120)q.y+=300;   // nobody between them
-    if(offB)Object.assign(w,{stun:.5,x:CX-30,y:CY,vx:0,vy:0});   // he stands there (a moving man may get away from a slide, as in a match)
+    if(offB)Object.assign(w,{stun:0,cmT:.6,cmx:0,cmy:0,x:CX-30,y:CY,vx:0,vy:0});   // he stands there, on his feet (a moving man may get away from a slide, as in a match)
     Object.assign(k,{stun:0,x:CX+50,y:CY,vx:0,vy:0});setFace(k,0);   // he faces away and the arrow points away
     const e0=G.ev.length;tackleAimed(k,1,0);const f=k.fx;let far=0;const F0=foul;foul=(a,...o)=>{far=dist(a,o[0])/20;return F0(a,...o)};for(let i=0;i<40&&G.phase==='play'&&!far;i++)simStep(1/60);foul=F0;   // at the whistle: with a red card he is off the pitch right after it
     const evs=G.ev.slice(e0);return {toward:f<-.9,far,foul:evs.find(e=>e.type==='foul'),card:evs.find(e=>e.type==='card')}};
