@@ -3929,3 +3929,8 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - **Keeper alone against a man who ran from 32 m** (600 breakaways a setting): goals 26 % in 20261226d, 29–31 % after the body fix, 37–38 % now (`SV1V1` base .32 → .26, near .6 → .5; the target of the tests is 35–50 %). The chip over him 45–48 %, as before.
 - **Known edges, not blocking**: the nutmeg of the 64 against a 70 at 35–37 % (band 20–30); pass directions; the computer's shots on Easy 4.6 a match (band 2–4, 4.2–4.4 in the versions before); «everybody forward» lets more dangerous counters through than the test wants.
 
+### 20261227a as built (night 26→27 Dec)
+- Injuries, his return in close-up, 407 new commentary clips with names (sections above).
+- **Keeper one-on-one, put right:** 20261226e let in too many shots straight at him from under 7.5 m (41 %, wanted 15–30). `SV1V1` base .26 → .02, near .5 → .9. Four seeds, 240–300 tries each: under 7.5 m 27–32 %, run from 32 m and shot at 15 m 38–41 %, 14–18 m Μέτριο 35–46 %, Εύκολο 53–63 %. Two sides of one knob: always measure all four (`near` drives the close shot most).
+- All 28 test sections on seed 1; failing only the known edges: pass directions 46/33/21, the nutmeg of the 64, the computer's shots on Easy, «everybody forward».
+
