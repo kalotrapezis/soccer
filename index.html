@@ -2486,9 +2486,9 @@ function officials(dt){
 }
 // ---------- injuries (the user, 2026-12-26). Light: the doctor sprays him, he limps off over the nearest touchline and comes back by himself. Serious: four men carry him off, to the hospital ----------
 // how likely this blow hurts him: what it was, how fast they met, how fast he was going himself. One random number each time, as before; the lowest are serious
-const INJK={behind:1.5,offball:1.4,stamp:1.2,late:1.2,barge5:1,trip:.8,aerial:.8,barge:.6,keeper:.6,push:.4,ball:1},INJP=.055;
+const INJK={behind:1.5,offball:1.4,stamp:1.2,late:1.2,barge5:1,trip:.8,aerial:.8,barge:.6,keeper:.6,push:.4,ball:1},INJP=.08;   // per 3-minute half: a long match has more fouls, not more injuries
 function injRoll(v,k,rel){const g=G;if(!g.walks||g.practice||g.injP||(g.injN||0)>1||v.gk||g.period>4)return;   // at most two in a match, one of them serious; never in the test suite
-  const u=rnd(),h=INJK[k]*(.45+rel/11+hyp(v.vx,v.vy)/200),pr=INJP*h;if(u<pr){g.injP=v;g.injK=!g.injS&&u<pr*clamp(.12+.12*h,0,.4)?'serious':'light'}}
+  const u=rnd(),h=INJK[k]*(.45+rel/11+hyp(v.vx,v.vy)/200),pr=INJP*h*3/g.mins;if(u<pr){g.injP=v;g.injK=!g.injS&&u<pr*clamp(.12+.12*h,0,.4)?'serious':'light'}}
 const subsFor=(t,m)=>t.roster.map((c,i)=>i).filter(i=>{const c=t.roster[i];return !t.lineup.includes(i)&&!homeOf(t).includes(c.no)&&!c.banned&&!c.hurt&&!(t.limit&&c.off)&&c.zone!=='ΤΦ'}).sort((a,b)=>(t.roster[b].zone===m.zone)-(t.roster[a].zone===m.zone)||t.roster[b].ov-t.roster[a].ov);
 // he is out of the game and the staff come on. quick: at the end of a period, in the dressing room (only the decision is left). g.med holds everything until they are off; g.ask is the coach's card
 function injury(quick){
