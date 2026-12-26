@@ -383,5 +383,13 @@ for (const body of [Body.make(165, 60), Body.make(198, 95)]) {
   for (const st of ['short', 'buzz', 'curly', 'long', 'tied', 'bald', 'receding']) ok(!Head.valid(Head.legacy({ style: st, skin: '#e0ac7e', hair: '#2e1d12', beard: 1 }).p), 'head: the named style ' + st + ' is a valid head');
 }
 
+// armIK: the palm gets to a point in front of him within arm's length; a share of 0 leaves the clip's own hand
+{
+  let worst = 0; const at = (q, s) => { const m = Body.solve(B, q, null), w = 3 * (s > 0 ? P.wrL : P.wrR); return [0, 1, 2].map(i => m[w + i] + (m[w + i] - m[w - 3 + i]) * .06 * B.h / 1.8 / B.forearm); };
+  for (const s of [1, -1]) for (const y of [0, .2, .4]) for (const z of [.9, 1.3, 1.7]) { const q = Body.sample(B, 'gk-ready', 0, {}); Body.armIK(B, q, s, .4, s * y, z, 1); worst = Math.max(worst, dist(at(q, s), [.4, s * y, z])); }
+  const q = Body.sample(B, 'gk-dive', .55, {}), a = at(q, 1); Body.armIK(B, q, 1, 0, 0, 0, 0);
+  ok(worst < .03 && dist(a, at(q, 1)) < .01, 'arm IK: the palm is on the ball (worst ' + (worst * 100).toFixed(1) + ' cm)');
+}
+
 console.log((fails ? 'FAIL' : 'PASS') + ': ' + (checks - fails) + '/' + checks + ' checks');
 process.exit(fails ? 1 : 0);

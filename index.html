@@ -3349,7 +3349,7 @@ function carrier(p,t,dt){
 const gkSpeed=(p,t)=>340*(p.slow>0?.4:1)*(.8+.4*p.a.dive)*(t.human!=null?1:LV.dive[G.level]);
 // full stretch (v6): 40 + 55·Βουτιά + 10·(height from 155 cm over 45) px; a dive never reaches further
 const stretch=p=>40+55*p.a.dive+10*(p.a.h-155)/45;
-const SME=[46,90];
+const SME=[36,78];
 // ---- his hands (the user, 2026-12-26: «the ball was on the right»; «his hands are not where they should be»): one rule, he touches the ball only where an arm, a leg or his body can be at that moment.
 // p.hd = {x,y,z,t,k,n,hit}: the place, the moment, hand / leg / body, one hand or two; the drawing takes the same hand or leg to the same place (gkLimbs)
 const GETUP=.95,SHUF=170,ARM=16.5,LIED=2.2,hpOf=p=>p.diving||p.stun>0?5:9;   // px: how far in front of his hips his hands meet the ball (45 cm on his feet, 25 in a dive); from his shoulders to the middle of a ball in his hand; the ball's middle over its lowest point
@@ -3364,13 +3364,13 @@ function gkPath(px,py,HP){
   return null}
 // how much of the curl he sees at the strike (Αντανακλαστικά, Θέση): the rest he learns as the ball comes
 const reads=p=>clamp(.4+.35*p.a.gref+.35*p.a.gpos,.5,1);
-// can he touch a ball at (x, y, z) as his body is (or will be, f = 1)? his hand, a leg, his body, or nothing
-function gkReach(p,x,y,z,f,HP=hpOf(p)){
+// can he touch a ball at (x, y, z) as his body is (or will be, f = 1)? his hand, a leg, his body, or nothing; solid: only what the ball cannot pass through, his trunk and the legs he lies on
+function gkReach(p,x,y,z,f,HP=hpOf(p),solid){
   z+=LIED;const dx=x-p.x,dy=y-p.y;
-  if(p.diving&&p.lie&&!p.sm||p.stun>0&&p.lie){
-    const v=DVS[p.dvK]||DVS['gk-dlow'];f=f??clamp((G.t-p.dvT)/Math.max(.1,p.dvC-p.dvT),0,1);
-    const S=v[0]*f,U=10+(v[1]-10)*f,al=dx*p.lie[0]+dy*p.lie[1],up=z-(17+(p.dvZ-17)*f),l=hyp(S,U),n=Math.max(0,Math.abs(dx*p.lie[1]-dy*p.lie[0])-7),t=(al*S+up*U)/l,off=hyp(al*U-up*S,n*l)/l;
-    return hyp(al-S,up-U,n)<=ARM?'hand':t<l&&t>-18&&off<6?t<-3?'leg':'body':null}
+  if(p.diving&&p.lie&&!p.sm||p.stun>0&&p.lie&&!(p.scT>G.t&&p.scL==='knee')){
+    const v=DVS[p.dvK]||DVS['gk-dlow'],g=p.diving?0:clamp((G.t-p.dvC)/.2,0,1);f=f??clamp((G.t-p.dvT)/Math.max(.1,p.dvC-p.dvT),0,1);   // g: down on the grass
+    const S=v[0]*f,U=(10+(v[1]-10)*f)*(1-g),al=dx*p.lie[0]+dy*p.lie[1],up=z-(17+(p.dvZ-17)*f)*(1-g)-5*g,l=hyp(S,U),n=Math.max(0,Math.abs(dx*p.lie[1]-dy*p.lie[0])-7),t=(al*S+up*U)/l,off=hyp(al*U-up*S,n*l)/l;
+    return !solid&&hyp(al-S,up-U,n)<=ARM?'hand':t<l+(solid?6:0)&&t>-18&&off<(t<-3&&g?4:6)?t<-3&&!solid?'leg':'body':null}
   const w=Math.sqrt(Math.max(0,dx*dx+dy*dy-HP*HP)),Sz=clamp(z+4,17,40);   // on his feet: he bends down to it, or goes up for it
   return z<37+LIED&&w<6.5?'body':w<(z>34?15:21)&&hyp(Math.max(0,w-4),z-Sz)<=ARM?'hand':z<14&&w<20?'leg':null}
 // where he thinks the shot passes him: {x, y, z, t} level with him, inside his posts; one that goes over him but under the bar, near his line. cy: where it crosses the goal line, as he sees it
@@ -3385,7 +3385,7 @@ function gkBeaten(p,z,d){
   const need=p.need??d,at=need<18;
   if(b.pen&&p.penDec&&G.t-p.penDec.t<1.5)return !p.penDec.save;
   if(p.svDec===false&&p.oneOut||need>stretch(p)+6)return true;
-  return !b.chip&&(at?z>=37:z>=28)&&!(b.hi??(b.hi=rnd()<(at?.35+.45*p.a.dive:1-.55*(1.4-p.a.dive)*clamp(need/stretch(p),0,1))))}
+  return !b.chip&&(at?z>=(hyp(b.vx,b.vy)<460?43:37):z>=28)&&!(b.hi??(b.hi=rnd()<(at?.35+.45*p.a.dive:1-.55*(1.4-p.a.dive)*clamp(need/stretch(p),0,1))))}
 // each step, before he decides: where his hands (or a leg) go for the ball that is nearly there
 function gkHands(p){
   const b=G.ball,h=p.hd,t=p.team;if(h&&h.hit!=null){if(G.t-h.hit<.5)return;p.hd=null}
@@ -3395,13 +3395,13 @@ function gkHands(p){
   if(!q||q.t>.32||Math.abs(q.o)>(p.diving?60:32)||q.z>66){if(!(h&&G.t-h.t<.12))p.hd=null;return}
   const px=p.x,py=p.y;p.x=x;p.y=y;let k=gkReach(p,q.x,q.y,q.z,1)||(q.z<9&&!p.diving?'leg':'hand');p.x=px;p.y=py;
   const bt=gkBeaten(p,q.z,Math.abs(q.o));if(k==='body')k='hand';if(!p.diving&&!p.sm&&!(p.stun>0)&&q.z<14&&(Math.abs(q.o)>11||q.v>430&&p.outT>0))k='leg';
-  if(p.scT>G.t)k=p.scL==='leg'||p.scL==='knee'&&q.z<10&&Math.abs(q.o)>9?'leg':'hand';
+  if(p.scT>G.t)k=p.scL==='leg'||p.scL==='knee'&&q.z<5&&Math.abs(q.o)>9?'leg':'hand';
   const s=Math.sign(q.o)||1,m=bt?8:0;   // beaten: 40 cm short of it, under it if it is high
   p.hd={x:q.x-q.nx*s*m,y:q.y-q.ny*s*m,z:Math.max(0,q.z-(bt&&q.z>24?6:0)),t:G.t+q.t,k,s,n:p.diving?(p.need??Math.abs(q.o))<48&&!bt?2:1:Math.abs(q.o)<14?2:1,o:q.o,bt}}
 // is the ball there now? it is put exactly where the hand is (at most a third of a metre along its own way): {k}; null = it is not there yet, or he cannot touch it
-function gkMeet(p,b,HP=hpOf(p)){
+function gkMeet(p,b,HP=hpOf(p),solid){
   const v=hyp(b.vx,b.vy),s=v>40?((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/v:HP;if(s>HP+v/120||s<HP-v/60-2)return null;
-  const c=v>40?(s-HP)/v:0,x=b.x+b.vx*c,y=b.y+b.vy*c,z=Math.max(0,b.z+b.vz*c),d=hyp(x-p.x,y-p.y),k=v>40||d<13?gkReach(p,x,y,z,undefined,HP):null;return k&&{k,x,y,z,d}}
+  const c=v>40?(s-HP)/v:0,x=b.x+b.vx*c,y=b.y+b.vy*c,z=Math.max(0,b.z+b.vz*c),d=hyp(x-p.x,y-p.y),k=v>40||d<13?gkReach(p,x,y,z,undefined,HP,solid):null;return k&&{k,x,y,z,d}}
 const atHand=(p,b,m)=>{const h=p.hd||{};b.x=m.x;b.y=m.y;b.z=m.z;p.hd={x:m.x,y:m.y,z:m.z,t:G.t,hit:G.t,k:m.k==='body'?'hand':m.k,s:h.s||1,n:m.k==='body'?2:h.n||1,o:h.o||0}};
 // the dive: q = where the ball passes him (gkPath, or a point {x, y, z}); his hips go only as far as his arms still need, and get there when the ball does
 function startDive(p,tx,ty,tt,z=6){
@@ -3472,10 +3472,10 @@ function keeper(p,t,dt){
     const xq=b.x+b.vx*(p.y-b.y)/b.vy;if((xq-lx)*d>-6&&Math.abs(xq-p.x)<70)return go(p,xq,p.y,false,gkSpeed(p,t))}
   const sh=b.kind==='shot'||b.kind==null;
   if(!ow&&!b.net&&tw>(sh?40:150)&&foeBall(b,t)){const L=flySim(b,lx),tt=L?L.t:(b.x-lx)*d/tw,cy=b.y+b.vy*(b.x-lx)*d/tw*(L?1-reads(p):1)+(L?(L.y-b.y)*reads(p):0);   // a slow shot rolling in counts too; he reads the curl, a poor one less of it
-    if(tt<(sh?1.8:1.2)&&Math.abs(cy-CY)<GH+40){threat=true;if(second(p)){p.gkT=null;p.wx=p.wy=0;if(p.scT>G.t){if(p.scL==='knee'){const q=b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y;p.y+=Math.sign(q)*clamp(Math.abs(q)-18,0,190*dt)}}   // he throws himself across on his knees
+    if(tt<(sh?1.8:1.2)&&Math.abs(cy-CY)<GH+40){threat=true;if(second(p)){p.gkT=null;p.wx=p.wy=0;if(p.scT>G.t){if(p.scL==='knee'){const q=b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y;p.y+=Math.sign(q)*clamp(Math.abs(q)-14,0,190*dt)}}   // he throws himself across on his knees
       else if(downT(p)>=1){p.pose='knees';p.poseT=.1;p.scS=p.scS||1;p.scW=false}return}   // still on the ground or on his knees: secondSave
       const X=gkSee(p,lx,cy,L)||{x:lx+d*12,y:clamp(cy,CY-GH,CY+GH),z:0,t:tt},dd=hyp(X.x-p.x,X.y-p.y);
-      if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24&&dist(p,b)<300,tt2=X.t;p.need=dd;p.gkT=rr(.85,1.2)*(.30-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
+      if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24&&dist(p,b)<300,tt2=X.t;p.need=dd;p.gkT=rr(.85,1.2)*(.33-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:!out&&tt2<.25?.45:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
         // off his line (a one-on-one) the save is decided by the shot: time (pace against his reaction and dive), placement (wide, low), whether he was still moving, how close he is, his Αντανακλαστικά
         p.svDec=null;if(out&&!b.chip){const x=tt2/(p.gkT+p.need/gkSpeed(p,t)+.01),near=clamp((162-dist(p,b))/46,0,1),mid=clamp((dist(p,b)-125)/10,0,1)*clamp((165-dist(p,b))/10,0,1)*clamp((115-hyp(p.vx,p.vy))/30,0,1),far=clamp((dist(p,b)-170)/20,0,1);   // far: struck 9 m+ from him, a placed shot beats him more often   // mid: struck 6–9 m from a keeper who came out and has (nearly) set his feet from a keeper who came out, he has it covered more often
           p.svDec=rnd()<clamp(SV1V1[0]+.6*(Math.min(x,1.6)-1)-.7*(p.need/stretch(p)-.45)-(b.z<20?.06:0)-(hyp(p.vx,p.vy)>60?.1:0)+(p.a.out-.7)*.5+SV1V1[1]*near+SV1V1[2]*mid-SV1V1[4]*far-(G.level===0&&!hum?SV1V1[3]:0),.03,.95);b.blk=p.svDec;if(p.svDec)p.gkT=Math.min(p.gkT,tt2*.5)}}   // a keeper who had set his feet reacts faster
@@ -3489,7 +3489,7 @@ function keeper(p,t,dt){
           if(p.svDec!==false){if(dd<18){p.wx=p.wy=0;p.pose='spread';p.poseT=.3;p.spread=true;p.low=G.t+tt2+.1;return}startDive(p,X.x,X.y,tt2,z2);return}
           const f=dd<25?.6:(dd-rr(9,15))/dd;startDive(p,p.x+(X.x-p.x)*f,p.y+(X.y-p.y)*f,tt2,z2);p.noBall=Math.max(p.noBall,.3);return}   // he goes but it is past his hands
         if(p.spread&&p.rush&&tt<.25){p.wx=p.wy=0;p.pose='spread';p.poseT=.3;p.low=G.t+tt+.1;return}   // close in a one-on-one: he stays big and blocks
-        if(!p.dived&&(X.back?Math.abs(X.y-p.y):dd)>(z2<11?13:z2>32?11:19)&&X.t<=Math.min(dd,stretch(p))/gkSpeed(p,t)+.25){p.dived=true;startDive(p,X.back?(p.x+X.x)/2:X.x,X.y,X.t,z2);return}   // a slow one: he moves across first and dives late, not early
+        if(!p.dived&&(X.back?Math.abs(X.y-p.y):dd)>(z2<11?13:z2>32?11:19)&&X.t<=Math.min(dd,stretch(p))/gkSpeed(p,t)+.25&&!(X.t<.12&&dd<20)){p.dived=true;startDive(p,X.back?(p.x+X.x)/2:X.x,X.y,X.t,z2);return}   // a slow one: he moves across first and dives late, not early
         return go(p,X.x,X.y,false,Math.min(SHUF,gkSpeed(p,t)))}}}
   if(!threat){p.gkT=null;p.svDec=null}
   // a high ball dropping into the goal area: claim it if he gets there first
@@ -3573,15 +3573,15 @@ const keeperTouch=(p,b)=>{if(!(keeperPlay(p,b)||keeperBody(p,b)))return false;
 // is it going into (or close to) his goal?
 const goalward=(b,t)=>{const tw=-b.vx*t.dir;return tw>30&&Math.abs(b.y+b.vy*(b.x-ownX(t))*t.dir/tw-CY)<GH+15};
 // the second ball, from the ground: in the first second after he went down only a leg or a hand near him as he lies, up to 1.5 s from his knees with half the reach; by his Αντανακλαστικά, decided once for each strike
-const downT=p=>G.t-(p.dvT??-9),second=p=>{const u=downT(p),k=G.ball.kickT;return u<1.9&&k<=u&&u-k<1.5&&!p.diving&&!p.sm};   // the ball struck while he was still down
+const downT=p=>G.t-(p.dvT??-9),second=p=>{const u=downT(p),k=G.ball.kickT;return u<1.6&&k<=u&&u-k<1.5&&!p.diving&&!p.sm};   // the ball struck while he was still down
 function secondSave(p,b,spd,save){
   if(p.noBall>0||b.z>=30||spd<60)return false;
-  const low=p.scT>G.t?p.scL!=='knee':downT(p)<1,[ux,uy]=p.lie||p.dvL||[p.fy,-p.fx],al=clamp((b.x-p.x)*ux+(b.y-p.y)*uy,-14,20),d=low?hyp(b.x-p.x-ux*al,b.y-p.y-uy*al):dist(p,b),R=low?12+8*p.a.gref:.5*stretch(p);
-  const w=Math.abs((b.x-p.x)*b.vy-(b.y-p.y)*b.vx)/spd,P=(low?.3:.8)+.5*(p.a.gref-.5)-Math.max(0,spd-450)/1600;   // w: how wide of him it goes
+  const low=p.scT>G.t?p.scL!=='knee':downT(p)<.85,[ux,uy]=p.lie||p.dvL||[p.fy,-p.fx],al=clamp((b.x-p.x)*ux+(b.y-p.y)*uy,-14,20),d=low?hyp(b.x-p.x-ux*al,b.y-p.y-uy*al):dist(p,b),R=low?10+8*p.a.gref:.5*stretch(p);
+  const w=Math.abs((b.x-p.x)*b.vy-(b.y-p.y)*b.vx)/spd,P=(low?.12:.8)+.5*(p.a.gref-.5)-Math.max(0,spd-450)/1600;   // w: how wide of him it goes
   if(!(p.scT>G.t)&&d<(low?R+34:spd*.24)){p.scT=G.t+.5;p.scL=low?al<8?'leg':'hand':'knee';p.scW=w>14;p.scS=(b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y)*p.fx>0?-1:1;p.stun=Math.max(p.stun,.35);
     if(!low){p.pose='knees';p.poseT=.55;b.sc=w<R&&rnd()<clamp(P-.3*w/R+(w<12?.2:0),.05,.95)}}   // he tries, whether he gets it or not
   if(low?d>=R||!(b.sc??(b.sc=rnd()<clamp(P,.05,.9))):!b.sc||w>=20)return false;
-  const f=((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/spd;if(f>6+spd/120||f<-6-spd/60)return false;atHand(p,b,{x:b.x,y:b.y,z:b.z,k:low?al<8?'leg':'hand':w>9&&b.z<10?'leg':'hand'});   // when it is level with him, where the leg or the hand is
+  const f=((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/spd;if(f>6+spd/120||f<-6-spd/60)return false;atHand(p,b,{x:b.x,y:b.y,z:b.z,k:low?al<8?'leg':'hand':w>9&&b.z<5?'leg':'hand'});   // when it is level with him, where the leg or the hand is
   if(low){b.vx=-b.vx*.25+rr(-80,80);b.vy=b.vy*.3+rr(-100,100);b.vz=rr(20,120)*VF}else parryOut(p,b,spd,Math.sign(b.y-CY)||1);
   const pose=p.pose,pT=p.poseT;save(low?'leg':'parry');p.pose=pose;p.poseT=pT;p.noBall=.4;ev('second-save',p.team,{how:p.scL,t:+downT(p).toFixed(2)});return true}
 function keeperPlay(p,b){
@@ -3653,8 +3653,8 @@ function bounceOff(b,p,tilt){
 // whatever he decided, his body is there: a ball at him that his hands did not play comes off him; off his head it can still go in
 function keeperBody(p,b){
   const t=p.team,shot=b.kind==='shot'&&b.lastTeam!==t||b.kind==null&&b.svd!==t||b.kind==='clear'&&b.lastTeam!==t;
-  if(!shot||p.off||p.sm||p.hitT>G.t||-b.vx*t.dir<60)return false;const m=gkMeet(p,b,4);if(!m||m.k!=='body')return false;
-  b.x=m.x;b.y=m.y;b.z=m.z;const real=b.kind==='shot'||b.dsh;if(p.diving||p.stun>0){b.vx*=-.25;b.vy=b.vy*.3+rr(-60,60);b.vz=rr(20,120)*VF;b.spin=b.bend=null;sfx('body',.5)}else bounceOff(b,p,rr(-.3,.3));p.hitT=G.t+.4;p.noBall=Math.max(p.noBall,.25);b.chip=false;b.kickT=0;
+  if(!shot||p.off||p.sm||p.hitT>G.t||-b.vx*t.dir<60)return false;const m=gkMeet(p,b,4,true);if(!m||m.k!=='body')return false;
+  b.x=m.x;b.y=m.y;b.z=m.z;const real=b.kind==='shot'||b.dsh;if(p.diving||p.stun>0){const on=!p.diving&&rnd()<.45;b.vx*=on?.55:-.25;b.vy=b.vy*(on?.6:.3)+rr(-60,60);b.vz=rr(on?60:20,120)*VF;b.spin=b.bend=null;sfx('body',.5)}else bounceOff(b,p,rr(-.3,.3));p.hitT=G.t+.4;p.noBall=Math.max(p.noBall,.25);b.chip=false;b.kickT=0;
   if(b.vx*t.dir>0||!goalward(b,t)){if(real){t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind:'block'});b.svE=G.ev[G.ev.length-1]}b.svd=t;b.kind=null;b.dsh=false;b.lastTeam=t}
   ev('body',t,{z:Math.round(b.z)});return true}
 // the leg he blocks with is not round; near his own goal he turns it outward, away from the goal (over the line: a corner)
@@ -3664,7 +3664,7 @@ function blockTilt(p,b){
   for(let k=0;k<7;k++){const a=rr(-1.5,1.5),[x,y]=offBody(b,p,a),out=-x*p.team.dir,yl=out>20?(b.y-CY)*sd+y*sd/out*gl:0,sc=out>20&&yl>GH+20?1000+out:y*sd+out*.6-(out>20?400:0);if(sc>bs){bs=sc;best=a}}   // wide of the post and over the line if his leg can send it there, else away to the side
   return best}
 // a deflection: the keeper has to read it again; if he has gone already, he is wrong-footed
-function deflected(q,b,graze){if(!q.gk&&!graze)hurt(q,b);b.hi=undefined;b.dsh=b.kind==='shot'||b.kind==null&&!!b.dsh;const k=q.team.players[0];if(!k.dived){k.gkT=null;k.svDec=null;k.oneOut=false;k.setT=0}}
+function deflected(q,b,graze){if(!q.gk&&!graze)hurt(q,b);b.hi=undefined;b.dshT=G.t;b.dsh=b.kind==='shot'||b.kind==null&&!!b.dsh;const k=q.team.players[0];if(!k.dived){k.gkT=null;k.svDec=null;k.oneOut=false;k.setT=0}}
 // ---------- team shape (version 3): zones, marking, lanes, support runs ----------
 const TAC_N={defence:['Ζώνη','Παίκτη-παίκτη','Πούλμαν','Πίεση ψηλά'],style:['Πάσα-πάσα','Αντεπιθέσεις','Σέντρες','Κάθετες','Μακριές μπαλιές'],area:['Πλάγια','Κέντρο','Και τα δύο']};
 const TAC_L={defence:'Άμυνα',style:'Ανάπτυξη',area:'Επίθεση από'};
@@ -4421,7 +4421,7 @@ function gait(p,a,v,own){
   if(c<-.35)return ['backpedal',1,0,9];
   if(Math.abs(c)<.5&&v<4)return ['jockey',s>0?-1:1,0,9];
   if(own&&!(v>5&&knocks(p)))return ['dribble',!p.gk&&p.tcT?1:p.m&&p.m.foot==='Α'?-1:1,0,9];
-  return [v<2.2?'walk':v<5.9?'jog':v<8.4?'run':'sprint',1,0,9]}
+  return [v<2.2?'walk':v<5.9?'jog':v<8.4?'run':'sprint',1,0,9,p.gk&&v<5.9&&G.ball.kind==='shot'&&G.ball.lastTeam!==p.team?'low':null]}   // a shot on its way: his hands are up
 // arm poses over a clip: left and right [flex, abd, rot, elbow], null = the clip's own; push: one hand to the ball (the other arm stays by him), mirrored with the dive
 const ARMS={bear:[4,9,0,4,4,9,0,4],knee:[22,92,0,4,24,46,0,26],guard:[22,2,-34,36,22,2,-34,36],face:[72,18,-34,130,72,18,-34,130],back:[-30,10,-58,62,-30,10,-58,62],reach:[14,166,0,6,166,12,0,6],drink:[null,null,null,null,66,24,-30,128],shake:[null,null,null,null,52,0,-6,24],carry:[-8,8,-14,76,-8,8,-14,76],fists:[166,-4,0,12,166,-4,0,12],spread:[25,80,0,10,25,80,0,10],low:[34,30,0,10,34,30,0,10],push:[null,null,null,null,45,35,0,60],wave:[null,null,null,null,165,25,0,20],
   pull:[84,4,0,14,72,0,0,26],hips:[-28,46,-58,92,-28,46,-58,92],point:[null,null,null,null,86,16,0,6],clap:[62,4,-26,72,62,4,-26,72],plane:[8,86,0,6,8,86,0,6],lift:[166,12,0,10,166,12,0,10],up:[150,26,0,24,150,26,0,24],hug:[78,34,-20,38,78,34,-20,38],held:[104,0,-26,62,104,0,-26,62],ear:[14,20,0,20,58,62,0,128],fist:[10,22,0,60,96,14,0,96],raise:[null,null,null,null,172,8,0,4],down:[null,null,null,null,4,14,0,8]};
@@ -7579,7 +7579,7 @@ function testV5b(seed,out,fails){
   // the save table: 3 speeds × 3 distances (+ beyond full stretch) for a 90 and a 60 keeper
   const saveOf=(ref,spd,need)=>{labV2(seed);const t=G.teams[0],kt=G.teams[1],k=kt.players[0],gx=goalX(t);pinAb(k,{ref,str:70});
     Object.assign(k,{x:gx-t.dir*12,y:CY,vx:0,vy:0,stun:0,need:null,gkT:null,dived:false,setT:0});const sx=gx-t.dir*420,ty=CY+need,a=Math.atan2(ty-CY,gx-sx);
-    const tt=hyp(gx-sx,ty-CY)/spd,vz=(450*tt*tt-6)/tt;   // a low flight (no rolling friction): it arrives at the asked speed, about 8 px high
+    const tt=hyp(gx-sx,ty-CY)/spd,vz=(GR/2*tt*tt-6)/tt;   // a low flight (no rolling friction): it arrives at the asked speed, about 8 px high
     Object.assign(G.ball,{owner:null,x:sx,y:CY,z:12,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,vz,kind:'shot',lastTeam:t,net:0,chip:false,late:0});G.noRush=true;
     const e0=G.ev.length;let res=null,up=null;for(let i=0;i<120&&!res;i++){simStep(1/60);const e=G.ev.slice(e0).find(x=>x.type==='save'||x.type==='goal');if(e)res=e.type==='goal'?'γκολ':e.kind}
     if(!res)res=G.phase==='set'||G.restart?'άουτ':'—';let downT=0;for(let i=0;i<120;i++){if(k.stun>0||k.diving)downT+=1/60;simStep(1/60)}G.noRush=false;
