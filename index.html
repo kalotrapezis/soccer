@@ -4026,8 +4026,12 @@ function planShape(t,free){
     for(const p of free){const j=jobs.get(p),mv=raw(p,'mov');if(!j)continue;
       if(p!==near&&!j.run&&foes.length){const q=foes.reduce((a,e)=>dist(e,j)<dist(a,j)?e:a),dq=dist(q,j)||1,sh=clamp((mv-55)/35,0,1)*50;
         if(dq<130&&sh>0){j.x+=(j.x-q.x)/dq*sh;j.y=clamp(j.y+(j.y-q.y)/dq*sh,PT+30,B-30)}}
-      const err=-12+Math.max(0,75-mv)*3.2*(.5+.5*Math.sin(G.t*.9+p.k*1.7));if(mv>=80&&prog(j)>PL/2&&prog(j)>ol+err)j.x=gx+t.dir*(ol+err);else if(err>0&&p.zone==='ΕΠ'&&ol>PL/2)j.x=gx+t.dir*Math.max(prog(j),ol+err);   // a sharp one (80+) stays on the shoulder, a weak one (under 75) drifts past the line, the rest keep their place
-      if((c.req||c.charging)&&ow===c){const w=clamp((mv-60)/30,0,1),lim=ol+(1-w)*Math.max(err,-12)-w*20;if(prog(j)>lim){j.x=gx+t.dir*lim;j.spr=false}}}   // the pass is coming: a sharp one checks his run and stays onside
+      const err=-12+Math.max(0,75-mv)*3.2*(.5+.5*Math.sin(G.t*.9+p.k*1.7));if(mv>=80&&prog(j)>PL/2&&prog(j)>ol+err)j.x=gx+t.dir*(ol+err);else if(err>0&&!(p.ofN>G.t)&&p.zone==='ΕΠ'&&ol>PL/2)j.x=gx+t.dir*Math.max(prog(j),ol+err);   // a sharp one (80+) stays on the shoulder, a weak one (under 75) drifts past the line, the rest keep their place
+      if((c.req||c.charging)&&ow===c){const w=clamp((mv-60)/30,0,1),lim=ol+(1-w)*Math.max(err,-12)-w*20;if(prog(j)>lim){j.x=gx+t.dir*lim;j.spr=false}}
+      // he has run past the last man and no ball came: a sharp one sees it at once and comes back to the defenders, a poor one later, and now and then he forgets himself there (the user, 2026-12-26)
+      const pp=(p.x-gx)*t.dir;if(!(pp>ol+4&&pp>(b.x-gx)*t.dir&&pp>PL/2)||t.passTo===p&&!ow||b.kind==='shot')p.ofT=null;
+      else{const s=clamp((mv-50)/40,0,1);p.ofT??=G.t+(2-1.75*s)*rr(.6,1.4)+(rnd()<.12*(1.2-s)?2.5:0);if((ow||t.passTo!==p)&&G.t>p.ofT){j.x=gx+t.dir*Math.min(prog(j),ol-16);j.spr=s>.6||pp>ol+40;p.ofN=G.t+rr(2,4)+5*s}}
+      if(p.ofN>G.t&&!j.run&&t.passTo!==p&&prog(j)>ol-12&&ol>PL/2)j.x=gx+t.dir*Math.max(ol-12,Math.min(prog(j),(b.x-gx)*t.dir))}   // and for a while he remembers it
   }
   {const s=stn(t);
    if(!has)for(const [p,j] of jobs){const cap=(lone(t,p)?.56:(p.zone==='ΕΠ'?ST.capF[s]:ST.cap[s])+(t.tac.defence===3?.2:0))*PL;if((j.x-gx)*t.dir>cap&&!j.fix)j.x=gx+t.dir*cap;if((p.x-gx)*t.dir>cap)j.spr=true}   // over the line: run back
