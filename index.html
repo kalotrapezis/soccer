@@ -2503,7 +2503,7 @@ function injury(quick){
   g.added=(g.added||0)+lost;g.injT=(g.injT||0)+lost;if(g.addT!=null)g.addT+=lost/60*realMin();
   (g.hurts=g.hurts||[]).push({team:t.i,no:m.no,name:m.name,min:footMin(),kind});ev('injury',t,{no:m.no,kind});if(g.log)g.log.lines.push({t:g.t,l:footMin()+'′ τραυματισμός ('+(kind==='light'?'ελαφρύς':'σοβαρός')+'): '+m.no+' '+m.name});
   p.hurt=m;manOff(p);g.msg=T('Τραυματισμός: ')+m.no+' '+PN(m.name);g.msgT=4;
-  const q=g.med={p,t,m,kind,x,y,sg,ex,st:quick?'end':'wait',s:0,T:0,lost,back:rr(12,35),staff:[]},l=subsFor(t,m),can=l.length>0&&t.subsLeft>0;
+  const q=g.med={p,t,m,kind,x,y,sg,ex,st:quick?'end':'wait',s:0,T:0,lost,back:rr(10,25),staff:[]},l=subsFor(t,m),can=l.length>0&&t.subsLeft>0;
   if(!quick)q.o=Object.assign(man,{med:true,anim:null,lk:null,grip:null,req:null,vx:0,vy:0,gone:false,pose:null,poseT:0,stun:0,stumT:0,fallT:0,htT:0,brT:0,bkT:0,mk:null,lunge:0,flE:0,bad:-sg===(x<CX?1:-1)?'R':'L',cel:'ouch'});   // bad: the leg away from the camera when he limps off
   if(t.human==null){if(can&&(kind==='serious'||p.fit<.5||rnd()<.3))swapNo(t,m.no,t.roster[l[0]].no)}   // the computer decides at once
   else g.ask={t,p,m,kind,l:can?l:[],i:0,row:0,T:0,why:t.subsLeft<=0?T('Δεν μένουν αλλαγές'):l.length?'':T('Δεν υπάρχει αναπληρωματικός')};
@@ -2560,7 +2560,7 @@ function injStepPlay(dt){const g=G,b=g.ball,v=g.injP;
   if(v){if(v.off)g.injP=null;else{v.stun=Math.max(v.stun,1);v.poseT=0;if(b.owner===v)loose()}}
   const go=g.medGo;if(go){go.T+=dt;const w=go.to[0],c=go.sb,d=hyp(w.x-c.x,w.y-c.y),k=Math.min(d,46*dt),a=Math.atan2(w.y-c.y,w.x-c.x);if(d<2){go.to.shift();if(!go.to.length)g.medGo=null}else{c.x+=Math.cos(a)*k;c.y+=Math.sin(a)*k;go.o.x=c.x;go.o.y=c.y;setFace(go.o,a);bearers(go,a,Math.cos(a)*46,Math.sin(a)*46)}}
   if(g.outs)for(const q of g.outs.slice()){const back=q.p.m===q.m;
-    if(back&&!(g.playT>=q.until&&!g.med&&(g.phase==='set'||g.phase==='play'&&g.playT>=q.until+45&&hyp(b.x-q.x,b.y-q.y)>300)))continue;   // at the next stoppage; if the ball never goes out, the referee waves him on
+    if(back&&!(g.playT>=q.until&&!g.med&&(g.phase==='set'||g.phase==='play'&&g.playT>=q.until+30&&hyp(b.x-q.x,b.y-q.y)>300)))continue;   // at the next stoppage; if the ball never goes out, the referee waves him on
     if(back&&g.closeups&&g.phase==='set'&&g.restart&&g.restart.kind!=='penalty')return onScene(q);
     g.outs=g.outs.filter(z=>z!==q);if(back)comeBack(q);else g.leavers.push({x:q.x,y:q.y,team:q.t,m:q.m,t:16,hold:0,to:besideWay(q.x,q.sg)})}}
 const backSay=q=>{ev('inj-back',q.t,{no:q.m.no});G.msg=T('Ξαναμπαίνει: ')+q.m.no+' '+PN(q.m.name);G.msgT=2.5};
