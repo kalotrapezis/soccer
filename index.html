@@ -1726,9 +1726,11 @@ function airIntent(p){
   const h=manOf(p);if(h){const inp=INPUT[h.human]||{},ak=h.airKey&&G.t-h.airKey.t<3?h.airKey.k:null;
     const shot=()=>hyp(goalX(t)-p.x,CY-p.y)<700?'shoot':(p.x-ownX(t))*t.dir<PL*.5?'clear':null;   // nobody means a shot from 35 m and more: from our half he clears it, further up he takes it down (the user's log, 2026-12-24: volleys at goal from 66–83 m)
     const at=k=>h[k+'At']>(h.airUse??-9)?G.t-h[k+'At']:9,on=k=>at(k)<.25||inp[k]&&at(k)<3;   // held counts as asked for only if it was pressed for this ball: the same keys, held, press and double-mark an opponent
-    if(ak)return ak==='pass'?'pass':b.lastTeam!==t?'clear':ak==='cross'?'cross':shot();   // pressed during the flight (the user, 2026-12-18): E a headed pass; F or C away from our goal, in attack F at goal
+    if(ak&&ak!=='trap')return ak==='pass'?'pass':b.lastTeam!==t?'clear':ak==='cross'?'cross':shot();   // pressed during the flight (the user, 2026-12-18): E a headed pass; F or C away from our goal, in attack F at goal
     if(on('shoot'))return shot();
-    for(const k of ['pass','cross','through'])if(on(k))return k}   // E short, C long and looping, R into the space ahead of a runner
+    for(const k of ['pass','cross','through'])if(on(k))return k   // E short, C long and looping, R into the space ahead of a runner
+    // no key: he brings it down, he gives it to nobody (the user, 2026-12-26: «I just want control, and I do not know what to press»). Only right before their goal he heads it in, and before ours he heads theirs away from a man
+    if(b.lastTeam===t?hyp(goalX(t)-p.x,CY-p.y)>=300:!(hyp(p.x-ownX(t),p.y-CY)<380&&opp(t).players.some(q=>!q.off&&dist(q,p)<60)))return null}
   // no key (or not the controlled player): what a footballer would do there
   const gd=hyp(goalX(t)-p.x,CY-p.y);
   if(b.lastTeam===t&&t.passTo===p&&t.passLand&&gd>=300)return null;   // our lofted ball to him away from goal: he brings it down
@@ -1739,7 +1741,7 @@ function airIntent(p){
 }
 const airUsed=p=>{const h=manOf(p);if(h){h.airKey=null;h.airUse=G.t}};   // one press, one touch: the next man does not head it on by himself (six headers in a second, the user's log)
 const lvl3=a=>a[G.level];
-const keyed=p=>{const h=manOf(p);return !!h&&(!!(INPUT[h.human]||{}).shoot||G.t-(h.shootAt??-9)<.25)};   // the human asked for it
+const keyed=p=>{const h=manOf(p);return !!h&&(!!(INPUT[h.human]||{}).shoot||G.t-(h.shootAt??-9)<.25||!!h.airKey&&h.airKey.k==='shoot')};   // the human asked for it
 // a kick off the head / in the air: aimed at goal (or the mate), error from Σουτ × the move's factor, the ball keeps its height
 function airKick(p,move,pw,accM,vz,mate){
   const t=p.team,b=G.ball,z=b.z,hm=manOf(p),hy=hm?(INPUT[hm.human]||{}).y||0:0;
@@ -2899,7 +2901,7 @@ function control(t,dt){
     else if(p===hang&&!(mi>=0&&hum)){const q=dropPoint(p);go(p,q.x,q.y,true)}
     else if(p===front&&!(mi>=0&&hum))goFront(p);
     else if(t.fg&&t.fg.p===p&&t.fg.t>G.t&&!b.owner&&!(mi>=0&&hum))chase(p,true);
-    else if(mi>=0){t.cur=t.ppl[mi];if(p===hang&&hum&&!t.airKey&&hyp(INPUT[t.human].x,INPUT[t.human].y)<.3)t.airKey={k:'pass',t:G.t};hum?human(p,t,dt):cpu(p,t,dt);t.cur=lead}
+    else if(mi>=0){t.cur=t.ppl[mi];if(p===hang&&hum&&!t.airKey&&hyp(INPUT[t.human].x,INPUT[t.human].y)<.3)t.airKey={k:'trap',t:G.t};hum?human(p,t,dt):cpu(p,t,dt);t.cur=lead}
     else if(hum&&p===t.qOff&&p===t.passTo&&!b.owner)chase(p,p.energy>.35);   // the pass is his and the person has gone to another man: he goes on to meet it
     else if(p===helper)b.owner&&b.owner.team!==t?press(p,b.owner,t.sel):chase(p,p.energy>.35);
     else if(p===t.anchor)anchor(p,t,dt);
@@ -2928,9 +2930,13 @@ function human(p,t,dt){
   // Q / L1 without the ball always gives another man (the user, 2026-12-24): also with our pass on its way (its man goes on to it by himself), under a high ball, or with the pass key held. Not while his own knock-on runs in front of him
   if(!own&&inp.change&&!pr.change&&!(b.kind==='touch'&&b.lastTeam===t&&!b.owner&&p.kOn)&&(t.ppl.length<2||b.owner||!mine)){p.charging=null;t.airKey=null;t.aerial=null;if(!b.owner&&t.passTo)t.qOff=t.passTo;changeSel(t);return}
   if(airBall(t)&&!own&&b.lastTeam!==t){const k=inp.pass&&!pr.pass?'pass':inp.shoot&&!pr.shoot?'shoot':inp.cross&&!pr.cross?'cross':null;if(k)t.airKey={k,t:G.t}}   // a high ball: E, F or C = go for it in the air
+  else if(airBall(t)&&!own&&b.by!==p&&inp.shoot&&!pr.shoot)t.airKey={k:'shoot',t:G.t};   // our own cross: the shot may be pressed early and let go, it is kept until the ball is there (the user, 2026-12-26)
+  if(own&&t.airKey&&t.airKey.k==='shoot'&&b.lastTeam===t&&!p.charging&&!p.req&&!inp.shoot&&G.t-t.airKey.t<3&&hyp(goalX(t)-b.x,CY-b.y)<.35*PL){t.airKey=null;request(p,'shoot',.45,inp.x,inp.y,inp.y,true);return}   // it came down to his feet instead: he hits it first time
   if(t.airKey&&(b.owner||G.t-t.airKey.t>3||b.z<=0&&G.t-t.airKey.t>.3))t.airKey=null;
-  t.aerial=t.airKey&&!b.owner?p:null;
+  t.aerial=t.airKey&&!b.owner&&b.lastTeam!==t?p:null;
   if(t.aerial){const q=dropPoint(p);go(p,q.x,q.y,p.energy>0);t.cAt=null;return}   // he runs to where it comes down (the jump is timed for him)
+  if(!own&&!inp.chase&&p.lunge<=0&&airBall(t)&&b.lastTeam!==t&&(b.kind!=='shot')&&b.z+b.vz*b.vz/(2*GR)*(b.vz>0)>25){   // no key under a high ball of theirs that comes down near him: he goes under it by himself, unless the arrow takes him elsewhere
+    const q=dropPoint(p),dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy),h=hyp(inp.x,inp.y);if(d<160&&(h<.3||d<30||(inp.x*dx+inp.y*dy)/(h*d)>.5)){if(d>3)go(p,q.x,q.y,p.energy>0&&d>40);else p.wx=p.wy=0;t.cAt=null;return}}
   const kOn=p.kOn&&!b.owner&&b.kind==='touch'&&b.lastTeam===t&&G.t-p.kOn<5;   // his own knock-on: he runs onto it by himself; the arrow is the order for when he has it, it never turns him away (the user, 2026-12-24)
   if(kOn){const tx=b.x+b.vx*.25-p.x,ty=b.y+b.vy*.25-p.y,dd=hyp(tx,ty)||1,h=hyp(inp.x,inp.y),w=h>.3?.35*clamp(((inp.x*tx+inp.y*ty)/(h*dd))*2,0,1):0;steer(p,tx/dd+inp.x*w,ty/dd+inp.y*w,p.energy>0)}   // an arrow within 60° of the ball bends his run a little, as before (without it a good dribbler lost the ball to a defender three times as often); beyond that less and less, from 90° nothing
   else if(t.passT>0&&p===t.passTo&&!b.owner&&!(p.gk&&p.bkS))chase(p,run||p.gk);
