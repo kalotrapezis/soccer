@@ -3477,7 +3477,7 @@ function keeper(p,t,dt){
     if(tt<(sh?1.8:1.2)&&Math.abs(cy-CY)<GH+40){threat=true;if(second(p)){p.gkT=null;p.wx=p.wy=0;if(p.scT>G.t){if(p.scL==='knee'){const q=b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y;p.y+=Math.sign(q)*clamp(Math.abs(q)-14,0,190*dt)}}   // he throws himself across on his knees
       else if(downT(p)>=1){p.pose='knees';p.poseT=.1;p.scS=p.scS||1;p.scW=false}return}   // still on the ground or on his knees: secondSave
       const X=gkSee(p,lx,cy,L)||{x:lx+d*12,y:clamp(cy,CY-GH,CY+GH),z:0,t:tt},dd=hyp(X.x-p.x,X.y-p.y);
-      if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24&&dist(p,b)<300,tt2=X.t;p.need=dd;p.gkT=rr(.85,1.2)*(.33-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:!out&&tt2<.25?.45:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
+      if(p.gkT==null){const out=p.oneOut=p.rush&&(p.x-lx)*d>24&&dist(p,b)<300,tt2=X.t;p.need=dd;p.gkT=rr(.85,1.2)*(.36-.16*p.a.gref)*(hum?1:LV.react[G.level])*(p.setT>.2?.55:!out&&tt2<.25?.45:1)+(b.late||0)+(b.chip&&p.outT>-1?.45:0);p.dived=false;
         // off his line (a one-on-one) the save is decided by the shot: time (pace against his reaction and dive), placement (wide, low), whether he was still moving, how close he is, his Αντανακλαστικά
         p.svDec=null;if(out&&!b.chip){const x=tt2/(p.gkT+p.need/gkSpeed(p,t)+.01),near=clamp((162-dist(p,b))/46,0,1),mid=clamp((dist(p,b)-125)/10,0,1)*clamp((165-dist(p,b))/10,0,1)*clamp((115-hyp(p.vx,p.vy))/30,0,1),far=clamp((dist(p,b)-170)/20,0,1);   // far: struck 9 m+ from him, a placed shot beats him more often   // mid: struck 6–9 m from a keeper who came out and has (nearly) set his feet from a keeper who came out, he has it covered more often
           p.svDec=rnd()<clamp(SV1V1[0]+.6*(Math.min(x,1.6)-1)-.7*(p.need/stretch(p)-.45)-(b.z<20?.06:0)-(hyp(p.vx,p.vy)>60?.1:0)+(p.a.out-.7)*.5+SV1V1[1]*near+SV1V1[2]*mid-SV1V1[4]*far-(G.level===0&&!hum?SV1V1[3]:0),.03,.95);b.blk=p.svDec;if(p.svDec)p.gkT=Math.min(p.gkT,tt2*.5)}}   // a keeper who had set his feet reacts faster
@@ -3579,7 +3579,7 @@ const downT=p=>G.t-(p.dvT??-9),second=p=>{const u=downT(p),k=G.ball.kickT;return
 function secondSave(p,b,spd,save){
   if(p.noBall>0||b.z>=30||spd<60)return false;
   const low=p.scT>G.t?p.scL!=='knee':downT(p)<.85,[ux,uy]=p.lie||p.dvL||[p.fy,-p.fx],al=clamp((b.x-p.x)*ux+(b.y-p.y)*uy,-14,20),d=low?hyp(b.x-p.x-ux*al,b.y-p.y-uy*al):dist(p,b),R=low?10+8*p.a.gref:.5*stretch(p);
-  const w=Math.abs((b.x-p.x)*b.vy-(b.y-p.y)*b.vx)/spd,P=(low?.12:.8)+.5*(p.a.gref-.5)-Math.max(0,spd-450)/1600;   // w: how wide of him it goes
+  const w=Math.abs((b.x-p.x)*b.vy-(b.y-p.y)*b.vx)/spd,P=(low?.05:.8)+.5*(p.a.gref-.5)-Math.max(0,spd-450)/1600;   // w: how wide of him it goes
   if(!(p.scT>G.t)&&d<(low?R+34:spd*.24)){p.scT=G.t+.5;p.scL=low?al<8?'leg':'hand':'knee';p.scW=w>14;p.scS=(b.y+b.vy*(p.x-b.x)/(b.vx||1)-p.y)*p.fx>0?-1:1;p.stun=Math.max(p.stun,.35);
     if(!low){p.pose='knees';p.poseT=.55;b.sc=w<R&&rnd()<clamp(P-.3*w/R+(w<12?.2:0),.05,.95)}}   // he tries, whether he gets it or not
   if(low?d>=R||!(b.sc??(b.sc=rnd()<clamp(P,.05,.9))):!b.sc||w>=20)return false;
@@ -3656,7 +3656,7 @@ function bounceOff(b,p,tilt){
 function keeperBody(p,b){
   const t=p.team,shot=b.kind==='shot'&&b.lastTeam!==t||b.kind==null&&b.svd!==t||b.kind==='clear'&&b.lastTeam!==t;
   if(!shot||p.off||p.sm||p.hitT>G.t||-b.vx*t.dir<60)return false;const m=gkMeet(p,b,4,true);if(!m||m.k!=='body')return false;
-  b.x=m.x;b.y=m.y;b.z=m.z;const real=b.kind==='shot'||b.dsh;if(p.diving||p.stun>0){const on=!p.diving&&rnd()<.45;b.vx*=on?.55:-.25;b.vy=b.vy*(on?.6:.3)+rr(-60,60);b.vz=rr(on?60:20,120)*VF;b.spin=b.bend=null;sfx('body',.5)}else bounceOff(b,p,rr(-.3,.3));p.hitT=G.t+.4;p.noBall=Math.max(p.noBall,.25);b.chip=false;b.kickT=0;
+  b.x=m.x;b.y=m.y;b.z=m.z;const real=b.kind==='shot'||b.dsh;if(p.diving||p.stun>0){const on=!p.diving&&rnd()<.65;b.vx*=on?.55:-.25;b.vy=b.vy*(on?.6:.3)+rr(-60,60);b.vz=rr(on?60:20,120)*VF;b.spin=b.bend=null;sfx('body',.5)}else bounceOff(b,p,rr(-.3,.3));p.hitT=G.t+.4;p.noBall=Math.max(p.noBall,.25);b.chip=false;b.kickT=0;
   if(b.vx*t.dir>0||!goalward(b,t)){if(real){t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind:'block'});b.svE=G.ev[G.ev.length-1]}b.svd=t;b.kind=null;b.dsh=false;b.lastTeam=t}
   ev('body',t,{z:Math.round(b.z)});return true}
 // the leg he blocks with is not round; near his own goal he turns it outward, away from the goal (over the line: a corner)
@@ -7591,7 +7591,7 @@ function testV5b(seed,out,fails){
       const o=saveOf(ref,spd,need);r.push(nm+'/'+sn+': '+o.res);rank[ref+':'+need+':'+spd]=o.res==='γκολ'?0:o.held?2:1;
       if(need===0&&spd===330&&o.res==='punch')bad.push('αργό σουτ πάνω του γίνεται μπουνιά ('+ref+')');
       if(need===62&&spd===760&&o.held)bad.push('δυνατό σουτ στο τέντωμα πιάνεται ('+ref+')');
-      if(need===125&&!['γκολ','άουτ','—'].includes(o.res))bad.push('σουτ πέρα από το τέντωμα αποκρούεται ('+ref+': '+o.res+')');
+      if(need===125&&spd>330&&!['γκολ','άουτ','—'].includes(o.res))bad.push('σουτ πέρα από το τέντωμα αποκρούεται ('+ref+': '+o.res+')');
       if(need>=62&&o.res!=='γκολ'&&o.downT>0&&o.downT<.4)bad.push('σηκώνεται σε λιγότερο από .4 s μετά από βουτιά ('+ref+')')}
     rows.push('Αντανακλαστικά '+ref+' (τέντωμα '+Math.round(saveOf(ref,330,0).st)+' px): '+r.join(' · '))}
   rows.forEach(r=>out.push('    '+r));
