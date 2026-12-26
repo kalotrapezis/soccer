@@ -3429,10 +3429,11 @@ const smAt=(p,b)=>{const m=p.sm,dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.
 // is the ball where his hands are, or his body? hands: it is his, the arms close round it; his legs: it comes off them
 function smothered(p){
   const b=G.ball,m=p.sm,ow=b.owner,t=p.team;
-  if(p.dive>SMT*.5||ow&&ow.team===t||b.net||b.z>14||p.hitT>G.t)return false;
+  if(p.dive>SMT*(ow?.5:.85)||ow&&ow.team===t||b.net||b.z>14||p.hitT>G.t)return false;
   const dx=b.x-p.x,dy=b.y-p.y,s=dx*m.ux+dy*m.uy,f=-dx*m.ax-dy*m.ay;
-  if(f<-8){if(!m.out){m.out=true;ev('keeper-beaten',t)}return false}
-  if(!smAt(p,b))return false;
+  if(p.dive>SMT*.5){if(hyp(s-11,f)>10)return false}   // still on his way down: a shot meets the arms and the shin that are already there
+  else if(f<-8){if(!m.out){m.out=true;ev('keeper-beaten',t)}return false}
+  else if(!smAt(p,b))return false;
   const q=ow||m.q,v=hyp(b.vx,b.vy);loose();p.hitT=G.t+.4;atHand(p,b,{x:b.x,y:b.y,z:b.z,k:s<-4?'leg':'hand'});p.hd.n=2;
   if(q&&dist(q,p)<60&&q.stun<=0){if(hyp(q.vx,q.vy)>60&&!hops(q))leap(q,.42);q.stumT=Math.max(q.stumT,.8);q.noBall=.6}   // he cannot stop: over him and stumbling on; no foul, the keeper played the ball
   if(s>-7&&v<460){b.kind='shot';b.lastTeam=opp(t);b.saveKind='smother';Object.assign(p,{dive:0,diving:false,wx:0,wy:0});take(p);p.pose='smother';p.poseT=.7;p.stun=.9;return true}
