@@ -1732,7 +1732,7 @@ const FT=.12,LEG=24,HARD=380;   // FT: the seconds a foot needs to get out to th
 function part(p,k,dx,dy,z,t1,s){const c=p.ct,on=c&&c.k===k&&G.t<=c.t1+.04,l=dx*p.fy-dy*p.fx;
   return p.ct={k,s:s||(on?c.s:Math.abs(l)<2?p.a.foot==='Α'?1:-1:l>0?1:-1),dx,dy,z,t0:on?c.t0:G.t,t1}}
 function touchNow(p,k,z,s){const b=G.ball;return part(p,k,b.x-p.x,b.y-p.y,z??b.z,G.t,s)}
-const hardBall=(b,p)=>{const u=hyp(b.vx,b.vy);return u>480||u>HARD&&(b.kind==='shot'||!!b.dsh||p.team!==b.lastTeam&&(b.kind==='cross'||b.kind==='clear'))};
+const hardBall=(b,p)=>{const u=hyp(b.vx,b.vy);return u>480&&!(b.kind==='pass'&&b.lastTeam===p.team)||u>HARD&&(b.kind==='shot'||!!b.dsh||p.team!==b.lastTeam&&(b.kind==='cross'||b.kind==='clear'))};
 // how he meets a free ball on the way they both have now: t seconds until it is f px before him (behind him he lets it come through), or at its nearest; m: how far beside him it goes; dx, dy, z: where it is then
 function meet(p,f){
   const b=G.ball,x=b.x-p.x,y=b.y-p.y,vx=b.vx-p.vx,vy=b.vy-p.vy,v2=vx*vx+vy*vy,d=hyp(x,y),o={t:0,m:d,dx:x,dy:y,z:b.z};if(v2<2500)return o;
@@ -1758,6 +1758,7 @@ function touchStepAll(dt){
     if(p.tnT>G.t&&b.owner===p&&!p.req&&!p.mk)setFace(p,p.face+clamp(angD(p.tnA,p.face),-15*dt,15*dt));   // won under a man's nose: he turns his back to him, in a fifth of a second
     if(p.st)legStep(p,dt);if(!free||!canMeet(p)||p.stumT>0&&b.z>16||Math.abs(b.x-p.x)>260||Math.abs(b.y-p.y)>260||b.by===p&&(b.kickT<.3||b.chip))continue;
     const h=highMeet(p);
+    if(b.z>30&&b.kickT>.25&&h.t<.6&&h.m<45&&!goesOver(p)){const vw=viewOf(p);if(Math.abs(vw)>74*DEG){const q=7*dt;setFace(p,p.face+clamp(vw-74*DEG*Math.sign(vw),-q,q));p.eyT=G.t;p.eyA=p.face}}   // running under a high ball: he looks over his shoulder for it in good time
     if(h.t<(sees(p)?.3:.5)&&h.z>=(b.z<16?22:16)&&h.z<=34+20*air(p)&&h.m<HRANGE(p)&&!(b.by===p&&b.kickT<.8)&&!goesOver(p)&&!(b.kind==='shot'&&b.kickT<.55&&hyp(b.vx,b.vy)>400&&!(p.wallT>0))&&!(b.kickT<.25)){
       const k=airIntent(p);if(!k&&b.lastTeam===p.team&&h.z>38&&hyp(b.vx,b.vy)<280||!sees(p,h.t))continue;
       const q=7*dt,vw=viewOf(p),far=Math.max(0,Math.abs(vw)-(k?74:15)*DEG)*Math.sign(vw);setFace(p,p.face+clamp(far,-q,q));if(far||Math.abs(angD(Math.atan2(p.wy,p.wx),p.face))>50*DEG){p.eyT=G.t;p.eyA=p.face}   // he turns to it (to head it on, only half way) and his eyes stay on it: he steps sideways or back
@@ -1820,7 +1821,7 @@ function airTouch(){
   // two teams under a high ball: an aerial duel (nearer to its way, stronger, a little luck); the loser lands off balance
   const hs=cand.filter(c=>c.m==='head'),due=cand.filter(c=>c.m!=='head'||c.h.t<=now1);let w=due[0];
   // an aerial duel: height and spring, heading, a little strength
-  if(hs.some(c=>c.p.team!==hs[0].p.team)){const sc=c=>-c.h.m/20-4*c.h.t+1.3*air(c.p)+.5*(c.p.a.hdr-.75)+.3*(c.p.a.str-.8)+rnd()*.6;w=hs.map(c=>[sc(c),c]).reduce((a,c)=>c[0]>a[0]?c:a)[1];
+  if(hs.some(c=>c.p.team!==hs[0].p.team)){const sc=c=>-c.h.m/20-2*c.h.t+2.6*air(c.p)+(c.p.a.hdr-.75)+.3*(c.p.a.str-.8)+rnd()*.6;w=hs.map(c=>[sc(c),c]).reduce((a,c)=>c[0]>a[0]?c:a)[1];
     for(const l of hs)if(l.p.team!==w.p.team)l.p.noBall=.3;
     const l=hs.find(c=>c.p.team!==w.p.team);
     if(l){ev('aerial-duel',w.p.team,{winner:w.p.team.i});unbalance(l.p,.3,'duel');l.p.pose='header';l.p.poseT=.4;l.p.team.fg={p:l.p,t:G.t+1.3};
@@ -1879,7 +1880,7 @@ function legHit(p,got){
   if(!got||dist(p,b)>PR+8&&Math.abs(angD(Math.atan2(b.y-p.y,b.x-p.x),p.face))>100*DEG){ev('leg-poke',t,{won:false});return}
   if(ow&&ow.team!==t&&(!ow.gk||ow.feet)){
     const behind=Math.abs(angD(Math.atan2(p.y-ow.y,p.x-ow.x),ow.face))>110*DEG;
-    if(rnd()<clamp(.45+.45*p.a.tck-.45*ow.a.dri,.12,.75)*(behind||ow.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.5,.5);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;ow.noBall=.3;
+    if(rnd()<clamp(.55+.45*p.a.tck-.45*ow.a.dri,.12,.8)*(behind||ow.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.5,.5);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;ow.noBall=.3;
       ev('leg-poke',t,{won:true});p.team.st.tw++;return}
     if(rulesOn()&&dist(p,ow)<PR+14&&rnd()<(behind?.35:.25)*(t.human==null?.85:1)*aggF(p)){foul(p,ow,'trip');return}
     ev('leg-poke',t,{won:false});return}
@@ -2173,7 +2174,7 @@ function challenge(p,c,lvl){
 }
 function pokeHit(p,c,got){   // the poke is there
   const t=p.team,b=G.ball,behind=Math.abs(angD(Math.atan2(p.y-c.y,p.x-c.x),c.face))>130*DEG;p.pose='leg';p.poseT=.2;
-  if(got&&b.owner===c&&rnd()<(.28+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
+  if(got&&b.owner===c&&rnd()<(.36+.27*p.a.tck-.1*c.a.dri)*(c.shieldT>0?.5:1)){loose();const a=Math.atan2(p.fy,p.fx)+rr(-.6,.6);b.vx=Math.cos(a)*200;b.vy=Math.sin(a)*200;b.lastTeam=t;c.noBall=.3;ev('challenge',t,{level:1,won:true});return}
   p.stumT=.25;ev('challenge',t,{level:1,won:false});   // a missed poke: off balance for a moment
   if(dist(p,c)>2*PR+10)return;   // he did not get to the man either
   if(rulesOn()&&rnd()<(behind?.23:.08)*aggF(p)/(p.team.human!=null?1.15:1)){foul(p,c,'trip');return}
@@ -2804,7 +2805,7 @@ const airBall=t=>{const b=G.ball;return !b.owner&&!b.net&&(b.z>12||b.vz>150*VF)&
 const canRun=p=>145*spdOf(p)*(p.slow>0?.4:1)*spdF(p.energy);
 const edge=q=>.15,fresh=q=>G.t-(q.swT??-9)<.8;   // edge: seconds sooner another man must be there to take over. fresh: the game has just changed his man, it leaves him alone (the user, 2026-12-24: «you changed him, fine, now let him be»)
 function dropPoint(p,v){const b=G.ball,s0=(v||sp(p))*1.3;let last={x:b.x,y:b.y};
-  for(let k=1;k<=90;k++){const tt=k/30,z=b.z+b.vz*tt-GR/2*tt*tt,{x,y}=ballIn(tt);last={x,y};if(z<=0)break;if(z<=55&&b.vz-GR*tt<0&&hyp(x-p.x,y-p.y)/s0<=tt+.1)return {x,y}}
+  for(let k=1;k<=90;k++){const tt=k/30,z=b.z+b.vz*tt-GR/2*tt*tt,{x,y}=ballIn(tt);last={x,y};if(z<=0)break;if(z<=34+14*air(p)&&b.vz-GR*tt<0&&hyp(x-p.x,y-p.y)/s0<=tt+.1)return {x,y}}
   return last}
 // a long kick of a keeper hangs in the air: the best placed man of each team goes under it by himself, and they fight for the header (the user, 2026-12-22); a person who steers his man keeps him
 function hangMan(t){
