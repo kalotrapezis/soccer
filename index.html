@@ -47,7 +47,7 @@ body.menu:not(.touch) .scr{padding-bottom:calc(var(--fs)*1.4)}   /* room for the
 
 .orow{display:flex;justify-content:space-between;gap:1em;width:28em;font-size:1.05em}
 .orow[aria-disabled=true]{opacity:.55}
-.ogrid.one .orow{max-width:none;width:100%}.srow{display:grid;grid-template-columns:9em 10em 10em 10em;gap:.4em;align-items:center;font-size:1.05em}.srow i{font-style:normal;text-align:center;opacity:.45}.srow i.on{opacity:1;background:#ffe14d;color:#111;border-radius:.3em}.shead{display:grid;grid-template-columns:9em 10em 10em 10em;gap:.4em;padding:0 .6em;text-align:center;font-weight:bold}
+.ogrid.one .orow{max-width:none;width:100%}body.pad,body.pad *{cursor:none!important}.srow{gap:.4em;align-items:center;font-size:1.05em}#sides .tlist{gap:0;border:2px solid #7fa98a;border-radius:.6em;overflow:hidden;background:#17402a}#sides .tlist,.shead{width:100%;max-width:34em;margin:0 auto;box-sizing:border-box}#sides .srow,.shead{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;align-items:stretch;text-align:center;padding:0}#sides .srow{height:3.7em;margin:0;font-size:1em;border:0;border-radius:0;background:none;box-shadow:none}#sides .srow+.srow{border-top:2px solid #7fa98a}#sides button.srow:focus{outline:4px solid #fff;outline-offset:-4px}.shead{font-weight:bold;align-items:end;padding-bottom:.4em}#sides .srow i{display:flex;align-items:center;justify-content:center;gap:.35em;background:none;color:#fff;border-radius:0;padding:0;font-style:normal}#sides .srow i+i{border-left:2px solid #7fa98a}#sides .srow svg{height:2.9em;width:auto}
 .env{gap:.6em}.ecol{display:flex;flex-direction:column;gap:.3em}.scr .erow{width:17em;font-size:.85em;padding:.15em .5em}
 #camp{justify-content:flex-start;gap:.2em;padding-top:.2em}#camp h2{margin:0;font-size:1.3em}.scr#camp .orow{font-size:.88em;padding:.1em .6em}
 #cpv{flex:1 1 0;min-height:0;width:100%;background:none}
@@ -141,7 +141,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261225r';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261226a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -184,7 +184,6 @@ const EN={
 ": τιμωρία, χάνει αυτόν τον αγώνα":": suspended, out of this match",
 ": όλοι μπροστά":": everyone forward",
 "</div></div><p class=\"sum\">Χωρίς χρόνο και χωρίς σκορ. Esc: πίσω στη λίστα.</p>":"</div></div><p class=\"sum\">No time and no score. Esc: back to the list.</p>",
-"</span><span>Υπολογιστής</span><span>":"</span><span>Computer</span><span>",
 "<div class=\"tsl\">Τακτικές:":"<div class=\"tsl\">Tactics:",
 
 "<h2>Κάμερα και εικόνα</h2><canvas id=\"cpv\" aria-hidden=\"true\"></canvas>":"<h2>Camera and picture</h2><canvas id=\"cpv\" aria-hidden=\"true\"></canvas>",
@@ -199,12 +198,15 @@ const EN={
 "πάτα το κουμπί ή το πλήκτρο που θέλεις":"press the button or key you want",
 "Enter: άλλαξέ το":"Enter: change it",
 "Αποθηκεύτηκε σε αυτόν τον υπολογιστή":"Saved on this computer",
-"<h2>Πλευρές</h2><div class=\"shead\"><span></span><span>":"<h2>Sides</h2><div class=\"shead\"><span></span><span>",
+"<h2>Πλευρές</h2><div class=\"shead\"><span>":"<h2>Sides</h2><div class=\"shead\"><span>",
 "<h2>Προπόνηση</h2><div class=\"tlist\">":"<h2>Practice</h2><div class=\"tlist\">",
 "<h2>Πρωτάθλημα · ":"<h2>League · ",
 "<h2>Ρυθμίσεις</h2><div class=\"ogrid\">":"<h2>Settings</h2><div class=\"ogrid\">",
 "<h2>Φιλικός αγώνας</h2><div class=\"friendly\">":"<h2>Friendly match</h2><div class=\"friendly\">",
-"<p class=\"sum\">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή<br>Στην ίδια ομάδα χωράνε πολλοί. Ένας μόνος του παίζει με πληκτρολόγιο ή χειριστήριο.</p>":"<p class=\"sum\">↑ ↓ choose a row · ← → move · Enter or Esc: done · each controller moves its own row<br>Many can share a team. One person alone plays with the keyboard or a controller.</p>",
+"<p class=\"sum\">↑ ↓ διαλέγεις γραμμή · ← → ή κλικ σε στήλη: μετακινείς · κάθε χειριστήριο μετακινεί τη δική του γραμμή<br>Στην ίδια ομάδα χωράνε πολλοί.":"<p class=\"sum\">↑ ↓ choose a row · ← → or a click on a column: move · each controller moves its own row<br>Many can share a team.",
+" Τώρα παίζεις εσύ με όποιο πιάσεις, πληκτρολόγιο ή χειριστήριο.":" Right now you play with either one, the keyboard or the controller.",
+" Δεν βλέπεις το χειριστήριό σου; Πάτα ένα κουμπί του.":" Can't see your controller? Press one of its buttons.",
+"Δεν παίζει":"Not playing",
 "<p>Δεν έχει παιχτεί ακόμα αγώνας.</p>":"<p>No match has been played yet.</p>",
 "<s>βγήκε</s>":"<s>off</s>",
 "<span class=\"co\">Παίκτης ":"<span class=\"co\">Player ",
@@ -484,7 +486,7 @@ const EN={
 "παύση":"pause",
 "Χ":"X",
 "Κύκλος":"Circle",
-"Μάθε τον μοχλό":"Teach it your controller",
+"Μάθε τον μοχλό":"Teach it your controller","Δοκιμή χειριστηρίου":"Try the controller","Πάτα ένα κουμπί ή κούνα το στικ":"Press a button or move the stick","Δεν βλέπω χειριστήριο. Πάτα ένα κουμπί του.":"I see no controller. Press one of its buttons.","Τέλος: κράτα το Start ή πάτα Esc":"Done: hold Start or press Esc","Κίνηση":"Move","Δεξί στικ":"Right stick","τίποτα":"nothing",
 "Τετράγωνο":"Square",
 "Τρίγωνο":"Triangle",
 "Σταυρός πάνω":"D-pad up",
@@ -4932,6 +4934,13 @@ function repLabel(R0){
   if(!R0.rec)bigText(R0.no?T('Ο browser δεν γράφει βίντεο'):'V: '+T('αποθήκευση βίντεο')+' · M: '+T('πλέγμα μέτρησης')+' · '+T('κάθε άλλο πλήκτρο: συνέχεια'),522,16,'#cfe3d2');
 }
 // before the game's own keys: any key ends the replay, V saves it; V during the match (or in the pause) shows the last seconds
+// some desktops (KDE's «Game Controller») also turn the controller into a mouse and a keyboard, so each press comes twice: the copy is dropped. The key may come before the button is seen, so the menu keys wait 60 ms for it
+let padT=-1e9;const PADKEY={Escape:1,Enter:1,NumpadEnter:1,Space:1,ArrowUp:12,ArrowDown:13,ArrowLeft:14,ArrowRight:15};
+const padEcho=c=>{const l=padList();if(l.some(p=>p.buttons.some(b=>b.pressed||b.value>.5)))padT=performance.now();const k=PADKEY[c];return k>1?l.some(p=>padOn(p,k)):!!k&&performance.now()-padT<150};
+addEventListener('keydown',e=>{if(!e.isTrusted||!PADKEY[e.code]||!padList().length)return;const drop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  if(padEcho(e.code))return drop();
+  if((UI.cur||e.code==='Escape')&&!e.repeat){drop();const o={code:e.code,key:e.key,shiftKey:e.shiftKey,bubbles:true,cancelable:true};setTimeout(()=>{if(!padEcho(o.code)){dispatchEvent(new KeyboardEvent('keydown',o));dispatchEvent(new KeyboardEvent('keyup',o))}},60)}},{capture:true});
+addEventListener('click',e=>{if(e.isTrusted&&e.detail&&padEcho('Enter')){e.preventDefault();e.stopImmediatePropagation()}},{capture:true});
 addEventListener('keydown',e=>{
   if(REP){e.preventDefault();e.stopImmediatePropagation();if(e.repeat||REP.rec)return;if(e.code==='KeyV')repRecord();else if(e.code==='KeyM'){GRID=!GRID;TRAIL=[]}else if(REP.age>.4)repEnd();return}
   if(e.code==='KeyM'&&!e.repeat&&mode==='match'&&!UI.cur&&G&&G.practice&&!KEYMAP.some(m=>Object.values(m.keys).some(l=>l.includes('KeyM')))){GRID=!GRID;TRAIL=[];return}
@@ -5386,11 +5395,11 @@ const padSVG=x=>{const g=(b,h)=>'<g data-b="'+b+'">'+h+'</g>',c=(b,cx,cy,t)=>g(b
     g(10,'<circle cx="118" cy="124" r="18"/><text x="118" y="129">'+(x?'LS':'L3')+'</text>')+g(11,'<circle cx="202" cy="124" r="18"/><text x="202" y="129">'+(x?'RS':'R3')+'</text>')+'</svg>'};
 const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
   render(){
-    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+KGRP.map(l=>l.map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')).join('<div class="kgap"></div>')+btn('def',T('Προεπιλογή'),'krow')+btn('learn',T('Μάθε τον μοχλό'),'krow')+'</div>'+
+    this.el.innerHTML=T('<h2>Πλήκτρα</h2><div class="kpage">')+'<div class="kgrid">'+KGRP.map(l=>l.map(a=>btn('k:'+a,T(KSH[a]),'krow')).join('')).join('<div class="kgap"></div>')+btn('def',T('Προεπιλογή'),'krow')+btn('learn',T('Μάθε τον μοχλό'),'krow')+btn('test',T('Δοκιμή χειριστηρίου'),'krow')+'</div>'+
       '<div class="kpic">'+padSVG(xbPad())+KEY_SVG+'</div></div><p class="sum" id="ksay" aria-live="polite"></p>';
     onClicks(this.el,{k:a=>{this.sel=a;this.wait={a,seen:padSnap()};this.light()},
-      def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();this.done(1)},learn:()=>open('controller.html'),back:()=>this.back()});
-    this.el.querySelectorAll('[data-id^="k:"]').forEach(b=>b.onfocus=()=>{const a=b.dataset.id.slice(2);if(this.wait&&this.wait.a!==a)this.wait=null;this.sel=a;this.light()});
+      def:()=>{KEYMAP[0]={keys:JSON.parse(JSON.stringify(DEF_KEYS)),pad:Object.assign({},DEF_PAD)};saveKeys();this.done(1)},learn:()=>open('controller.html'),test:()=>this.tryOut(!this.test),back:()=>this.back()});
+    this.el.querySelectorAll('[data-id^="k:"]').forEach(b=>b.onfocus=()=>{if(this.test)return;const a=b.dataset.id.slice(2);if(this.wait&&this.wait.a!==a)this.wait=null;this.sel=a;this.light()});
     this.el.querySelectorAll('.kpic g').forEach(g=>g.onclick=()=>{const {k,b}=g.dataset,m=KEYMAP[0];
       if(this.wait){if(k==='Escape')return this.done();if(k)bindKey(this.wait.a,k);else bindPad(this.wait.a,+b);return this.done(1)}
       const a=Object.keys(m.pad).find(a=>k?m.keys[a].includes(k):m.pad[a]===+b),q=a&&this.el.querySelector('[data-id="k:'+a+'"]');if(q)q.focus()});   // no action waiting: shows whose button it is
@@ -5400,14 +5409,25 @@ const keyScr={el:$('keys'),wait:null,sel:'e',focus:'[data-id="k:e"]',
     this.el.querySelectorAll('.kpic g').forEach(g=>g.setAttribute('class',(g.dataset.k?ks.includes(g.dataset.k):+g.dataset.b===(pb<0?/^(up|down|left|right)$/.test(a)?10:-1:pb))?w?'on w':'on':''));
     this.el.querySelectorAll('.krow').forEach(b=>b.classList.toggle('sel',b.dataset.id==='k:'+a));
     $('ksay').innerHTML=w?'<b>'+T(KSH[a])+':</b> '+T('πάτα το κουμπί ή το πλήκτρο που θέλεις')+' · '+T('Esc: άκυρο'):'<b>'+T(ACTS.find(x=>x[0]===a)[1])+'</b> · '+(ks.length?esc(ks.map(keyName).join(' / '))+' · ':'')+esc(padName(a))+' · '+T('Enter: άλλαξέ το')},
+  // «Δοκιμή» (the user, 2026-12-26): what he presses lights up and says what it does in the match; nothing else happens meanwhile
+  test:false,tryOut(on){this.test=on;this.wait=null;this.hold=0;this.last='';this.light();if(on){this.el.querySelectorAll('.kpic g').forEach(g=>g.setAttribute('class',''));
+    this.last=padList().length?T('Πάτα ένα κουμπί ή κούνα το στικ'):T('Δεν βλέπω χειριστήριο. Πάτα ένα κουμπί του.');this.say()}},
+  say(){$('ksay').innerHTML='<b>'+this.last+'</b> · '+T('Τέλος: κράτα το Start ή πάτα Esc')},
+  show(p,i){const on=p.buttons.map(b=>b.pressed||b.value>.5),st=[0,2].map(k=>hyp(p.axes[k]||0,p.axes[k+1]||0)>.3),m=KEYMAP[0].pad,n=on.findIndex(Boolean),nm=b=>xbPad()&&PAD_X[b]||T(PAD_N[b])||T('κουμπί ')+b;
+    this.el.querySelectorAll('.pd g').forEach(g=>{const b=+g.dataset.b;g.setAttribute('class',on[b]||b===10&&st[0]||b===11&&st[1]?'on':'')});
+    if(n<0&&!st[0]&&!st[1]){this.hold=0;return}
+    const a=Object.keys(m).find(a=>m[a]===n),t=n<0?(st[0]?T('Αριστερό στικ')+' → '+T('Κίνηση'):T('Δεξί στικ')+' → '+T('τίποτα')):nm(n)+' → '+(a?T(KSH[a]):n===13&&m.stance===12?T('Τακτική'):n===14&&m.tactic===15?T('Επόμενη τακτική'):T('τίποτα'));
+    if(t!==this.last){this.last=t;this.say()}
+    if(on[9]){this.hold=this.hold||performance.now();if(performance.now()-this.hold>800)this.tryOut(false)}else this.hold=0},
   done(ok){this.wait=null;this.light();setHints();if(ok)$('ksay').insertAdjacentHTML('beforeend',' · <b>✓ '+T('Αποθηκεύτηκε σε αυτόν τον υπολογιστή')+'</b>')},
   onKey(e){
+    if(this.test){if(e.code==='Escape')this.tryOut(false);else if(!e.repeat){const a=Object.keys(KEYMAP[0].keys).find(a=>KEYMAP[0].keys[a].includes(e.code));this.last=esc(keyName(e.code))+' → '+(a?T(KSH[a]):T('τίποτα'));this.say();this.el.querySelectorAll('.kb g').forEach(g=>g.setAttribute('class',g.dataset.k===e.code?'on':''))}return true}
     if(!this.wait)return false;
     if(e.repeat)return true;   // the Enter that chose the action, still held
     const ok=e.code!=='Escape';if(ok)bindKey(this.wait.a,e.code);
     this.done(ok);return true;
   },
-  from:null,back(){this.wait=null;show(this.from||optScr)}};
+  from:null,back(){this.wait=null;this.test=false;show(this.from||optScr)}};
 const padSnap=()=>padSlots().map(p=>p?p.buttons.map(b=>b.pressed):null);
 // the window: fill it (logical height 540, width 540 × aspect, 4:3 to 21:9), a sharp backing store at the chosen resolution
 function layout(w,h,force){
@@ -5426,15 +5446,17 @@ function toggleFull(){
 function setHints(){$('hints').innerHTML=hintText()}
 
 // pad in the screens: stick / d-pad move the focus with key repeat, X (cross) presses, Circle goes back; also binds a pad button
-let padPrev=[],padRep=[];
+let padPrev=[],padRep=[],padUse=-1e9;
 function pollPad(dt){
+  const T0=performance.now();if(padList().some(p=>p.buttons.some(b=>b.pressed||b.value>.5)||hyp(p.axes[0]||0,p.axes[1]||0)>.5))padUse=T0;document.body.classList.toggle('pad',T0-padUse<3000);   // the controller plays: no mouse pointer in the way (the user, 2026-12-26)
   if(UI.cur===sidesScr&&sidesScr.pads()){padPrev=padSlots().map(p=>p?p.buttons.map(b=>b.pressed||b.value>.5):null);return}
   padSlots().forEach((p,i)=>{if(p)pollOne(p,i,dt);else padPrev[i]=null});
 }
 function pollOne(p,i,dt){   // every controller works the menus, pauses, skips
   const now=p.buttons.map(b=>b.pressed||b.value>.5),pv=padPrev[i]||[],edge=i=>now[i]&&!pv[i];padPrev[i]=now;
   if(UI.cur){
-    if(UI.cur===keyScr&&keyScr.wait){if(!keyScr.wait.seen[i]){keyScr.wait.seen[i]=now;return}const k=now.findIndex((v,j)=>v&&!keyScr.wait.seen[i][j]);
+    if(UI.cur===keyScr&&keyScr.test)keyScr.show(p,i);
+    else if(UI.cur===keyScr&&keyScr.wait){if(!keyScr.wait.seen[i]){keyScr.wait.seen[i]=now;return}const k=now.findIndex((v,j)=>v&&!keyScr.wait.seen[i][j]);
       if(k>=0){bindPad(keyScr.wait.a,k);keyScr.done(1)}else keyScr.wait.seen[i]=keyScr.wait.seen[i].map((v,j)=>v&&now[j])}
     else if(UI.cur!==sidesScr){
       const ax=p.axes[0]||0,ay=p.axes[1]||0,dir=now[12]||ay<-.5?'ArrowUp':now[13]||ay>.5?'ArrowDown':now[14]||ax<-.5?'ArrowLeft':now[15]||ax>.5?'ArrowRight':null;
@@ -5930,20 +5952,30 @@ function setSide(i,s){
     else to.ppl.push({human:i,sel:null,prev:Object.assign({},INPUT[i]),lock:0})}   // beside the others: the nearest free man
 }
 function applySides(){if(!G)return;const sl=padSlots();G.teams.forEach(t=>{t.ppl=[t.cur];t.human=null;t.auto=true});SIDES.forEach((s,i)=>{if(s!=null&&(i===0||sl[i-1]))setSide(i,s)})}
+// big and plain: the keyboard, and a controller with its number
+const SIDE_KB='<svg viewBox="0 0 92 48" aria-hidden="true"><rect x="2" y="4" width="88" height="40" rx="7" fill="#eef3f5" stroke="#111" stroke-width="3"/><g fill="#2d3b44">'+[0,1].map(r=>[0,1,2,3,4,5].map(c=>'<rect x="'+(9+c*12.7)+'" y="'+(11+r*10)+'" width="10" height="7.5" rx="1.6"/>').join('')).join('')+'<rect x="22" y="31" width="48" height="7.5" rx="1.6"/></g></svg>',
+  SIDE_PAD=n=>'<svg viewBox="0 0 92 60" aria-hidden="true"><path d="M24 6h44c13 0 17 10 20 27 3 15 1 23-7 23-8 0-11-13-20-13H31c-9 0-12 13-20 13-8 0-10-8-7-23C7 16 11 6 24 6Z" fill="#eef3f5" stroke="#111" stroke-width="3"/><path d="M22 15h6v5h5v6h-5v5h-6v-5h-5v-6h5Z" fill="#2d3b44"/><circle cx="68" cy="16" r="4" fill="#f2b705"/><circle cx="68" cy="30" r="4" fill="#2f9e44"/><circle cx="61" cy="23" r="4" fill="#2f6fd6"/><circle cx="75" cy="23" r="4" fill="#d23c3c"/><text x="46" y="33" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="22" fill="#111">'+n+'</text></svg>';
 const sidesScr={el:$('sides'),from:null,focus:'[data-id="u:0"]',pp:[],
   render(){
-    const nm=mode==='match'&&G?G.teams.map(t=>t.name):[TEAMS[OPT.team][0],TEAMS[OPT.opp][0]],cell=(on,t)=>'<i class="'+(on?'on':'')+'">'+esc(t)+'</i>';
-    const on=userList().filter(i=>sideOf(i)!=null);let rows='';for(const i of userList()){const sd=sideOf(i),n=on.length>1?on.indexOf(i)+1:0;rows+=btn('u:'+i,'<span>'+(n?'<em class="pn" style="background:'+PCOL[n-1]+'">P'+n+'</em> ':'')+(i?T('Χειριστήριο ')+i:T('Πληκτρολόγιο'))+'</span>'+cell(sd===0,sd===0?'◄ '+T(nm[0]):'')+cell(sd==null,T('Υπολογιστής'))+cell(sd===1,sd===1?T(nm[1])+' ►':''),'srow')}
-    this.el.innerHTML=T('<h2>Πλευρές</h2><div class="shead"><span></span><span>')+esc(T(nm[0]))+T('</span><span>Υπολογιστής</span><span>')+esc(T(nm[1]))+'</span></div><div class="tlist">'+rows+'</div>'+
-      T('<p class="sum">↑ ↓ διαλέγεις γραμμή · ← → μετακινείς · Enter ή Esc: τέλος · κάθε χειριστήριο μετακινεί τη δική του γραμμή<br>Στην ίδια ομάδα χωράνε πολλοί. Ένας μόνος του παίζει με πληκτρολόγιο ή χειριστήριο.</p>');
-    onClicks(this.el,{u:()=>this.back()});
+    const nm=mode==='match'&&G?G.teams.map(t=>t.name):[TEAMS[OPT.team][0],TEAMS[OPT.opp][0]],us=userList(),on=us.filter(i=>sideOf(i)!=null);let rows='';
+    for(const i of us){const sd=sideOf(i),n=on.length>1?on.indexOf(i)+1:0,ic=(n?'<em class="pn" style="background:'+PCOL[n-1]+'">P'+n+'</em>':'')+(i?SIDE_PAD(i):SIDE_KB),cell=(at,t)=>'<i>'+(at?t:'')+'</i>';
+      rows+=btn('u:'+i,cell(sd===0,ic+'►')+cell(sd==null,'◄'+ic+'►')+cell(sd===1,'◄'+ic),'srow',' aria-label="'+(i?T('Χειριστήριο ')+i:T('Πληκτρολόγιο'))+': '+esc(sd==null?T('Δεν παίζει'):T(nm[sd]))+'"')}
+    for(let k=us.length;k<4;k++)rows+='<div class="srow"><i></i><i></i><i></i></div>';   // four places; one without a controller stays empty (the user, 2026-12-26)
+    this.el.innerHTML=T('<h2>Πλευρές</h2><div class="shead"><span>')+esc(T(nm[0]))+'</span><span>'+T('Δεν παίζει')+'</span><span>'+esc(T(nm[1]))+'</span></div><div class="tlist">'+rows+'</div><div class="row">'+btn('go','✓ '+T('Έτοιμο'))+'</div>'+
+      T('<p class="sum">↑ ↓ διαλέγεις γραμμή · ← → ή κλικ σε στήλη: μετακινείς · κάθε χειριστήριο μετακινεί τη δική του γραμμή<br>Στην ίδια ομάδα χωράνε πολλοί.')+
+      (us.length<2?T(' Δεν βλέπεις το χειριστήριό σου; Πάτα ένα κουμπί του.'):on.length===1&&!on[0]?T(' Τώρα παίζεις εσύ με όποιο πιάσεις, πληκτρολόγιο ή χειριστήριο.'):'')+'</p>';
+    onClicks(this.el,{go:()=>this.back()});
+    this.el.querySelectorAll('.srow').forEach(b=>b.onclick=e=>{if(!e.detail)return this.back();   // Enter
+      const i=+b.dataset.id.split(':')[1],k=[...b.querySelectorAll('i')].findIndex(c=>{const q=c.getBoundingClientRect();return e.clientX>=q.left&&e.clientX<=q.right});if(k<0)return;
+      if(!i)KBA=false;setSide(i,[0,null,1][k]);if(i)this.hand();rerender(this)});
   },
+  hand(){if(KBA)setSide(0,userList().some(i=>i&&sideOf(i)!=null)?null:0)},   // a controller sat down: it takes the keyboard's place
   move(i,d){const s=sideOf(i),n=s===0?(d>0?null:0):s===1?(d>0?1:null):(d>0?1:0);setSide(i,n);rerender(this)},
-  onKey(e){const id=(document.activeElement&&document.activeElement.dataset.id)||'u:0';
+  onKey(e){const id=(document.activeElement&&document.activeElement.dataset.id)||'u:0';if(!id.startsWith('u:'))return false;
     if(e.code==='ArrowLeft'||e.code==='ArrowRight'){if(id==='u:0')KBA=false;this.move(+id.split(':')[1]||0,e.code==='ArrowRight'?1:-1);return true}return false},
   pads(){   // each controller moves its own row: stick or d-pad left / right; ✕ or ○ closes
     let done=false;padSlots().forEach((p,j)=>{if(!p)return;const ax=p.axes[0]||0,h=p.buttons[14]&&p.buttons[14].pressed||ax<-.5?-1:p.buttons[15]&&p.buttons[15].pressed||ax>.5?1:0,b=padOn(p,0)||padOn(p,1),pr=this.pp[j]||{h:0,b:true};
-      if(h&&h!==pr.h){this.move(j+1,h);if(KBA){setSide(0,userList().some(i=>i&&sideOf(i)!=null)?null:0);rerender(this)}}
+      if(h&&h!==pr.h){this.move(j+1,h);this.hand();rerender(this)}
       if(b&&!pr.b)done=true;this.pp[j]={h,b}});
     if(done)this.back();return done},
   back(){show(this.from||titleScr)}};
@@ -8492,7 +8524,7 @@ else{
   showMenu();setHints();
   let last=performance.now(),pads=0;
   addEventListener('resize',()=>{layout();if(UI.cur)rerender(UI.cur)});   // resizing or rotating: the match goes on, everything re-lays out
-  addEventListener('gamepadconnected',()=>{setHints();if(UI.cur===menuScr||UI.cur===keyScr&&!keyScr.wait)rerender(UI.cur)});
+  for(const n of ['gamepadconnected','gamepaddisconnected'])addEventListener(n,()=>{setHints();if(UI.cur===menuScr||UI.cur===sidesScr||UI.cur===keyScr&&!keyScr.wait)rerender(UI.cur)});
   const frame=now=>{
     requestAnimationFrame(frame);   // first: a frame that fails must not stop the match
     const el=Math.min(.1,Math.max(0,(now-last)/1000)),w0=performance.now();last=now;
