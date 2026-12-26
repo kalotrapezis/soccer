@@ -3895,3 +3895,10 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - **Short through ball** in a match reaches him 48 → 45 % (defenders get a leg to it more often). Left: he said nothing changes there.
 - **Open, both versions (ask him):** a short pass with nobody in the arrow's direction is a tap of 1–2 m at his own feet, an opponent takes 2 in 3. It happens when he presses while running straight on with nobody ahead. A person means «to the nearest mate» there. Seeds: `part=ground&scene=match&lv=75&h=0&sd=2&one=49`.
 - **Open:** the passer's level hardly shows (64 → 90: 49 → 51 %).
+
+### 20261226e as built (night 26→27 Dec)
+- **Trials** (`tools/trials/`): offside, duels, passes, keeper, each level and power, at least 100 each; the numbers stand in the notes above.
+- **Easy**: the computer's defenders win the ball at 60 % of their usual chance (`easyK`). 60 matches: 62 goals for the runner; 55 without it, 60 in 20261226d.
+- **Keeper alone against a man who ran from 32 m** (600 breakaways a setting): goals 26 % in 20261226d, 29–31 % after the body fix, 37–38 % now (`SV1V1` base .32 → .26, near .6 → .5; the target of the tests is 35–50 %). The chip over him 45–48 %, as before.
+- **Known edges, not blocking**: the nutmeg of the 64 against a 70 at 35–37 % (band 20–30); pass directions; the computer's shots on Easy 4.6 a match (band 2–4, 4.2–4.4 in the versions before); «everybody forward» lets more dangerous counters through than the test wants.
+
