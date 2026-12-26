@@ -59,6 +59,8 @@ const L={
  goalLevel:{s:['[emotion=excited] They\'re level! We have a match on our hands!','[emotion=excited] It\'s the equaliser! All square!'],h:['The other side had it in their hands, and they let it slip.','[emotion=happy] Right. Now it starts again.','[emotion=calm] And now, who wants it more?']},
  // ---- shots
  shoot:{s:['[emotion=excited] He shoots!','[emotion=urgent] He goes for it!','[emotion=excited] He hits it!'],h:[]},
+ // the shot came while they were talking: told as soon as the sentence is over
+ shotWas:[['What a shot that was, just now!','[emotion=amused] I had only just picked up my tea.'],['I never got to say it, but did you see that shot?','[emotion=amused] I saw it. You were talking.'],['He certainly went for it there, a moment ago.','He did. I felt the wind of it up here.']],
  wide:{s:['[emotion=playful] He had dreamt that one a little differently.','In his head, that looked a lot better.','[emotion=happy] He went for it! Good to see him try.','[emotion=amused] Well, that one\'s landed in the third row.','Wide of the target.','Off target. Goal kick.','Not this time.'],
   h:['Credit to the defence. They didn\'t leave him much to aim at.','They still let him shoot, though. The defence should look at that.','[emotion=calm] Leaning back. Get your head over the ball.','[emotion=disappointed] There was a better pass on.','He rushed it. He had more time than he thought.','[emotion=amused] The ball boy will need his running shoes.','[emotion=calm] Right idea, wrong direction.']},
  wild:{s:['[emotion=amused] Oh dear. I think he was aiming at a pigeon.','[emotion=amused] That one is still going up!','[emotion=playful] Somebody in the car park has a new ball.','[emotion=amused] Well, he hit it. That\'s about all I can say.'],
@@ -154,24 +156,24 @@ const TALK=[
  ['s:Slow and steady today.','h:Like my grandmother at the market. She always came home with the best tomatoes.'],
  ['h:That\'s a good passing game.','s:[emotion=playful] Praise? From you?','h:[emotion=amused] Don\'t get used to it.'],
 ];
-// the grounds, in the game's order: hi = as the ground comes into view, talk = their chat in the first quiet moment. Stars yes, names no, and nobody is insulted
+// the grounds, in the game's order: both are said while the ground is shown, once the one, once the other. Not the Greek jokes over again (the user, 2026-12-26). Stars yes, names no, and nobody is insulted
 const GROUNDS=[
  {hi:['s:[emotion=happy] Hello from the Old Town Ground! Twelve thousand seats, and every one of them creaks.','h:[emotion=amused] Mine creaks the loudest. Or that might be my knees.'],
-  talk:['s:Great stars have played here, Howard.','h:They have. The hook where one of them hung his coat is still in the dressing room.','s:[emotion=surprised] Really? Is it behind glass?','h:[emotion=amused] No. My coat is on it.']},
- {hi:['s:[emotion=excited] Welcome to the Harbour Stadium! Twenty-eight thousand seats, and a good sea breeze.','h:[emotion=amused] Hold on to your notes. Mine left on the last ferry.'],
-  talk:['h:I saw a great star take a corner here, on a very windy night.','s:Did it go in?','h:[emotion=amused] Nobody knows. The ball hasn\'t come down yet.']},
- {hi:['s:[emotion=happy] Hello from the Mountain Ground! Six thousand seats, and everybody walked up.','h:[emotion=amused] I set off yesterday morning.'],
+  talk:['s:They say a great star once carved his name in the dressing room here.','h:He did. And then the groundsman made him sand the whole bench.','s:[emotion=playful] Good for the groundsman!','h:[emotion=amused] They still send each other a card at Christmas.']},
+ {hi:['s:[emotion=excited] Welcome to the Harbour Stadium! Twenty-eight thousand seats, and a good sea breeze.','h:[emotion=amused] Guard your chips. The seagulls here play a very high press.'],
+  talk:['h:A great star took a penalty here once, and the ferry blew its horn.','s:Did he miss?','h:[emotion=amused] No, he scored. But the goalkeeper caught the ferry.']},
+ {hi:['s:[emotion=happy] Hello from the Mountain Ground! Six thousand seats, and some of them are above the clouds.','h:[emotion=amused] My tea was cold before I reached the top.'],
   talk:['s:It\'s a long climb for the visitors.','h:One great star came up here on a donkey.','s:And how did he play?','h:[emotion=amused] Very well. But the donkey was better in the air.']},
  {hi:['s:[emotion=excited] Welcome to the New Arena! Fifty-five thousand seats!','h:[emotion=amused] And one queue for the tea.'],
-  talk:['s:The biggest stars in the game have walked on this grass.','h:I walked on it once myself.','s:[emotion=surprised] You played here?','h:[emotion=amused] No. I was looking for the car park.']},
+  talk:['s:The biggest stars in the game have played on this grass.','h:It\'s in better shape than my garden.','s:[emotion=playful] What\'s wrong with your garden?','h:[emotion=amused] Nothing grows there but the neighbour\'s cat.']},
  {hi:['s:[emotion=happy] Hello from the Plain Ground! Nine thousand seats, and a running track all the way round.','h:[emotion=amused] If you\'re in the back row, bring a telescope.'],
-  talk:['h:I ran on that track once. I set a record, too.','s:[emotion=playful] What was your time?','h:[emotion=amused] They put the watch away. They used a calendar.']},
- {hi:['s:[emotion=happy] Welcome to the Stone Stadium! Thirty-five thousand seats, all cut from stone.','h:[emotion=amused] I brought a cushion. Best signing of the season.'],
+  talk:['h:I watched a great sprinter on that track once.','s:He must have been quick.','h:[emotion=amused] Quick? His own shadow came second.']},
+ {hi:['s:[emotion=happy] Welcome to the Stone Stadium! Thirty-five thousand seats, all cut from stone.','h:[emotion=amused] Good for the voice. Bad for the trousers.'],
   talk:['s:How old is this place, Howard?','h:So old that the first team sheet was carved on the wall.','s:And if the coach wanted a change?','h:[emotion=amused] He had to ask for a hammer.']},
  {hi:['s:[emotion=happy] Hello from the Lake Stadium! Twenty-four thousand seats, right beside the water.','h:[emotion=amused] The ducks get in for free.'],
-  talk:['h:Do you know who has caught the most balls at this ground?','s:Some great goalkeeper?','h:[emotion=amused] The fisherman across the lake. He has opened a sports shop.']},
- {hi:['s:[emotion=happy] Welcome to the Forest Ground! Seven and a half thousand seats, in among the trees.','h:[emotion=amused] More, if you count the branches.'],
-  talk:['s:Which great star do they still talk about here in the forest?','h:A squirrel. He came on in the second half and went past six defenders.','s:[emotion=surprised] Did he score?','h:[emotion=amused] No. He buried the ball for the winter.']},
+  talk:['h:A great star once put his shot over the stand, and straight into the lake.','s:Did they get the ball back?','h:[emotion=amused] The swan headed it in. Best goal of the season.']},
+ {hi:['s:[emotion=happy] Welcome to the Forest Ground! Seven and a half thousand seats, in among the trees.','h:[emotion=amused] The owl in the corner has had a season ticket for years.'],
+  talk:['s:Is it true that a great star got lost in these woods?','h:He went to fetch the ball, and he came back with mushrooms.','s:[emotion=surprised] And the ball?','h:[emotion=amused] Nobody asked. The soup was wonderful.']},
 ];
 const id=(v,t)=>crypto.createHash('sha1').update(v+t).digest('hex').slice(0,8),want=new Map(),add=(v,t)=>{want.set(id(v,t),[v,t]);return id(v,t)};
 // the Greek script marks the mood with a face
