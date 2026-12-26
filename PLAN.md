@@ -3922,3 +3922,10 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - **Size:** +1.8 MB in `voice/` (407 clips); a match fetches about 0.3 MB of it.
 - **Left:** two men with the same first name on the pitch sound the same. Opened as a file (file://) there are no names, only the older lines. Nobody has listened yet: checked by the transcriber and by waveform only.
 - **Rarer, and never under seven men** (2026-12-27): `INJP` .08 → .03, about one injury in three matches when a person slides now and then. A side with seven men gets no more red cards or injuries: with one man left the kick-off crashed.
+
+### 20261226e as built (night 26→27 Dec)
+- **Trials** (`tools/trials/`): offside, duels, passes, keeper, each level and power, at least 100 each; the numbers stand in the notes above.
+- **Easy**: the computer's defenders win the ball at 60 % of their usual chance (`easyK`). 60 matches: 62 goals for the runner; 55 without it, 60 in 20261226d.
+- **Keeper alone against a man who ran from 32 m** (600 breakaways a setting): goals 26 % in 20261226d, 29–31 % after the body fix, 37–38 % now (`SV1V1` base .32 → .26, near .6 → .5; the target of the tests is 35–50 %). The chip over him 45–48 %, as before.
+- **Known edges, not blocking**: the nutmeg of the 64 against a 70 at 35–37 % (band 20–30); pass directions; the computer's shots on Easy 4.6 a match (band 2–4, 4.2–4.4 in the versions before); «everybody forward» lets more dangerous counters through than the test wants.
+
