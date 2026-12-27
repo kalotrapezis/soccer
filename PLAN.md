@@ -3942,3 +3942,76 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - **Keeper one-on-one, put right:** 20261226e let in too many shots straight at him from under 7.5 m (41 %, wanted 15–30). `SV1V1` base .26 → .02, near .5 → .9. Four seeds, 240–300 tries each: under 7.5 m 27–32 %, run from 32 m and shot at 15 m 38–41 %, 14–18 m Μέτριο 35–46 %, Εύκολο 53–63 %. Two sides of one knob: always measure all four (`near` drives the close shot most).
 - All 28 test sections on seed 1; failing only the known edges: pass directions 46/33/21, the nutmeg of the 64, the computer's shots on Easy, «everybody forward».
 
+
+### Sixteen videos: last-moment moves, the keeper's hug, midfielders, throw-ins, levels (the user, 2026-12-27; nothing built yet)
+
+How they were watched: the saves, the throw-ins and some catches at 4–10 pictures a second, the midfield and tactics clips at 1–3, the long one (11 min) by its subtitles and one picture every ~5 s. «Today» was read in the code of 20261227b; the keeper was also drawn and looked at.
+
+**1. The keeper does not always hug the ball** («sometimes he does it, sometimes not»). Seven holds drawn, 10 pictures each:
+
+| How he takes it | Today | Wanted (video) |
+|---|---|---|
+| A low ball at him, on his knee, or down on it | right: the ball goes in to the body, he curls round it | as it is |
+| Standing (`gk-catch`, then `hold`) | **wrong:** he holds it out before his waist, and stays so for as long as he has it | both hands to the ball, elbows close, up to the chest and under the chin in ~.5 s, forearms round it |
+| A dive that ends in his hands, ball high (`gk-dive`, `gk-dhigh`) | **wrong:** the ball stays up at the end of his arms for about a second while the body goes down and sits | down on his side, ball pulled in at ~.3 s, knees up, face down, the whole body round it by ~.7 s |
+| Any | once in 21 holds he had it «in his hands» while the running-with-the-ball clip played, .15 s | never |
+
+- One ending for every held ball: chest, or curled on the ground. The clips that need new keys: `gk-catch` (last three), the ends of `gk-dive`/`gk-dhigh`.
+- **Check by seeing:** the same seven rows and more, all ways of taking it: from .7 s on, the ball within a hand of the chest in every picture. The flag «his hands are on it» is not enough: it said yes in all the wrong ones.
+
+**2. Saves that are missing**
+- **Falls the wrong way, saves with the trailing foot.** One against one, he goes down to his right ~.25 s before the shot, the ball goes left, he leaves the other leg stretched out and the toe turns it round the post: corner. The user: any other day it goes in 9 times out of 10. So about **1 in 10** of the balls that pass within a leg's length on the wrong side, a little more for quick reactions. Today a foot save exists only on his feet (`leg`), not in a dive to the other side.
+- **The ball that has passed under or beside him, on the line:** he turns and throws himself back along the line, one arm over it, and pins it at the post; or stops it with the foot sitting in the goal and then rolls over on to it with both hands (~1.5 s in all); or rolls with it, held between thighs and belly. Rare; only for a slow ball, and only while it is not wholly over.
+- **Caught far out:** runs back up to ~50 m and tips the lob with both hands just before the line, falls into the net.
+- Second saves exist (`secondSave`), rare.
+
+**3. The last-moment moves of the others, on the keys we have** (they fit «the game guesses what you mean»)
+
+| Move | When | Today |
+|---|---|---|
+| **The slide that keeps it in:** a ball going out, he gets there only if he goes down | he presses **pass**: slides along the line, the foot plays it inside to a mate, he is up ~1.5 s later. Without the press he runs and it goes out | missing. The toe-poke reaches 1.7 m and not at our own pass; a slide touches the ball only when an opponent has it |
+| **Sliding pass** anywhere | pass pressed, the ball 1.7–4 m from the foot, an opponent would get there first | missing |
+| **Diving-header pass** | pass pressed, ball at knee to chest height, one step too far | the diving header exists as a shot or clearance, not aimed at a mate |
+| **The defender on the goal line,** keeper beaten: slides and clears with the foot | by himself for the computer; the person: tackle or pass | missing (also in 5b above). The exact scene the user means was not found with certainty in the clips |
+
+- **How it chooses:** can he reach it on his feet? Then he runs. If not, and a slide or a dive gets there at least .1 s before the line or the opponent, he does it. Out of reach for that too: nothing, he does not throw himself down for no reason.
+- **What it costs:** weaker and less exact pass (by Χαμηλή πάσα and balance), on the ground after it, the team is a man short for a second. An opponent near: normal foul rules.
+- The computer does it too, rarely on Εύκολο.
+- **Check:** 100 balls for each level and speed going out at 1–5 m from him: how many stay in, with and without the press; and in matches no more than a few.
+
+**4. Midfielders: what we did not put in** (first part: «What makes a professional midfielder» and «Professional midfielders, as built»)
+
+| In the videos | Today | To do |
+|---|---|---|
+| **Head up, looking round** while he has not got the ball, many times before it comes | he opens his body, but his head does not move | the head turns left and right every 1–2 s, more often for high awareness, last look just before the ball. It must also be worth something: who has looked plays on at once, who has not needs a moment |
+| **One touch, no control** | the person: pass pressed before it comes. The computer: only to a mate already on a run (`quickMan`) | the computer's midfielders decide before it comes: man near → first time; free → control and pass; free in front → turn. By Χαμηλή πάσα, Κοντρόλ, awareness |
+| **Six turns on receiving with the back to goal:** a shoulder drops, then inside, outside, behind the standing leg, sole roll, back foot; ~.6–.7 s, then away | half-turned body; tricks when he already has it | the first touch is the turn: the arrow says where, the marker's side says which one |
+| Tight spaces: V-cut, L-drag, foot to foot, chop | most exist as tricks | compare the names with `docs/moves.md`, add only what is missing |
+| **Without the ball** he moves ~10 m into the space between the lines; his run takes a marker with him | `openUp` | the holding midfielder first |
+| **Five kinds:** destroyer, deep playmaker, tempo man, everywhere, creator | three names in the squads (Κόφτης 168, Παντού 172, Δημιουργός 111) that change little or nothing in how they move or pass | three are enough: Κόφτης stays before the defence, wins it and gives it simply; Παντού arrives in both boxes; Δημιουργός looks for the last pass |
+| **Weak-side full-back** comes inside when play is on the other side; goes through the gap inside his winger when their full-back goes out to him | not checked | with the tactics |
+| Counter-attack where each man takes one touch | give and go, `quickMan` | the same rule as one touch |
+
+- The three show passes (flick, back-heel, volley) only for the big players, ~1 in 10.
+- Not to touch: the length of the through ball.
+
+**5. Throw-ins** (the user, the same day)
+- **Today:** 7, 11 or 15 m, the same for everybody; one movement. A direct goal already does not count: goal kick for the other team (into his own goal: corner).
+- **The three movements seen:** (a) standing, the back bent deep like a bow, a catapult; (b) a run of 4–6 steps from outside, the back foot drags, for the long one; (c) the forward roll with the ball, a rarity that failed in the clip. A slip in the run-up, thrown all the same, is a joke for once in a long while.
+- **The long throw:** a few men only (1 or 2 in a team, many teams none), by strength: into the goal mouth like a corner, ~30 m, in the air ~2 s. Everybody else to ~20 m. The big men go up into the box for it.
+- **The feet:** a part of each foot on the line or outside it, both on the ground when the ball leaves the hands. (The user said any foot is enough, as long as he is at least on the line: the official rule asks it of both.) Our taker stands so already; the new movements must keep it.
+- A game without a new key: the longest press with such a man is the long throw.
+
+**6. What separates the top leagues from the small ones** (figures claimed by the video, not checked)
+- Looks round up to 6 times in the 10 s before the ball comes, against none. Decides in ~1.5 s, against ~4.
+- Passes that arrive: 65–70 % in a semi-professional team, 93 % for top centre-backs. Long pass 3 of 10 against 9 of 10, even under pressure.
+- Distance is almost the same (~11–12 km); what differs is the sprints, and pressing: at once, on the passing lane, again after the pass. The weak press late, in a straight line.
+- They do the simple things without a mistake, not more tricks.
+- **For the game:** the leagues should differ mostly in **time to decide, looking round, exactness of the pass and pressing**, less in speed. First measure what a weak and a strong league do today, both sides computer.
+
+**7. Two balls at a goal kick** (the user, 2026-12-27; a fault)
+- A ball that went out hits the boards and comes back on to the pitch by itself, and the boy still gives another. Read in the code: the old one is only a picture (`G.dead`, `deadStep`: off the boards at .3 of its pace) and goes away when it is over the boards or 40 m from the play; the boy comes at every goal kick (26 of 26 in the trial).
+- **Wanted:** it has come back inside, or lies near the line where he can get it → no boy, the keeper goes and picks **that** ball up. It is lost in the stand → the boy gives a new one. The same rule for throw-ins and corners. Never two on the pitch.
+- **Check:** in 100 goal kicks, throw-ins and corners never two balls inside the lines, and no wait longer than now.
+
+**Order (a proposal):** 7 and 1 (faults, seen in every match) → 3 → the head and the one touch of 4 → 2 → 5 → the rest of 4 → 6, measured first. After each: trials, 100 for every level and power.
