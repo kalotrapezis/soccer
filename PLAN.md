@@ -3969,11 +3969,17 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 
 | Move | When | Today |
 |---|---|---|
-| **The slide that keeps it in:** a ball going out, he gets there only if he goes down | he presses **pass**: slides along the line, the foot plays it inside to a mate, he is up ~1.5 s later. Without the press he runs and it goes out | missing. The toe-poke reaches 1.7 m and not at our own pass; a slide touches the ball only when an opponent has it |
+| **The slide that keeps it in:** a ball going out, he gets there only if he goes down | he presses **pass, cross or shot** (below): slides along the line, the foot plays it inside, he is up ~1.5 s later. Without a press he runs and it goes out | missing. The toe-poke reaches 1.7 m and not at our own pass; a slide touches the ball only when an opponent has it |
 | **Sliding pass** anywhere | pass pressed, the ball 1.7–4 m from the foot, an opponent would get there first | missing |
 | **Diving-header pass** | pass pressed, ball at knee to chest height, one step too far | the diving header exists as a shot or clearance, not aimed at a mate |
-| **The defender on the goal line,** keeper beaten: slides and clears with the foot | by himself for the computer; the person: tackle or pass | missing (also in 5b above). The exact scene the user means was not found with certainty in the clips |
+| **The defender on the goal line,** keeper beaten: slides and clears with the foot | by himself for the computer; the person: pass, cross or shot, as below | missing (also in 5b above). The exact scene the user means was not found with certainty in the clips |
 
+- **Three keys, two meanings** (the user, the same day; this wins over the table above). It holds for a ball going out for a throw-in **and** for a corner:
+  - **Pass:** low, and he tries for a mate, if there is one. With nobody there: inside, low, to where ours get to it first.
+  - **Cross or shot:** he only gets it away. He runs, goes down, slides and hits it with the foot back inside, **as far as it goes, toward the middle, with no aim and no mate looked for, clumsily**: direction off by up to ~25°, height and length by chance. The only purpose: no throw-in, no corner.
+  - Ball in the air and one step too far: the same with a diving header instead of the foot, pass or clearance by the same keys.
+  - Two limits of mine, to be judged by playing: beside our own goal «toward the middle» means out and up the pitch, never across our goal mouth; and before their goal the shot key stays a shot (the diving header at goal we already have).
+  - The diving header to a mate because the foot would not get there: the user remembers it from an old player; none of the 16 clips was found to show it, so its movement is built from the `dhead` clip.
 - **How it chooses:** can he reach it on his feet? Then he runs. If not, and a slide or a dive gets there at least .1 s before the line or the opponent, he does it. Out of reach for that too: nothing, he does not throw himself down for no reason.
 - **What it costs:** weaker and less exact pass (by Χαμηλή πάσα and balance), on the ground after it, the team is a man short for a second. An opponent near: normal foul rules.
 - The computer does it too, rarely on Εύκολο.
