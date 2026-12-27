@@ -1,0 +1,12 @@
+// running with the ball: held close against opened by taps, and without it. A= ability (dribbling, control), V= speed, D=1 a chaser 2 m behind; N runs each: seconds for 40 m, slowest moment, how often he loses his pace
+const N=+(Q.get('N')||12),AB=+(Q.get('A')||80),SP=+(Q.get('V')||80),DF=Q.get('D')==='1',DIST=800;
+const PAT={'χωρίς μπάλα':null,'τρέξιμο κρατημένο':j=>true,'ένα άνοιγμα, μετά κρατημένο':j=>j<4||j>8,'ανοίγματα αργά (κάθε .4 s)':j=>j%24<8,'ανοίγματα μέτρια (.3 s)':j=>j%18<7,'ανοίγματα γρήγορα (.2 s)':j=>j%12<5,'άτακτα πατήματα':(j,i)=>{const q=[7,9,14,5,11,20,6,16,8,12];let s=0,k=i;while(s+q[k%10]*2<=j%200){s+=q[k%10]*2;k++}return j%200-s<q[k%10]},'δύο ανοίγματα, μετά αφημένο':j=>j<30&&j%14<6};
+for(const [name,f] of Object.entries(PAT)){let T=[],mn=[],loss=0,stall=0,kn=0,avg=0,back=[],fr=0,odd={};
+ for(let i=0;i<N;i++){game.start({level:1,mins:5,seed:8000+i});mode='match';for(let j=0;j<60;j++)simStep(1/60);const t=G.teams[0],o=G.teams[1],d=t.dir,b=G.ball,p=t.players[8],X0=ownX(t)+d*700;G.restart=null;G.phase='play';G.scene=null;G.kickPending=null;
+  t.players.forEach((q,k)=>{if(k&&q!==p)Object.assign(q,{x:X0-d*(300+k*15),y:PT+100+k*110,vx:0,vy:0})});o.players.forEach((q,k)=>{if(k)Object.assign(q,{x:X0-d*(420+k*15),y:PT+100+k*110,vx:0,vy:0})});
+  Object.assign(p,{x:X0,y:CY+200,vx:d*90,vy:0,stun:0,req:null,energy:1,fit:1});for(const k of ['dri','ctl'])p.a[k]=AB/100;p.a.spd=SP/100;p.a.acc=.8;setFace(p,d>0?0:Math.PI);b.owner=null;if(f)take(p);else Object.assign(b,{x:X0-d*600,y:PT+20,vx:0,vy:0});t.sel=p;t.knFly=false;t.runTap=t.lastKnock=null;t.runTap=undefined;t.lastKnock=undefined;
+  if(DF)Object.assign(o.players[3],{x:X0-d*45,y:CY+215,vx:d*110,vy:0,energy:1});let x1=null,vm=999,vp=0,j=0,e0=G.ev.length,free=0;
+  for(;j<720;j++){game.input();game.input({x:d,y:0,sprint:f?!!f(j,i):true});const k0=t.lastKnock;simStep(1/60);if(t.lastKnock!==k0)kn++;const v=hyp(p.vx,p.vy)/20,x=(p.x-X0)*d;
+   if(j>50){vm=Math.min(vm,v);if(v<vp-.12&&v<5)stall++;fr++;avg+=v}vp=v;if(b.owner===null)free++;if(f&&b.owner&&b.owner!==p){loss++;break}if(G.restart||G.phase!=='play'){loss++;break}if(x>=DIST){x1=j/60;break}}
+  if(x1!=null){T.push(x1);mn.push(vm)}back.push(free/60)}
+ const m=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):'—';out.push(name+': 40 μ σε '+m(T)+' s (μέση '+(avg/fr).toFixed(1)+' m/s, πιο αργή στιγμή '+m(mn)+'), ανοίγματα '+(kn/N).toFixed(1)+', η μπάλα ελεύθερη '+m(back)+' s, την έχασε '+loss+'/'+N+', απότομα φρένα '+(stall/N).toFixed(1))}

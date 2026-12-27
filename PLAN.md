@@ -4094,7 +4094,7 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - Trials on the pitch, 100 for each hold and level (passes, tricks, tackles, clashes, keeper): a person's own ones the same as before.
 - **Tests, seed 1:** all sections pass but V5g (the same two lines as live), V6 (nutmeg, as before) and V5f by a hair: median possession 4.4 s (at least 4.5), a gentle contact costs a step in 2 of 30 (at most 1). V5h needs more than 25 minutes, in the live version too, and gave no result.
 
-### After playing 20261227c: the keeper outside his area, the ball given back across the whole pitch (the user, 2026-12-27 evening; four matches at Μέτριο, two clips) — not built
+### After playing 20261227c: the keeper outside his area, the ball given back across the whole pitch (the user, 2026-12-27 evening; four matches at Μέτριο, two clips) — BUILT 2026-12-28
 
 **1. The keeper cannot leave his area.** «Why can't he come out? Only, outside it he can't use his hands. I want him to clear it.»
 - **Cause:** a wall. At the end of `move` a keeper without the ball at his feet is held inside the penalty area (`if(p.gk&&!p.feet&&G.phase!=='pens') … clamp(… PBD)`). The through key does send him to a low ball up to 30 m out (`claimAt`, `X<600`) or at the carrier (`call`), but he stops at the line and stands there.
@@ -4160,7 +4160,27 @@ Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, o
 - **Check by eye, 25 frames a second:** no man and no ball jumps between two frames; the foot is at the ball when it leaves. In a test: the greatest step of any man in one frame from the foul to the kick; the distance foot to ball at the strike.
 - **The log** writes a penalty as a plain «σουτ»: it should say «εκτέλεση Πέναλτι».
 
-### The penalty, all of it: scene, run-up, nine places, the guessing game (the user, 2026-12-27, 23:00, with four clips) — not built
+**7. Kept, do not touch** (the user, 2026-12-27 late evening): the new moves all work. He made an overhead kick, a diving header and a slide to pass the ball. «At once the game becomes even faster. That is how you feel it, because the reaction is immediate.» So a part of «fast» is wanted: the reaction to the key stays immediate, also when the match speed setting is slower.
+
+**As built, 2026-12-28** (with the user's words of the same night: he heads it or slides, a foul if needed; a ball over him: he runs back for it, else a header; the key alone clears at once, never a pass, never the keeper given to the person; he goes home when the key is let go; a short wait when the ball is far):
+- **Keeper outside:** `outKick`, `sweepAt`, `claimAt`, `p.inA`, `p.outD`, `p.kO`. With the key a loose ball 18–22 m out is cleared 34 of 34 on every level; a man alone at 26 m 13–26 of 34, fouls 1–7, goals 0–4. Key held: cleared, home in about 2.5 s, no second outing. Let go: home 20 of 20. High balls over him caught 34 of 34 with nobody pressing. The wait: 0 s up to 35 m, .2 s at 40 m, about .6 s from 50 m.
+- **Handball** (`handball`): only when the person pushes him over the line with the ball in his hands: he stops at the line, the arrow must be let go and pushed again for .7 s. With his feet a step outside and the ball inside there is no whistle, he steps in (`tools/trials/keeper-line.js`: 60 of 60 wrongly whistled at first, now 0).
+- **Red card to the keeper:** the reserve keeper comes on for a forward; no changes left: a forward takes the gloves (`gloves`).
+- **The ball back across the pitch:** `pickMate` never plays a high ball more than 20 m back from their last 28 m; 4–7 in four matches → 0. The computer's high ball has a top speed by Δύναμη.
+- **Match speed:** last row of the match settings, 100 / 90 / 80 %; the power bar keeps real time. The match lasts longer by the same share.
+- **Log:** «έξοδος τερματοφύλακα», «εκτέλεση Πέναλτι», and at the top «Ομαλότητα» (frames a second, stalls), to tell a browser that stutters from a game that is fast.
+- **Unchanged, the same to the last number as 20261227c:** passes, throughs, lofted balls, tricks, tackles, clashes (100 for each case).
+- Goals against a simulated person who only runs, 84 matches on Εύκολο: 12 → 17; between two computers about the same.
+
+**8. Running with and without the ball, and the defender who chases** (the user, same night; `tools/trials/run-open.js`, `ball-speed.js`, `chase.js`).
+- **Knocking the ball ahead was slower than holding it close,** as he felt: each tap cost the same strength, so after about 3 s he was tired. Fixed: the cost goes by how far he knocks it. 50 m, speed 80: close 6.22 s, slow taps 6.11, quick taps 5.64; speed 96: 5.47 / 5.30 / 4.73. Not holding run while tapping he falls to a jog: as designed.
+- **With and without the ball,** speed 80: 11.4 m/s without, 8.2 with it close (28 % less). A study of under-16s found 28 % too. But the top sprint (11.4–13 m/s) is faster than real men (best at Euro 2024: 36.7 km/h = 10.2 m/s). Sprint speed stays, by an older decision; for later.
+- **Dribbling skill** (60 or 80) does not change the speed with the ball close. For later.
+- **The defender is not slower, he starts sprinting late,** by level: from 3 m behind on Εύκολο he sprints 38 % of the time and loses ground (to ~10 m), on Μέτριο the gap grows to 7 m for 3 s and then closes to 2.3 m, on Δύσκολο he has him in 1–2 s and wins it 8 of 10. Not changed; to decide by playing.
+
+### The penalty, all of it: scene, run-up, nine places, the guessing game (the user, 2026-12-27, 23:00, with four clips) — BUILT 2026-12-28
+
+**As built:** the scene, the run-up, the nine places, the walk on the line, the dive at any time, the late height, the four styles, the card, the computer on the same keys, the shoot-out by the same steps, a closer camera behind the taker (`PCAM` 4.3). Code: `PST`, `duel*`, `penSetup/penKick/penStep`, `penView`, `drawDuel`; trials `tools/trials/penalties.js`. Measured: two computers score 58–83 % by level and Πέναλτι; a person's sides, low and middle height, about 50–80 %, the centre 53–77 %; a person's keeper in the right place .2 s before the strike saves 53–67 %, on the wrong side 0–5 %. The new commentary lines are not recorded (cost: ask first over 1 dollar).
 
 «See how they run up, how they set the ball, let us make the whole atmosphere of the penalty right, as we did for all the rest.» The study: `docs/penalties.md`. This goes on from item 6 just above, whose causes and scene stay.
 
