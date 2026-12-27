@@ -9041,7 +9041,7 @@ function testV5f(seed,out,fails){
    game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0],o=G.teams[1];startRestart('throwin',t,CX,PT);const rs=G.restart,tk=rs.taker;
    const ms=t.players.filter(q=>q!==tk&&!q.gk),[m1,m2]=ms;for(const q of [...ms.slice(2),...o.players.filter(q=>!q.gk)])Object.assign(q,{x:q.team===t?L+200:R-200,y:B-100,vx:0,vy:0});
    const bx=G.ball.x,by=G.ball.y;Object.assign(m1,{x:bx,y:by+170,vx:0,vy:0});Object.assign(m2,{x:bx+t.dir*120,y:by+150,vx:0,vy:0});const e=o.players[5];Object.assign(e,{x:bx+6,y:by+184,vx:0,vy:0});
-   rs.angle=Math.PI/2;rs.t=2;game.input({pass:true});simStep(1/60);simStep(1/60);simStep(1/60);game.input();let to=null;for(let i=0;i<90&&!to;i++){simStep(1/60);if(G.ball.owner)to=G.ball.owner}
+   rs.angle=Math.PI/2;rs.t=2;game.input({pass:true});simStep(1/60);simStep(1/60);simStep(1/60);game.input();let to=null;for(let i=0;i<120&&!to;i++){if(G.restart)Object.assign(e,{x:m1.x+6,y:m1.y+14,vx:0,vy:0});simStep(1/60);if(!G.restart)to=t.passTo||tk}   // the ball leaves .3 s after the press: his marker stays with him until then; whom it is thrown to is what counts here (how many arrive: tools/trials/throwin.js)
    r.push('πλάγιο: δυνατό '+Math.round(vh)+' px/s · ελαφρύ με σημαδεμένο στο βέλος: '+(to===m2?'στον ελεύθερο':to===m1?'στον σημαδεμένο':'αλλού'));
    F(vh>0&&vh<=560,'το δυνατό πλάγιο φεύγει πάνω από 550 px/s');F(to===m2,'το ελαφρύ πλάγιο δεν πάει στον ελεύθερο συμπαίκτη')}
   PREP=prep0;out.push('    '+r.join(' · '));

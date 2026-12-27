@@ -4090,3 +4090,6 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - A free midfielder between the lines while they build: about the same share of the time after 3.5 s, more in the first seconds (2–3.5 s after winning it: 35 → 45 %).
 - Weak-side full-back in the staged moment of section 38: defensive 14 m from the middle and 18 m up; attacking 11 m and 46 m.
 - **Fewer shots of the computer:** 12.3 → 8–9.5 a match in 15 matches (60 matches of the midfielders alone: 11.1 → 9.8), goals the same or a little more (.8 → .8–1.1). Switching off the shape, the press, the one touch, the hurried pass or the look, one at a time, brings none of them back: not one cause. To be judged by playing.
+- The simulated person (live → new): child on Εύκολο 14-4-2 → 17-3-0 (20 matches); plain runner on Μέτριο 5–18 → 5–16 goals, shots 4.2 against 9.8 → 7.2 against 7.4 (12); on Δύσκολο 0–28 → 3–31 (20).
+- Trials on the pitch, 100 for each hold and level (passes, tricks, tackles, clashes, keeper): a person's own ones the same as before.
+- **Tests, seed 1:** all sections pass but V5g (the same two lines as live), V6 (nutmeg, as before) and V5f by a hair: median possession 4.4 s (at least 4.5), a gentle contact costs a step in 2 of 30 (at most 1). V5h needs more than 25 minutes, in the live version too, and gave no result.
