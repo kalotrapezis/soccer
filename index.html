@@ -2782,7 +2782,7 @@ function setKick(c,swerve,band){
     if(r.kind==='penalty'){b.late=.12;const k=opp(t).players.find(q=>q.gk&&!q.off);if(k)penGK(k,r.gkSide)}   // PEN: the keeper's side (r.gkSide from a human, else the CPU's guess)
     ev(r.kind+'-taken',t,{c:+c.toFixed(2)});return true}
   if((isFk(r)||isGk(r))&&r.key==='pass'){b.owner=p;doKick(p,{kind:'pass',c,dx:Math.cos(r.angle),dy:Math.sin(r.angle),hy:0,t:0,first:false});if(r.kind==='ifreekick')b.indirect=true;ev(r.kind+'-taken',t,{zone,c:+c.toFixed(2)});return true}   // S: along the ground to the man on the line
-  kick(p,Math.cos(a),Math.sin(a),v,vz,r.kind==='throwin'?'throwin':r.kind==='corner'?'cross':isGk(r)?'clear':'pass');if(z0){b.z=z0;p.pose=null;p.noBall=Math.max(p.noBall||0,.4)}t.st.passes++;if(isGk(r))g.hang={by:p,m:[]};
+  kick(p,Math.cos(a),Math.sin(a),v,vz,r.kind==='throwin'&&!r.far?'throwin':r.kind==='corner'||r.far?'cross':isGk(r)?'clear':'pass');if(z0){b.z=z0;if(r.far)b.indirect=true;p.pose=null;p.noBall=Math.max(p.noBall||0,.4)}t.st.passes++;if(isGk(r))g.hang={by:p,m:[]};
   if(r.kind==='ifreekick')b.indirect=true;
   if(swerve)b.bend={ay:-swerve*bendAy(r)*Math.cos(a)*t.dir,t:.9};   // curl with left/right held at the end
   ev(r.kind+'-taken',t,{zone,c:+c.toFixed(2)});
@@ -2836,7 +2836,8 @@ function setStep(dt){
     if(r.kind==='goalkick'&&u===o&&Math.abs(j.x-ownX(t))<PBD+16&&Math.abs(j.y-CY)<PBH+4)j={x:ownX(t)+t.dir*(PBD+16),y:j.y};   // he waits outside the box, he does not run at its line
     const back=r.kind==='corner'&&u===o&&!p.gk&&dist(p,j)>40;if(mk&&dist(p,j)>60)late++;   // defending a corner: he runs back even tired (it costs him), he does not stroll
     go(p,j.x,j.y,back||(dist(p,j)>200||(hurry||r.up&&u===t)&&dist(p,j)>40)&&p.energy>.35)}
-  r.ready=r.kind!=='corner'||!g.walks||g.practice||!late||r.t>12;   // real matches only, as the walks (drills and the test suite take it at once)   // the user: never a corner taken with nobody marking in the box   // far from his place: he runs
+  if(r.long&&!hum&&att.slice(0,CORNUP[t.stance]).some(p=>Math.abs(p.x-gx)>300))late++;   // his men are on their way to the box: he waits for them
+  r.ready=r.kind!=='corner'&&!r.long||!g.walks||g.practice||!late||r.t>12;   // real matches only, as the walks (drills and the test suite take it at once)   // the user: never a corner taken with nobody marking in the box   // far from his place: he runs
   for(const w of r.wall)if(r.t>.8||dist(w.p,w)<40){w.p.x=w.x;w.p.y=w.y;w.p.vx=w.p.vy=0;setFace(w.p,r.angle+Math.PI)}
   move(dt);
   // opponents back: 183 px at a corner, 60 px at a throw-in, out of the box at a goal kick
@@ -5028,7 +5029,7 @@ function drawOfficial(o,i,flag){
       else [arms,left]=rk==='corner'?aimArm(o,s,-42):rk==='goalkick'?aimArm(o,Math.atan2(CY-o.y,(s?L+110:R-110)-o.x),0):aimArm(o,want+.7,far>.66?45:far>.33?4:-35)}}
   else if(card||o.raise){arms='raise';hand='card';const l=sc?sc.who:G.cardScene&&G.cardScene.off,tm=l&&l.team;
     if(card==='red'&&(sc?sc.t>1.6:o.card.t<1.2)&&tm){const m=aimArm(o,Math.atan2(PT-50-o.y,CX+(tm.i?260:-260)-o.x),5)[0],q=(m[0]!=null?m.slice(0,4):[m[4],Math.max(0,m[5]),0,3]);arms=q.concat(ARMS.raise.slice(4));hand='red'}}   // a red: the other arm sends him off
-  else if(rk==='ifreekick'||b.indirect)arms=hand='raise';   // indirect: the arm straight up until the second touch
+  else if(rk==='ifreekick'||b.indirect&&b.kind!=='cross')arms=hand='raise';   // indirect: the arm straight up until the second touch
   else if(o.point){[arms,left]=aimArm(o,o.point>0?0:Math.PI,4);hand=left?'pointL':'point'}   // direct: toward the attack
   else if(o.adv){const u=clamp((1.5-o.arms)/.3,0,1),f=25+60*u;arms=[f,24,20,14,f,24,20,14];hand='arms'}   // both arms sweep up and forward
   const clip=vm<.35?['idle',1,0,9,arms]:c!=null&&c<-.35?['backpedal',1,0,9,arms]:c!=null&&Math.abs(c)<.5?['jockey',1,0,9,arms]:[vm<2.2?'walk':vm<5.9?'jog':vm<8.4?'run':'sprint',1,0,9,arms];
@@ -8491,7 +8492,7 @@ function testV5d(seed,out,fails){
    const v=hyp(G.ball.vx,G.ball.vy);r.push('κόρνερ: βέλος '+(box?'μέσα στην περιοχή':'ΚΑΤΑ ΜΗΚΟΣ ΤΗΣ ΓΡΑΜΜΗΣ')+' · πλάγιο '+Math.round(v)+' px/s');F(box,'το βέλος του κόρνερ δεν δείχνει μέσα στην περιοχή');F(v>=200&&v<=600,'το πλάγιο φεύγει πολύ γρήγορα')}
   // the long throw: only the strong man of some teams, near their goal; it leaves from over his head and comes down before the goal; elsewhere the longest press stays under 22 m
   {const far=(d,str)=>{game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null;const t=G.teams[0];t.players.forEach((p,i)=>{if(!p.gk){p.a.str=str;p.m=Object.assign({},p.m,{name:i===5&&str>.9?'D':'A'})}});startRestart('throwin',t,goalX(t)-t.dir*d,PT);const q=G.restart,at=longAt(q),x=G.ball.x,y=G.ball.y;q.angle=Math.atan2(at.y-y,at.x-x);setKick(.5,0,2);
-     for(let i=0;i<120&&G.restart;i++)simStep(1/60);const z=G.ball.z,b=G.ball,vz=b.vz,T=(vz+Math.sqrt(vz*vz+2*GR*z))/GR;let bx=b.x,by=b.y;for(let i=0;i<Math.round(T*60)&&!b.owner;i++){simStep(1/60);if(b.kind!=='throwin')break;bx=b.x;by=b.y}return {l:q.long,z,d:hyp(bx-x,by-y)/20,g:Math.abs(bx-goalX(t))/20}};
+     for(let i=0;i<120&&G.restart;i++)simStep(1/60);const z=G.ball.z,b=G.ball,vz=b.vz,T=(vz+Math.sqrt(vz*vz+2*GR*z))/GR;let bx=b.x,by=b.y;for(let i=0;i<Math.round(T*60)&&!b.owner;i++){simStep(1/60);if(b.by!==q.taker)break;bx=b.x;by=b.y}return {l:q.long,z,d:hyp(bx-x,by-y)/20,g:Math.abs(bx-goalX(t))/20}};
    const a=far(260,.97),m=far(260,.7),h=far(900,.97);r.push('μακρινό πλάγιο: '+a.d.toFixed(0)+' μ, '+a.g.toFixed(0)+' μ από την εστία · χωρίς τέτοιον παίκτη '+m.d.toFixed(0)+' μ · μακριά από την εστία '+h.d.toFixed(0)+' μ');
    F(a.l&&a.z>30&&a.d>17,'το μακρινό πλάγιο δεν φτάνει μπροστά στην εστία');F(!m.l&&!h.l&&m.d<22&&h.d<22,'μακρινό πλάγιο από όποιον να είναι ή από παντού')}
   // 7 an unpressured receiver brings a dropping ball down

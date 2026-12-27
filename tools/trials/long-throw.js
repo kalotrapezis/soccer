@@ -1,0 +1,7 @@
+const lv=+Q.get('lv')||0,K=Q.get('k'),N=25,c={n:0,mate:0,opp:0,gk:0,shot:0,head:0,goal:0,our:0,their:0,mk:0,z:0,d:0},ex=[];
+for(let i=0;i<N;i++){game.start({level:lv,mins:3,seed:7000+i,auto:true,team:0,rules:2,closeups:false});G.phase='play';G.kickPending=null;G.scene=null;const t=G.teams[0],o=G.teams[1];t.human=null;const top=i%2;
+ startRestart(K,t,K==='corner'?goalX(t)-t.dir*4:goalX(t)-t.dir*(100+(i*53%330)),K==='corner'?(top?PT+4:B-4):top?PT:B);const r=G.restart;for(let k=0;k<1500&&G.restart===r;k++)simStep(1/60);const s0=t.score,e0=G.ev.length;c.n++;
+ const inb=p=>!p.gk&&Math.abs(p.x-goalX(t))<PBD&&Math.abs(p.y-CY)<PBH;c.our+=t.players.filter(inb).length;c.their+=o.players.filter(inb).length;let first=null,lt=G.ball.lastTeam;const say=[];
+ for(let k=0;k<420;k++){simStep(1/60);const b=G.ball;if(!first&&(b.owner||b.lastTeam!==t)){first=b.owner?(b.owner.gk?'gk':b.owner.team===t?'mate':'opp'):'opp';c[first]++;c.z+=b.z;const m=t.players.filter(q=>q!==r.taker&&!q.gk).map(q=>dist(q,b)).sort((a,b)=>a-b)[0];c.mk+=m;c.d+=Math.abs(b.x-goalX(t));say.push(first,(k/60).toFixed(2),'z'+b.z.toFixed(0),'m'+m.toFixed(0),b.kind)}}
+ const E=G.ev.slice(e0);c.shot+=E.some(e=>e.type==='shot'&&e.team===t.i)?1:0;c.head+=E.some(e=>/head/.test(e.type))?1:0;c.goal+=t.score-s0;ex.push(say.join(' '))}
+for(const k of ['our','their','mk','z','d'])c[k]=+(c[k]/c.n).toFixed(1);out.push(K+' '+lv+' '+JSON.stringify(c),ex.slice(0,6).join(' | '));
