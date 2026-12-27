@@ -3970,6 +3970,7 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - Second saves exist (`secondSave`), rare.
 
 **3. The last-moment moves of the others, on the keys we have** (they fit «the game guesses what you mean»)
+**Built (2026-12-27), with 3b:** `lastTry`, clips `slidein` and `hook`, section 37 (`testLast`), `tools/trials/last.js`. 100 for each: a ball rolling out at 10 m/s stays in 82 % with pass, 81 % with cross (was 69 / 57), at 12 m/s 57 / 56 % (was 33 / 28); empty goal, 12 m/s bouncing: the computer clears 46 / 68 / 74 % by level (was 27 / 42 / 57). About 1–2 a match. **Left:** F (from the ground); B uses the clip of A; C only as a chance on slow balls. To be judged by playing: with E held at every loose ball the person's man goes down ~1.5 times a match.
 
 | Move | When | Today |
 |---|---|---|
@@ -4012,6 +4013,7 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - **Attack, ~1 in 100:** the scorpion (5:19: he dives forward, the heel meets the ball over his back). The high header hanging over a defender, 2.56 m (9:47), and the long diving header from ~16 m over the keeper (8:57): we have both movements, the height and distance are to be compared.
 
 **4. Midfielders: what we did not put in** (first part: «What makes a professional midfielder» and «Professional midfielders, as built»)
+**Built (2026-12-27):** the head that looks round and what it is worth (`lookStep`, `sawIt`), one touch or control decided before the ball comes (`onePlan`), the three styles (`mst`), the weak-side full-back (next section), `tools/trials/midfield.js`. Passes of midfielders within .1 s: 23 → 42 %, good passers 49, weak 24. **Left:** the six receiving turns, V-cut and the rest of the tight-space names; forward passes are still 45–47 %, more than wanted.
 
 | In the videos | Today | To do |
 |---|---|---|
@@ -4052,3 +4054,39 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - **Check:** in 100 goal kicks, throw-ins and corners never two balls inside the lines, and no wait longer than now.
 
 **Order (a proposal):** 7 and 1 (faults, seen in every match) → 3 → the head and the one touch of 4 → 2 → 5 → the rest of 4 → 6, measured first. After each: trials, 100 for every level and power.
+
+### The team as a balance: build-up, between the lines, pressing the man alone (the user, 2026-12-27, from five tactics-board clips; built the same day)
+
+**What the clips show**
+- **The balance.** The ball is on the right: the men on the left come to the middle, the whole team slides together, right and left, to make gaps or to close them. The left back comes to the centre **and up**, a free man to receive, instead of «drinking coffee in the corner». The winger of that side stays wide.
+- **The midfielders make the game.** The centre-backs open up; the midfielders go in between the opponents' lines, where they are free, take the ball and carry it on. The holding one shows himself ~10 m away and opens the space behind him.
+- **«Press him, he is alone»** (a clip about defence). The coach shouts it when the receiver is alone in the corner: our man goes while the ball is still on its way, and the hurried pass goes to an opponent.
+- The user's two rules: **a little better for the big teams, a little worse for the small ones**; and it belongs to the **attacking** stance: when defensive the defence need not go up so much.
+
+**Built**
+
+| What | How | In the code |
+|---|---|---|
+| How well a team plays together | .1–1, from its midfielders' passing, awareness and defensive reading | `org` |
+| Centre-backs open, winger stays wide, midfielders to the emptiest place between the lines | a poor team chooses later and goes less of the way | `buildUp`, `t.pks` |
+| Weak-side full-back in and up | by the stance: the two defensive ones, he stays; balanced, a little; the two attacking ones, all the way | `buildUp` |
+| The computer's carrier looks for the free man between the lines | .15 + .55 × `org` | `carrier`, event `between` |
+| Pressing the man alone | receiver near the touchline or with his back to our goal, fewer than two free mates near; decided once per receiver, by `org` and stance; not on «Εύκολο» | `trapOn`, event `trap-press` |
+| The hurried pass | a man on the passer: off to the side, too soft or too hard; Κοντρόλ and awareness lose less. **Computer only: a person's passes are as they were** | `pressC`, `nerve`, `HURRY`, event `hurried` |
+
+**Checks:** section 38 (`testShape`), `tools/trials/shape.js`, `press.js`, `board.js` (the tactics board from above).
+
+**Measured** (both sides computer, 12 strongest and 12 weakest teams; passes that arrive, live 20261227b → new):
+
+| | With a man on the passer | Free |
+|---|---|---|
+| Μέτριο, strong against weak: the strong | 92 → 85 % | 93 → 93 % |
+| the weak | 86 → 84 % | 89 → 94 % |
+| Δύσκολο: the strong | 93 → 89 % | 87 → 91 % |
+| the weak | 86 → 70 % | 82 → 86 % |
+
+- The man alone is pressed 8–19 times a match (more by strong teams) and the ball is won within 4 s in 38–53 % of them.
+- 4–11 passes a match to the free man between the lines, 71–91 % arrive; strong teams more and better.
+- A free midfielder between the lines while they build: about the same share of the time after 3.5 s, more in the first seconds (2–3.5 s after winning it: 35 → 45 %).
+- Weak-side full-back in the staged moment of section 38: defensive 14 m from the middle and 18 m up; attacking 11 m and 46 m.
+- **Fewer shots of the computer:** 12.3 → 8–9.5 a match in 15 matches (60 matches of the midfielders alone: 11.1 → 9.8), goals the same or a little more (.8 → .8–1.1). Switching off the shape, the press, the one touch, the hurried pass or the look, one at a time, brings none of them back: not one cause. To be judged by playing.
