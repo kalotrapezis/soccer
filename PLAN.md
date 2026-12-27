@@ -3929,6 +3929,14 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - **Keeper alone against a man who ran from 32 m** (600 breakaways a setting): goals 26 % in 20261226d, 29–31 % after the body fix, 37–38 % now (`SV1V1` base .32 → .26, near .6 → .5; the target of the tests is 35–50 %). The chip over him 45–48 %, as before.
 - **Known edges, not blocking**: the nutmeg of the 64 against a 70 at 35–37 % (band 20–30); pass directions; the computer's shots on Easy 4.6 a match (band 2–4, 4.2–4.4 in the versions before); «everybody forward» lets more dangerous counters through than the test wants.
 
+### 20261227b as built (27 Dec, morning)
+
+- **The man was not heard on the tablet.** Chrome on Android opens at most 40 sounds on a page. The match fetched 40 Greek lines ahead, all Δανάη's, and none was ever closed, so Φάνης had no room. Measured with `--max-web-media-player-count=40`: man 0 of 9 lines, woman 5 of 12. Now two players take turns and the clips wait as bytes: every line heard with the same limit, in both languages. Not yet heard on the tablet itself.
+- **Who they are:** new moment `intro`. The first match after opening the game, and every second one, starts with the welcome and their names; the others with the ground. If the ground is skipped, they finish the sentence and say who they are.
+- **Friday** (about 1 match in 8): she says it is Friday, near the end Φάνης leaves for a long weekend, is not heard again, and Δανάη says goodbye alone. His old «τις Παρασκευές» joke at the offside is not said in that match. English: Howard leaves for the pub quiz. `G.friday=true` forces it.
+- «Τον έστειλε για ψωμί» is gone; «Πω πω, τον έστειλε!» «Αδιάβαστο τον έστειλε.» and two more took its place.
+- Known, older: testC with seed 3 fails on the keeper's button (he does not turn back when it is let go; out at 25–35 m without it). Same in 20261227a.
+
 ### 20261227a as built (night 26→27 Dec)
 - Injuries, his return in close-up, 407 new commentary clips with names (sections above).
 - **Keeper one-on-one, put right:** 20261226e let in too many shots straight at him from under 7.5 m (41 %, wanted 15–30). `SV1V1` base .26 → .02, near .5 → .9. Four seeds, 240–300 tries each: under 7.5 m 27–32 %, run from 32 m and shot at 15 m 38–41 %, 14–18 m Μέτριο 35–46 %, Εύκολο 53–63 %. Two sides of one knob: always measure all four (`near` drives the close shot most).

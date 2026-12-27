@@ -16,6 +16,8 @@ const L={
   h:['[emotion=calm] Good evening. You can feel it, can\'t you? Big night.','[emotion=calm] Good evening, everyone. I have been looking forward to this one.','[emotion=amused] Good evening. I brought two coats, just in case.']},
  helloWet:{s:['[emotion=happy] Hello, and welcome! Not the best weather, but nobody has gone home.'],
   h:['[emotion=amused] The ball will skid on that surface. Keepers, beware.','[emotion=calm] The pitch is heavy. Keep it simple, that is my advice.']},
+ // who they are: after the welcome, or as soon as somebody skips the ground
+ intro:[['[emotion=happy] I\'m Sky, and this is Howard.','[emotion=amused] She\'s the sky. I\'m the clouds.'],['[emotion=happy] With you for this one, Sky and Howard.','[emotion=amused] I\'m Howard. The one who complains.'],['[emotion=happy] I\'m Sky. Howard, say hello.','[emotion=amused] Hello. There, my work is done.']],
  kick:{s:['[emotion=excited] And we\'re under way!','[emotion=happy] Here we go, the ball is rolling!','[emotion=excited] There\'s the whistle, and off we go!'],
   h:['Let\'s see who settles first.','Early minutes. Nobody wants to give it away cheaply.','First touch, first tackle. That sets the tone.','[emotion=happy] I love this moment. Anything can happen.']},
  kickBig:{s:['[emotion=excited] The whistle goes! The big match is on!','[emotion=excited] And the show begins!'],h:['[emotion=calm] All the talking stops now.','[emotion=happy] This is the one everybody wanted to see.']},
@@ -209,6 +211,10 @@ const GROUNDS=[
  {hi:['s:[emotion=happy] Welcome to the Forest Ground! Seven and a half thousand seats, in among the trees.','h:[emotion=amused] The owl in the corner has had a season ticket for years.'],
   talk:['s:Is it true that a great star got lost in these woods?','h:He went to fetch the ball, and he came back with mushrooms.','s:[emotion=surprised] And the ball?','h:[emotion=amused] Nobody asked. The soup was wonderful.']},
 ];
+// now and then: he leaves before the end, and she says goodbye alone (the Greek one is about a long weekend)
+const FRIDAY={hi:['s:[emotion=happy] Hello, everyone, and welcome! I\'m Sky, and beside me is Howard, with his coat already on.','h:[emotion=amused] It\'s quiz night at the pub. I\'m only saying.'],
+ go:['h:Right, that\'s me. I\'m off, before the car park fills up.','s:[emotion=surprised] Howard! There\'s still football to play!','h:[emotion=amused] Tell me how it ends. The quiz won\'t win itself.'],
+ bye:['s:[emotion=amused] So, just me, then. Howard, if you can hear me in the pub, you forgot your scarf.','s:[emotion=happy] From me, goodbye, everyone, and have a lovely weekend!']};
 const id=(v,t)=>crypto.createHash('sha1').update(v+t).digest('hex').slice(0,8),want=new Map(),add=(v,t,cut)=>{want.set(id(v,t),[v,t,cut]);return id(v,t)};
 // The names and their English spelling come from the game itself. A name and an action are each said inside a whole sentence and cut out at its comma, so that the voice of the one goes on into the other
 const HTML=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');global.window={};require('../leagues.js');
@@ -218,12 +224,13 @@ const FRAME={els:{n:t=>t+', έχει την μπάλα.',a:t=>'Ο Γιάννης
 const MOOD={'🔥':'excited','😊':'happy','😄':'amused','😏':'playful','😌':'calm','😬':'tense','😮':'surprised','😞':'disappointed','😠':'frustrated'};
 const mood=t=>t.replace(/^\p{Extended_Pictographic}/u,m=>{if(!MOOD[m])throw Error('unknown face: '+t);return '[emotion='+MOOD[m]+'] '});
 // a moment is {s:[…],h:[…]} (any h after any s) or a list of 'line' and ['line','his answer',…]: r keeps each line's own answers
-const book=(L,ACT,TALK,GROUNDS,p,nm)=>{const chat=c=>c.map(x=>[x[0],add(p+x[0],mood(x.slice(2)))]);const m={};for(const k in L)if(Array.isArray(L[k])){const r={};m[k]={s:L[k].map(x=>{const [t,...a]=[].concat(x),i=add(p+'s',mood(t));if(a.length)r[i]=a.map(t=>add(p+'h',mood(t)));return i}),h:[],r}}
+const book=({L,ACT,TALK,GROUNDS,FRIDAY},p,nm)=>{const chat=c=>c.map(x=>[x[0],add(p+x[0],mood(x.slice(2)))]);const m={};for(const k in L)if(Array.isArray(L[k])){const r={};m[k]={s:L[k].map(x=>{const [t,...a]=[].concat(x),i=add(p+'s',mood(t));if(a.length)r[i]=a.map(t=>add(p+'h',mood(t)));return i}),h:[],r}}
   else m[k]={s:L[k].s.map(t=>add(p+'s',mood(t))),h:L[k].h.map(t=>add(p+'h',mood(t)))};
   
   const a={};for(const k in ACT){const r={};a[k]={s:ACT[k].map(x=>{const [t,...q]=[].concat(x),i=add(p+'s',t,'a');if(q.length)r[i]=q.map(t=>add(p+'h',mood(t)));return i}),r}}
-  return {m,a,n:Object.fromEntries(NAMES.map(x=>[x,add(p+'s',nm(x),'n')])),talk:TALK.map(chat),g:GROUNDS.map(g=>({hi:chat(g.hi),talk:chat(g.talk)}))}};
-const EL=require('./commentary-el.js'),en=book(L,ACT,TALK,GROUNDS,'',x=>SAY[PN(x)]||PN(x)),el=book(EL.L,EL.ACT,EL.TALK,EL.GROUNDS,'el',x=>'Ο '+x);
+  // i: the welcomes that already say their names
+  return {m,a,i:['helloDay','helloNight','helloWet'].flatMap(k=>m[k].s.filter(i=>/I'm Sky|η Δανάη/.test(want.get(i)[1]))),f:{hi:chat(FRIDAY.hi),go:chat(FRIDAY.go),bye:chat(FRIDAY.bye)},n:Object.fromEntries(NAMES.map(x=>[x,add(p+'s',nm(x),'n')])),talk:TALK.map(chat),g:GROUNDS.map(g=>({hi:chat(g.hi),talk:chat(g.talk)}))}};
+const EL=require('./commentary-el.js'),en=book({L,ACT,TALK,GROUNDS,FRIDAY},'',x=>SAY[PN(x)]||PN(x)),el=book(EL,'el',x=>'Ο '+x);
 {const ks=o=>Object.keys(o.L).concat(Object.keys(o.ACT)).sort().join();if(ks({L,ACT})!==ks(EL))throw Error('the two scripts do not have the same moments');if(EL.GROUNDS.length!==GROUNDS.length)throw Error('a ground is missing from one script');}
 const file=h=>path.join(DIR,h+'.ogg'),secs=f=>+execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',f]);
 const plain=t=>t.replace(/\[[^\]]*\]\s*/g,''),words=t=>plain(t).toLowerCase().replace(/[^a-z ]/g,'').split(/\s+/).filter(Boolean);

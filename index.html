@@ -150,7 +150,7 @@ body.menu:not(.touch) #plan{padding-bottom:calc(var(--fs)*1.15)}
   <p id="hints"></p>
   </div>
 </div>
-<script>const ASSET_V='20261227a';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
+<script>const ASSET_V='20261227b';   // bump it in every release that changes one of these files, so no browser runs an old cached copy with a new index.html (PLAN.md)
 for(const f of ['leagues.js','touch-controls.js','body/skeleton.js','body/head.js','body/draw2d.js','voice/index.js','voice/commentary.js'])document.write('<script src="'+f+'?v='+ASSET_V+'"><\/script>')</script>
 <script>
 'use strict';
@@ -9293,8 +9293,12 @@ function testC(seed,out,fails){
   {game.start({level:1,mins:3,seed,auto:true});const b=G.ball,at=(x,ph)=>{b.owner=null;b.x=x;b.y=CY;G.phase=ph;return standHeat()},mid=at(CX,'play'),box=at(R-40,'play'),goal=at(CX,'goal');F(mid<.3&&box>.8&&goal===1,'ο κόσμος δεν ακολουθεί το παιχνίδι: '+[mid,box,goal].map(v=>v.toFixed(2)));
    const sv=store.get('soccer-options-v1'),o0=OPT;store.set('soccer-options-v1',{sound:1});loadOpts();const off=OPT.stand;store.set('soccer-options-v1',{sound:1,stand:0});loadOpts();const on=OPT.stand;store.set('soccer-options-v1',sv);loadOpts();Object.assign(OPT,o0);F(off===1&&on===0,'ο διακόπτης του κόσμου')}
   // 12: the commentary: they talk through a whole match, the clips of the index never overlap, every moment has its lines, and off is silent
-  {const c0=OPT.comm,v0=OPT.vcomm,run=(sd,off)=>{OPT.comm=off;OPT.vcomm=100;const a=Comm.said.length;let k=0;game.start({level:2,mins:3,seed:sd,auto:true});mode='match';game.bot('runner');for(let i=0;i<60*600&&k<1200;i++){if(G.phase!=='end')simStep(1/60);else k++;coachStep(1/60);Comm.step(1/60)}game.bot(null);return Comm.said.slice(a)};
-   {OPT.comm=0;OPT.vcomm=100;const a=Comm.said.length;for(let i=0;i<3;i++){game.start({level:1,mins:3,seed,closeups:true,env:{stadium:6}});mode='match';Comm.step(1/60)}const q=Comm.said.slice(a).map(x=>x[3]),c=COMM[OPT.clang===1?'en':'el'].g[6];F([c.hi,c.talk].every(l=>q.includes(l[0][1])),'δεν μιλάνε για το γήπεδο όσο φαίνεται')}
+  {const c0=OPT.comm,v0=OPT.vcomm,run=(sd,off,fr=false)=>{OPT.comm=off;OPT.vcomm=100;const a=Comm.said.length;let k=0;game.start({level:2,mins:3,seed:sd,auto:true});G.friday=fr;mode='match';game.bot('runner');for(let i=0;i<60*600&&k<1200;i++){if(G.phase!=='end')simStep(1/60);else k++;coachStep(1/60);Comm.step(1/60)}game.bot(null);return Comm.said.slice(a)};
+   {OPT.comm=0;OPT.vcomm=100;const a=Comm.said.length;for(let i=0;i<5;i++){game.start({level:1,mins:3,seed,closeups:true,env:{stadium:6}});G.friday=false;mode='match';Comm.step(1/60)}const q=Comm.said.slice(a).map(x=>x[3]),c=COMM[OPT.clang===1?'en':'el'].g[6];F([c.hi,c.talk].every(l=>q.includes(l[0][1])),'δεν μιλάνε για το γήπεδο όσο φαίνεται')}
+   // the ground skipped: they still say who they are. Friday: he goes before the end, is not heard again, and she says goodbye alone (the user, 2026-12-27)
+   {const c=COMM[OPT.clang===1?'en':'el'];OPT.comm=0;OPT.vcomm=100;for(let i=0;i<4;i++){game.start({level:1,mins:3,seed,closeups:true,env:{stadium:6}});G.friday=false;mode='match';const a=Comm.said.length;Comm.step(1/60);game.bot('runner');endScene();for(let j=0;j<60*25;j++){simStep(1/60);Comm.step(1/60)}game.bot(null);F(Comm.said.slice(a).some(x=>c.m.intro.s.includes(x[3])||c.i.includes(x[3])),'δεν συστήνονται, '+i)}
+    const m1=mode,x=run(seed*71,0,true).map(x=>[x[2],x[3]]),go=x.findIndex(y=>y[1]===c.f.go[0][1]),at=l=>l.every(y=>x.some(z=>z[1]===y[1]));mode=m1;r.push('Παρασκευή: φεύγει στην ατάκα '+go+' από τις '+x.length);
+    F(at(c.f.hi)&&go>0&&at(c.f.go)&&at(c.f.bye),'δεν λένε την Παρασκευή');F(!x.slice(go+3).some(y=>y[0]==='h'),'έφυγε, και ακόμα μιλάει')}
    const m0=mode,s=run(seed*71,0),q=run(seed*71,1);OPT.comm=c0;OPT.vcomm=v0;mode=m0;const keys=new Set(s.map(x=>x[1])),need=G.teams[0].score+G.teams[1].score?['goal','goalTheirs','goalLevel']:[...keys];
    r.push('σχολιασμός: '+s.length+' ατάκες σε έναν αγώνα, '+keys.size+' διαφορετικές στιγμές, με κλειστό '+q.length);
    F(s.length>=25&&keys.size>=10&&need.some(k=>keys.has(k))&&['win','bigwin','drawn','loss'].some(k=>keys.has(k))&&s.every(x=>COMM.d[x[3]]>0),'ο σχολιασμός δεν ακολουθεί τον αγώνα');F(!q.length,'ο σχολιασμός μιλάει ενώ είναι κλειστός');
