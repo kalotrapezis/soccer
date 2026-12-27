@@ -4186,7 +4186,7 @@ Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, o
 |---|---|---|---|
 | Στρωτός | 1.3–1.8 s | tells the truth, early (~.35 s) | most players |
 | Δυνατός | long, quick | tells the truth, but the ball is there before you: guess | Δύναμη high |
-| Ψύχραιμος | with a stop, 3–4 s, eyes on the keeper | tells late (~.15 s); goes where the keeper is not | Ψυχραιμία / Πέναλτι high |
+| Ψύχραιμος | with a stop, 3–4 s, eyes on the keeper | tells late (~.15 s); goes where the keeper is not | Πέναλτι high |
 | Πονηρός | 1.5–2 s | looks one way, strikes the other, about half the time | few, Τεχνική high |
 
 - The chip down the middle: middle + up with a short press, about 1 in 10 for the computer's best, only against a keeper who falls early. Standing still, he just catches it.
