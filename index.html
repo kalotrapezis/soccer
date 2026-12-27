@@ -3780,6 +3780,14 @@ function gkBeaten(p,z,d){
   if(p.svDec===false&&p.oneOut||need>stretch(p)+6)return true;
   if(p.diving&&z>=40)return true;   // keeperPlay's limit
   return !b.chip&&(at?z>=(hyp(b.vx,b.vy)<460?43:37):z>=28)&&!(b.hi??(b.hi=rnd()<(at?.35+.45*p.a.dive:1-.55*(1.4-p.a.dive)*clamp(need/stretch(p),0,1))))}
+// he went the wrong way and the ball passes behind his legs: he leaves the other one out, and about 1 in 10 of these his toe turns it round the post (the user, 2026-12-27: «any other day it goes in 9 times out of 10»). From the ball's place: how far behind his hips, null = not there; decided once a strike
+const trail=(p,x,y,z)=>{if(!(p.diving||p.stun>0&&G.t-p.dvC<.25)||p.sm||!p.lie||z>15)return null;const dx=x-p.x,dy=y-p.y,al=dx*p.lie[0]+dy*p.lie[1];return al<-5&&al>-26&&Math.abs(dx*p.lie[1]-dy*p.lie[0])<16?al:null};
+const trailOn=(p,b)=>b.tf??(b.tf=rnd()<.06+.1*(p.a.gref-.3));
+function trailFoot(p,b){
+  const t=p.team,v=hyp(b.vx,b.vy);if(b.kind!=='shot'||b.lastTeam===t||b.chip||b.net||v<60)return false;
+  const s=((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/v;if(s>v/60+3||trail(p,b.x,b.y,b.z)==null||!trailOn(p,b))return false;
+  const w=Math.sign(b.y-p.y)||1,D=(b.x-ownX(t))*t.dir,T=Math.max(4,GH-(b.y-CY)*w)/(v*.5+90),u=v*.5+90;   // T: till it is level with the post; it passes it 9 px out, or it would come back off it
+  atHand(p,b,{x:b.x,y:b.y,z:b.z,k:'leg'});b.vy=w*u;b.vx=-t.dir*Math.min(u*.8,(D-9)/T);b.vz=rr(20,90)*VF;b.spin=b.bend=null;t.st.saves++;onTargetBy(opp(t));ev('save',t,{kind:'leg',trail:true});b.svE=G.ev[G.ev.length-1];sfx('body',.4);sfx('saveBig',1);b.svd=t;b.kind=null;b.dsh=false;b.lastTeam=t;p.noBall=.5;return true}
 // each step, before he decides: where his hands (or a leg) go for the ball that is nearly there
 function gkHands(p){
   const b=G.ball,h=p.hd,t=p.team;if(h&&h.hit!=null){if(b.owner===p&&h.z>36&&!p.diving)h.z=Math.max(36,h.z-1.9);if(G.t-h.hit<.5)return;p.hd=null}   // caught high: the hands come down with him
@@ -3790,7 +3798,8 @@ function gkHands(p){
   const px=p.x,py=p.y;p.x=x;p.y=y;let k=gkReach(p,q.x,q.y,q.z,1)||(q.z<9&&!p.diving?'leg':'hand');p.x=px;p.y=py;
   const bt=gkBeaten(p,q.z,Math.abs(q.o));if(k==='body')k='hand';if(!p.diving&&!p.sm&&!(p.stun>0)&&q.z<14&&(Math.abs(q.o)>11||q.v>430&&p.outT>0))k='leg';
   if(p.scT>G.t)k=p.scL==='leg'||p.scL==='knee'&&q.z<5&&Math.abs(q.o)>9?'leg':'hand';
-  const s=Math.sign(q.o)||1,m=bt&&k==='leg'?8:0;   // beaten: the leg 40 cm short of it; the arms: gkLimbs
+  const tl=p.diving&&b.kind==='shot'&&!b.chip&&trail(p,q.x,q.y,q.z)!=null;if(tl)k='leg';
+  const s=Math.sign(q.o)||1,m=tl?trailOn(p,b)?0:7:bt&&k==='leg'?8:0;   // beaten: the leg 40 cm short of it; the arms: gkLimbs
   p.hd={x:q.x-q.nx*s*m,y:q.y-q.ny*s*m,z:q.z,t:G.t+q.t,k,s,n:p.diving?(p.need??Math.abs(q.o))<48&&!bt?2:1:Math.abs(q.o)<14?2:1,o:q.o,bt}}
 // is the ball there now? it is put exactly where the hand is (at most a third of a metre along its own way): {k}; null = it is not there yet, or he cannot touch it
 function gkMeet(p,b,HP=hpOf(p),solid){
@@ -3973,7 +3982,7 @@ function parryOut(p,b,spd,s){
 function tipOver(p,b,k){
   const D=Math.abs(ownX(p.team)-b.x)+BR;b.vx=-p.team.dir*clamp(Math.abs(b.vx)*k,40,Math.max(40,D/.22));b.vy*=.4;const T=D/Math.abs(b.vx);b.vz=Math.max(260*VF,(BAR+7-b.z)/T+GR/2*T);b.spin=b.bend=null}
 // the keeper meets a free ball: catch, parry, tip over, block, or a back-pass he must play with his feet
-const keeperTouch=(p,b)=>{if(!(keeperPlay(p,b)||keeperBody(p,b)))return false;
+const keeperTouch=(p,b)=>{if(!(trailFoot(p,b)||keeperPlay(p,b)||keeperBody(p,b)))return false;
   const h=p.hd,v=hyp(b.vx,b.vy,b.vz);if(h&&h.hit===G.t&&b.owner!==p&&v>1)h.go=[b.vx/v,b.vy/v,b.vz/v];return true}   // the hand goes on a little with the ball it pushed
 // is it going into (or close to) his goal?
 const goalward=(b,t)=>{const tw=-b.vx*t.dir;return tw>30&&Math.abs(b.y+b.vy*(b.x-ownX(t))*t.dir/tw-CY)<GH+15};
@@ -4247,7 +4256,7 @@ function formation(p,t,j){
 // ---------- kicks ----------
 function kick(p,dx,dy,spd,vz,kind){
   const b=G.ball,m=hyp(dx,dy)||1;
-  Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,spin:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,hi:undefined,fr:undefined,bk:null,sc:undefined,chDec:null,svd:null,dsh:false,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
+  Object.assign(b,{owner:null,vx:dx/m*spd,vy:dy/m*spd,vz,z:b.owner===p&&p.gk&&!G.restart?Math.max(14,b.z):0,lastTeam:p.team,kickT:0,kind:kind||null,bend:null,spin:null,aim:null,skind:null,late:0,chip:false,by:p,blk:undefined,tf:undefined,hi:undefined,fr:undefined,bk:null,sc:undefined,chDec:null,svd:null,dsh:false,pen:!!(G.restart&&G.restart.kind==='penalty'||G.penTaker===p)});G.penTaker=null;
   if(!p.gk&&kind!=='throw'&&dist(p,b)<=LEG+3){const c=p.ct&&p.ct.t1===G.t?p.ct:null;if(!c||c.k==='foot')touchNow(p,'foot',b.z,c?c.s:(p.a.foot==='Α')!==!!p.wk?1:-1).kick=true}
   if(G.kickPending===p.team)G.kickPending=null;
   p.team.passAt=null;p.noBall=.3;p.charging=null;sfx('kick',clamp((hyp(spd,vz)-120)/600,0,1));
@@ -6988,6 +6997,9 @@ function testScenes(seed,out,fails){
   if(BODY){const far=[];for(const [z,y] of [[5,2],[20,4],[34,14],[24,38]]){labV2(seed);const t=G.teams[0],k=G.teams[1].players[0],X=goalX(t);Object.assign(k,{x:X-t.dir*14,y:CY,vx:0,vy:0,stun:0});Object.assign(G.ball,{owner:null,x:X-t.dir*300,y:CY,z:4,vx:t.dir*360,vy:y*1.2,vz:(z-4)*1.2+GR/2.4,kind:'shot',lastTeam:t,net:0});G.noRush=true;let h=0;   // every ball he holds ends at his chest (the user, 2026-12-27: «sometimes he hugs it, sometimes not»)
     for(let i=0;i<200&&h<60;i++){if(k.handT)k.handT=.05;simStep(1/60);if(G.ball.owner===k){h++;drawBody(k)}}const c=j=>(BSK[3*BP.spine+j]*.35+BSK[3*BP.neck+j]*.65)*20;far.push(h<60||!k.hb?null:hyp(k.hb.x-c(0),k.hb.y-c(1),k.hb.z+BD-c(2))/20)}G.noRush=false;
    r.push('ο τερματοφύλακας με την μπάλα στο στήθος: '+far.map(d=>d==null?'δεν την κράτησε':(d*100).toFixed(0)+' cm').join(', '));F(far.filter(d=>d!=null).length>2&&far.every(d=>d==null||d<.45),'ο τερματοφύλακας δεν αγκαλιάζει την μπάλα: '+far)}
+  {const go=(tf,k)=>{labV2(seed+k);const t=G.teams[0],g=G.teams[1].players[0],X=goalX(t),u=k%2?1:-1,y=CY+u*20;Object.assign(g,{x:X-t.dir*24,y:y+u*12,vx:0,vy:0,stun:0,dived:true});startDive(g,g.x,g.y-u*50,.36,6);g.noBall=0;   // he went the wrong way, the ball passes behind his legs: about 1 in 10 off his toe for a corner (the user, 2026-12-27)
+    Object.assign(G.ball,{owner:null,x:X-t.dir*252,y,z:2,vx:t.dir*571,vy:0,vz:GR*.21,kind:'shot',lastTeam:t,net:0,chip:false,late:0,kickT:.2,tf});const e0=G.ev.length;let on=null;for(let i=0;i<120&&!G.restart&&G.phase==='play';i++){simStep(1/60);on=G.ball.tf??on}return [G.ev.slice(e0).some(e=>e.trail)&&!!G.restart&&G.restart.kind==='corner',on]};
+   const sv=[0,1,2,3].filter(k=>go(true,k)[0]).length;let n=0;for(let k=0;k<120;k++)n+=go(undefined,k)[1]?1:0;r.push('λάθος πλευρά: το πόδι που έμεινε πίσω, κόρνερ '+sv+'/4, στην τύχη '+n+'/120');F(sv===4&&n>3&&n<25,'το πόδι που μένει πίσω στη βουτιά: '+sv+'/4, '+n+'/120')}
   for(const left of [3,0]){nw({auto:true});const t=G.teams[0],v=t.players[8],m=v.m;t.human=null;t.subsLeft=left;Object.assign(v,{x:CX-300,y:CY});G.injP=v;startRestart('freekick',t,v.x,v.y);let k=0,seen=false;for(;k<900&&(k<3||G.med);k++){simStep(1/60);seen=seen||!!G.scene&&G.scene.kind==='inj'}
    const n=t.players.filter(q=>!q.off).length,on=t.players.some(q=>!q.off&&q.m===m);r.push('τραυματισμός με '+left+' αλλαγές: σκηνή '+(seen?'ναι':'ΟΧΙ')+' '+(k/60).toFixed(1)+' s, μένουν '+n);F(seen&&!on&&n===(left?NP:NP-1)&&k<620&&G.all.every(q=>!q.gone&&!q.cel)&&!!G.restart,'τραυματισμός ('+left+' αλλαγές): σκηνή '+seen+', '+n+' παίκτες, μέσα ακόμα '+on);
    for(let i=0;i<900&&G.restart;i++)simStep(1/60);F(!G.restart,'μετά τον τραυματισμό δεν συνεχίζεται το παιχνίδι')}
