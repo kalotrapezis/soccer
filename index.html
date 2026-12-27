@@ -3752,6 +3752,8 @@ function carrier(p,t,dt){
     // a lane opens forward: the ball into a mate at least 6 m further up who is free (the attacking stances look for it more)
     if(A.style===4&&(p.x-ownX(t))*t.dir<PL*.55&&rnd()<.14){const m=t.players.filter(m=>m!==p&&m.zone==='ΕΠ'&&!(m.stun>0)&&!m.off).sort((a,c)=>(c.x-a.x)*t.dir)[0];   // Μακριές μπαλιές: early and long to the forward
       if(m&&(m.x-p.x)*t.dir>250){request(p,'cross',.6,m.x-p.x,m.y-p.y,0);return}}
+    if(lv&&t.pks&&!calm&&rnd()<.15+.55*org(t)){const m=t.pks.filter(m=>m!==p&&!(m.stun>0)&&!m.off&&(m.x-p.x)*t.dir>40&&dist(m,p)>90&&dist(m,p)<520&&!laneCut(p,m)&&!o.players.some(e=>!e.gk&&!e.off&&dist(e,m)<75)).sort((a,c)=>(c.x-a.x)*t.dir)[0];   // a midfielder stands free between their lines: the ball goes through to him
+      if(m){ev('between',t);request(p,'pass',.45,m.x+m.vx*.3-p.x,m.y+m.vy*.3-p.y,0);return}}
     {const m=lv&&quickMan(p,t);if(m){request(p,'pass',.45,m.x-p.x,m.y-p.y,0,G.t-p.rcT<.25);return}}
     const bias=m=>(A.area===0?1:A.area===1?-1:0)*Math.abs(m.y-CY)*.45;   // through the wings or the centre
     if(rnd()<FWD[0]*(my===CUTTER?.6:1)*(lv?1:.45)*ST.tempo[t.stance]*(A.style===0?1.8:cn?3:A.style===4?.6:1.3)){const ol=G.offside&&rulesOn()?offLine(t):PL;let fm=null,fs=-1e9;
@@ -4222,6 +4224,7 @@ function planShape(t,free){
     if((t.tac.area===0||t.tac.style===2)&&Math.abs(c.y-CY)>230&&prog(c)>PL*.6){const sd=Math.sign(c.y-CY),tx=goalX(t);
       byFwd.filter(p=>p!==near).slice(0,3).forEach((p,i)=>{const [dx,dy]=[[100,sd*50],[110,-sd*75],[215,0]][i];jobs.set(p,{x:tx-t.dir*dx,y:CY+dy,spr:true})});
       const fb=free.find(p=>p.zone==='ΑΜ'&&Math.sign(p.hy)===sd&&Math.abs(p.hy)>=.5);if(fb&&fb!==near)jobs.set(fb,{x:clamp(c.x+t.dir*110,L+40,R-40),y:CY+sd*((B-PT)/2-45),spr:true})}
+    if(open)buildUp(t,jobs,c,free);
     if(stn(t)<2){let dp=PL;for(const q of o.players)if(!q.gk&&!(q.stun>0))dp=Math.min(dp,(q.x-gx)*t.dir);   // rest defence: the back men stay goal-side of their deepest forward
       for(const p of free)if(p.zone==='ΑΜ'){const j=jobs.get(p);if(j&&!j.run&&(j.x-gx)*t.dir>Math.max(.1*PL,dp-.13*PL))j.x=gx+t.dir*Math.max(.1*PL,dp-.13*PL)}}
     // Επιθετική αντίληψη: away from his marker into space, and on the last man's shoulder (a weak one, under 75, drifts offside now and then)
@@ -4261,11 +4264,28 @@ function giveGo(p,m){
   if(p.gk||!G.level||G.phase!=='play'||m.gk||p.energy<.45||p.zone==='ΑΜ'&&s<2||behind<(p.zone==='ΑΜ'?2:3)&&p.zone!=='ΕΠ'||(goalX(t)-p.x)*d<PBD||dist(p,m)>420)return;
   if(rnd()>=clamp((raw(p,'mov')-45)/60,.05,.7)*[.3,.6,1,1.2,1.4][s])return;
   let bs=1e9;for(const dy of [0,90,-90,180,-180]){const q={x:Math.max(p.x*d,m.x*d-60)*d+d*230,y:clamp(p.y+dy,PT+40,B-40)};let n=1e9;   // the emptiest of five places ahead, not across the man he gave it to
-    for(const r of o.players)if(!r.off&&!r.gk)n=Math.min(n,dist(r,q),segDist(r,p,q)*2);const k=clamp((130-n)/130,0,1)+Math.abs(dy)/500+(segDist(m,p,q)<60?.5:0);if(k<bs){bs=k;p.ggX=q.x;p.ggY=q.y}}
+    for(const r of o.players)if(!r.off&&!r.gk)n=Math.min(n,dist(r,q),segDist(r,p,q)*2);const k=clamp((130-n)/130,0,1)+Math.abs(dy)/500+(segDist(m,p,q)<60?.5:0)-(p.zone==='ΑΜ'&&dy*(CY-p.y)>0&&(p.y-m.y)*(CY-p.y)>0?.4:0);if(k<bs){bs=k;p.ggX=q.x;p.ggY=q.y}}
   p.ggT=G.t+2.4;ev('give-go',t,{no:p.m.no})}
 // the mates (the user, 2026-12-24: «άνοιξου»). openUp: about twice a second (the sharper his Επιθετική αντίληψη, the sooner) each looks round his place for a spot with an open lane from the ball and no marker, so he shows himself and keeps moving
+// how well a team plays together (PLAN «The midfield makes the game»): its midfielders' Επιθετική αντίληψη, Αμυντική αντίληψη and Χαμηλή πάσα, 0–1: about .2 for the weakest teams, 1 for the strongest
+const org=t=>{if(!(G.t<t.orT)){t.orT=G.t+5;const m=t.players.filter(p=>p.zone==='ΜΕ'&&!p.off),n=m.length||1;t.orK=clamp((m.reduce((a,p)=>a+.4*raw(p,'mov')+.2*raw(p,'rd')+.4*raw(p,'lps'),0)/n-60)/22,.1,1)}return t.orK};
+// building up: the back line opens, the midfielders step into the space between their lines, each into the emptiest place there (one takes a marker with him, the next goes into the space he left); the full-back of the far side comes inside and his winger waits alone on the line
+function buildUp(t,jobs,c,free){
+  const d=t.dir,gx=ownX(t),pr=q=>(q.x-gx)*d,k=org(t),b=G.ball,s=Math.sign(b.y-CY)||1,pc=pr(c),foes=opp(t).players.filter(e=>!e.gk&&!e.off&&!(e.stun>.5));t.pks=null;
+  if(pc>PL*.66||ctr(t)||!stn(t)||foes.length<6)return;
+  const ln=z=>{const f=foes.filter(e=>e.zone===z);return f.length?f.reduce((a,e)=>a+pr(e),0)/f.length:null},F=ln('ΕΠ')??PL*.35,D=ln('ΑΜ')??PL*.8,M=ln('ΜΕ')??(F+D)/2,back=free.filter(p=>p.zone==='ΑΜ'),mix=(p,x,y,o)=>{const j=jobs.get(p),w=.4+.6*k;jobs.set(p,Object.assign({},j,{x:x==null?j.x:j.x+(gx+d*x-j.x)*w,y:clamp(j.y+(y-j.y)*w,PT+30,B-30)},o))};
+  if(pc<PL*.5)for(const p of back)if(Math.abs(p.hy)<.5&&Math.abs(p.hy)>.05)mix(p,null,CY+Math.sign(p.hy)*[130,150,190,230,240][stn(t)]+(b.y-CY)*.2);   // the centre-backs split
+  const wg=free.find(p=>p.zone!=='ΑΜ'&&Math.abs(p.hy)>=.5&&Math.sign(p.hy)===-s),fb=back.find(p=>Math.abs(p.hy)>=.5&&Math.sign(p.hy)===-s);
+  if(wg&&fb&&pc>PL*.28&&Math.abs(b.y-CY)>90){const h=pr(jobs.get(fb)),u=[0,0,.4,1,1][stn(t)];mix(wg,null,CY-s*410);   // u: how far up he comes, by the stance (the user: «when we defend he need not go up»)
+    mix(fb,h+Math.max(0,Math.min(pc-40,M-20)-h)*u,CY-s*[260,230,170,120,110][stn(t)],{spr:u===1&&k>.4&&dist(fb,jobs.get(fb))>220,pk:u>0});if(u&&pc>PL*.35)(t.pks=[]).push(fb)}   // the team is a balance (the user): the ball on the right, the left back comes to the middle and up, a free man for the pass instead of one drinking coffee in the corner
+  const me=free.filter(p=>p.zone==='ΜΕ'&&Math.abs(p.hy)<.6&&!(p.ggT>G.t)).sort((a,q)=>a.hx-q.hx-(mst(a)===CUTTER?.1:0)+(mst(q)===CUTTER?.1:0)),got=[];
+  me.forEach((p,i)=>{const deep=pc<F+40&&(i===0||i>1&&i<me.length-1),lo=deep?F:M,hi=deep?M:D;if(i===0&&!deep||hi-lo<70)return;   // deep: between their forwards and their midfield, for the defender with the ball; else between their midfield and their defence
+    if(!(p.pkT>G.t)||p.pkD!==deep){p.pkT=G.t+.35+1.1*(1-k);let bs=1e9;const old=p.pkD===deep?p.pkY:null;p.pkD=deep;
+      for(const f of [.35,.55,.75])for(const n of [0,45,-45,95,-95,160,-160,240,-240]){const q={x:gx+d*(lo+(hi-lo)*f),y:clamp(p.y+n,CY-330,CY+330)},m=dist(q,c);let e=dist(p,q)/280+Math.abs(m-270)/450+(m<130?1:0)+Math.abs(q.y-b.y)/1400+(got.some(g=>dist(g,q)<190)?1.5:0)-(old!=null&&Math.abs(old-q.y)<40?.2:0);if(e>=bs)continue;
+        let nd=1e9;for(const z of foes)nd=Math.min(nd,hyp(z.x+z.vx*.4-q.x,z.y+z.vy*.4-q.y));e+=clamp((130-nd)/60,0,1.6);if(e<bs&&laneCut(c,q))e+=1.5;if(e<bs){bs=e;p.pkX=f;p.pkY=q.y}}}
+    const x=lo+(hi-lo)*p.pkX;got.push({x:gx+d*x,y:p.pkY});mix(p,x,p.pkY,{pk:true,run:false,spr:hyp(gx+d*x-p.x,p.pkY-p.y)>[170,120][+(k>.5)]});(t.pks=t.pks||[]).push(p)})}
 function openUp(p,j,c,t,o){
-  if(j.run||dist(j,c)>800)return;
+  if(j.pk||j.run||dist(j,c)>800)return;
   if(!(Math.abs((p.opT??-9)-G.t)<.8)||G.t>=p.opT){p.opT=G.t+clamp(1.1-raw(p,'mov')/125,.35,.7);const ol=G.offside&&rulesOn()?offLine(t):PL;let bs=1e9;
     for(const dx of [0,-110,90,-220])for(const dy of [0,80,-80,160,-160,240,-240]){const q={x:j.x+dx*t.dir,y:clamp(j.y+dy,PT+30,B-30)};let n=1e9,s=hyp(dx,dy)/900+((q.x-c.x)*t.dir<60&&(j.x-c.x)*t.dir>60?.3:0)+(dist(q,c)<190?1:0)+((q.x-ownX(t))*t.dir>ol-8?1:0)+(p.op&&p.op[0]===dx&&p.op[1]===dy?-.15:0);if(s>=bs)continue;   // already worse than the best: the two dear looks are saved
       for(const r of o.players)if(!r.off&&!r.gk)n=Math.min(n,dist(r,q));s+=clamp((90-n)/60,0,1);if(s<bs&&laneCut(c,q))s++;if(s<bs){bs=s;p.op=[dx,dy]}}}
@@ -4295,7 +4315,7 @@ function formation(p,t,j){
   const l=p.lj,k=Math.min(1,(G.dt||1/60)/(lagOf(p,ourBall(t)?'mov':'rd')*(ourBall(t)?(j.run?.6:.15):j.fix?.6:j.man?.5:.25)));
   if(!l||G.t-l.t>.1||!ourBall(t)&&p.zone!=='ΑΜ'&&(p.x-j.x)*t.dir>150)p.lj={x:j.x,y:j.y,t:G.t};else{l.x+=(j.x-l.x)*k;l.y+=(j.y-l.y)*k;l.t=G.t}   // a midfielder or forward far upfield of his place without the ball heads straight back
   if(j.post&&dist(p,j)<80){p.jock=.1;p.jockA=Math.atan2((b.y-p.y)/(dist(p,b)||1),(b.x-p.x)/(dist(p,b)||1)+t.dir)}   // there, half open: between the ball and the men in front of him
-  const dj=dist(p,p.lj),calm=!j.spr&&dist(p,b)>200;   // far from the ball and nearly there: he walks or jogs, he does not run everywhere
+  const dj=dist(p,p.lj),calm=!j.spr&&!j.pk&&dist(p,b)>200;   // far from the ball and nearly there: he walks or jogs, he does not run everywhere
   go(p,p.lj.x,p.lj.y,j.spr&&p.energy>.35,calm?Math.min(sp(p),Math.max(26,dj*1.2)):null);
 }
 
