@@ -4132,3 +4132,10 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 | Cross | 27 | 10 | 4 | 11 | 2 |
 
 Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, of which 32 kept the ball.
+
+**5. An idea, «maybe»: a slower match as a setting** (the user, same evening). «I feel I am the bottleneck: the delay is me pressing the button, that is why passes do not get through, the computer is faster. Some do, fine. Person against person it will be more normal. I do not want it changed, we will see. Maybe a setting that makes it a little slower. Faster, no. In the match settings.»
+- **Nothing changes in passes or in the computer.** Normal stays the default. First see how it feels person against person.
+- **He is right about the delay.** The computer asks itself what to do every 0.2 s, and on Μέτριο and Δύσκολο some of its midfielders have chosen the next pass before the ball reaches them (`onePlan`). A person sees, decides, and then holds the key: in the four matches the hold alone was 0.17 s in the middle, 0.28 s in the longest tenth (203 passes, throughs and crosses). How many passes fail because of the delay is not measured.
+- **If built:** one row at the END of `OPTS`: «Ταχύτητα αγώνα»: Κανονική / Λίγο πιο αργή (about 90 %) / Πιο αργή (about 80 %); nothing faster. It slows the whole match alike (players, ball, computer, clock), so the balance and the measures stay and the person gets more real time. The place: the live loop, `simStep` gets `el × speed`; the simulation itself is untouched, so the tests do not change.
+- **To decide then:** the power bar slows down too (a hold of 0.17 s would give less power): it must keep real time, or his learned presses change. A match lasts longer by the same share. The commentary and the menus keep their normal speed.
+- **Check:** the same press gives the same power at every speed; by eye, that slow does not look like slow motion.
