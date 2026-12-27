@@ -4139,3 +4139,23 @@ Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, o
 - **If built:** one row at the END of `OPTS`: «Ταχύτητα αγώνα»: Κανονική / Λίγο πιο αργή (about 90 %) / Πιο αργή (about 80 %); nothing faster. It slows the whole match alike (players, ball, computer, clock), so the balance and the measures stay and the person gets more real time. The place: the live loop, `simStep` gets `el × speed`; the simulation itself is untouched, so the tests do not change.
 - **To decide then:** the power bar slows down too (a hold of 0.17 s would give less power): it must keep real time, or his learned presses change. A match lasts longer by the same share. The commentary and the menus keep their normal speed.
 - **Check:** the same press gives the same power at every speed; by eye, that slow does not look like slow motion.
+
+**6. Penalties: the taker sets the ball, in a close-up, at every penalty** (the user, 2026-12-27, 22:52, with a clip of the goal at 81′ and its log). «We must fix the penalties too: every penalty with a close-up, where he has to set the ball.» First written on 2026-12-19 («A penalty scene», above); never built.
+- **Seen in the clip:**
+  - Foul at the edge of the box. In the very next frames the ball is on the spot, the taker (No 11, ~15 m away a moment before) stands behind it, and the three defenders stand out at the arc, while the fouled man is still falling. The kick comes about 3 s after the foul.
+  - When he chooses the side, the taker jumps to another place beside the ball (3.5 → 3.6 s): he turns round the ball with the aim. Against a person this also gives the side away.
+  - **He does not run and does not touch the ball.** It leaves the spot while he stands ~1.9 m from it; his leg swings after the ball has gone (seen from both angles).
+- **Causes:**
+  - `startRestart` gives the walk (`su`) to every set piece `&&kind!=='penalty'`, and `setStep`'s list of close-ups has no 'penalty' either: he is placed at 13 px from the ball at once.
+  - The opponents are moved out by the distance rule in one step, not walked.
+  - `setKick` waits for a run-up (`r.go`, .55 s) at a goal kick, a throw-in and a curled free kick; a penalty is struck in the same frame as the release, with the taker still at his waiting place (30, 22 px back and to the side).
+  - The shoot-out has its own code (`penSetup`, `penKick`): the same jump, the same kick without a run.
+- **Wanted, at every penalty (match and shoot-out, ours and theirs):**
+  1. Whistle, the referee points at the spot; everybody **walks or runs** out of the box; the keeper goes to his line.
+  2. **Close-up:** the taker comes with the ball in his hands, bends, sets it on the spot, looks up at the goal, and takes his steps back. About 4–5 s; any key skips it, as in the other scenes, and that press does not shoot. «Κοντινά πλάνα: Όχι»: he still walks and sets it, seen from the normal camera.
+  3. The view from behind the taker, as now: side and power. He stays where he is whatever side is chosen.
+  4. After the release he **runs up** (~.5–.6 s) and the ball leaves when his foot reaches it. The keeper dives at the strike, not at the release.
+- **How:** use what is there: `setUp` (walk, bend, stand up, step back, the close camera `cfocus`), `su.held` (the ball in his hands to the spot) and `r.go`. The shoot-out through the same steps.
+- **Unchanged:** choosing side and power, the bar, the chances of a goal (measure 100 before and after for each level: the same share).
+- **Check by eye, 25 frames a second:** no man and no ball jumps between two frames; the foot is at the ball when it leaves. In a test: the greatest step of any man in one frame from the foul to the kick; the distance foot to ball at the strike.
+- **The log** writes a penalty as a plain «σουτ»: it should say «εκτέλεση Πέναλτι».
