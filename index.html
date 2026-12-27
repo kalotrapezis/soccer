@@ -7140,7 +7140,7 @@ function runTest(){OPT.lang=LANG=0;   // the suite reads Greek, whatever the lan
   feel(seed).forEach(l=>out.push('    '+l));
   }
   const cost=[];   // seconds per test function (the costly ones are reported)
-  for(const f of [testV2,testComp,testLeagues,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testC,testGfx,testCam,testShots,testRun,testScenes,testInjury,testLast].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
+  for(const f of [testV2,testComp,testLeagues,testV3,testV3b,testV4a,testV4b,testV4c,testV5a,testV5b,testV5c,testV5d,testV5e,testV5f,testV5g,testV5h,testTac,testPages,testV6,testEnv,testPen,testC,testGfx,testCam,testShots,testRun,testScenes,testInjury,testLast,testShape].filter(f=>!ONLY||ONLY.split(',').includes(f.name))){const t0=performance.now();f(seed,out,fails);cost.push(f.name+' '+((performance.now()-t0)/1000).toFixed(0)+' s')}
   out.push('Χρόνος ανά ενότητα: '+cost.join(', '));
   pre.textContent=(fails.length?'FAIL\n'+fails.map(f=>'ΑΠΟΤΥΧΙΑ: '+f).join('\n'):'PASS')+'\n'+out.join('\n');
 }
@@ -7179,6 +7179,19 @@ function testScenes(seed,out,fails){
   F(ADS.every(a=>a.length>9&&a.every(x=>x.length<37))&&ADS[0].length===ADS[1].length,'οι διαφημίσεις δεν χωράνε στην πινακίδα');mode='menu';r.forEach(l=>out.push('    '+l))}
 // injuries: light and serious, the coach's card by real key presses, the restart that waits, the men on the pitch, the time that is added
 // the last moment: with a key he goes down only for a ball he cannot have on his feet, and more balls stay in; without one never; the ball chooses the movement; the computer covers its empty goal
+function testShape(seed,out,fails){
+  const F=(c,m)=>{if(!c)fails.push(m)},r=[];out.push('38. Η ομάδα με την μπάλα: ισοζύγιο, ανάμεσα στις γραμμές, πίεση στον μόνο');
+  // the ball with our left centre-back near one touchline: where the full-back and the winger of the other side are sent, by the stance
+  const at=st=>{game.start({level:1,mins:3,seed,auto:true});const t=G.teams[0],o=G.teams[1];t.human=null;for(let i=0;i<120;i++)simStep(1/60);G.phase='play';G.kickPending=null;t.stance=st;for(const q of [...t.players,...o.players]){const j=spot(q,q.team);if(!q.gk)Object.assign(q,{x:j.x,y:j.y,vx:0,vy:0})}
+    const c=t.players.find(p=>p.zone==='ΜΕ'&&p.hy<0)||t.players[6];Object.assign(c,{x:CX-t.dir*60,y:PT+120});G.ball.owner=c;G.ball.lastTeam=t;Object.assign(G.ball,{x:c.x,y:c.y,vx:0,vy:0,z:0});const free=t.players.filter(p=>!p.gk&&p!==c);planShape(t,free);const J=planShape(t,free),fb=free.find(p=>p.zone==='ΑΜ'&&p.hy>=.5),wg=free.find(p=>p.zone!=='ΑΜ'&&p.hy>=.5);
+    return {fy:J.get(fb).y-CY,fx:(J.get(fb).x-ownX(t))*t.dir/20,wy:wg?J.get(wg).y-CY:999,pk:(t.pks||[]).length}},a=at(1),b=at(3);
+  r.push('μπάλα στην άλλη πλευρά, το μπακ: αμυντικά '+(a.fy/20).toFixed(0)+' μ από το κέντρο, '+a.fx.toFixed(0)+' μ μπροστά · επιθετικά '+(b.fy/20).toFixed(0)+' και '+b.fx.toFixed(0)+' · εξτρέμ '+(b.wy/20).toFixed(0)+' μ · ελεύθεροι για πάσα '+b.pk);
+  F(b.fy<a.fy-20&&b.fx>a.fx+3,'το μπακ της άλλης πλευράς δεν μπαίνει στο κέντρο και δεν ανεβαίνει με τη στάση');F(b.wy>b.fy+100,'ο εξτρέμ δεν μένει ανοιχτός');F(b.pk>0,'κανένας κεντρικός ανάμεσα στις γραμμές');
+  // a man at the passer: his pass goes wrong more often, a person's as before
+  {const n=(near,hum)=>{let k=0;for(let i=0;i<200;i++){if(!i){game.start({level:1,mins:3,seed,auto:true});G.phase='play';G.kickPending=null}const t=G.teams[0],o=G.teams[1];t.human=hum?0:null;const p=t.players[6],m=t.players[7];G.all.forEach(q=>Object.assign(q,{x:L+100,y:B-60,vx:0,vy:0,stun:0}));Object.assign(p,{x:CX,y:CY,face:0,fx:1,fy:0});Object.assign(m,{x:CX+240,y:CY});if(near)Object.assign(o.players[5],{x:CX+25,y:CY+20});
+      G.ball.owner=p;Object.assign(G.ball,{x:CX+10,y:CY,z:0});const e0=G.ev.length;doKick(p,{kind:'pass',c:.45,dx:1,dy:0,hy:0,t:0,first:false});if(G.ev.slice(e0).some(e=>e.type==='hurried'))k++}return k},x=n(true),y=n(false),z=n(true,true);
+   r.push('άτσαλη πάσα: με πίεση '+x+'/200, χωρίς '+y+', του παίκτη '+z);F(x>30&&y===0&&z===0,'η πίεση δεν χαλάει την πάσα του υπολογιστή ή χαλάει του παίκτη')}
+  out.push('    '+r.join(' · '))}
 function testLast(seed,out,fails){
   const F=(c,msg)=>{if(!c)fails.push(msg)},N=40;out.push('37. Η τελευταία στιγμή: πέφτει για να μη βγει η μπάλα ή να μην μπει');
   const go1=(i,key,o)=>{const p=labV2(OS(seed,37,i),{level:2}),t=o.cpu?G.teams[1]:p.team,q=o.cpu?t.players[4]:p,b=G.ball,D=t.dir,gx=ownX(t);p.stun=o.cpu?1e9:0;q.stun=0;striker(q,PRO(75));t.sel=q;G.autoSwitch=false;if(o.cpu)t.players[0].stun=1e9;
@@ -8731,7 +8744,7 @@ function testRun(seed,out,fails){
      setFace(p,d>0?Math.PI:0);pinA(p,{ctl:v,mov:v,lps:v});Object.assign(G.ball,{owner:null,x:m.x+d*14,y:CY,z:0});kick(m,d,0,450,0,'pass');t.passTo=p;t.passT=2;p.lkT=saw?G.t:-9;p.lkN=1e9;
      let k=0;for(;k<120&&G.ball.owner!==p;k++)simStep(1/60);const e0=G.ev.length,t0=G.t;for(k=0;k<90&&G.ball.owner===p;k++)simStep(1/60);return {ft:G.ev.slice(e0).some(e=>e.type==='first-time')&&G.t-t0<.12,w:G.t-t0}},
     sum=(v,near,saw)=>{let ft=0,w=0;for(let i=0;i<20;i++){const x=one(i,v,near,saw);ft+=x.ft;w+=x.w}return {ft,w:w/20}},g=sum(.95,1,1),u=sum(.95,1,0),k=sum(.62,1,1),fr=sum(.95,0,1);
-   game.start({level:1,mins:3,seed:seed*100+70});G.teams[0].human=null;let lk=0,bad=0;for(let i=0;i<1800;i++){simStep(1/60);for(const p of G.all)if(p.lkT===G.t){lk++;if(p.gk||G.ball.owner===p||p.jock>0)bad++}}
+   game.start({level:1,mins:3,seed:seed*100+70});G.teams[0].human=null;let lk=0,bad=0;for(let i=0;i<1800;i++){const no=new Set(G.all.filter(p=>p.gk||G.ball.owner===p||p.jock>0));simStep(1/60);for(const p of G.all)if(p.lkT===G.t){lk++;if(no.has(p))bad++}}
    r.push('ο μέσος με αντίπαλο κοντά, με τη μία: ο καλός '+g.ft+'/20, ο αδύνατος '+k.ft+'/20, ελεύθερος '+fr.ft+'/20, χωρίς να έχει κοιτάξει '+u.ft+'/20 (την κρατά '+u.w.toFixed(2)+' s αντί '+g.w.toFixed(2)+') · κοιτούν γύρω '+(lk/10).toFixed(0)+' φορές το λεπτό ο καθένας');
    F(g.ft>=12&&g.ft>k.ft+3&&fr.ft<=2,'ο μέσος του υπολογιστή δεν παίζει με τη μία όταν τον κλείνουν');F(u.ft===0&&u.w>g.w+.1,'όποιος δεν έχει κοιτάξει γύρω παίζει το ίδιο γρήγορα');F(lk/10>=12&&lk/10<=60&&!bad,'το κεφάλι: '+(lk/10).toFixed(0)+' ματιές το λεπτό, λάθος '+bad)}
   out.push('    '+r.join(' · '));
