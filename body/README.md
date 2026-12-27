@@ -262,6 +262,7 @@ The look comes from `t.color`, `t.shorts`, `GK_SHIRT`, `SKIN`, `HAIR` and `p.m.n
 | `chest` | `chest` |
 | `toe`, `leg` | `tackle` |
 | `lunge > 0` (the slide) | `slide` (`poseT` → `t`) |
+| `ls` (the last moment, `lastTry`) | `slide`, `slidein` (soft, along the touchline) or `hook` (a bouncing ball), the clip's time set by the engine: the ball at .4 / .42 / .3; `dhead` for a high one |
 | `pullT`, `leanT` (push), close duels | `shoulder` |
 | `stumT`, `fallT`, `stun` lying, `ground` | `fall` (the first 0.5 s is the stumble; jump to `t = .75` when he is already down) |
 | keeper `diving`, `gkdive`, `fingertip`, `tip` | `gk-dive` (sideways along the dive, the chest to the field; `fingertip` and `tip` with one hand) |
