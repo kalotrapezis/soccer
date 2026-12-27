@@ -926,6 +926,29 @@ const ACTIONS = {
     { t: 1.4, r: [2.05, .25, .52, 40, 10, 0], sp: [10, 0, 0], nk: [-15, 0, 0], aL: [20, 30, 0, 40], aR: [20, 30, 0, 40], lL: [-10, 5, 0, 100, -40, 0], fR: [2.5, .05, 0, 0, 0] },
     { t: 1.8, r: [2.3, .15, .86, 20, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], fL: [2.15, .25, 0, 5, 30] },
     { t: 2.2, r: [2.4, .15, .96, 4, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [2.42, .26, 0, 7, 0], fR: [2.5, .05, 0, -7, 0] }] },
+  // the last moment, a rolling ball: running after it he sits down on the folded left leg and slides on, the right foot brushes it along the line (the ball at .42), he turns over on his hand and stands
+  slidein: { dur: 2.1, ball: t => [2.05 + .3 * (t - .42), -.16 + (t < .42 ? 0 : 1.6 * (t - .42)), .11], keys: [
+    { t: 0, r: [0, 0, .92, 10, 0, 0], sp: [6, 0, 0], ...RUNARMS, fL: [.3, .1, 0, 0, 0], fR: [-.45, -.12, .15, -5, 40] },
+    { t: .16, r: [.4, .04, .66, -4, 8, 0], sp: [14, 0, 0], nk: [6, 0, 0], aL: [-10, 45, 0, 35], aR: [30, 55, 0, 40], lL: [28, 10, 20, 95, -30, 0], fR: [.75, -.16, .2, -10, 10] },
+    { t: .42, r: [1.1, .08, .17, -16, 22, 0], sp: [26, 0, -10], nk: [14, 0, 0], aL: [-45, 45, 0, 10], aR: [40, 85, 0, 30], lL: [48, 12, 40, 135, -30, 0], fR: [2, -.16, .07, -14, -8] },
+    { t: .62, r: [1.5, .08, .17, -22, 26, 8], sp: [26, 0, 6], aL: [-50, 50, 0, 6], aR: [60, 70, 0, 30], fR: [2.42, .12, .16, 10, -12] },
+    { t: .95, r: [1.7, .08, .17, -20, 40, 25], sp: [18, -6, 16], nk: [6, 0, -16], aL: [-20, 70, 0, 6], aR: [55, 20, 0, 40], lL: [44, 12, 40, 135, -30, 0], lR: [58, 0, 0, 62, -10, 0] },
+    { t: 1.35, r: [1.75, .1, .5, 44, 14, 20], sp: [14, 0, 0], nk: [-20, 0, 0], aL: [74, 24, 0, 6], aR: [40, 24, 0, 30], lL: [40, 6, 0, 112, -40, 0], fR: [2.1, -.05, 0, 0, 0] },
+    { t: 1.7, r: [1.95, .05, .86, 20, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], aL: [20, 25, 0, 30], aR: [20, 25, 0, 30], fL: [1.8, .15, 0, 5, 30], fR: [2.1, -.05, 0, -4, 0] },
+    { t: 2.1, r: [2.05, .02, .96, 4, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [2.06, .14, 0, 7, 0], fR: [2.1, -.1, 0, -7, 0] }] },
+  // the hook on the goal line, a bouncing ball: a leap in the stride, the front leg goes up past the ball and the foot hooks it back (at .3); down on the back leg, on his side, on his belly (.6 s later), up
+  hook: { dur: 1.85, ball: t => t < .3 ? [.55 + 1.5 * t, -.12, .72] : [1 - 9 * (t - .3), -.12 + 2 * (t - .3), .72 + 2.6 * (t - .3)], keys: [
+    { t: 0, r: [0, 0, .92, 8, 0, 0], sp: [5, 0, 0], ...RUNARMS, fL: [.25, .1, 0, 5, 0], fR: [-.45, -.12, .2, -5, 40] },
+    { t: .15, r: [.3, 0, 1, 2, 0, -4], sp: [6, 0, 6], nk: [8, 0, 0], aL: [40, 75, 0, 30], aR: [-20, 80, 0, 35], fL: [.05, .1, .04, 5, 48], lR: [62, 2, 0, 88, -8, 0] },
+    { t: .3, r: [.7, 0, 1.1, -14, 0, -8], sp: [16, 0, 10], nk: [16, 0, 0], aL: [30, 118, 0, 24], aR: [-10, 108, 0, 28], lL: [-20, 8, 0, 48, -40, 0], fR: [1.5, -.12, .72, -5, -15] },
+    { t: .4, r: [.95, 0, .95, -12, 4, 0], sp: [18, 0, 0], aL: [20, 105, 0, 24], aR: [0, 100, 0, 28], lL: [16, 10, 0, 62, -10, 0], lR: [66, 2, 0, 92, 15, 0] },
+    { t: .54, r: [1.25, .05, .46, -14, 14, 8], sp: [24, 0, 0], nk: [8, 0, 0], aL: [-30, 75, 0, 20], aR: [30, 85, 0, 25], lL: [52, 12, 10, 124, 10, 0], lR: [62, 6, 0, 30, -10, 0] },
+    { t: .7, r: [1.6, .1, .18, 10, 62, 20], sp: [18, 0, 0], nk: [-10, 0, 0], aL: [70, 60, 0, 40], aR: [60, 50, 0, 50], lL: [36, 8, 0, 80, -20, 0], lR: [40, 12, 0, 50, -20, 0] },
+    { t: .92, r: [1.95, .1, .13, 86, 6, 10], sp: [-8, 0, 0], nk: [-38, 0, 0], aL: [125, 38, 0, 80], aR: [125, 38, 0, 80], lL: [0, 8, 0, 25, -40, 0], lR: [0, 8, 0, 12, -40, 0] },
+    { t: 1.05, r: [2, .1, .12, 88, 0, 5] },
+    { t: 1.3, r: [1.95, .05, .51, 88, 0, 0], sp: [0, 0, 0], nk: [-40, 0, 0], aL: [92, 12, 0, 5], aR: [92, 12, 0, 5], lL: [90, 5, 0, 90, -30, 0], lR: [90, 5, 0, 90, -30, 0] },
+    { t: 1.52, r: [2, 0, .55, 8, 0, 0], sp: [10, 0, 0], nk: [-5, 0, 0], aL: [30, 20, 0, 40], aR: [10, 20, 0, 30], lL: [0, 5, 0, 95, -45, 0], fR: [2.45, -.11, 0, -7, 0] },
+    { t: 1.85, r: [2.42, 0, .97, 3, 0, 0], sp: [3, 0, 0], nk: [0, 0, 0], aL: [5, 12, 0, 20], aR: [5, 12, 0, 20], fL: [2.45, .11, 0, 7, 0] }] },
   fall: { dur: 2.6, ground: [.7, 2.6], keys: [
     { t: 0, r: [0, 0, .9, 12, 0, 0], sp: [5, 0, 0], ...RUNARMS, fL: [.25, .09, 0, 5, 0], fR: [-.5, -.1, .2, -5, 40] },
     { t: .25, r: [.55, 0, .85, 35, 0, 0], sp: [20, 0, 0], nk: [-30, 0, 0], aL: [60, 40, 0, 30], aR: [60, 40, 0, 30], fL: [.25, .09, 0, 5, 50], fR: [.75, -.12, .1, -5, 0] },
@@ -1103,7 +1126,7 @@ function keySample(B, c, t, o, q) {
 const CLIPS = {};
 for (const n of ['idle']) CLIPS[n] = { kind: 'stand', c: STANDS[n] };
 for (const n of ['walk', 'jog', 'run', 'sprint', 'jockey', 'backpedal', 'turn', 'dribble', 'stagger', 'limp', 'limpHelp', 'helper', 'bear']) CLIPS[n] = { kind: 'gait', c: GAITS[n] };
-for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'trap', 'reach', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'ouch', 'stretched', 'stretchleg', 'getup', 'spray', 'hoist', 'slide', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
+for (const n of ['pass', 'shot', 'curl', 'trivela', 'knuckle', 'chip', 'lofted', 'cross', 'header', 'chest', 'tackle', 'bodyin', 'cut', 'pull', 'chop', 'croq', 'step', 'feint', 'snake', 'roul', 'sole', 'stamp', 'hop', 'thigh', 'trap', 'reach', 'kneel', 'dhead', 'overhead', 'hitface', 'hitbelly', 'hitchest', 'hitback', 'hitleg', 'hitthigh', 'brace', 'flinch', 'duck', 'wall', 'wallduck', 'knees', 'leap', 'sit', 'ouch', 'stretched', 'stretchleg', 'getup', 'spray', 'hoist', 'slide', 'slidein', 'hook', 'gk-k', 'gk-split']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
 CLIPS.shoulder = { kind: 'gait', c: GAITS.shoulder };
 CLIPS.fall = { kind: 'keys', c: ACTIONS.fall };
 for (const n of ['fallback', 'fallside', 'knee']) CLIPS[n] = { kind: 'keys', c: ACTIONS[n] };
