@@ -4042,6 +4042,7 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - Distance is almost the same (~11–12 km); what differs is the sprints, and pressing: at once, on the passing lane, again after the pass. The weak press late, in a straight line.
 - They do the simple things without a mistake, not more tricks.
 - **For the game:** the leagues should differ mostly in **time to decide, looking round, exactness of the pass and pressing**, less in speed. First measure what a weak and a strong league do today, both sides computer.
+- **Measured (2026-12-27, 12 matches each, both computers, `tools/trials/leagues.js`), the 12 strongest teams against the 12 weakest:** passes that arrive 80 % / 79 %, time on the ball .65 / .70 s, nearest opponent 5.2 / 5.1 m, sprinting 35 % / 26 % of the time. So today they differ **only in speed**, the opposite of what we want. To build on top of part 4 (`mid`): exactness and time to decide by ability, pressing by reading.
 
 **7. Two balls at a goal kick** (the user, 2026-12-27; a fault)
 **Built (2026-12-27):** the keeper (or the taker) goes for the ball that came back; the boy only when it is lost. 15 computer matches: 0 second balls, 0 stuck (`tools/trials/restart-ball.js`).
