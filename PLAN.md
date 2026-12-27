@@ -3943,11 +3943,13 @@ Measured (`tools/trials/offside.js`, whole matches), share of our possession bey
 - All 28 test sections on seed 1; failing only the known edges: pass directions 46/33/21, the nutmeg of the 64, the computer's shots on Easy, «everybody forward».
 
 
-### Sixteen videos: last-moment moves, the keeper's hug, midfielders, throw-ins, levels (the user, 2026-12-27; nothing built yet)
+### Sixteen videos: last-moment moves, the keeper's hug, midfielders, throw-ins, levels (the user, 2026-12-27; parts 1, 2, 5 and 7 built the same day)
 
 How they were watched: the saves, the throw-ins and some catches at 4–10 pictures a second, the midfield and tactics clips at 1–3, the long one (11 min) by its subtitles and one picture every ~5 s. «Today» was read in the code of 20261227b; the keeper was also drawn and looked at.
 
 **1. The keeper does not always hug the ball** («sometimes he does it, sometimes not»). Seven holds drawn, 10 pictures each:
+**Built (2026-12-27):** both forearms round the ball on the chest in every hold (standing, scoop, dive, smother). 250 staged shots: away from the chest in 177 of 177 holds before, 0 of 177 now (`tools/trials/holds.js`).
+
 
 | How he takes it | Today | Wanted (video) |
 |---|---|---|
@@ -3960,6 +3962,8 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - **Check by seeing:** the same seven rows and more, all ways of taking it: from .7 s on, the ball within a hand of the chest in every picture. The flag «his hands are on it» is not enough: it said yes in all the wrong ones.
 
 **2. Saves that are missing**
+**Built (2026-12-27):** the trailing foot only: the ball goes round the post for a corner, about 1 in 10 of the times it passes there (`trail`, `trailFoot`, `tools/trials/trail.js`). The ball on the line behind him: `secondSave` already covers it. Caught far out: he already runs back and tips the chip over (`chDec`, `tipOver`). **Left:** falling into the net after it.
+
 - **Falls the wrong way, saves with the trailing foot.** One against one, he goes down to his right ~.25 s before the shot, the ball goes left, he leaves the other leg stretched out and the toe turns it round the post: corner. The user: any other day it goes in 9 times out of 10. So about **1 in 10** of the balls that pass within a leg's length on the wrong side, a little more for quick reactions. Today a foot save exists only on his feet (`leg`), not in a dive to the other side.
 - **The ball that has passed under or beside him, on the line:** he turns and throws himself back along the line, one arm over it, and pins it at the post; or stops it with the foot sitting in the goal and then rolls over on to it with both hands (~1.5 s in all); or rolls with it, held between thighs and belly. Rare; only for a slow ball, and only while it is not wholly over.
 - **Caught far out:** runs back up to ~50 m and tips the lob with both hands just before the line, falls into the net.
@@ -4024,6 +4028,8 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - Not to touch: the length of the through ball.
 
 **5. Throw-ins** (the user, the same day)
+**Built (2026-12-27):** the ball leaves from the hands over the head (before, from the feet); standing throw and run-up; the long throw (28 m) for one strong man in 32 of the 88 teams, within 24 m of their goal line, with the men in the box as at a corner; everybody else up to 20 m; a middle press finds the free mate near the arrow. 100 for each level and press, ours: light 85/89/85 % (was 79/75/72), middle 59/38/37 % (was 46/31/27), longest 41/19/13 % (was 46/25/15; the opponents get it less too). Long throws of the computer: a shot in 7–13 of 25, corners 4–6 of 25 (`tools/trials/throwin.js`, `long-throw.js`, `throw-runup.js`). **Left:** the rare forward roll (c).
+
 - **Today:** 7, 11 or 15 m, the same for everybody; one movement. A direct goal already does not count: goal kick for the other team (into his own goal: corner).
 - **The three movements seen:** (a) standing, the back bent deep like a bow, a catapult; (b) a run of 4–6 steps from outside, the back foot drags, for the long one; (c) the forward roll with the ball, a rarity that failed in the clip. A slip in the run-up, thrown all the same, is a joke for once in a long while.
 - **The long throw:** a few men only (1 or 2 in a team, many teams none), by strength: into the goal mouth like a corner, ~30 m, in the air ~2 s. Everybody else to ~20 m. The big men go up into the box for it.
@@ -4038,6 +4044,8 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - **For the game:** the leagues should differ mostly in **time to decide, looking round, exactness of the pass and pressing**, less in speed. First measure what a weak and a strong league do today, both sides computer.
 
 **7. Two balls at a goal kick** (the user, 2026-12-27; a fault)
+**Built (2026-12-27):** the keeper (or the taker) goes for the ball that came back; the boy only when it is lost. 15 computer matches: 0 second balls, 0 stuck (`tools/trials/restart-ball.js`).
+
 - A ball that went out hits the boards and comes back on to the pitch by itself, and the boy still gives another. Read in the code: the old one is only a picture (`G.dead`, `deadStep`: off the boards at .3 of its pace) and goes away when it is over the boards or 40 m from the play; the boy comes at every goal kick (26 of 26 in the trial).
 - **Wanted:** it has come back inside, or lies near the line where he can get it → no boy, the keeper goes and picks **that** ball up. It is lost in the stand → the boy gives a new one. The same rule for throw-ins and corners. Never two on the pitch.
 - **Check:** in 100 goal kicks, throw-ins and corners never two balls inside the lines, and no wait longer than now.
