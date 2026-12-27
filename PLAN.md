@@ -4093,3 +4093,40 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 - The simulated person (live → new): child on Εύκολο 14-4-2 → 17-3-0 (20 matches); plain runner on Μέτριο 5–18 → 5–16 goals, shots 4.2 against 9.8 → 7.2 against 7.4 (12); on Δύσκολο 0–28 → 3–31 (20).
 - Trials on the pitch, 100 for each hold and level (passes, tricks, tackles, clashes, keeper): a person's own ones the same as before.
 - **Tests, seed 1:** all sections pass but V5g (the same two lines as live), V6 (nutmeg, as before) and V5f by a hair: median possession 4.4 s (at least 4.5), a gentle contact costs a step in 2 of 30 (at most 1). V5h needs more than 25 minutes, in the live version too, and gave no result.
+
+### After playing 20261227c: the keeper outside his area, the ball given back across the whole pitch (the user, 2026-12-27 evening; four matches at Μέτριο, two clips) — not built
+
+**1. The keeper cannot leave his area.** «Why can't he come out? Only, outside it he can't use his hands. I want him to clear it.»
+- **Cause:** a wall. At the end of `move` a keeper without the ball at his feet is held inside the penalty area (`if(p.gk&&!p.feet&&G.phase!=='pens') … clamp(… PBD)`). The through key does send him to a low ball up to 30 m out (`claimAt`, `X<600`) or at the carrier (`call`), but he stops at the line and stands there.
+- **Seen:** the clip at 81′: a long ball runs loose, their man collects it about 30 m out and carries it to the box; our keeper stays by his small box. By himself he only goes for a loose ball that will *stop* inside the area, and not for a carrier with one of ours within 3 m.
+- **Measured** (`tools/trials/keeper-out.js`, ball or attacker 18, 22, 26 m out, 12 each, Μέτριο): he left the area in 0 of 216, with the key or without. With the key he comes to 14–16 m and is stuck at the line. A loose ball 18 m out he takes with his hands with the ball just past the line (12 of 12): that is a handball.
+- **Wanted:**
+  - With the key he goes where he is needed, outside too. By himself as well, when he is sure to be first to a loose ball behind the defence (his Έξοδοι and Θέση decide how sure).
+  - Outside: no hands, ever. He **clears** it: a hard kick up the pitch or to the side, a header when it is high, a slide when the attacker is about to get there. A person holding a pass key and a free mate near: the pass.
+  - Late: he is beaten and the goal is empty; he brings the man down: foul, and red when it was a clear chance (`cardFor` knows it).
+  - Afterwards he runs back; the rule for hands goes by where the **ball** is.
+- **Places:** the clamp in `move`; `claimAt` (its 30 m); the «rushing out» lines of `keeper`; `keeperPlay`, `gkHands`, `smothered`, `goDown` (hands only inside); `keeperBody`; the poses (a keeper who kicks and heads like any man).
+- **Check:** `keeper-out.js` again, 100 for each distance and level: outside, he gets there first in most of the loose balls he goes for, 0 with the hands; goals against not up; and by eye at 12+ frames a second.
+
+**2. The computer in our box gives the ball back to its own defence, right across the pitch, and it goes for a corner.** «You are in the box, they press you, you want to give it back, and you give it to your defence.» Rare for him: 3–4 times since we began. Low priority.
+- **Seen:** the clip at 81′, 14.5 s: their No 17, pressed by our man at the edge of our box, turns and hits it high; it flies over the halfway line and rolls out by their own corner flag.
+- **Likely cause** (found in the code and in matches; the clip itself cannot show which line of code it was): on the wing with no mate in the box, `carrier` asks for a cross to the middle (`pass(…, true)`), and `pickMate` for a high ball gives **more** marks the farther a man is (`+d/1400`), with no limit on going back. With nobody in front, the centre-back 45–60 m behind wins.
+- And a high ball has no top speed (a ground pass stops at 38 m/s): in matches these left at 30–64 m/s. The same in our own log: a keeper's cross at 62.5 m/s that went 98.7 m (1936, 42′).
+- **Measured** (`tools/trials/cross-back.js`, 12 computer matches, all levels): 59 high balls from inside 28 m, **18 to a man more than 20 m back**; 12 of them faster than 38 m/s. Ended: ours 8, opponent 5, throw-in 4, corner 1.
+- **Wanted:** pressed in the box with no pass on, he gives it to a man **near** him, on the ground, 5–20 m back (the edge of the box); nobody there: he shields it, tries the trick, shoots or wins a corner. Never a high ball more than ~20 m back from their last third. A switch across the pitch stays.
+- **Also:** a top speed for the high ball, by the man's Δύναμη.
+- **Our own passes stay as they are** (the user wants to watch them first).
+
+**3. Seen in the other clip (53′):** our keeper goes out to a man alone, there is a contact, foul for us. While the whistle blows the ball comes down on him: he stands with both arms straight up, it drops past his hands to his feet, and he keeps the pose. Small: arms down, or he catches it.
+
+**4. The log does not write the keeper's key.** Whether he pressed it, and what the keeper did, cannot be read afterwards. Add a line: «έξοδος τερματοφύλακα», how far, who got the ball.
+
+**The four matches** (all lines of the person; for the comparison next time, nothing to change):
+
+| | Total | Ours | Ours, lost within 2 s | Opponent | Other |
+|---|---|---|---|---|---|
+| Pass | 106 | 62 | 20 | 22 | 2 |
+| Through | 85 | 16 | 20 | 43 | 5 offside, 1 out |
+| Cross | 27 | 10 | 4 | 11 | 2 |
+
+Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, of which 32 kept the ball.
