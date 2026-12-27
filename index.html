@@ -3675,7 +3675,7 @@ function tackleAimed(p,ix,iy){
   tackle(p,v.x-p.x,v.y-p.y);if(p.lunge>0)p.tgt=v;
 }
 // «press him, he is alone» (the user, 2026-12-27): their pass goes to a man at the touchline, or with his back to our goal, who has nobody free near him: ours goes for him while the ball is still on its way. Seen or not, once for each receiver: by how well the team plays together and its stance; not on «Εύκολο»
-const HURRY=.55;
+const HURRY=.42;
 function trapOn(t){
   const b=G.ball,o=opp(t),r=b.owner?b.owner.team===o?b.owner:null:b.lastTeam===o&&b.kind!=='shot'?o.passTo:null;if(!r||r.gk||!G.level){t.tr=null;return false}
   if(!t.tr||t.tr.r!==r){const wide=(B-PT)/2-Math.abs(r.y-CY)<190,back=r.fx*o.dir<-.3,near=Math.min(...t.players.filter(q=>!q.gk&&!q.off).map(q=>dist(q,r)));
@@ -4290,9 +4290,9 @@ function buildUp(t,jobs,c,free){
   if(wg&&fb&&pc>PL*.28&&Math.abs(b.y-CY)>90){const h=pr(jobs.get(fb)),u=[0,0,.4,1,1][stn(t)];mix(wg,null,CY-s*410);   // u: how far up he comes, by the stance (the user: «when we defend he need not go up»)
     mix(fb,h+Math.max(0,Math.min(pc-40,M-20)-h)*u,CY-s*[260,230,170,120,110][stn(t)],{spr:u===1&&k>.4&&dist(fb,jobs.get(fb))>220,pk:u>0});if(u&&pc>PL*.35)(t.pks=[]).push(fb)}   // the team is a balance (the user): the ball on the right, the left back comes to the middle and up, a free man for the pass instead of one drinking coffee in the corner
   const me=free.filter(p=>p.zone==='ΜΕ'&&Math.abs(p.hy)<.6&&!(p.ggT>G.t)).sort((a,q)=>a.hx-q.hx-(mst(a)===CUTTER?.1:0)+(mst(q)===CUTTER?.1:0)),got=[];
-  me.forEach((p,i)=>{const deep=pc<F+40&&(i===0||i>1&&i<me.length-1),lo=deep?F:M,hi=deep?M:D;if(i===0&&!deep||hi-lo<70)return;   // deep: between their forwards and their midfield, for the defender with the ball; else between their midfield and their defence
-    if(!(p.pkT>G.t)||p.pkD!==deep){p.pkT=G.t+.35+1.1*(1-k);let bs=1e9;const old=p.pkD===deep?p.pkY:null;p.pkD=deep;
-      for(const f of [.35,.55,.75])for(const n of [0,45,-45,95,-95,160,-160,240,-240]){const q={x:gx+d*(lo+(hi-lo)*f),y:clamp(p.y+n,CY-330,CY+330)},m=dist(q,c);let e=dist(p,q)/280+Math.abs(m-270)/450+(m<130?1:0)+Math.abs(q.y-b.y)/1400+(got.some(g=>dist(g,q)<190)?1.5:0)-(old!=null&&Math.abs(old-q.y)<40?.2:0);if(e>=bs)continue;
+  me.forEach((p,i)=>{const deep=pc<F+40&&(i===0||i>1&&i<me.length-1),lo=deep?F:M,hi=deep?M:D;if(i===0&&!deep&&me.length>1||hi-lo<70)return;   // deep: between their forwards and their midfield, for the defender with the ball; else between their midfield and their defence
+    if(!(p.pkT>G.t)||p.pkD!==deep){p.pkT=G.t+.25+1.1*(1-k);let bs=1e9;const old=p.pkD===deep?p.pkY:null;p.pkD=deep;
+      for(const f of [.2,.4,.6,.8])for(const n of [0,45,-45,95,-95,160,-160,240,-240]){const q={x:gx+d*(lo+(hi-lo)*f),y:clamp(p.y+n,CY-330,CY+330)},m=dist(q,c);let e=dist(p,q)/280+Math.abs(m-200)/300+(m<120?1:0)+Math.abs(q.y-b.y)/1400+(got.some(g=>dist(g,q)<190)?1.5:0)-(old!=null&&Math.abs(old-q.y)<40?.2:0);if(e>=bs)continue;
         let nd=1e9;for(const z of foes)nd=Math.min(nd,hyp(z.x+z.vx*.4-q.x,z.y+z.vy*.4-q.y));e+=clamp((130-nd)/60,0,1.6);if(e<bs&&laneCut(c,q))e+=1.5;if(e<bs){bs=e;p.pkX=f;p.pkY=q.y}}}
     const x=lo+(hi-lo)*p.pkX;got.push({x:gx+d*x,y:p.pkY});mix(p,x,p.pkY,{pk:true,run:false,spr:hyp(gx+d*x-p.x,p.pkY-p.y)>[170,120][+(k>.5)]});(t.pks=t.pks||[]).push(p)})}
 function openUp(p,j,c,t,o){
