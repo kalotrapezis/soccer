@@ -3972,18 +3972,40 @@ How they were watched: the saves, the throw-ins and some catches at 4–10 pictu
 | **The slide that keeps it in:** a ball going out, he gets there only if he goes down | he presses **pass, cross or shot** (below): slides along the line, the foot plays it inside, he is up ~1.5 s later. Without a press he runs and it goes out | missing. The toe-poke reaches 1.7 m and not at our own pass; a slide touches the ball only when an opponent has it |
 | **Sliding pass** anywhere | pass pressed, the ball 1.7–4 m from the foot, an opponent would get there first | missing |
 | **Diving-header pass** | pass pressed, ball at knee to chest height, one step too far | the diving header exists as a shot or clearance, not aimed at a mate |
-| **The defender on the goal line,** keeper beaten: slides and clears with the foot | by himself for the computer; the person: pass, cross or shot, as below | missing (also in 5b above). The exact scene the user means was not found with certainty in the clips |
+| **The defender on the goal line,** keeper beaten: slides and clears with the foot | by himself for the computer; the person: pass, cross or shot, as below | missing (also in 5b above). The scene the user means: 3b, A |
 
 - **Three keys, two meanings** (the user, the same day; this wins over the table above). It holds for a ball going out for a throw-in **and** for a corner:
   - **Pass:** low, and he tries for a mate, if there is one. With nobody there: inside, low, to where ours get to it first.
   - **Cross or shot:** he only gets it away. He runs, goes down, slides and hits it with the foot back inside, **as far as it goes, toward the middle, with no aim and no mate looked for, clumsily**: direction off by up to ~25°, height and length by chance. The only purpose: no throw-in, no corner.
   - Ball in the air and one step too far: the same with a diving header instead of the foot, pass or clearance by the same keys.
   - Two limits of mine, to be judged by playing: beside our own goal «toward the middle» means out and up the pitch, never across our goal mouth; and before their goal the shot key stays a shot (the diving header at goal we already have).
-  - The diving header to a mate because the foot would not get there: the user remembers it from an old player; none of the 16 clips was found to show it, so its movement is built from the `dhead` clip.
+  - The diving header to a mate because the foot would not get there: the user remembers it from an old player; not found in the clips, so its movement is built from the `dhead` clip.
 - **How it chooses:** can he reach it on his feet? Then he runs. If not, and a slide or a dive gets there at least .1 s before the line or the opponent, he does it. Out of reach for that too: nothing, he does not throw himself down for no reason.
 - **What it costs:** weaker and less exact pass (by Χαμηλή πάσα and balance), on the ground after it, the team is a man short for a second. An opponent near: normal foul rules.
 - The computer does it too, rarely on Εύκολο.
 - **Check:** 100 balls for each level and speed going out at 1–5 m from him: how many stay in, with and without the press; and in matches no more than a few.
+
+**3b. The movements, from a 12-minute clip the user sent for them** (2026-12-27; the whole clip at 1 picture a second, the scenes below at 4–15). Times are from the moment he touches the ball; the minute in the clip in brackets.
+
+| Movement | What the body does | In the game |
+|---|---|---|
+| **A. The hook on the goal line** (4:00–4:02, close up 4:10–4:12: the scene the user meant) | the keeper is out and beaten, the ball bounces to the empty goal ~8 m away, the defender runs beside it, a little behind. **He does not slide.** In his last stride he jumps, the front leg goes up to hip height **past** the ball, and the foot hooks it back the way it came, ~1 m before the line. His speed takes him on: down on the back leg at +.2 s, on his side at +.3 s, into the net on his belly by +.6 s. Ball: chest height, 8–10 m, out to the side | new clip (`hook`). For a ball at knee to hip height that he has almost caught up with. Cross, shot; the computer by itself |
+| **B. The same, falling over the line beside the goal** (0:30) | after a run of the whole pitch he hooks it back over himself with his back to the goal; it falls to his keeper, who may take it: a clearance, not a pass | the same clip, ball higher and slower |
+| **C. The slide that stops it on the line** (8:23) | feet first along the line, the sole stands before the ball by the post; he sits up at once (+.3 s), stands (+.6 s) and clears. The keeper crawls to it at the same time | the `slide` clip, ball dead instead of flying off |
+| **D. The slide in front of the striker,** 1–2 m from the line (3:26 and 11:09) | shoulder to shoulder with him, then the long leg goes in between him and the ball: it goes out past the post, or stays on the line. Both end up in the net | the `slide` clip, aimed at the ball's way, not at the man |
+| **E. The slide on the touchline that keeps it in** (6:10–6:14: just what the user described) | running with the ball ahead of him to the line; one leg folds under him, he sits down on it and slides out of the pitch, **the other foot brushes the ball along the line, softly, inside**; the ball stays on the line and rolls on, he turns over on his hand and is up again | new clip (`slidein`), softer than a tackle. Pass: to a mate, or on into his own way. Cross, shot: the same slide, full swing |
+| **F. From the ground** (8:30–8:36) | sitting before his goal, he lifts a straight leg and the ball goes off the foot over the bar; the keeper's hand comes in at the same moment | a man on the ground within a leg's length of the ball may lift the leg: only on the line, rare |
+
+- **So «he goes down» is three things,** chosen by the ball, not by the key: rolling → slide (C, D, E); knee to hip high → hook (A, B); chest and higher, one step too far → diving header.
+- **He pays for it:** in the net or outside the pitch, 1–1.5 s until he is back on his feet. He must not come back through the net or the post.
+- **Check, besides the hundreds above:** the defender 0–3 m behind a ball rolling or bouncing at the empty goal at 5–12 m/s: how often he gets there; draw A and E at 12 pictures a second beside the clip.
+
+**Other things in the same clip, smaller, for later**
+- **Three tackles one after another** (10:37–10:45): slides, up, slides, blocks with the body lying down. After a slide the ball is still near → he goes again from the ground, no waiting to stand up; tired men do not.
+- **Three blocks in a row before the goal** (9:59–10:05): one man after another throws himself before the shot. Already asked in 5b («the second ball»).
+- **He falls with the ball and keeps it** (10:54–11:03): down by the corner flag, on his belly over the ball, pushes it on with the head and gets up with it. A small chance for high Ισορροπία, instead of losing it at once.
+- **Keeper:** runs back ~35 m under a lob, throws himself backwards, ends in the net (6:48–6:55); a penalty saved with the **leg lifted up** while he falls the other way (7:30): the second example of the trailing leg in 2 above. The longest throw 61 m (12:18): ours reaches 30 m; a few keepers could throw to the halfway line.
+- **Attack, ~1 in 100:** the scorpion (5:19: he dives forward, the heel meets the ball over his back). The high header hanging over a defender, 2.56 m (9:47), and the long diving header from ~16 m over the keeper (8:57): we have both movements, the height and distance are to be compared.
 
 **4. Midfielders: what we did not put in** (first part: «What makes a professional midfielder» and «Professional midfielders, as built»)
 
