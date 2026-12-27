@@ -3379,7 +3379,9 @@ function touch(p,big,dir,key){   // key: the run-key knock-on (the human), the s
 // ---------- kicks: power and accuracy ----------
 // accuracy of a kick in direction ang right now (ability, facing, balance, pressure, overhit, tiredness)
 // pressure on the kicker: a man within 30 px × .8, easing off to none at 75 px
-const pressF=p=>{let nd=1e9;for(const q of opp(p.team).players)if(!q.off&&!q.gk&&!(q.stun>.5))nd=Math.min(nd,dist(q,p));return nd<30?.8:nd<75?.8+.2*(nd-30)/45:1};
+// the computer's men: a man coming at them at speed counts as near as he will be in .25 s, and who keeps his head (Κοντρόλ, Επιθετική αντίληψη) loses less of it, a poor one more. A person's own passes stay as they were (the user)
+const pressC=p=>{const hum=p.team.human!=null;let nd=1e9;for(const q of opp(p.team).players)if(!q.off&&!q.gk&&!(q.stun>.5)){const d=dist(q,p);if(d<140)nd=Math.min(nd,d,hum?d:Math.max(22,d+Math.min(0,((q.vx-p.vx)*(q.x-p.x)+(q.vy-p.vy)*(q.y-p.y))/(d||1))*.25))}return nd<30?1:nd<75?(75-nd)/45:0},
+  nerve=p=>p.team.human!=null?1:1.7-1.3*clamp(((raw(p,'ctl')+raw(p,'mov'))/2-55)/33,0,1),pressF=p=>1-.2*pressC(p)*nerve(p);
 // the kick that suffers: knocked in the last .15 s before the foot meets the ball (or still out of his stride), 0–1 by how hard, Ισορροπία and Δύναμη
 const jolted=p=>{const u=G.t-(p.joT??-9);return !p.dead&&(u<=.15||stag(p)&&p.sgE-G.t>.12)?clamp(p.joV/110*(1.63-.6*p.a.bal-.3*p.a.str)-.5,0,1):0};
 // what it does to a kick toward ang: off to the side he was pushed to, weaker, now and then a slice. It stands in for the pressure and balance loss (accuracy, shotQual), it does not come on top
@@ -3568,11 +3570,12 @@ ev('turn-shot',t,{no:p.m.no});p.pose='turn';p.poseT=.45}
   offsideCheck(p);
   const z=kickZones(p,r.kind,ang,r.c),zone=zoneOf(z,r.c),{acc,fac}=accuracy(p,tg.wide?'cross':accKind(p,r.kind,mate),ang,r.c,r.first);
   ang+=(lob?(1-acc)*.32:(1-acc)*.27+Math.max(0,.76-p.a.lps)*.5)*rr(-1,1);   // a poor passer (Χαμηλή πάσα under about 70) much more
+  const hr=!hum&&r.kind==='pass'&&rnd()<HURRY*pressC(p)*nerve(p);if(hr){ang+=(rnd()<.5?-1:1)*rr(.2,.55);ev('hurried',t)}   // «from the pressure he got the pass wrong» (the user, 2026-12-27): off to the side and too soft or too hard, now and then
   const jl=jolt(p,ang);ang+=jl.a;   // how well it arrives: only the passer's stats and situation (a ground pass of 5–20 m is rarely far off)
   const inBox=tg.wide||lob&&mate&&(goalX(t)-mate.x)*t.dir<PBD+40&&Math.abs(mate.y-CY)<PBH,ft=(tg.ft||.8)/VF;   // a cross into the box arrives at head height
   const D=mate||tg.wide?tg.d:tg.space?tg.d:z.d,vz=inBox?(45+GR/2*ft*ft)/ft:lob?345*VF:0,need=inBox?flyV(D,ft):lob?flyV(D,2*vz/GR):mate?rollV(D,mate.gk?90:r.kind==='through'?THRV:ARR[0]+ARR[1]*D):rollV(D);   // into space: it stops there   // green: right on the receiver (a ground pass still has pace when it gets there)
   if(tg.run)r.ah=(tg.tx-mate.x)*t.dir/20;
-  let spd=need*jl.v*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1));if(!lob)spd=Math.min(spd,760);   // 32 m/s of our clock: nobody passes along the ground harder than a shot   // the weight is his too: a poor passer leaves it short or overhits it
+  let spd=need*jl.v*(.92+.08*fac)*(1+(1-acc)*.3*rr(-1,1))*(hr?rr(.6,1.15):1);if(!lob)spd=Math.min(spd,760);   // 32 m/s of our clock: nobody passes along the ground harder than a shot   // the weight is his too: a poor passer leaves it short or overhits it
   kick(p,Math.cos(ang),Math.sin(ang),spd,vz,lob?'cross':'pass');if(tg.wide)t.passLand={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};if(mate&&!lob&&hyp(mate.vx,mate.vy)>90)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D};if(tg.run)t.passAt={x:b.x+Math.cos(ang)*D,y:b.y+Math.sin(ang)*D,run:true};   // a ball played ahead of a running man: he keeps his stride and takes it there
   G.stats[lob?'crosses':'passes']++;t.st.passes++;
   if(mate&&!lob)giveGo(p,mate);
@@ -3671,12 +3674,20 @@ function tackleAimed(p,ix,iy){
   if(!v)return tackle(p,ix,iy);
   tackle(p,v.x-p.x,v.y-p.y);if(p.lunge>0)p.tgt=v;
 }
+// «press him, he is alone» (the user, 2026-12-27): their pass goes to a man at the touchline, or with his back to our goal, who has nobody free near him: ours goes for him while the ball is still on its way. Seen or not, once for each receiver: by how well the team plays together and its stance; not on «Εύκολο»
+const HURRY=.55;
+function trapOn(t){
+  const b=G.ball,o=opp(t),r=b.owner?b.owner.team===o?b.owner:null:b.lastTeam===o&&b.kind!=='shot'?o.passTo:null;if(!r||r.gk||!G.level){t.tr=null;return false}
+  if(!t.tr||t.tr.r!==r){const wide=(B-PT)/2-Math.abs(r.y-CY)<190,back=r.fx*o.dir<-.3,near=Math.min(...t.players.filter(q=>!q.gk&&!q.off).map(q=>dist(q,r)));
+    t.tr={r,on:(wide||back)&&near<320&&o.players.filter(q=>q!==r&&!q.gk&&!q.off&&dist(q,r)<260&&!laneCut(r,q)).length<2&&rnd()<(.1+.7*org(t))*[.2,.5,1,1.2,1.4][stn(t)]};if(t.tr.on)ev('trap-press',t)}
+  return t.tr.on}
 function cpu(p,t,dt){
   const b=G.ball,ow=b.owner;
   if(ow===p)return carrier(p,t,dt);
+  const trap=trapOn(t);
   // press low: wait in shape until the carrier reaches our half; normal: from 60 % of the pitch
-  if(ow&&ow.team!==t&&hyp(ow.vx,ow.vy)>40&&((ow.x-ownX(t))*t.dir>PL*(t.tac.defence===3?.97:ST.press[stn(t)])||(ow.x-ownX(t))*t.dir>PL*ST.capF[t.stance]+40))return formation(p,t);   // a carrier who stands still is pressed anyway   // a carrier who stands still is pressed anyway
-  if(!ow&&b.lastTeam!==t&&hyp(b.vx,b.vy)>=40&&(b.x-ownX(t))*t.dir>PL*ST.capF[t.stance]+40)return formation(p,t);
+  if(!trap&&ow&&ow.team!==t&&hyp(ow.vx,ow.vy)>40&&((ow.x-ownX(t))*t.dir>PL*(t.tac.defence===3?.97:ST.press[stn(t)])||(ow.x-ownX(t))*t.dir>PL*ST.capF[t.stance]+40))return formation(p,t);   // a carrier who stands still is pressed anyway   // a carrier who stands still is pressed anyway
+  if(!trap&&!ow&&b.lastTeam!==t&&hyp(b.vx,b.vy)>=40&&(b.x-ownX(t))*t.dir>PL*ST.capF[t.stance]+40)return formation(p,t);
   if(!ow&&b.lastTeam!==t&&b.kickT<.1+lagOf(p,'rd')-.15*(p.a.int-.75)-.8*Math.max(0,p.a.rd-.75)&&(b.kind==='pass'||b.kind==='cross')&&hyp(b.vx,b.vy)>320)return formation(p,t,p.job);   // a pass is struck: he reads it a moment later, he does not know it in advance   // their ball in flight past our cap: hold the line
   if(G.level&&!ow&&t.passTo===p&&b.lastTeam===t&&b.kind==='pass'&&p.zone==='ΜΕ'){if(b.kickT<.05)p.plK=null;if(dist(p,b)<.3*hyp(b.vx,b.vy)+20)onePlan(p,t)}
   chase(p,p.energy>.35);
