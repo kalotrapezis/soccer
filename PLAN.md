@@ -4159,3 +4159,58 @@ Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, o
 - **Unchanged:** choosing side and power, the bar, the chances of a goal (measure 100 before and after for each level: the same share).
 - **Check by eye, 25 frames a second:** no man and no ball jumps between two frames; the foot is at the ball when it leaves. In a test: the greatest step of any man in one frame from the foul to the kick; the distance foot to ball at the strike.
 - **The log** writes a penalty as a plain «σουτ»: it should say «εκτέλεση Πέναλτι».
+
+### The penalty, all of it: scene, run-up, nine places, the guessing game (the user, 2026-12-27, 23:00, with four clips) — not built
+
+«See how they run up, how they set the ball, let us make the whole atmosphere of the penalty right, as we did for all the rest.» The study: `docs/penalties.md`. This goes on from item 6 just above, whose causes and scene stay.
+
+**Replaces two older decisions, by the user's words tonight:** «only the side and the power» (2026-12-22) → side **and height**; «← / → are not for the keeper to walk» (2026-12-18) → he walks on his line.
+
+**1. Nine places, for the taker and for the keeper.** Left, middle, right × low, middle, high. The arrows or the stick: diagonal = a corner; nothing = the middle.
+- The taker: hold the direction, the shot key for the power. High asks for more: more often over the bar (by his Πέναλτι), harder to reach. The bar stays.
+- The keeper: **direction + the shot key (□ / X on the controller) = he dives there at once.** The middle: low = he kneels with his legs closed, middle = he stands, high = arms up.
+- Without the shot key ← / → **walks him along the line**, small steps, up to ~1.2 m from the centre. Standing off the centre leaves one side open: a bait.
+
+**2. A game of guessing, with the time as the prize.** «The keeper can fall earlier than the shot: first I fall, then the other shoots.»
+- He may dive **whenever he likes** once the taker is ready, before the kick too. Down early = he does not get up in time.
+- The taker may change his direction in the run, until ~.2 s before the foot gets there (a better taker later: .15, a poor one .35). So he who falls early gives the other the empty side, if he sees it.
+- Dive .1–.25 s before the strike: he reaches the corner. At the strike: he reaches the middle heights, not the corners. Later: only the middle or a weak one. (The clips: all ten between −.25 s and 0.)
+- The side is the guess. **The height he can still mend** («too low, too high, that you half see at that moment»): up / down during the dive, until ~.15 s after the strike.
+- Save by place and time: same place and in time = his stats against the pace, as now; same side, one height off = a part of it; wrong side = nothing, except the trailing leg in a middle ball.
+
+**3. The body shows it.** «The shot goes where the body points, at the last moment. But some strikers have learned to look one way and strike the other, or the shot is so fast that the keeper must know the striker's style, or guess.»
+- The run: from his foot's side; hips, chest and standing foot turn to the side he strikes to, in the last ~.3 s. It follows the direction the person **holds at that moment**: hold left, then turn right late, and the body has told a lie. No button for it.
+- How much it shows comes from his **style**, one for each player, from his abilities, always the same, so that it can be learned:
+
+| Style | Run | The body | For |
+|---|---|---|---|
+| Στρωτός | 1.3–1.8 s | tells the truth, early (~.35 s) | most players |
+| Δυνατός | long, quick | tells the truth, but the ball is there before you: guess | Δύναμη high |
+| Ψύχραιμος | with a stop, 3–4 s, eyes on the keeper | tells late (~.15 s); goes where the keeper is not | Ψυχραιμία / Πέναλτι high |
+| Πονηρός | 1.5–2 s | looks one way, strikes the other, about half the time | few, Τεχνική high |
+
+- The chip down the middle: middle + up with a short press, about 1 in 10 for the computer's best, only against a keeper who falls early. Standing still, he just catches it.
+- **What the keeper's player may know:** a small card during the close-up: number, foot, Πέναλτι, style, and dots on a small goal for his kicks so far in this match or cup. One glance, one key away.
+
+**4. The computer plays the same game,** with the same keys and times, no peeping.
+- Its keeper: sees the body like a person, with a delay, and believes it by level (Εύκολο seldom, Δύσκολο often); dives between −.25 s and 0; now and then stays in the middle. Remembers where a person has been shooting.
+- Its taker: picks one of nine by his foot, Πέναλτι and style; the calm one waits for the keeper to move. Sometimes misled by a keeper who stands off centre.
+
+**5. The scene** (about 8 s from the whistle, any key goes on to the kick):
+1. Whistle, the referee's arm at the spot; protests, if it is a card or late in the match; everybody walks out of the box; the keeper to his line, slaps his gloves, touches the bar.
+2. Close-up from the front, low: the taker carries the ball, bends with both arms down (~1 s), sets it, straightens with his eyes on it, lifts his head and looks at the goal (~1 s). Blows out his breath.
+3. The keeper from the taker's side: tall, arms wide, or pointing to a corner (sometimes a bluff).
+4. **Behind the taker, low and close, for both people,** whether you strike or save: the whole goal and his whole body in the frame, moving in with the run. Left is left for both.
+5. The players at the line of the box and the arc, bent forward; at the strike they **run in** for the rebound.
+6. After: the scorer runs, mates to him; a miss: he stands with his hands on his head, the keeper roars to the stand. Replay from behind the goal.
+- **Shoot-out:** both teams in a line at the centre circle, arms over shoulders; each taker walks from there with the ball (a short cut, not the whole walk every time); the other keeper waits outside the box; the marks stay as now. The scene gets shorter after the first pair: ~4 s.
+- **Sound:** moments only: the whistle, the stand goes quiet, the thud, then the cheer or the groan. No crowd noise in the background.
+- **Commentary:** new lines added on top: before the kick, for an early fall, a chip, a miss, a save. Recording costs: ask first if over 1 dollar.
+
+**6. Two people:** nothing on the screen tells what either has chosen (today a yellow mark at the keeper's feet does). Only the bodies speak.
+
+**Keep:** about 75 % scored over all, clearly more at Πέναλτι 85+ than at 60, all levels; choosing nothing still gives a kick and a keeper who stands. Keyboard, controller and touch alike.
+
+**Order:** (a) no jumps, run-up, foot at the ball, the scene with the ball set; (b) nine places, the walk on the line, the dive at any time, the late height; (c) body and styles, the computer's guess; (d) shoot-out line, players running in, commentary, the card. After each a look at 25 frames a second.
+
+**Trials before publishing:** 100 kicks for each level, each of the nine places, each power, live against new; the keeper as a person: diving at −1, −.5, −.2, 0, +.1 s; following the body against guessing blindly (it must pay, not always: about 60 % the right side against 35–40 % blind); every style by itself; real key presses for both people at once.
