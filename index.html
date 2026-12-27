@@ -9107,7 +9107,7 @@ function testV6(seed,out,fails){
     const t=G.teams[0],d=t.dir;striker(P,at);striker(M,PRO(75));striker(D1,PRO(70));striker(D2,PRO(70));
     Object.assign(P,{x:CX-d*560,y:CY+(i%5-2)*40});setFace(P,d>0?0:Math.PI);take(P);P.hold=0;ballStep(0);Object.assign(M,{x:P.x+d*400,y:P.y});   // in our half (no offside)
     setFace(M,d>0?Math.PI:0);
-    Object.assign(D1,{x:P.x+d*25,y:P.y+(i%2?40:-40)});Object.assign(D2,{x:M.x-d*102,y:M.y+(i%2?-94:94)});setFace(D2,d>0?Math.PI:0);   // a man 5 m short of the receiver, 4.7 m off the lane
+    Object.assign(D1,{x:P.x+d*25,y:P.y+(i%2?40:-40)});Object.assign(D2,{x:M.x-d*102,y:M.y+(i%2?-94:94)});setFace(D2,d>0?Math.PI:0);D2.m=Object.assign({},D2.m,{style:''});   // a man 5 m short of the receiver, 4.7 m off the lane; no style: a Κόφτης would stand deeper, and it is the passer we measure
     t.sel=P;const e0=G.ev.length;request(P,'pass',.75,d,0,0);for(let n=0;n<150;n++){simStep(1/60);const w=G.ball.owner;if(w&&w!==P)break}
     return G.ev.slice(e0).some(e=>e.type==='pass-complete')};
   const NP6=1000,pg=rate(NP6,i=>pass20(G84,i)),pb=rate(NP6,i=>pass20(B64,i));
