@@ -1,12 +1,10 @@
-// the forwards in whole matches: how often and how long each stands offside while his team has the ball, by his Επιθ. αντίληψη. Query: lv (level), n (matches), sd
-const B0=[[0,65,'κάτω από 65'],[65,75,'65–74'],[75,85,'75–84'],[85,101,'85+']],acc=B0.map(()=>({men:0,t:0,off:0,ep:0,len:[],slow:0,whist:0}));
-const N=+Q.get('n')||6;const F0=new Map();
-for(let m=0;m<N;m++){game.start({level:+(Q.get('lv')||1),mins:3,seed:(+Q.get('sd')||0)*100+m+7000,auto:true});for(const t of G.teams)t.human=null;
- const men=[];for(const t of G.teams)for(const p of t.players)if(p.zone==='ΕΠ'){const v=[50,62,70,80,92][(m+p.k)%5];p.m=Object.assign({},p.m,{at:Object.assign({},p.m.at,{mov:v})});equip(p);men.push({p,t,g:B0.findIndex(z=>raw(p,'mov')>=z[0]&&raw(p,'mov')<z[1]),s:-1})}
- for(const q of men)if(q.g>=0)acc[q.g].men++;let e0=G.ev.length;
- for(let i=0;i<60*200&&G.phase!=='end';i++){simStep(1/60);if(G.phase!=='play'||G.restart){for(const q of men)q.s=-1;continue}
-  for(;e0<G.ev.length;e0++){const e=G.ev[e0];if(e.type==='offside'){const q=men.find(q=>q.t.i===e.team&&q.p.m.no===e.no);if(q&&q.g>=0)acc[q.g].whist++}}
-  const w=G.ball.owner;for(const q of men){if(q.g<0||q.p.off)continue;const A=acc[q.g],t=q.t,ours=(w?w.team===t:G.ball.lastTeam===t)&&w!==q.p;if(!ours){q.s=-1;continue}
-   const d=t.dir,x=(q.p.x-ownX(t))*d,bp=(G.ball.x-ownX(t))*d,over=Math.min(x-offLine(t),x-bp,x-PL/2);A.t++;
-   if(over>4){A.off++;if(q.s<0){q.s=0;A.ep++}q.s++}else if(q.s>=0){A.len.push(q.s/60);q.s=-1}}}}
-acc.forEach((A,i)=>{A.len.sort((a,b)=>a-b);const L=A.len.length;if(A.t)out.push(['αντίληψη '+B0[i][2],'επιθετικοί '+A.men,'σε οφσάιντ '+(100*A.off/A.t).toFixed(1)+'% του χρόνου','φορές '+A.ep,'γυρίζει σε '+(L?A.len[L>>1].toFixed(2):'—')+' δλ. (οι πιο αργές 10%: '+(L?A.len[Math.floor(L*.9)].toFixed(1):'—')+')','σφυρίχτηκε '+A.whist].join(' | '))});
+// offside: every kick judged as the rule says; who then takes the ball from an offside place, and was it whistled. By kind of kick; goals that came within 10 s
+const N=+(Q.get('N')||6),L=+(Q.get('L')||1),S0=+(Q.get('S')||1);let S=null;const n={},g={},ex=[];let after=null,goals=0;
+const k0=kick,t0=take;
+kick=function(p,dx,dy,spd,vz,kind){const t=p.team,r=G.restart&&G.restart.kind,b=G.ball;S=null;
+ if(rulesOn()&&G.offside&&!(r==='throwin'||r==='corner'||r==='goalkick')&&kind!=='shot'){const ln=offLine(t),bp=(b.x-ownX(t))*t.dir,m=new Map();for(const q of t.players){if(q===p||q.off)continue;const pq=(q.x-ownX(t))*t.dir;if(pq>PL/2&&pq>bp+2&&pq>ln+2)m.set(q,(pq-ln)/20)}
+  if(m.size)S={m,t,who:p.gk?'τερματοφύλακας '+kind:kind+(b.z>22?' κεφαλιά':''),at:G.t}}
+ return k0.apply(this,arguments)};
+take=function(p){const s=S;S=null;const e=G.ev.length;const w=t0.apply(this,arguments);if(s&&p.team===s.t&&s.m.has(p)&&G.phase==='play'){const f=G.ev.slice(e).some(x=>x.type==='offside'),o=n[s.who]=n[s.who]||[0,0];o[f?0:1]++;if(!f){ex.push(s.who+' '+s.m.get(p).toFixed(1)+' m');after={t:p.team.i,at:G.t,who:s.who}}}return w};
+let g0=0;for(let i=0;i<N;i++){game.start({level:L,mins:5,seed:S0+i,auto:true});after=null;S=null;let ei=0;for(let j=0;j<60*330&&G.phase!=='end';j++){simStep(1/60);for(;ei<G.ev.length;ei++){const e=G.ev[ei];if(e.type==='goal'){goals++;if(after&&e.team===after.t&&G.t-after.at<10){g[after.who]=(g[after.who]||0)+1}after=null}}}}
+out.push('επίπεδο '+L+', '+N+' αγώνες, γκολ '+goals);for(const k in n)out.push('  '+k+': σφυρίχτηκε '+n[k][0]+', ΔΕΝ σφυρίχτηκε '+n[k][1]+', γκολ μετά '+(g[k]||0));out.push('  μέτρα: '+ex.slice(0,14).join(' | '));

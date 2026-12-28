@@ -4234,3 +4234,14 @@ Shots 26: 3 goals, 7 saved, 7 wide, 9 blocked or loose. Tricks 74: 52 on time, o
 **Order:** (a) no jumps, run-up, foot at the ball, the scene with the ball set; (b) nine places, the walk on the line, the dive at any time, the late height; (c) body and styles, the computer's guess; (d) shoot-out line, players running in, commentary, the card. After each a look at 25 frames a second.
 
 **Trials before publishing:** 100 kicks for each level, each of the nine places, each power, live against new; the keeper as a person: diving at −1, −.5, −.2, 0, +.1 s; following the body against guessing blindly (it must pay, not always: about 60 % the right side against 35–40 % blind); every style by itself; real key presses for both people at once.
+
+## Offside: two moments of the user (2026-12-28, version 20261228a, not built)
+
+**1. Missed offside (his clip, 63′, a goal against him).** «Isn't it offside?» Almost surely yes: a long high ball reaches their No 8, standing alone well behind the last defender, and he scores. The clip starts with the ball already in the air, so who kicked it is not seen.
+- **Cause:** `offsideCheck` is called only by the ordinary passes, the slide pass and the set pieces. Not judged: clearances (`clear`), the keeper's kick and throw from his hands, headed and stretched-leg passes. Measured with `tools/trials/offside.js`, 24 automatic matches: 3 balls taken from an offside place (5.1, 5.8 and 12.9 m past the line) after a clearance, a keeper's kick and a pass; none whistled; 2 of the 3 became goals.
+- **To do:** judge it in one place, inside `kick()`, for every ball a team-mate plays, and take the separate calls out. By the rules no offside straight from a goal kick, a throw-in or a corner. Shots too: a rebound off the keeper or the post to a man who stood offside is offside. An opponent who plays the ball on purpose ends it (as now); one it only bounces off does not. The computer's forwards must then stay onside for clearances as well.
+- **Check:** `offside.js` must show 0 not whistled; goals for each level, live against new.
+
+**2. Right offside, but nothing else was offered (his clip, 29′).** «Can't I pass toward the goal?» No 17 wins the ball just past halfway, points at goal and passes; both forwards ahead (No 15, No 6) stand past the last defender, the ball goes to No 15 and the flag is right.
+- The pass goes to an offside man when there is nobody else on that side (decided 2026-12-22: the flag is the passer's own choice).
+- **To look at:** the forwards had time to come back while the ball was being won. When we win it they should step back onside at once, sooner the better their Επιθετική αντίληψη; and a through ball should have one of them starting from the line.
